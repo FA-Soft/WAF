@@ -1,0 +1,240 @@
+@page "/teams/{TeamIdText}"
+@inject AdminDirectory Directory
+@inject AuditLogStore Audit
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Team {0}", _team?.Name ?? string.Empty) · @ProductInfo.Name</PageTitle>
+
+<p><a href="teams">← @T("Teams")</a></p>
+
+@if (_team is null)
+{
+    <div class="alert alert-danger" role="alert">@T("That team does not exist (any more).") <a href="teams">@T("Back to the teams")</a>.</div>
+}
+else
+{
+    <h1>@_team.Name</h1>
+
+    @if (!string.IsNullOrEmpty(Saved))
+    {
+        <div class="alert alert-ok" role="status">@Message(Saved)</div>
+    }
+
+    @if (_errors.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            <strong>@T("The change was not applied.")</strong>
+            <ul>
+                @foreach (var error in _errors)
+                {
+                    <li>@Message(error)</li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (_team.IsAdministrator && _whyNotEmpty is not null)
+    {
+        <div class="alert alert-warning" role="note" id="only-administrators">@T("This team is the only administrator access: it cannot be emptied.")</div>
+    }
+
+    <EditForm Model="Details" FormName="team-details" OnValidSubmit="DetailsAsync" Enhance class="form">
+        <DataAnnotationsValidator />
+        <fieldset>
+            <legend>@T("Name and description")</legend>
+            <FormField Id="team-name" Label="@T("Name")" For="() => Details!.Name">
+                <InputText id="team-name" @bind-Value="Details!.Name" autocomplete="off" />
+            </FormField>
+            <FormField Id="team-description" Label="@T("Description")" Optional="true" For="() => Details!.Description">
+                <InputText id="team-description" @bind-Value="Details!.Description" autocomplete="off" />
+            </FormField>
+            <button type="submit" class="button button-secondary">@T("Save")</button>
+        </fieldset>
+    </EditForm>
+
+    <section class="form">
+        <h2>@T("WAF Administrator")</h2>
+        <p class="muted">@T("All members of a team with this role can use the whole admin UI.")</p>
+        <form method="post" @formname="team-role" @onsubmit="RoleAsync" data-enhance>
+            <AntiforgeryToken />
+            <div class="field">
+                <label><input type="checkbox" name="Administrator" value="true" checked="@_team.IsAdministrator" /> @T("WAF Administrator")</label>
+            </div>
+            @if (_team.IsAdministrator && _whyNotUntick is not null)
+            {
+                <p class="muted" id="role-why">@Message(_whyNotUntick)</p>
+            }
+            <button type="submit" class="button">@T("Save")</button>
+        </form>
+    </section>
+
+    <section class="form">
+        <h2>@T("Members")</h2>
+        @if (_team.Members.Count == 0)
+        {
+            <p class="muted">@T("No members")</p>
+        }
+        else
+        {
+            <ul class="members">
+                @foreach (var member in _team.Members)
+                {
+                    var id = member.UserId;
+                    _whyNotRemove.TryGetValue(id, out var why);
+                    <li>
+                        @member.UserName
+                        <form method="post" @formname="@($"remove-member-{id}")" @onsubmit="() => RemoveAsync(id, member.UserName)" data-enhance class="inline-form">
+                            <AntiforgeryToken />
+                            <button type="submit" class="link-button" disabled="@(why is not null)" title="@(why is null ? null : Message(why))">@T("Remove")</button>
+                        </form>
+                        @if (why is not null)
+                        {
+                            <span class="muted cell-note">@Message(why)</span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (_others.Count > 0)
+        {
+            <form method="post" @formname="add-member" @onsubmit="AddAsync" data-enhance class="actions">
+                <AntiforgeryToken />
+                <label for="add-user">@T("Add a user")</label>
+                <select id="add-user" name="UserId">
+                    @foreach (var user in _others)
+                    {
+                        <option value="@user.Id">@user.UserName</option>
+                    }
+                </select>
+                <button type="submit" class="button button-secondary">@T("Add to the team")</button>
+            </form>
+        }
+    </section>
+
+    <section class="form">
+        <h2>@T("Delete")</h2>
+        <p class="muted">@T("Deletes the team. Its members stay users.")</p>
+        @if (_whyNotDelete is not null)
+        {
+            <p class="muted" id="delete-why">@Message(_whyNotDelete)</p>
+        }
+        <form method="post" @formname="delete-team" @onsubmit="DeleteAsync" data-enhance class="actions">
+            <AntiforgeryToken />
+            <button type="submit" class="button button-danger" disabled="@(_whyNotDelete is not null)" title="@(_whyNotDelete is null ? null : Message(_whyNotDelete))">@T("Delete team")</button>
+        </form>
+    </section>
+}
+
+@code {
+    private TeamRow? _team;
+    private IReadOnlyList<UserRow> _others = [];
+    private IReadOnlyList<string> _errors = [];
+    private string? _whyNotEmpty;
+    private string? _whyNotUntick;
+    private string? _whyNotDelete;
+    private readonly Dictionary<string, string?> _whyNotRemove = [];
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    [Parameter]
+    public string TeamIdText { get; set; } = string.Empty;
+
+    private Guid TeamId => Guid.TryParse(TeamIdText, out var id) ? id : Guid.Empty;
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    [SupplyParameterFromForm(FormName = "team-details")]
+    private TeamFormModel? Details { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Before the first await: the page is rendered once while it loads, and its form needs a model.
+        Details ??= new TeamFormModel();
+        await LoadAsync();
+        if (_team is not null && string.IsNullOrEmpty(Details.Name))
+        {
+            Details.Name = _team.Name;
+            Details.Description = _team.Description;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _team = (await Directory.TeamsAsync()).FirstOrDefault(t => t.Id == TeamId);
+        if (_team is null)
+        {
+            return;
+        }
+
+        var members = _team.Members.Select(m => m.UserId).ToHashSet(StringComparer.Ordinal);
+        _others = [.. (await Directory.UsersAsync()).Where(u => !members.Contains(u.Id))];
+        _whyNotUntick = _team.IsAdministrator ? await Directory.WhyRefusedAsync(d => d.SetTeamAdministratorAsync(TeamId, false)) : null;
+        _whyNotDelete = await Directory.WhyRefusedAsync(d => d.DeleteTeamAsync(TeamId));
+        _whyNotRemove.Clear();
+        foreach (var member in _team.Members)
+        {
+            _whyNotRemove[member.UserId] = await Directory.WhyRefusedAsync(d => d.RemoveMemberAsync(TeamId, member.UserId));
+        }
+
+        _whyNotEmpty = _whyNotRemove.Values.FirstOrDefault(why => why is not null);
+    }
+
+    private async Task DetailsAsync()
+    {
+        var result = await DirectoryAudit.RecordAsync(Audit, HttpContext, await Directory.UpdateTeamAsync(TeamId, Details!.Name, Details.Description),
+            AuditActions.TeamChanged, $"Team '{_team!.Name}' changed (name '{Details.Name.Trim()}').");
+        await Finish(result, "Saved.");
+    }
+
+    private async Task RoleAsync()
+    {
+        var administrator = HttpContext.Request.Form["Administrator"] == "true";
+        var result = await DirectoryAudit.RecordAsync(Audit, HttpContext, await Directory.SetTeamAdministratorAsync(TeamId, administrator),
+            AuditActions.TeamChanged, $"Team '{_team!.Name}': WAF Administrator {(administrator ? "given" : "taken")}.");
+        await Finish(result, "Saved.");
+    }
+
+    private async Task AddAsync()
+    {
+        var userId = HttpContext.Request.Form["UserId"].ToString();
+        var result = await DirectoryAudit.RecordAsync(Audit, HttpContext, await Directory.AddMemberAsync(TeamId, userId), AuditActions.TeamChanged,
+            $"User added to team '{_team!.Name}'.");
+        await Finish(result, "Member added.");
+    }
+
+    private async Task RemoveAsync(string userId, string userName)
+    {
+        var result = await DirectoryAudit.RecordAsync(Audit, HttpContext, await Directory.RemoveMemberAsync(TeamId, userId), AuditActions.TeamChanged,
+            $"User '{userName}' removed from team '{_team!.Name}'.");
+        await Finish(result, "Member removed.");
+    }
+
+    private async Task DeleteAsync()
+    {
+        var name = _team!.Name;
+        var result = await DirectoryAudit.RecordAsync(Audit, HttpContext, await Directory.DeleteTeamAsync(TeamId), AuditActions.TeamDeleted, $"Team '{name}' deleted.");
+        if (!result.Succeeded)
+        {
+            _errors = [result.Error!];
+            await LoadAsync();
+            return;
+        }
+
+        Navigation.NavigateTo($"teams?saved={Uri.EscapeDataString($"Team '{name}' deleted.")}");
+    }
+
+    private async Task Finish(DirectoryResult result, string saved)
+    {
+        if (!result.Succeeded)
+        {
+            _errors = [result.Error!];
+            await LoadAsync();
+            return;
+        }
+
+        Navigation.NavigateTo($"teams/{TeamId}?saved={Uri.EscapeDataString(saved)}");
+    }
+}

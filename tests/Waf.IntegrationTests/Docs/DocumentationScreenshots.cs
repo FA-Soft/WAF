@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using FASoft.Waf.Ai;
@@ -53,6 +54,17 @@ public sealed partial class DocumentationScreenshots
             "--Gateway:Locations:LookupsPerSecond=100",
             $"--{AiProviderFactory.AnthropicBaseUrlSetting}={Anthropic.BaseUrl}",
         ];
+
+        /// <summary>E-mail is "set up" for the pictures: the invitation page is only shown with it. Nothing is sent.</summary>
+        private sealed class NoMailSender : IMailSender
+        {
+            public bool IsConfigured => true;
+
+            public Task SendAsync(MailMessage message, CancellationToken cancellationToken) => Task.CompletedTask;
+        }
+
+        protected override void ConfigureServices(IServiceCollection services) =>
+            services.AddSingleton<IMailSender, NoMailSender>();
 
         protected override async ValueTask AfterStopAsync()
         {
@@ -660,6 +672,9 @@ public sealed partial class DocumentationScreenshots
             await ShotAsync(page, "/ai/settings", "admin-ai-settings.png");
             await ShotAsync(page, "/locations", "admin-client-locations.png");
 
+            // Users and teams
+            await UsersAndTeamsAsync(page);
+
             // Language menu
             await ShotAsync(page, "/", "admin-language.png", null, async () =>
             {
@@ -706,6 +721,47 @@ public sealed partial class DocumentationScreenshots
             await ShotAsync(page, "/performance", "admin-performance-live.png", wait: 7000);
             await stop.CancelAsync();
             await traffic;
+        }
+
+        /// <summary>Some users and teams, and the pages of them.</summary>
+        private async Task UsersAndTeamsAsync(IPage page)
+        {
+            string peter, sophie;
+            await using (var scope = gateway.App.Services.CreateAsyncScope())
+            {
+                var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+                async Task<string> AddAsync(string name, string email)
+                {
+                    var user = new IdentityUser(name) { Email = email };
+                    await users.CreateAsync(user, "an unrelated set of words");
+                    await users.ResetAuthenticatorKeyAsync(user);
+                    await users.SetTwoFactorEnabledAsync(user, true);
+                    return user.Id;
+                }
+
+                peter = await AddAsync("peter.devries", "peter.devries@example.com");
+                sophie = await AddAsync("sophie.martin", "sophie.martin@example.com");
+            }
+
+            // The invitation: as an administrator would send it (nothing is sent in these pictures).
+            await gateway.PostAsync("/users/new", "invite-user", new() { ["Model.UserName"] = "maria.jansen", ["Model.Email"] = "maria.jansen@example.com", ["Model.Language"] = "nl" });
+
+            var operations = await gateway.App.Services.CreateAsyncScope().ServiceProvider.GetRequiredService<AdminDirectory>()
+                .CreateTeamAsync("Operations", "Runs the gateway day to day", administrator: true, [peter, sophie]);
+            await gateway.App.Services.CreateAsyncScope().ServiceProvider.GetRequiredService<AdminDirectory>()
+                .CreateTeamAsync("Support", "Reads the request log", administrator: false, [sophie]);
+
+            await ShotAsync(page, "/users", "admin-users.png");
+            await ShotAsync(page, "/users/new", "admin-user-invite.png");
+            string maria;
+            await using (var scope = gateway.App.Services.CreateAsyncScope())
+            {
+                maria = (await scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>().FindByNameAsync("maria.jansen"))!.Id;
+            }
+
+            await ShotAsync(page, $"/users/{maria}", "admin-user-edit.png");
+            await ShotAsync(page, "/teams", "admin-teams.png");
+            await ShotAsync(page, $"/teams/{operations.Id}", "admin-team-edit.png");
         }
 
         private async Task LanguagePagesAsync()

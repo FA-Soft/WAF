@@ -17,8 +17,9 @@ setting, the file locations, the build) are in the [README](../README.md); scree
 8. [Remote access](#8-remote-access)
 9. [The AI assistant](#9-the-ai-assistant)
 10. [Client locations](#10-client-locations)
-11. [When something goes wrong](#11-when-something-goes-wrong)
-12. [Maintenance](#12-maintenance)
+11. [Users and teams](#11-users-and-teams)
+12. [When something goes wrong](#12-when-something-goes-wrong)
+13. [Maintenance](#13-maintenance)
 
 ## 1. Before you start
 
@@ -88,7 +89,7 @@ The badge at the top right always shows what the firewall is doing:
 |---|---|
 | **Protecting** | Rules, rate limits and attack detection are enforced. |
 | **Detection only** | Everything is checked and logged, but nothing is blocked: requests that would be blocked are marked "would be blocked" in the request log. |
-| **Unavailable: public traffic is refused** | The firewall cannot run (hover over the badge for the reason). Every public request gets `503`: nothing passes unchecked. The admin UI keeps working so you can fix it; see [When something goes wrong](#11-when-something-goes-wrong). |
+| **Unavailable: public traffic is refused** | The firewall cannot run (hover over the badge for the reason). Every public request gets `503`: nothing passes unchecked. The admin UI keeps working so you can fix it; see [When something goes wrong](#12-when-something-goes-wrong). |
 
 ![Dashboard](images/admin-dashboard.png)
 
@@ -411,7 +412,44 @@ Location data is only as good as its source: a VPN or proxy places a visitor els
 
 **Test a request** can simulate a client's location (country, region, network, proxy) to try such rules.
 
-## 11. When something goes wrong
+## 11. Users and teams
+
+More than one person can manage the gateway. **Users** lists everyone who can sign in; **Teams** groups them. The
+first account (made at the first sign-in) is the first **WAF Administrator**.
+
+- **WAF Administrator** is the role that may use the whole admin UI. A user has it directly, or through a team that
+  has it. Other users can sign in, but see only **no access**, and their own account page.
+- **Invite a user** (needs e-mail to be set up): enter a user name and an e-mail address, choose the language of the
+  e-mail, and tick **WAF Administrator** if the user should have the role. The user gets an e-mail with a **one-time
+  password** that nobody else sees, not even you.
+  1. With the user name and the one-time password they sign in once.
+  2. They must **choose their own password**, then **set up two-factor sign-in** with an authenticator app and save
+     the recovery codes. Nothing else works until both are done.
+  3. The one-time password works once and for 72 hours. **Send the invitation again** (or **Reset the password**, the
+     same thing for a user who is already active) makes a new one and the old one stops working.
+
+  Two-factor sign-in is required for every user made this way and cannot be turned off.
+
+  ![Users](images/admin-users.png)
+  ![Invite a user](images/admin-user-invite.png)
+  ![A user](images/admin-user-edit.png)
+
+- **Teams** have a name, a description, members and (optionally) the WAF Administrator role. Add and remove members on
+  the team's page.
+
+  ![Teams](images/admin-teams.png)
+  ![A team](images/admin-team-edit.png)
+
+- **There is always an administrator.** A change that would leave nobody who can administer the WAF is refused, with
+  the reason: deleting the last administrator (the first user too), taking the role from them, removing the last
+  member of the only team that has the role, taking the role from that team, or deleting it. Make another user, or a
+  team with at least one member, a WAF Administrator first. A user who has not finished the invitation does not count.
+- Access is checked on every request: when you remove someone's role or team membership, they lose access at their
+  next click.
+- Every change is in the **Audit log**, refused ones too. Locked out completely? On the gateway's machine,
+  `wafctl admin add --user <name>` makes a new administrator and `wafctl admin list` shows the users.
+
+## 12. When something goes wrong
 
 `wafctl` works on the gateway's machine even when the service is down or you are locked out. Run it as Administrator
 on Windows and with `sudo` on Linux. Every change it makes is a normal configuration version, recorded in the audit
@@ -434,7 +472,7 @@ log, and a running gateway applies it within seconds.
 `wafctl status` shows the data folder, the active configuration, the admin accounts and remote access. `wafctl config
 history` lists the versions. The [README](../README.md#recovery-tool) has every command.
 
-## 12. Maintenance
+## 13. Maintenance
 
 - **Upgrades:** download the new package and run its installer again (`Install.ps1` or `sudo bash install.sh`). The
   new version is copied next to the running one first; then the gateway restarts, after finishing the requests in

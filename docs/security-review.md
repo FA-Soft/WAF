@@ -104,6 +104,14 @@ event, or at shutdown. The request log (`events.db`) still records every request
     two-factor sign-in and an optional address allowlist. Before sign-in everything except the sign-in pages is an
     empty 404, the same as an unknown address.
   - Sign-in: failed attempts are throttled, accounts lock out, sessions end after an idle timeout.
+  - Users and teams: the admin UI needs the WAF Administrator role (directly or through a team), checked against
+    `identity.db` on every request, so removing access is immediate. Other users reach only their own account page
+    and a "no access" page. The set of administrators can never become empty: every change that could do it runs in one
+    transaction with a count before the commit, one at a time (`AdminDirectoryTests`, `UsersAndTeamsUiTests`).
+  - Invited users get a random 20-character one-time password (cryptographic generator, only in the e-mail, stored as
+    a hash like every password, one use, 72 hours). It leads to a forced setup of their own password and two-factor
+    sign-in; until then no admin page opens. An expired one fails like a wrong password. The e-mail needs a trusted
+    channel: whoever reads it within the validity can start the setup first.
   - Cookies are `HttpOnly`, `SameSite=Strict` and `Secure` over HTTPS.
   - Every form has an antiforgery token.
 - **Live traffic hub (SignalR, `/hubs/traffic`).** It pushes the dashboard's live numbers once a second.

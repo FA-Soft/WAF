@@ -100,6 +100,14 @@ public static class AuditActions
     public const string CertificateRenewed = "certificate.renewed";
     public const string TargetAddressChanged = "target.address-changed";
     public const string TargetUnavailable = "target.unavailable";
+    public const string UserInvited = "user.invited";
+    public const string UserChanged = "user.changed";
+    public const string UserDeleted = "user.deleted";
+    public const string UserSetupCompleted = "user.setup-completed";
+    public const string TeamCreated = "team.created";
+    public const string TeamChanged = "team.changed";
+    public const string TeamDeleted = "team.deleted";
+    public const string DirectoryRefused = "directory.refused";
 }
 
 /// <summary>Who did something, for the audit log.</summary>

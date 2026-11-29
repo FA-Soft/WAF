@@ -69,6 +69,7 @@
   <data name="A disabled route is kept but not used: its requests get 404." xml:space="preserve"><value>Une route désactivée est conservée mais pas utilisée : ses requêtes reçoivent 404.</value></data>
   <data name="A disabled rule is kept but never evaluated." xml:space="preserve"><value>Une règle désactivée est conservée mais jamais évaluée.</value></data>
   <data name="A key is stored; leave this empty to keep it. Stored encrypted on this machine; never shown again, never exported or included in backups." xml:space="preserve"><value>Une clé est enregistrée ; laissez ce champ vide pour la conserver. Enregistrée chiffrée sur cette machine ; jamais réaffichée, jamais exportée ni incluse dans les sauvegardes.</value></data>
+  <data name="A new one-time password was sent." xml:space="preserve"><value>Un nouveau mot de passe à usage unique a été envoyé.</value></data>
   <data name="A new rule that blocks every request from {0}." xml:space="preserve"><value>Une nouvelle règle qui bloque toutes les requêtes de {0}.</value></data>
   <data name="A note for yourself, e.g. where the machine is." xml:space="preserve"><value>Une note pour vous-même, p. ex. où se trouve la machine.</value></data>
   <data name="A notice starts when traffic reaches this many times its usual level for that hour of the week (2 to 100). Lower notices more; higher only big spikes." xml:space="preserve"><value>Une alerte commence lorsque le trafic atteint ce nombre de fois son niveau habituel pour cette heure de la semaine (2 à 100). Plus bas signale davantage ; plus haut seulement les grands pics.</value></data>
@@ -87,14 +88,25 @@
   <data name="A short, unique name, e.g. website or api. Rules can refer to it; it cannot be changed later." xml:space="preserve"><value>Un nom court et unique, p. ex. website ou api. Les règles peuvent s'y référer ; il ne peut pas être modifié plus tard.</value></data>
   <data name="A target is a machine behind the gateway, with a name and labelled ports: for example &lt;em&gt;nas&lt;/em&gt; at 192.168.1.20, with &lt;em&gt;web&lt;/em&gt; on port 5000 and &lt;em&gt;admin&lt;/em&gt; on port 5001. Routes can forward to &quot;nas · web&quot; instead of an address." xml:space="preserve"><value>Une cible est une machine derrière la passerelle, avec un nom et des ports libellés : par exemple &lt;em&gt;nas&lt;/em&gt; à 192.168.1.20, avec &lt;em&gt;web&lt;/em&gt; sur le port 5000 et &lt;em&gt;admin&lt;/em&gt; sur le port 5001. Les routes peuvent transmettre à « nas · web » au lieu d'une adresse.</value></data>
   <data name="A target named '{0}' already exists. Choose another name." xml:space="preserve"><value>Une cible nommée « {0} » existe déjà. Choisissez un autre nom.</value></data>
+  <data name="A team is a group of users. A team can hold the WAF Administrator role: all its members can then use this admin UI. The WAF always keeps at least one administrator: the last user or team that gives the role cannot be removed or emptied." xml:space="preserve"><value>Une équipe est un groupe d'utilisateurs. Une équipe peut avoir le rôle d'administrateur WAF : tous ses membres peuvent alors utiliser cette interface d'administration. Le WAF garde toujours au moins un administrateur : le dernier utilisateur ou la dernière équipe qui donne le rôle ne peut pas être supprimé ou vidé.</value></data>
+  <data name="A team with that name already exists." xml:space="preserve"><value>Une équipe portant ce nom existe déjà.</value></data>
+  <data name="A team with this role needs a member: add the members on the team's page right after." xml:space="preserve"><value>Une équipe avec ce rôle a besoin d'un membre : ajoutez les membres juste après, sur la page de l'équipe.</value></data>
+  <data name="A user with that name already exists." xml:space="preserve"><value>Un utilisateur portant ce nom existe déjà.</value></data>
+  <data name="Add a user" xml:space="preserve"><value>Ajouter un utilisateur</value></data>
+  <data name="Add to the team" xml:space="preserve"><value>Ajouter à l'équipe</value></data>
+  <data name="Address: {0}" xml:space="preserve"><value>Adresse : {0}</value></data>
   <data name="Addresses known" xml:space="preserve"><value>Adresses connues</value></data>
   <data name="Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (the Client locations page) switched on; addresses that are not looked up yet pass." xml:space="preserve"><value>Ajoute une règle qui bloque les clients dont l'emplacement indique qu'ils sont un proxy, un VPN ou un anonymiseur. Les emplacements des clients doivent être activés (la page Emplacements des clients) ; les adresses pas encore recherchées passent.</value></data>
   <data name="Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (the Client locations page) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick &quot;Also refuse unknown locations&quot; to block those too." xml:space="preserve"><value>Ajoute une règle qui bloque les requêtes de tous les autres pays vers le chemin (/ pour tout le site). Elle nécessite les emplacements des clients (la page Emplacements des clients) ou le fichier de pays hors ligne. Elle ne bloque jamais les adresses du réseau local. Les premières requêtes d'une nouvelle adresse arrivent avant que son emplacement soit connu : cochez « Refuser aussi les emplacements inconnus » pour les bloquer aussi.</value></data>
+  <data name="Administrator" xml:space="preserve"><value>Administrateur</value></data>
+  <data name="Administrators:" xml:space="preserve"><value>Administrateurs :</value></data>
   <data name="AI assistant" xml:space="preserve"><value>Assistant IA</value></data>
   <data name="AI assistant settings" xml:space="preserve"><value>Réglages de l'assistant IA</value></data>
+  <data name="All members of a team with this role can use the whole admin UI." xml:space="preserve"><value>Tous les membres d'une équipe ayant ce rôle peuvent utiliser toute l'interface d'administration.</value></data>
   <data name="All requests of the period by the country of their client: all traffic, the good traffic, and the traffic the gateway blocked (rules, attack detection, rate limits, IP block lists). Countries come from client locations or the offline country file; &quot;Unknown&quot; are clients whose location was not known at the time, &quot;Local network&quot; those from local addresses. Counted per minute and coarser, without the route." xml:space="preserve"><value>Toutes les requêtes de la période par pays de leur client : tout le trafic, le bon trafic et le trafic bloqué par la passerelle (règles, détection d'attaques, limites de débit, listes de blocage IP). Les pays viennent des emplacements des clients ou du fichier de pays hors ligne ; « Inconnu » désigne les clients dont l'emplacement n'était pas encore connu, « Réseau local » ceux des adresses locales. Compté par minute et plus grossièrement, sans la route.</value></data>
   <data name="All traffic" xml:space="preserve"><value>Tout le trafic</value></data>
   <data name="Allow only some countries" xml:space="preserve"><value>N'autoriser que certains pays</value></data>
+  <data name="Also an administrator through the team {0}." xml:space="preserve"><value>Aussi administrateur via l'équipe {0}.</value></data>
   <data name="Also refuse unknown locations" xml:space="preserve"><value>Refuser aussi les emplacements inconnus</value></data>
   <data name="API key (optional)" xml:space="preserve"><value>Clé API (facultative)</value></data>
   <data name="API under a path" xml:space="preserve"><value>API sous un chemin</value></data>
@@ -207,6 +219,8 @@
   <data name="Back to the routes" xml:space="preserve"><value>Retour aux routes</value></data>
   <data name="Back to the rules" xml:space="preserve"><value>Retour aux règles</value></data>
   <data name="Back to the targets" xml:space="preserve"><value>Retour aux cibles</value></data>
+  <data name="Back to the teams" xml:space="preserve"><value>Retour aux équipes</value></data>
+  <data name="Back to the users" xml:space="preserve"><value>Retour aux utilisateurs</value></data>
   <data name="Backend" xml:space="preserve"><value>Backend</value></data>
   <data name="Backend error (502)" xml:space="preserve"><value>Erreur de backend (502)</value></data>
   <data name="Backend errors" xml:space="preserve"><value>Erreurs de backend</value></data>
@@ -227,6 +241,7 @@
   <data name="Bad traffic by kind" xml:space="preserve"><value>Mauvais trafic par type</value></data>
   <data name="Before" xml:space="preserve"><value>Avant</value></data>
   <data name="Before an address can be registered:" xml:space="preserve"><value>Avant de pouvoir enregistrer une adresse :</value></data>
+  <data name="Before you can use your account, choose your own password and set up two-factor sign-in. Both are required." xml:space="preserve"><value>Avant de pouvoir utiliser votre compte, choisissez votre propre mot de passe et configurez la connexion en deux étapes. Les deux sont obligatoires.</value></data>
   <data name="Block" xml:space="preserve"><value>Bloquer</value></data>
   <data name="Block (detection only: logged, not enforced)" xml:space="preserve"><value>Bloquer (détection seule : journalisé, non appliqué)</value></data>
   <data name="Block anonymous proxies" xml:space="preserve"><value>Bloquer les proxys anonymes</value></data>
@@ -300,6 +315,7 @@
   <data name="Choose a file" xml:space="preserve"><value>Choisissez un fichier</value></data>
   <data name="Choose a method." xml:space="preserve"><value>Choisissez une méthode.</value></data>
   <data name="Choose a new password." xml:space="preserve"><value>Choisissez un nouveau mot de passe.</value></data>
+  <data name="Choose a password that is different from the one-time password." xml:space="preserve"><value>Choisissez un mot de passe différent du mot de passe à usage unique.</value></data>
   <data name="Choose a password." xml:space="preserve"><value>Choisissez un mot de passe.</value></data>
   <data name="Choose a user name." xml:space="preserve"><value>Choisissez un nom d'utilisateur.</value></data>
   <data name="Choose host names" xml:space="preserve"><value>Choisir les noms d'hôte</value></data>
@@ -339,6 +355,7 @@
   <data name="Connecting…" xml:space="preserve"><value>Connexion…</value></data>
   <data name="Contact e-mail" xml:space="preserve"><value>E-mail de contact</value></data>
   <data name="Content type" xml:space="preserve"><value>Type de contenu</value></data>
+  <data name="Continue" xml:space="preserve"><value>Continuer</value></data>
   <data name="Counted" xml:space="preserve"><value>Compté</value></data>
   <data name="Countries" xml:space="preserve"><value>Pays</value></data>
   <data name="Countries from {0}, on this machine: no address is sent anywhere. Check that file's license for the attribution it asks for." xml:space="preserve"><value>Pays issus de {0}, sur cette machine : aucune adresse n'est envoyée. Vérifiez la licence de ce fichier pour l'attribution qu'elle demande.</value></data>
@@ -368,6 +385,10 @@
   <data name="Delete target" xml:space="preserve"><value>Supprimer la cible</value></data>
   <data name="Delete target '{0}'?" xml:space="preserve"><value>Supprimer la cible « {0} » ?</value></data>
   <data name="Delete target {0}" xml:space="preserve"><value>Supprimer la cible {0}</value></data>
+  <data name="Delete team" xml:space="preserve"><value>Supprimer l'équipe</value></data>
+  <data name="Delete user" xml:space="preserve"><value>Supprimer l'utilisateur</value></data>
+  <data name="Deletes the team. Its members stay users." xml:space="preserve"><value>Supprime l'équipe. Ses membres restent des utilisateurs.</value></data>
+  <data name="Deletes the user, with their team memberships." xml:space="preserve"><value>Supprime l'utilisateur, avec ses appartenances aux équipes.</value></data>
   <data name="Describe a change in a sentence. A Claude model proposes it; the gateway checks the proposal strictly and shows you the differences. Nothing is applied until you approve it, and an applied proposal can be undone in one click." xml:space="preserve"><value>Décrivez une modification en une phrase. Un modèle Claude la propose ; la passerelle vérifie strictement la proposition et vous montre les différences. Rien n'est appliqué avant votre approbation, et une proposition appliquée s'annule en un clic.</value></data>
   <data name="Describe a request and see what the firewall would do with it, without sending anything. Rules and attack detection run exactly as for real traffic; rate limits are not counted." xml:space="preserve"><value>Décrivez une requête et voyez ce que le pare-feu en ferait, sans rien envoyer. Les règles et la détection des attaques s'exécutent exactement comme pour le vrai trafic ; les limites de débit ne sont pas comptées.</value></data>
   <data name="Description" xml:space="preserve"><value>Description</value></data>
@@ -404,6 +425,9 @@
   <data name="Downloads the {0} configuration version and which one is active, as a .zip file." xml:space="preserve"><value>Télécharge la version de configuration ({0}) et celle qui est active, dans un fichier .zip.</value></data>
   <data name="Downloads version {0} (the active configuration) as a JSON file. Older versions can be exported from the &lt;a href=&quot;history&quot;&gt;history&lt;/a&gt;." xml:space="preserve"><value>Télécharge la version {0} (la configuration active) dans un fichier JSON. Les versions plus anciennes peuvent être exportées depuis l'&lt;a href="history"&gt;historique&lt;/a&gt;.</value></data>
   <data name="Drag across the chart to zoom in." xml:space="preserve"><value>Faites glisser sur le graphique pour zoomer.</value></data>
+  <data name="E-mail" xml:space="preserve"><value>E-mail</value></data>
+  <data name="E-mail address" xml:space="preserve"><value>Adresse e-mail</value></data>
+  <data name="E-mail is not set up yet, so users cannot be invited. Set up e-mail first." xml:space="preserve"><value>L'e-mail n'est pas encore configuré, les utilisateurs ne peuvent donc pas être invités. Configurez d'abord l'e-mail.</value></data>
   <data name="e.g. 15169." xml:space="preserve"><value>p. ex. 15169.</value></data>
   <data name="e.g. BE" xml:space="preserve"><value>p. ex. BE</value></data>
   <data name="e.g. Flanders." xml:space="preserve"><value>p. ex. Flandre.</value></data>
@@ -425,11 +449,15 @@
   <data name="Enter 0 to 730 days." xml:space="preserve"><value>Saisissez de 0 à 730 jours.</value></data>
   <data name="Enter a full address, e.g. https://admin.example.com." xml:space="preserve"><value>Saisissez une adresse complète, p. ex. https://admin.example.com.</value></data>
   <data name="Enter a host name, e.g. www.example.com." xml:space="preserve"><value>Saisissez un nom d'hôte, p. ex. www.example.com.</value></data>
+  <data name="Enter a name for the team." xml:space="preserve"><value>Saisissez un nom pour l'équipe.</value></data>
   <data name="Enter a path prefix; use / for all paths." xml:space="preserve"><value>Saisissez un préfixe de chemin ; utilisez / pour tous les chemins.</value></data>
   <data name="Enter a path, e.g. /cms/editor; use / for every path." xml:space="preserve"><value>Saisissez un chemin, p. ex. /cms/editor ; utilisez / pour tous les chemins.</value></data>
   <data name="Enter a path; it starts with /, e.g. /admin." xml:space="preserve"><value>Saisissez un chemin ; il commence par /, p. ex. /admin.</value></data>
   <data name="Enter a two-letter country code, e.g. BE, or leave it empty." xml:space="preserve"><value>Saisissez un code de pays à deux lettres, p. ex. BE, ou laissez vide.</value></data>
+  <data name="Enter a user name of at most 64 characters." xml:space="preserve"><value>Saisissez un nom d'utilisateur de 64 caractères au maximum.</value></data>
+  <data name="Enter a user name." xml:space="preserve"><value>Saisissez un nom d'utilisateur.</value></data>
   <data name="Enter a valid e-mail address." xml:space="preserve"><value>Saisissez une adresse e-mail valide.</value></data>
+  <data name="Enter an e-mail address." xml:space="preserve"><value>Saisissez une adresse e-mail.</value></data>
   <data name="Enter at least one country code, e.g. BE." xml:space="preserve"><value>Saisissez au moins un code de pays, p. ex. BE.</value></data>
   <data name="Enter at least one IP address or range that may still open the path, e.g. 203.0.113.0/24." xml:space="preserve"><value>Saisissez au moins une adresse ou plage IP qui peut encore ouvrir le chemin, p. ex. 203.0.113.0/24.</value></data>
   <data name="Enter at least one backend, e.g. http://10.0.0.5:8080 or a target such as nas/web." xml:space="preserve"><value>Saisissez au moins un backend, p. ex. http://10.0.0.5:8080 ou une cible comme nas/web.</value></data>
@@ -481,6 +509,7 @@
   <data name="Filter the request log" xml:space="preserve"><value>Filtrer le journal des requêtes</value></data>
   <data name="Filter the traffic" xml:space="preserve"><value>Filtrer le trafic</value></data>
   <data name="Filter with the form; the address bar keeps the filter, so you can bookmark a view. Times are in UTC. Turn on &quot;Live&quot; to see new requests as they arrive." xml:space="preserve"><value>Filtrez avec le formulaire ; la barre d'adresse conserve le filtre, vous pouvez donc mettre une vue en favori. Les heures sont en UTC. Activez « En direct » pour voir les nouvelles requêtes à leur arrivée.</value></data>
+  <data name="Finish your account" xml:space="preserve"><value>Terminez votre compte</value></data>
   <data name="Follow the browser's language" xml:space="preserve"><value>Suivre la langue du navigateur</value></data>
   <data name="Follow the system setting" xml:space="preserve"><value>Suivre le réglage du système</value></data>
   <data name="For" xml:space="preserve"><value>Pour</value></data>
@@ -508,6 +537,7 @@
   <data name="Give the target a name, e.g. nas." xml:space="preserve"><value>Donnez un nom à la cible, p. ex. nas.</value></data>
   <data name="Good" xml:space="preserve"><value>Bonnes</value></data>
   <data name="Good traffic" xml:space="preserve"><value>Bon trafic</value></data>
+  <data name="Has not finished the setup (own password and two-factor sign-in) yet. The one-time password works until {0} UTC." xml:space="preserve"><value>N'a pas encore terminé la configuration (mot de passe personnel et connexion en deux étapes). Le mot de passe à usage unique fonctionne jusqu'à {0} UTC.</value></data>
   <data name="HSTS" xml:space="preserve"><value>HSTS</value></data>
   <data name="HSTS on HTTPS" xml:space="preserve"><value>HSTS en HTTPS</value></data>
   <data name="HSTS settings changed." xml:space="preserve"><value>Réglages HSTS modifiés.</value></data>
@@ -537,6 +567,12 @@
   <data name="How long forwarded requests took, from arrival until the response was complete: the median (half were faster), the 95th and the 99th percentile (the slowest 5 and 1 in 100). The part the gateway itself adds (WAF, routing, logging) is measured apart from the backend's time. Kept per minute and coarser, as a histogram, so the values are accurate to about 12 %." xml:space="preserve"><value>La durée des requêtes transmises, de leur arrivée à la fin de la réponse : la médiane (la moitié était plus rapide), le 95e et le 99e centile (les 5 et 1 plus lentes sur 100). La part ajoutée par la passerelle elle-même (WAF, routage, journalisation) est mesurée à part du temps du backend. Conservé par minute et au-delà, sous forme d'histogramme : les valeurs sont précises à environ 12 %.</value></data>
   <data name="How many public requests the gateway handles, and how many of them are good, bad or failed. Good: forwarded, redirected or answered. Bad: blocked, rate limited, refused (fail-closed) or without a route. Failed: no backend answered. Live shows the last minutes, updated every second; the other periods come from the traffic history, which keeps older data coarser (per second for 3 days, up to per month for 3 years)." xml:space="preserve"><value>Combien de requêtes publiques la passerelle traite, et combien sont bonnes, mauvaises ou en échec. Bonnes : transmises, redirigées ou traitées. Mauvaises : bloquées, limitées, refusées (fail-closed) ou sans route. En échec : aucun backend n'a répondu. En direct montre les dernières minutes, mises à jour chaque seconde ; les autres périodes viennent de l'historique du trafic, qui conserve les données anciennes de façon plus grossière (par seconde pendant 3 jours, jusqu'à par mois pendant 3 ans).</value></data>
   <data name="I accept the &lt;a href=&quot;https://letsencrypt.org/repository/&quot; rel=&quot;noopener noreferrer&quot; target=&quot;_blank&quot;&gt;Let's Encrypt subscriber agreement&lt;/a&gt;" xml:space="preserve"><value>J'accepte le &lt;a href="https://letsencrypt.org/repository/" rel="noopener noreferrer" target="_blank"&gt;contrat d'abonné de Let's Encrypt&lt;/a&gt;</value></data>
+  <data name="I have saved the recovery codes" xml:space="preserve"><value>J'ai enregistré les codes de récupération</value></data>
+  <data name="If you did not expect this e-mail, ignore it: nobody can use the account without the one-time password." xml:space="preserve"><value>Si vous n'attendiez pas cet e-mail, ignorez-le : personne ne peut utiliser le compte sans le mot de passe à usage unique.</value></data>
+  <data name="Invitation" xml:space="preserve"><value>Invitation</value></data>
+  <data name="Invitation expired" xml:space="preserve"><value>Invitation expirée</value></data>
+  <data name="Invite a user" xml:space="preserve"><value>Inviter un utilisateur</value></data>
+  <data name="Invited" xml:space="preserve"><value>Invité</value></data>
   <data name="IP address or host name, e.g. 192.168.1.20 or nas.local. With a MAC address: optional, the address to use until the MAC address is found." xml:space="preserve"><value>Adresse IP ou nom d'hôte, p. ex. 192.168.1.20 ou nas.local. Avec une adresse MAC : facultatif, l'adresse à utiliser jusqu'à ce que l'adresse MAC soit trouvée.</value></data>
   <data name="IP allow list" xml:space="preserve"><value>Liste d'IP autorisées</value></data>
   <data name="IP block list" xml:space="preserve"><value>Liste de blocage d'IP</value></data>
@@ -569,6 +605,7 @@
   <data name="Kinds of traffic" xml:space="preserve"><value>Types de trafic</value></data>
   <data name="Label" xml:space="preserve"><value>Libellé</value></data>
   <data name="Language" xml:space="preserve"><value>Langue</value></data>
+  <data name="Language of the e-mail" xml:space="preserve"><value>Langue de l'e-mail</value></data>
   <data name="Largest body inspected (bytes)" xml:space="preserve"><value>Plus grand corps inspecté (octets)</value></data>
   <data name="Last" xml:space="preserve"><value>Dernière</value></data>
   <data name="Last 15 minutes" xml:space="preserve"><value>15 dernières minutes</value></data>
@@ -608,6 +645,7 @@
   <data name="Location of the client" xml:space="preserve"><value>Emplacement du client</value></data>
   <data name="Location: also match while it is not known yet" xml:space="preserve"><value>Emplacement : correspondre aussi tant qu'il n'est pas encore connu</value></data>
   <data name="Lock a path to your IP addresses" xml:space="preserve"><value>Réserver un chemin à vos adresses IP</value></data>
+  <data name="Locked" xml:space="preserve"><value>Verrouillé</value></data>
   <data name="Log only" xml:space="preserve"><value>Journaliser seulement</value></data>
   <data name="Log requests to a path" xml:space="preserve"><value>Journaliser les requêtes vers un chemin</value></data>
   <data name="Log retention" xml:space="preserve"><value>Conservation du journal</value></data>
@@ -627,6 +665,7 @@
   <data name="MAC address" xml:space="preserve"><value>Adresse MAC</value></data>
   <data name="Main navigation" xml:space="preserve"><value>Navigation principale</value></data>
   <data name="Make new recovery codes" xml:space="preserve"><value>Créer de nouveaux codes de récupération</value></data>
+  <data name="Make the team" xml:space="preserve"><value>Créer l'équipe</value></data>
   <data name="Manage" xml:space="preserve"><value>Gérer</value></data>
   <data name="Manage certificates" xml:space="preserve"><value>Gérer les certificats</value></data>
   <data name="Manage rate limits" xml:space="preserve"><value>Gérer les limites de débit</value></data>
@@ -635,7 +674,11 @@
   <data name="Matched a log-only rule" xml:space="preserve"><value>Correspondent à une règle de journalisation seule</value></data>
   <data name="MatchUnknownLocation is only used with the location fields (Country, Region, Asn, IsProxy)." xml:space="preserve"><value>MatchUnknownLocation n'est utilisé qu'avec les champs d'emplacement (Country, Region, Asn, IsProxy).</value></data>
   <data name="Maximum size (MB)" xml:space="preserve"><value>Taille maximale (Mo)</value></data>
+  <data name="May use the whole admin UI." xml:space="preserve"><value>Peut utiliser toute l'interface d'administration.</value></data>
   <data name="Median" xml:space="preserve"><value>Médiane</value></data>
+  <data name="Member added." xml:space="preserve"><value>Membre ajouté.</value></data>
+  <data name="Member removed." xml:space="preserve"><value>Membre retiré.</value></data>
+  <data name="Members" xml:space="preserve"><value>Membres</value></data>
   <data name="Message for visitors" xml:space="preserve"><value>Message pour les visiteurs</value></data>
   <data name="Method" xml:space="preserve"><value>Méthode</value></data>
   <data name="Methods" xml:space="preserve"><value>Méthodes</value></data>
@@ -646,6 +689,8 @@
   <data name="Mostly {0}, from {1}." xml:space="preserve"><value>Surtout {0}, depuis {1}.</value></data>
   <data name="Mostly {0}." xml:space="preserve"><value>Surtout {0}.</value></data>
   <data name="Name" xml:space="preserve"><value>Nom</value></data>
+  <data name="Name and description" xml:space="preserve"><value>Nom et description</value></data>
+  <data name="Name and e-mail address" xml:space="preserve"><value>Nom et adresse e-mail</value></data>
   <data name="Nederlands" xml:space="preserve"><value>Nederlands</value></data>
   <data name="Needs JavaScript to update." xml:space="preserve"><value>Nécessite JavaScript pour se mettre à jour.</value></data>
   <data name="Needs subdomains and at least 365 days." xml:space="preserve"><value>Exige les sous-domaines et au moins 365 jours.</value></data>
@@ -656,8 +701,11 @@
   <data name="New password again" xml:space="preserve"><value>Confirmer le nouveau mot de passe</value></data>
   <data name="New recovery codes" xml:space="preserve"><value>Nouveaux codes de récupération</value></data>
   <data name="New recovery codes made; the old ones no longer work." xml:space="preserve"><value>Nouveaux codes de récupération créés ; les anciens ne fonctionnent plus.</value></data>
+  <data name="New team" xml:space="preserve"><value>Nouvelle équipe</value></data>
   <data name="Newer" xml:space="preserve"><value>Plus récentes</value></data>
   <data name="Newest stored" xml:space="preserve"><value>Plus récent</value></data>
+  <data name="No" xml:space="preserve"><value>Non</value></data>
+  <data name="No access" xml:space="preserve"><value>Pas d'accès</value></data>
   <data name="No API key is configured." xml:space="preserve"><value>Aucune clé d'API n'est configurée.</value></data>
   <data name="No API key is configured: nothing AI-related runs and nothing is sent anywhere." xml:space="preserve"><value>Aucune clé d'API n'est configurée : rien de lié à l'IA ne s'exécute et rien n'est envoyé nulle part.</value></data>
   <data name="No API key: the AI features are off and nothing is sent." xml:space="preserve"><value>Pas de clé d'API : les fonctions d'IA sont désactivées et rien n'est envoyé.</value></data>
@@ -680,6 +728,7 @@
   <data name="No entry." xml:space="preserve"><value>Aucune entrée.</value></data>
   <data name="No forwarded requests in this period." xml:space="preserve"><value>Aucune requête transmise pendant cette période.</value></data>
   <data name="No host name has a certificate yet, so HTTPS connections are refused. Upload a certificate and choose its host names." xml:space="preserve"><value>Aucun nom d'hôte n'a encore de certificat, les connexions HTTPS sont donc refusées. Téléversez un certificat et choisissez ses noms d'hôte.</value></data>
+  <data name="No members" xml:space="preserve"><value>Aucun membre</value></data>
   <data name="No notice below this many requests a minute, so a quiet site does not get notices about a handful of requests." xml:space="preserve"><value>Pas d'alerte en dessous de ce nombre de requêtes par minute, pour qu'un site calme ne reçoive pas d'alertes pour une poignée de requêtes.</value></data>
   <data name="No primary backend is healthy; traffic goes to {0}." xml:space="preserve"><value>Aucun backend principal n'est en bonne santé ; le trafic va vers {0}.</value></data>
   <data name="No proposals yet." xml:space="preserve"><value>Pas encore de propositions.</value></data>
@@ -699,6 +748,7 @@
   <data name="No rules yet. Attack detection and rate limits still protect your routes." xml:space="preserve"><value>Pas encore de règles. La détection des attaques et les limites de débit protègent toujours vos routes.</value></data>
   <data name="No sources in this period (sources are kept per minute and coarser)." xml:space="preserve"><value>Aucune source pendant cette période (les sources sont conservées par minute et au-delà).</value></data>
   <data name="No targets yet. Routes forward to addresses such as http://10.0.0.5:8080. Add a target to give a machine and its ports a name that routes can use." xml:space="preserve"><value>Pas encore de cibles. Les routes transmettent à des adresses comme http://10.0.0.5:8080. Ajoutez une cible pour donner à une machine et à ses ports un nom que les routes peuvent utiliser.</value></data>
+  <data name="No teams yet." xml:space="preserve"><value>Pas encore d'équipes.</value></data>
   <data name="No unusual traffic noticed." xml:space="preserve"><value>Aucun trafic inhabituel remarqué.</value></data>
   <data name="No versions stored yet." xml:space="preserve"><value>Aucune version enregistrée.</value></data>
   <data name="None" xml:space="preserve"><value>Aucune</value></data>
@@ -710,6 +760,7 @@
   <data name="Not a valid IP address or range: {0}" xml:space="preserve"><value>Adresse ou plage IP invalide : {0}</value></data>
   <data name="Not found" xml:space="preserve"><value>Introuvable</value></data>
   <data name="Not found: no traffic" xml:space="preserve"><value>Introuvable : aucun trafic</value></data>
+  <data name="Not in a team. Add users to a team on the Teams page." xml:space="preserve"><value>Dans aucune équipe. Ajoutez des utilisateurs à une équipe sur la page Équipes.</value></data>
   <data name="Not issued yet" xml:space="preserve"><value>Pas encore émis</value></data>
   <data name="Not needed for a PFX file, or when the key is in the certificate file." xml:space="preserve"><value>Inutile pour un fichier PFX, ou si la clé est dans le fichier du certificat.</value></data>
   <data name="Not yet" xml:space="preserve"><value>Pas encore</value></data>
@@ -741,6 +792,7 @@
   <data name="One per line. For the client IP: addresses or ranges such as 203.0.113.0/24 or 2001:db8::/32. Patterns use .NET regular expressions." xml:space="preserve"><value>Une par ligne. Pour l'IP du client : adresses ou plages comme 203.0.113.0/24 ou 2001:db8::/32. Les motifs utilisent les expressions régulières .NET.</value></data>
   <data name="One per line: an address such as http://10.0.0.5:8080, https://backend.local:8443 or 10.0.0.5:8080 (http), or a target and port label such as nas/web (see Targets)." xml:space="preserve"><value>Un par ligne : une adresse comme http://10.0.0.5:8080, https://backend.local:8443 ou 10.0.0.5:8080 (http), ou une cible et un libellé de port comme nas/web (voir Cibles).</value></data>
   <data name="One-click presets" xml:space="preserve"><value>Préréglages en un clic</value></data>
+  <data name="One-time password: {0}" xml:space="preserve"><value>Mot de passe à usage unique : {0}</value></data>
   <data name="Only a proposal that was not applied can be discarded." xml:space="preserve"><value>Seule une proposition non appliquée peut être écartée.</value></data>
   <data name="Only bad requests from {0}." xml:space="preserve"><value>Seulement les mauvaises requêtes de {0}.</value></data>
   <data name="Only bad requests to {0}." xml:space="preserve"><value>Seulement les mauvaises requêtes vers {0}.</value></data>
@@ -876,6 +928,7 @@
   <data name="Remove the route from these first, or disable the route instead." xml:space="preserve"><value>Retirez d'abord la route de ceux-ci, ou désactivez plutôt la route.</value></data>
   <data name="Remove the stored API key" xml:space="preserve"><value>Supprimer la clé API enregistrée</value></data>
   <data name="Removed" xml:space="preserve"><value>Supprimé</value></data>
+  <data name="Repeat the new password" xml:space="preserve"><value>Répétez le nouveau mot de passe</value></data>
   <data name="Replace the API key" xml:space="preserve"><value>Remplacer la clé d'API</value></data>
   <data name="Replace the current configuration and its history" xml:space="preserve"><value>Remplacer la configuration actuelle et son historique</value></data>
   <data name="Replace the example host names and addresses with your own." xml:space="preserve"><value>Remplacez les noms d'hôte et adresses d'exemple par les vôtres.</value></data>
@@ -907,6 +960,7 @@
   <data name="Requests under /api go to a separate API server; the rest of the site is unaffected." xml:space="preserve"><value>Les requêtes sous /api vont vers un serveur d'API distinct ; le reste du site n'est pas concerné.</value></data>
   <data name="Requests under {0}" xml:space="preserve"><value>Requêtes sous {0}</value></data>
   <data name="Require an API key header" xml:space="preserve"><value>Exiger un en-tête de clé d'API</value></data>
+  <data name="Reset the password" xml:space="preserve"><value>Réinitialiser le mot de passe</value></data>
   <data name="Response time in milliseconds ({0}, logarithmic scale)" xml:space="preserve"><value>Temps de réponse en millisecondes ({0}, échelle logarithmique)</value></data>
   <data name="Response times" xml:space="preserve"><value>Temps de réponse</value></data>
   <data name="Restore a backup" xml:space="preserve"><value>Restaurer une sauvegarde</value></data>
@@ -944,7 +998,15 @@
   <data name="Rules" xml:space="preserve"><value>Règles</value></data>
   <data name="Rules allow or block requests, for example by IP address or path. They run in priority order; the first Allow or Block decides." xml:space="preserve"><value>Les règles autorisent ou bloquent des requêtes, par exemple selon l'adresse IP ou le chemin. Elles s'exécutent par ordre de priorité ; la première autorisation ou le premier blocage décide.</value></data>
   <data name="Rules allow or block requests, for example by IP address, path or header. They run in priority order (lowest number first); the first matching Allow or Block rule decides. &quot;Log only&quot; rules just record a match. Requests no rule decides on are allowed, after attack detection and rate limits." xml:space="preserve"><value>Les règles autorisent ou bloquent des requêtes, par exemple selon l'adresse IP, le chemin ou un en-tête. Elles s'exécutent par ordre de priorité (le plus petit numéro d'abord) ; la première règle d'autorisation ou de blocage qui correspond décide. Les règles « journaliser seulement » ne font qu'enregistrer une correspondance. Les requêtes sur lesquelles aucune règle ne décide sont autorisées, après la détection des attaques et les limites de débit.</value></data>
+  <data name="Saved." xml:space="preserve"><value>Enregistré.</value></data>
+  <data name="Send the invitation" xml:space="preserve"><value>Envoyer l'invitation</value></data>
+  <data name="Send the invitation again" xml:space="preserve"><value>Renvoyer l'invitation</value></data>
+  <data name="Sends a new one-time password by e-mail. The old one stops working." xml:space="preserve"><value>Envoie un nouveau mot de passe à usage unique par e-mail. L'ancien ne fonctionne plus.</value></data>
+  <data name="Sends a one-time password by e-mail, like an invitation: the user chooses a new password and sets up two-factor sign-in again. All their sessions end." xml:space="preserve"><value>Envoie un mot de passe à usage unique par e-mail, comme une invitation : l'utilisateur choisit un nouveau mot de passe et reconfigure la connexion en deux étapes. Toutes ses sessions se terminent.</value></data>
   <data name="SHA-256 thumbprint" xml:space="preserve"><value>Empreinte SHA-256</value></data>
+  <data name="Sign in first." xml:space="preserve"><value>Connectez-vous d'abord.</value></data>
+  <data name="Sign in with these, then choose your own password and set up two-factor sign-in with an authenticator app on your phone. The one-time password works for {0} hours and only until you have chosen your own." xml:space="preserve"><value>Connectez-vous avec ces informations, puis choisissez votre propre mot de passe et configurez la connexion en deux étapes avec une application d'authentification sur votre téléphone. Le mot de passe à usage unique fonctionne {0} heures et seulement jusqu'à ce que vous ayez choisi le vôtre.</value></data>
+  <data name="Signing in needs your password and a 6-digit code from an authenticator app on your phone (for example Microsoft Authenticator, Google Authenticator or 1Password)." xml:space="preserve"><value>La connexion demande votre mot de passe et un code à 6 chiffres d'une application d'authentification sur votre téléphone (par exemple Microsoft Authenticator, Google Authenticator ou 1Password).</value></data>
   <data name="SQL injection" xml:space="preserve"><value>Injection SQL</value></data>
   <data name="SQL injection detection" xml:space="preserve"><value>Détection des injections SQL</value></data>
   <data name="Same configuration as version {0}." xml:space="preserve"><value>Même configuration que la version {0}.</value></data>
@@ -1021,6 +1083,9 @@
   <data name="Start short (a day) and raise it to a year once everything works over HTTPS. 0 tells browsers to forget it. &lt;strong&gt;Subdomains&lt;/strong&gt; extends it to every subdomain; &lt;strong&gt;preload&lt;/strong&gt; asks to be built into browsers (hstspreload.org) and is very hard to undo." xml:space="preserve"><value>Commencez court (un jour) et passez à un an quand tout fonctionne en HTTPS. 0 demande aux navigateurs de l'oublier. &lt;strong&gt;Sous-domaines&lt;/strong&gt; l'étend à tous les sous-domaines ; &lt;strong&gt;preload&lt;/strong&gt; demande l'intégration dans les navigateurs (hstspreload.org) et est très difficile à annuler.</value></data>
   <data name="Started from the template &quot;{0}&quot;." xml:space="preserve"><value>Créé à partir du modèle « {0} ».</value></data>
   <data name="Status" xml:space="preserve"><value>État</value></data>
+  <data name="Step 1 of 3: choose your password" xml:space="preserve"><value>Étape 1 sur 3 : choisissez votre mot de passe</value></data>
+  <data name="Step 2 of 3: set up two-factor sign-in" xml:space="preserve"><value>Étape 2 sur 3 : configurez la connexion en deux étapes</value></data>
+  <data name="Step 3 of 3: save your recovery codes" xml:space="preserve"><value>Étape 3 sur 3 : enregistrez vos codes de récupération</value></data>
   <data name="Still learning what is usual: notices start after a day of traffic history ({0} hours so far)." xml:space="preserve"><value>Apprend encore ce qui est habituel : les alertes commencent après un jour d'historique du trafic ({0} heures jusqu'ici).</value></data>
   <data name="Stop aggressive bots: each client IP gets a fair number of requests per minute." xml:space="preserve"><value>Arrêter les robots agressifs : chaque IP de client a droit à un nombre raisonnable de requêtes par minute.</value></data>
   <data name="Stored (UTC)" xml:space="preserve"><value>Enregistrée (UTC)</value></data>
@@ -1038,6 +1103,17 @@
   <data name="Switched off with the traffic counts." xml:space="preserve"><value>Désactivé avec le comptage du trafic.</value></data>
   <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Active la détection des injections SQL, du cross-site scripting, des traversées de chemin, des injections de commandes et des outils d'attaque, et ajoute deux règles : l'une bloque les requêtes vers des fichiers cachés et des restes qui ne doivent jamais être publics (.git, .env, copies de sauvegarde comme index.php.bak, dumps comme backup.zip), l'autre bloque les méthodes TRACE et TRACK, qui ne servent qu'à sonder les serveurs.</value></data>
   <data name="System" xml:space="preserve"><value>Système</value></data>
+  <data name="Team" xml:space="preserve"><value>Équipe</value></data>
+  <data name="Team {0}" xml:space="preserve"><value>Équipe {0}</value></data>
+  <data name="Teams" xml:space="preserve"><value>Équipes</value></data>
+  <data name="That is too long for an e-mail address." xml:space="preserve"><value>C'est trop long pour une adresse e-mail.</value></data>
+  <data name="That team does not exist (any more)." xml:space="preserve"><value>Cette équipe n'existe pas (ou plus).</value></data>
+  <data name="That team does not exist." xml:space="preserve"><value>Cette équipe n'existe pas.</value></data>
+  <data name="That team or user does not exist." xml:space="preserve"><value>Cette équipe ou cet utilisateur n'existe pas.</value></data>
+  <data name="That user does not exist (any more)." xml:space="preserve"><value>Cet utilisateur n'existe pas (ou plus).</value></data>
+  <data name="That user does not exist." xml:space="preserve"><value>Cet utilisateur n'existe pas.</value></data>
+  <data name="That user has no e-mail address." xml:space="preserve"><value>Cet utilisateur n'a pas d'adresse e-mail.</value></data>
+  <data name="That would leave nobody who can administer the WAF. Make another user, or a team with at least one member, a WAF Administrator first." xml:space="preserve"><value>Plus personne ne pourrait administrer le WAF. Faites d'abord d'un autre utilisateur, ou d'une équipe avec au moins un membre, un administrateur WAF.</value></data>
   <data name="The API key does not look like an ip2location.io key." xml:space="preserve"><value>La clé API ne ressemble pas à une clé ip2location.io.</value></data>
   <data name="The API key is too long." xml:space="preserve"><value>La clé API est trop longue.</value></data>
   <data name="the client is a known proxy" xml:space="preserve"><value>le client est un proxy connu</value></data>
@@ -1048,9 +1124,18 @@
   <data name="the country" xml:space="preserve"><value>le pays</value></data>
   <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>Le nombre de recherches par jour doit être compris entre 1 et 10000000.</value></data>
   <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>Le nombre de recherches par jour doit être compris entre 1 et {0}.</value></data>
+  <data name="The invitation could not be sent: {0}" xml:space="preserve"><value>L'invitation n'a pas pu être envoyée : {0}</value></data>
+  <data name="The name may not contain control characters." xml:space="preserve"><value>Le nom ne peut pas contenir de caractères de contrôle.</value></data>
   <data name="the network (ASN)" xml:space="preserve"><value>le réseau (ASN)</value></data>
+  <data name="The one-time password is sent here." xml:space="preserve"><value>Le mot de passe à usage unique est envoyé ici.</value></data>
+  <data name="The people who can sign in. A WAF Administrator can use this whole admin UI; the role is held by a user directly or through a team. A new user gets an e-mail with a one-time password, and must then choose a password and set up two-factor sign-in. Other users cannot open this admin UI." xml:space="preserve"><value>Les personnes qui peuvent se connecter. Un administrateur WAF peut utiliser toute cette interface d'administration ; le rôle est détenu par un utilisateur directement ou via une équipe. Un nouvel utilisateur reçoit un e-mail avec un mot de passe à usage unique, puis doit choisir un mot de passe et configurer la connexion en deux étapes. Les autres utilisateurs ne peuvent pas ouvrir cette interface.</value></data>
   <data name="the region" xml:space="preserve"><value>la région</value></data>
   <data name="The standard colors" xml:space="preserve"><value>Les couleurs standard</value></data>
+  <data name="The team was not made." xml:space="preserve"><value>L'équipe n'a pas été créée.</value></data>
+  <data name="The user gets an e-mail with a one-time password that nobody else sees, not even you. With it they sign in once, then choose their own password and set up two-factor sign-in." xml:space="preserve"><value>L'utilisateur reçoit un e-mail avec un mot de passe à usage unique que personne d'autre ne voit, pas même vous. Il s'en sert pour se connecter une fois, puis choisit son propre mot de passe et configure la connexion en deux étapes.</value></data>
+  <data name="The user was not invited." xml:space="preserve"><value>L'utilisateur n'a pas été invité.</value></data>
+  <data name="This team is the only administrator access: it cannot be emptied." xml:space="preserve"><value>Cette équipe est le seul accès administrateur : elle ne peut pas être vidée.</value></data>
+  <data name="Too many wrong passwords: the account is locked for a while." xml:space="preserve"><value>Trop de mots de passe incorrects : le compte est verrouillé pour un moment.</value></data>
   <data name="TRACE and TRACK are only used to probe servers." xml:space="preserve"><value>TRACE et TRACK ne servent qu'à sonder les serveurs.</value></data>
   <data name="Table" xml:space="preserve"><value>Tableau</value></data>
   <data name="Target #{0}" xml:space="preserve"><value>Cible n° {0}</value></data>
@@ -1248,8 +1333,10 @@
   <data name="Two-factor sign-in is off." xml:space="preserve"><value>La connexion à deux facteurs est désactivée.</value></data>
   <data name="Two-factor sign-in is on for your account (&lt;a href=&quot;account/two-factor&quot;&gt;set it up&lt;/a&gt;)." xml:space="preserve"><value>La connexion à deux facteurs est activée pour votre compte (&lt;a href="account/two-factor"&gt;la configurer&lt;/a&gt;).</value></data>
   <data name="Two-factor sign-in is on." xml:space="preserve"><value>La connexion à deux facteurs est activée.</value></data>
+  <data name="Two-factor sign-in is required for your account and cannot be turned off." xml:space="preserve"><value>La connexion en deux étapes est obligatoire pour votre compte et ne peut pas être désactivée.</value></data>
   <data name="Two-factor sign-in turned off." xml:space="preserve"><value>Connexion à deux facteurs désactivée.</value></data>
   <data name="Two-factor sign-in turned on; new recovery codes made." xml:space="preserve"><value>Connexion à deux facteurs activée ; nouveaux codes de récupération créés.</value></data>
+  <data name="Two-factor sign-in:" xml:space="preserve"><value>Connexion en deux étapes :</value></data>
   <data name="Two-letter codes, one per line or separated by commas, e.g. BE, NL. Only visitors from these countries may open the path." xml:space="preserve"><value>Codes à deux lettres, un par ligne ou séparés par des virgules, p. ex. BE, NL. Seuls les visiteurs de ces pays peuvent ouvrir le chemin.</value></data>
   <data name="Unavailable: public traffic is refused" xml:space="preserve"><value>Indisponible : le trafic public est refusé</value></data>
   <data name="Undo (restore version {0})" xml:space="preserve"><value>Annuler (restaurer la version {0})</value></data>
@@ -1258,6 +1345,8 @@
   <data name="Unit" xml:space="preserve"><value>Unité</value></data>
   <data name="Unknown" xml:space="preserve"><value>Inconnu</value></data>
   <data name="Unknown user name" xml:space="preserve"><value>Nom d'utilisateur inconnu</value></data>
+  <data name="Unlock" xml:space="preserve"><value>Déverrouiller</value></data>
+  <data name="Unlocked." xml:space="preserve"><value>Déverrouillé.</value></data>
   <data name="Update preview" xml:space="preserve"><value>Mettre à jour l'aperçu</value></data>
   <data name="Upload" xml:space="preserve"><value>Téléverser</value></data>
   <data name="Upload a certificate" xml:space="preserve"><value>Téléverser un certificat</value></data>
@@ -1267,6 +1356,8 @@
   <data name="Uploaded certificates and their private keys are only in a full backup with &quot;Include secrets&quot;; restoring it adds them to this gateway's certificate store." xml:space="preserve"><value>Les certificats téléversés et leurs clés privées ne figurent que dans une sauvegarde complète avec « Inclure les secrets » ; la restaurer les ajoute au magasin de certificats de cette passerelle.</value></data>
   <data name="Use 0 (no age limit) up to 3650 days." xml:space="preserve"><value>Utilisez de 0 (pas de limite d'âge) à 3650 jours.</value></data>
   <data name="Use 2 to 100 times the usual level." xml:space="preserve"><value>Utilisez 2 à 100 fois le niveau habituel.</value></data>
+  <data name="Use at most 300 characters." xml:space="preserve"><value>Utilisez au maximum 300 caractères.</value></data>
+  <data name="Use at most 64 characters for the name." xml:space="preserve"><value>Utilisez au maximum 64 caractères pour le nom.</value></data>
   <data name="Use Let's Encrypt" xml:space="preserve"><value>Utiliser Let's Encrypt</value></data>
   <data name="Use Let's Encrypt for a host name" xml:space="preserve"><value>Utiliser Let's Encrypt pour un nom d'hôte</value></data>
   <data name="Use a host name such as admin.example.com (not an IP address): it needs a certificate." xml:space="preserve"><value>Utilisez un nom d'hôte comme admin.example.com (pas une adresse IP) : il lui faut un certificat.</value></data>
@@ -1289,8 +1380,12 @@
   <data name="Used by: {0}. Saving changes where these routes forward to, at once." xml:space="preserve"><value>Utilisé par : {0}. L'enregistrement change aussitôt la destination de ces routes.</value></data>
   <data name="Used for" xml:space="preserve"><value>Utilisé pour</value></data>
   <data name="Used on the request log, the Performance page and in rules on the country or region." xml:space="preserve"><value>Utilisés dans le journal des requêtes, sur la page Performances et dans les règles sur le pays ou la région.</value></data>
+  <data name="User" xml:space="preserve"><value>Utilisateur</value></data>
   <data name="User name" xml:space="preserve"><value>Nom d'utilisateur</value></data>
+  <data name="User name: {0}" xml:space="preserve"><value>Nom d'utilisateur : {0}</value></data>
+  <data name="User {0}" xml:space="preserve"><value>Utilisateur {0}</value></data>
   <data name="Username '{0}' is invalid, can only contain letters or digits." xml:space="preserve"><value>Le nom d'utilisateur « {0} » est invalide ; il ne peut contenir que des lettres ou des chiffres.</value></data>
+  <data name="Users" xml:space="preserve"><value>Utilisateurs</value></data>
   <data name="Usual" xml:space="preserve"><value>Habituel</value></data>
   <data name="Valid" xml:space="preserve"><value>Valide</value></data>
   <data name="Valid for" xml:space="preserve"><value>Valable pour</value></data>
@@ -1307,6 +1402,7 @@
   <data name="View the configuration history" xml:space="preserve"><value>Voir l'historique de la configuration</value></data>
   <data name="View the history" xml:space="preserve"><value>Voir l'historique</value></data>
   <data name="Visitors whose browser prefers Dutch, French or German get the message in their language; empty: the message above." xml:space="preserve"><value>Les visiteurs dont le navigateur préfère le néerlandais, le français ou l'allemand reçoivent le message dans leur langue ; vide : le message ci-dessus.</value></data>
+  <data name="WAF Administrator" xml:space="preserve"><value>Administrateur WAF</value></data>
   <data name="WAF event" xml:space="preserve"><value>Événement WAF</value></data>
   <data name="Waiting for a lookup" xml:space="preserve"><value>En attente de recherche</value></data>
   <data name="Waiting for review" xml:space="preserve"><value>En attente de vérification</value></data>
@@ -1359,7 +1455,11 @@
   <data name="Wrong 2FA code" xml:space="preserve"><value>Mauvais code 2FA</value></data>
   <data name="Wrong host name" xml:space="preserve"><value>Mauvais nom d'hôte</value></data>
   <data name="Wrong password" xml:space="preserve"><value>Mauvais mot de passe</value></data>
+  <data name="Yes" xml:space="preserve"><value>Oui</value></data>
+  <data name="Yes, via {0}" xml:space="preserve"><value>Oui, via {0}</value></data>
+  <data name="You are invited to {0}" xml:space="preserve"><value>Vous êtes invité à {0}</value></data>
   <data name="You are not on the gateway's own machine. Enter the one-time setup token: the gateway printed it to its service log at startup (look for &quot;No admin account exists yet&quot;). It is used up once the account exists." xml:space="preserve"><value>Vous n'êtes pas sur la machine de la passerelle. Saisissez le jeton d'installation à usage unique : la passerelle l'a écrit dans son journal de service au démarrage (cherchez « No admin account exists yet »). Il n'est plus valable une fois le compte créé.</value></data>
+  <data name="You are signed in, but this account is not a WAF Administrator, so it cannot use this admin UI." xml:space="preserve"><value>Vous êtes connecté, mais ce compte n'est pas administrateur WAF et ne peut donc pas utiliser cette interface d'administration.</value></data>
   <data name="You are signed out." xml:space="preserve"><value>Vous êtes déconnecté.</value></data>
   <data name="Your IP addresses" xml:space="preserve"><value>Vos adresses IP</value></data>
   <data name="Your account" xml:space="preserve"><value>Votre compte</value></data>
@@ -1520,6 +1620,7 @@
   <data name="{0} (or not known yet)" xml:space="preserve"><value>{0} (ou pas encore connu)</value></data>
   <data name="{0} (version {1})" xml:space="preserve"><value>{0} (version {1})</value></data>
   <data name="{0} (version {1})." xml:space="preserve"><value>{0} (version {1}).</value></data>
+  <data name="{0} invited you to {1}." xml:space="preserve"><value>{0} vous a invité à {1}.</value></data>
   <data name="{0} of {1} lookups used today (UTC)." xml:space="preserve"><value>{0} recherches sur {1} utilisées aujourd'hui (UTC).</value></data>
   <data name="{0} UTC by {1}, for &lt;a href=&quot;history/{2}&quot;&gt;version {2}&lt;/a&gt;" xml:space="preserve"><value>{0} UTC par {1}, pour la &lt;a href="history/{2}"&gt;version {2}&lt;/a&gt;</value></data>
   <data name="{0} UTC: {1} by age, {2} by size" xml:space="preserve"><value>{0} UTC : {1} pour l'âge, {2} pour la taille</value></data>

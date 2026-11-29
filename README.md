@@ -20,6 +20,7 @@ Built for personal use (one administrator, a modest number of sites), but design
 - **Fail-closed**: if the engine or its configuration fails, traffic is blocked (HTTP 503), never passed through unchecked
 - **Web UI** with plain-language forms, inline help, a sample/template library and one-click presets
 - **AI configuration assistant** (optional): describe what you want in a sentence, review a generated diff, then approve it
+- **Users and teams**: invite people by e-mail (one-time password, own password and two-factor sign-in required), give them the WAF Administrator role directly or through a team; the WAF always keeps an administrator
 - **User-friendly logs**: filter and search what was blocked or routed, and turn any log entry into a route or rule with one click
 - **TLS** with Let's Encrypt (automatic renewal) or your own certificates, selectable per hostname
 - **Runs on Windows 11, Windows Server and Ubuntu on Raspberry Pi** as a Windows service or systemd service
@@ -130,6 +131,19 @@ The **Remote access** page makes the admin UI reachable from other machines on a
 Turn it off on the page, or on the gateway's machine with `wafctl admin unregister-url` (also when you are locked out); a running gateway applies it within seconds. The settings are stored on this machine only (`identity.db`), never in configuration exports or backups.
 
 The admin UI is exempt from user-defined WAF rules and from the fail-closed 503 state, so a bad rule can never lock you out.
+
+### Users and teams
+
+![Users](docs/images/admin-users.png)
+
+More than one person can manage the gateway. The **Users** and **Teams** pages manage who can sign in; the built-in **WAF Administrator** role may use the whole admin UI, held by a user directly or through a team. The first account (the first-run setup) is the first administrator, and existing accounts become administrators when you upgrade.
+
+- **Invitations.** A new user gets an e-mail with a random **one-time password** (20 characters, valid for 72 hours and for one sign-in; not even the administrator sees it). With it they sign in once, then must choose their own password and **set up two-factor sign-in** (with recovery codes); until both are done the account can do nothing. Two-factor sign-in cannot be turned off by users made this way. Sending the invitation again, or resetting the password of another user, works the same way and the old one-time password stops working. Inviting needs e-mail to be set up; until then the page says so.
+- **There is always an administrator.** The change that would leave nobody who can administer the WAF is refused: deleting the last administrator (the first user too), taking the role from them, removing the last member of the only team that has the role, taking the role from that team, or deleting it. The check is made in the same database transaction as the change, so two changes at the same moment cannot together break it. A user who has not finished the invitation does not count.
+- **Access is checked on every request** against the database: removing a role, a team membership or an account takes effect at the next request, not at the end of the session. Users without the role can only use their own account page (password, two-factor sign-in, login history).
+- **Audited.** User, team, role and invitation changes are in the audit log; so are refusals. Passwords and one-time passwords never are.
+- **Recovery.** `wafctl admin list` shows the users; `wafctl admin add --user <name>` makes an administrator on the gateway's machine even when nobody can sign in.
+- The accounts are machine-local (`identity.db`): not part of configuration versions, exports or backups.
 
 ## Configuration concepts
 
@@ -667,6 +681,8 @@ wafctl mode enforce                          # block again
 wafctl config restore-last-good              # activate the configuration that was active before the current one
 wafctl config restore-last-good --version 7  # activate version 7 again
 wafctl config history                        # list the newest configuration versions
+wafctl admin list                            # the users: administrators, teams, invitations
+wafctl admin add --user <name>               # make a WAF Administrator (the way back in when nobody can sign in)
 wafctl admin reset-password                  # new password; also unlocks the account and ends all sessions
 wafctl admin reset-2fa                       # turn two-factor sign-in off
 wafctl admin allow-ip <address-or-cidr>      # add an address range to the remote admin allowlist
@@ -676,7 +692,7 @@ wafctl status                                # data folder, active configuration
 
 - **Local privileges only.** `wafctl` needs no network and no sign-in: it works directly on the data folder (`config.db`, `identity.db`). Run it as Administrator on Windows. On Linux, run it with `sudo` (`sudo wafctl status`): the installed `wafctl` switches to the service account, so files it writes stay the service's. It finds the data folder the same way the service does (the same appsettings and environment variables); `--data-dir <path>` points it elsewhere.
 - **Configuration changes are normal versions.** `rules disable-all`, `mode …` and `config restore-last-good` check the result like the admin UI does, store it as a new configuration version and make it the active one. A running gateway applies it within about two seconds; a stopped one uses it at the next start. Nothing is changed when there is nothing to do.
-- **Accounts.** `admin reset-password` asks for the new password twice without showing it (or reads one line with `--password-stdin` for scripts); the same rules as in the admin UI apply. With several admin accounts, choose one with `--user <name>`.
+- **Accounts.** `admin reset-password` asks for the new password twice without showing it (or reads one line with `--password-stdin` for scripts); the same rules as in the admin UI apply. With several accounts, choose one with `--user <name>`. `admin add` creates a WAF Administrator.
 - **Remote admin access** settings (registered URL and allowlist) are stored on this machine only, next to the admin account, and are never part of configuration exports or backups.
 - **Audited.** Every change is recorded in the audit log, with the operating-system user and source `wafctl`.
 - Exit codes: 0 done (or nothing to do), 1 failed, 2 wrong usage.

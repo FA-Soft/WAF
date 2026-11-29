@@ -1,0 +1,112 @@
+@page "/teams"
+@inject AdminDirectory Directory
+@inject AuditLogStore Audit
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Teams") · @ProductInfo.Name</PageTitle>
+
+<h1>
+    @T("Teams")
+    <HelpTip Title="@T("Teams")">
+        <p>@T("A team is a group of users. A team can hold the WAF Administrator role: all its members can then use this admin UI. The WAF always keeps at least one administrator: the last user or team that gives the role cannot be removed or emptied.")</p>
+    </HelpTip>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>@T("The team was not made.")</strong>
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (_teams.Count == 0)
+{
+    <p>@T("No teams yet.")</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr><th scope="col">@T("Team")</th><th scope="col">@T("Members")</th><th scope="col">@T("Administrator")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var team in _teams)
+            {
+                <tr>
+                    <td>
+                        @team.Name
+                        @if (!string.IsNullOrEmpty(team.Description))
+                        {
+                            <span class="muted cell-note">@team.Description</span>
+                        }
+                    </td>
+                    <td>@(team.Members.Count == 0 ? Text.T("No members") : string.Join(", ", team.Members.Select(m => m.UserName)))</td>
+                    <td>@(team.IsAdministrator ? Text.T("Yes") : Text.T("No"))</td>
+                    <td><div class="row-actions"><a href="@($"teams/{team.Id}")">@T("Edit")</a></div></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<EditForm Model="Model" FormName="new-team" OnValidSubmit="CreateAsync" Enhance class="form">
+    <DataAnnotationsValidator />
+    <fieldset>
+        <legend>@T("New team")</legend>
+        <FormField Id="team-name" Label="@T("Name")" For="() => Model!.Name">
+            <InputText id="team-name" @bind-Value="Model!.Name" autocomplete="off" />
+        </FormField>
+        <FormField Id="team-description" Label="@T("Description")" Optional="true" For="() => Model!.Description">
+            <InputText id="team-description" @bind-Value="Model!.Description" autocomplete="off" />
+        </FormField>
+        <div class="field">
+            <label><InputCheckbox @bind-Value="Model!.Administrator" /> @T("WAF Administrator")</label>
+            <p class="field-help">@T("A team with this role needs a member: add the members on the team's page right after.")</p>
+        </div>
+        <button type="submit" class="button">@T("Make the team")</button>
+    </fieldset>
+</EditForm>
+
+@code {
+    private IReadOnlyList<TeamRow> _teams = [];
+    private IReadOnlyList<string> _errors = [];
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    [SupplyParameterFromForm(FormName = "new-team")]
+    private TeamFormModel? Model { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Model ??= new TeamFormModel();
+        _teams = await Directory.TeamsAsync();
+    }
+
+    private async Task CreateAsync()
+    {
+        var (result, id) = await Directory.CreateTeamAsync(Model!.Name, Model.Description, Model.Administrator, []);
+        await DirectoryAudit.RecordAsync(Audit, HttpContext, result, AuditActions.TeamCreated, $"Team '{Model.Name.Trim()}' made.");
+        if (!result.Succeeded)
+        {
+            _errors = [result.Error!];
+            return;
+        }
+
+        Navigation.NavigateTo($"teams/{id}?saved={Uri.EscapeDataString($"Team '{Model.Name.Trim()}' made. Add its members.")}");
+    }
+}

@@ -57,7 +57,7 @@ public sealed record SignInAttempt(SignInStep Step, TimeSpan RetryAfter = defaul
 /// Signing in to the admin UI with a password, then a 2FA code or recovery code: applies the per-address
 /// throttle (<see cref="SignInThrottle"/>), account lockout and the login history in one place.
 /// </summary>
-public sealed class AdminSignIn(SignInManager<IdentityUser> signIn, SignInThrottle throttle, SignInHistory history, TimeProvider time)
+public sealed class AdminSignIn(SignInManager<IdentityUser> signIn, SignInThrottle throttle, SignInHistory history, AdminDirectory directory, TimeProvider time)
 {
     public async Task<SignInAttempt> PasswordAsync(HttpContext context, string userName, string password)
     {
@@ -79,9 +79,20 @@ public sealed class AdminSignIn(SignInManager<IdentityUser> signIn, SignInThrott
             return new SignInAttempt(SignInStep.Failed);
         }
 
-        // Remote access always needs 2FA. The password is checked first (with lockout), so the answer reveals nothing
+        // An invitation that has expired: the one-time password does not work any more (the answer is the same as for a
+        // wrong password).
+        var invite = await directory.GetInviteAsync(user.Id).ConfigureAwait(false);
+        var setupOpen = invite is { CompletedAtUtc: null };
+        if (setupOpen && invite!.ExpiresAtUtc <= time.GetUtcNow().UtcDateTime)
+        {
+            throttle.RecordFailure(ip);
+            await history.RecordAsync(context, SignInOutcome.WrongPassword, user).ConfigureAwait(false);
+            return new SignInAttempt(SignInStep.Failed);
+        }
+
+        // Remote access always needs 2FA, but not for the setup of an invited user: that is where it gets set up. The password is checked first (with lockout), so the answer reveals nothing
         // to someone who does not know it.
-        if (RemoteAdminRequest.IsRemote(context) && !await signIn.UserManager.GetTwoFactorEnabledAsync(user).ConfigureAwait(false))
+        if (!setupOpen && RemoteAdminRequest.IsRemote(context) && !await signIn.UserManager.GetTwoFactorEnabledAsync(user).ConfigureAwait(false))
         {
             var check = await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true).ConfigureAwait(false);
             if (check.Succeeded)

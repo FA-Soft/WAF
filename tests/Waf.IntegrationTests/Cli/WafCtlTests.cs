@@ -152,7 +152,7 @@ public sealed partial class WafCtlTests
     }
 
     /// <summary>Signs in with the login form; true when it worked (no 2FA code asked).</summary>
-    private static async Task<bool> LoginAsync(Gateway gateway, HttpClient browser, string password)
+    private static async Task<bool> LoginAsync(Gateway gateway, HttpClient browser, string password, string user = GatewayFixture.AdminUserName)
     {
         var login = new Uri($"http://127.0.0.1:{gateway.AdminPort}/account/login");
         var page = await browser.GetStringAsync(login, Ct);
@@ -160,7 +160,7 @@ public sealed partial class WafCtlTests
         {
             ["__RequestVerificationToken"] = TokenPattern().Match(page).Groups["token"].Value,
             ["_handler"] = "login",
-            ["Model.UserName"] = GatewayFixture.AdminUserName,
+            ["Model.UserName"] = user,
             ["Model.Password"] = password,
         });
         using var response = await browser.PostAsync(login, content, Ct);
@@ -310,6 +310,35 @@ public sealed partial class WafCtlTests
             Assert.True(await LoginAsync(gateway, browser, NewPassword));
             var security = await gateway.AuditLog.ReadPageAsync(new AuditFilter { Category = AuditCategory.Security }, null, null, 1, Ct);
             Assert.Equal((AuditActions.PasswordReset, "wafctl"), (security.Items[0].Action, security.Items[0].Source));
+        });
+    }
+
+    [Fact]
+    public async Task Admin_add_creates_an_administrator_and_admin_list_shows_the_users()
+    {
+        await WithGatewayAsync(async (gateway, data) =>
+        {
+            var noName = await WafCtlWithInputAsync(data, NewPassword + "\n", "admin", "add", "--password-stdin");
+            Assert.Equal(WafCtl.UsageError, noName.ExitCode);
+
+            var tooShort = await WafCtlWithInputAsync(data, "short\n", "admin", "add", "--user", "rescue", "--password-stdin");
+            Assert.Equal(WafCtl.Failed, tooShort.ExitCode);
+            Assert.Contains("The user was not created", tooShort.Error, StringComparison.Ordinal);
+
+            var added = await WafCtlWithInputAsync(data, NewPassword + "\n", "admin", "add", "--user", "rescue", "--password-stdin");
+            Assert.Equal(WafCtl.Success, added.ExitCode);
+            Assert.Contains("'rescue' was created as a WAF Administrator", added.Output, StringComparison.Ordinal);
+            var twice = await WafCtlWithInputAsync(data, NewPassword + "\n", "admin", "add", "--user", "rescue", "--password-stdin");
+            Assert.Equal(WafCtl.Failed, twice.ExitCode);
+
+            using var browser = NewBrowser();
+            Assert.True(await LoginAsync(gateway, browser, NewPassword, "rescue"));
+
+            var list = await WafCtlAsync(data, "admin", "list");
+            Assert.Equal(WafCtl.Success, list.ExitCode);
+            Assert.Contains("rescue: administrator; active", list.Output, StringComparison.Ordinal);
+            Assert.Contains("admin: administrator; active", list.Output, StringComparison.Ordinal);
+            Assert.Contains("Administrators who can sign in: 2.", list.Output, StringComparison.Ordinal);
         });
     }
 

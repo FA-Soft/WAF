@@ -282,6 +282,27 @@ lookups, the optional API key and the status.
 
 ![Client locations](images/admin-client-locations.png)
 
+## Users and teams
+
+The users with their status (invited, active, locked), role, teams and two-factor sign-in, and the line of who can
+administer the WAF.
+
+![Users](images/admin-users.png)
+
+Inviting a user: the one-time password goes to the e-mail address, in the chosen language.
+
+![Invite a user](images/admin-user-invite.png)
+
+A user who has not finished the invitation: the one-time password's validity, and sending it again.
+
+![A user](images/admin-user-edit.png)
+
+The teams, and a team with its members and the WAF Administrator role.
+
+![Teams](images/admin-teams.png)
+
+![A team](images/admin-team-edit.png)
+
 ## Your account
 
 Two-factor sign-in, the previous sign-in with the failed attempts since, sessions, and changing the password.
