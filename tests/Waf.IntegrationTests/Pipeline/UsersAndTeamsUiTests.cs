@@ -272,6 +272,61 @@ public sealed partial class UsersAndTeamsUiTests
         Assert.Contains("No members", teams, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task The_users_and_teams_pages_say_who_the_administrators_are_and_mark_the_first_user()
+    {
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+        await gateway.CreateUserAsync("carol", Passphrase);
+
+        var users = await gateway.GetPageAsync("/users");
+        Assert.Contains("First user", users, StringComparison.Ordinal);
+        Assert.Equal(1, FirstUserPattern().Count(users)); // only the first account, not carol
+        Assert.Contains("<strong>admin</strong>", users, StringComparison.Ordinal);
+
+        var teams = await gateway.GetPageAsync("/teams");
+        Assert.Contains("id=\"administrators\"", teams, StringComparison.Ordinal);
+        Assert.Contains("<strong>admin</strong>", teams, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Two_administrators_deleting_each_other_at_the_same_time_cannot_both_succeed()
+    {
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+        var adminId = await gateway.UserIdAsync(AdminGateway.AdminUserName);
+        var carolId = await gateway.CreateUserAsync("carol", Passphrase);
+        await using (var scope = gateway.App.Services.CreateAsyncScope())
+        {
+            Assert.True((await scope.ServiceProvider.GetRequiredService<AdminDirectory>().SetUserAdministratorAsync(carolId, true, Ct)).Succeeded);
+        }
+
+        using var carol = NewClient();
+        Assert.Contains("action=\"account/logout\"", await LoginAsync(carol, gateway, "carol", Passphrase), StringComparison.Ordinal);
+
+        // Both open the page of the other first, so both have a valid form, then both press Delete at once.
+        var adminPage = await gateway.Admin.GetStringAsync(At(gateway, $"/users/{carolId}"), Ct);
+        var carolPage = await carol.GetStringAsync(At(gateway, $"/users/{adminId}"), Ct);
+        async Task DeleteAsync(HttpClient client, string page, string id)
+        {
+            var fields = new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = AntiforgeryPattern().Match(page).Groups["token"].Value,
+                ["_handler"] = "user-delete",
+            };
+            using var content = new FormUrlEncodedContent(fields);
+            using var response = await client.PostAsync(At(gateway, $"/users/{id}"), content, Ct);
+            _ = await response.Content.ReadAsStringAsync(Ct); // the answer does not matter: the state does
+        }
+
+        await Task.WhenAll(DeleteAsync(gateway.Admin, adminPage, carolId), DeleteAsync(carol, carolPage, adminId));
+
+        await using var check = gateway.App.Services.CreateAsyncScope();
+        var directory = check.ServiceProvider.GetRequiredService<AdminDirectory>();
+        Assert.Equal(1, await directory.CountAdministratorsAsync(Ct));
+        Assert.Single(await directory.UsersAsync(Ct));
+    }
+
     [GeneratedRegex("""name="__RequestVerificationToken" value="(?<token>[^"]+)""")]
     private static partial Regex AntiforgeryPattern();
 
@@ -280,6 +335,9 @@ public sealed partial class UsersAndTeamsUiTests
 
     [GeneratedRegex("""<li><code>(?<code>[^<]+)</code></li>""")]
     private static partial Regex RecoveryCodePattern();
+
+    [GeneratedRegex(">First user<")]
+    private static partial Regex FirstUserPattern();
 
     [GeneratedRegex("""href="teams/(?<id>[0-9a-f-]{36})""")]
     private static partial Regex TeamLinkPattern();

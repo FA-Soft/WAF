@@ -102,7 +102,7 @@ public sealed record DirectoryResult(bool Succeeded, string? Error = null)
 /// <summary>A user as the Users page shows it.</summary>
 public sealed record UserRow(
     string Id, string UserName, string? Email, bool IsAdministrator, bool HasRoleDirectly, IReadOnlyList<string> AdministratorTeams,
-    IReadOnlyList<string> Teams, bool TwoFactor, bool Locked, DateTime? InviteExpiresAtUtc, bool InviteOpen, bool Invited);
+    IReadOnlyList<string> Teams, bool TwoFactor, bool Locked, DateTime? InviteExpiresAtUtc, bool InviteOpen, bool Invited, bool IsFirstUser = false);
 
 /// <summary>A team as the Teams page shows it.</summary>
 public sealed record TeamRow(Guid Id, string Name, string? Description, bool IsAdministrator, IReadOnlyList<MemberRow> Members);
@@ -201,6 +201,8 @@ public sealed class AdminDirectory(AdminIdentityDbContext db, TimeProvider time)
         var members = await db.TeamMembers.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
         var invites = (await db.UserInvites.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false)).ToDictionary(i => i.UserId, StringComparer.Ordinal);
         var now = time.GetUtcNow();
+        // The first user: the oldest row of the table (SQLite keeps the order of insertion in the rowid).
+        var first = await db.Database.SqlQueryRaw<string>("SELECT Id AS Value FROM AspNetUsers ORDER BY rowid LIMIT 1").FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 
         return [.. users.Select(user =>
         {
@@ -212,7 +214,7 @@ public sealed class AdminDirectory(AdminIdentityDbContext db, TimeProvider time)
             return new UserRow(
                 user.Id, user.UserName ?? string.Empty, user.Email, !open && (hasRole || viaTeams.Count > 0), hasRole, viaTeams,
                 [.. memberOf.Select(t => t.Name)], user.TwoFactorEnabled, user.LockoutEnd is { } end && end > now,
-                open ? invite!.ExpiresAtUtc : null, open, invite is not null);
+                open ? invite!.ExpiresAtUtc : null, open, invite is not null, user.Id == first);
         })];
     }
 

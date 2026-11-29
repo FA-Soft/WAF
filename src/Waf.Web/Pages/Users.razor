@@ -38,7 +38,13 @@ else
         @foreach (var user in _users)
         {
             <tr>
-                <td>@user.UserName</td>
+                <td>
+                    @user.UserName
+                    @if (user.IsFirstUser)
+                    {
+                        <span class="badge badge-muted" title="@T("The account made at the first sign-in. It has no extra rights; like every administrator it can only be removed when another administrator remains.")">@T("First user")</span>
+                    }
+                </td>
                 <td>@user.Email</td>
                 <td>
                     @if (user.InviteOpen && user.InviteExpiresAtUtc <= DateTime.UtcNow)

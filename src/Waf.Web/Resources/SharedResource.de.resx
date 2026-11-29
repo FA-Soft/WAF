@@ -510,6 +510,7 @@
   <data name="Filter the traffic" xml:space="preserve"><value>Den Verkehr filtern</value></data>
   <data name="Filter with the form; the address bar keeps the filter, so you can bookmark a view. Times are in UTC. Turn on &quot;Live&quot; to see new requests as they arrive." xml:space="preserve"><value>Filtern Sie mit dem Formular; die Adressleiste behält den Filter, sodass Sie eine Ansicht als Lesezeichen speichern können. Zeiten in UTC. Schalten Sie „Live“ ein, um neue Anfragen beim Eintreffen zu sehen.</value></data>
   <data name="Finish your account" xml:space="preserve"><value>Schließen Sie Ihr Konto ab</value></data>
+  <data name="First user" xml:space="preserve"><value>Erster Benutzer</value></data>
   <data name="Follow the browser's language" xml:space="preserve"><value>Der Sprache des Browsers folgen</value></data>
   <data name="Follow the system setting" xml:space="preserve"><value>Der Systemeinstellung folgen</value></data>
   <data name="For" xml:space="preserve"><value>Für</value></data>
@@ -1114,6 +1115,7 @@
   <data name="That user does not exist." xml:space="preserve"><value>Diesen Benutzer gibt es nicht.</value></data>
   <data name="That user has no e-mail address." xml:space="preserve"><value>Dieser Benutzer hat keine E-Mail-Adresse.</value></data>
   <data name="That would leave nobody who can administer the WAF. Make another user, or a team with at least one member, a WAF Administrator first." xml:space="preserve"><value>Dann könnte niemand mehr die WAF verwalten. Machen Sie zuerst einen anderen Benutzer oder ein Team mit mindestens einem Mitglied zum WAF-Administrator.</value></data>
+  <data name="The account made at the first sign-in. It has no extra rights; like every administrator it can only be removed when another administrator remains." xml:space="preserve"><value>Das bei der ersten Anmeldung erstellte Konto. Es hat keine zusätzlichen Rechte; wie jeder Administrator kann es nur entfernt werden, wenn ein anderer Administrator übrig bleibt.</value></data>
   <data name="The API key does not look like an ip2location.io key." xml:space="preserve"><value>Der API-Schlüssel sieht nicht wie ein Schlüssel von ip2location.io aus.</value></data>
   <data name="The API key is too long." xml:space="preserve"><value>Der API-Schlüssel ist zu lang.</value></data>
   <data name="the client is a known proxy" xml:space="preserve"><value>der Client ist ein bekannter Proxy</value></data>

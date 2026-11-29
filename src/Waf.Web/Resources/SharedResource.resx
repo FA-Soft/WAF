@@ -510,6 +510,7 @@
   <data name="Filter the traffic" xml:space="preserve"><value>Filter the traffic</value></data>
   <data name="Filter with the form; the address bar keeps the filter, so you can bookmark a view. Times are in UTC. Turn on &quot;Live&quot; to see new requests as they arrive." xml:space="preserve"><value>Filter with the form; the address bar keeps the filter, so you can bookmark a view. Times are in UTC. Turn on "Live" to see new requests as they arrive.</value></data>
   <data name="Finish your account" xml:space="preserve"><value>Finish your account</value></data>
+  <data name="First user" xml:space="preserve"><value>First user</value></data>
   <data name="Follow the browser's language" xml:space="preserve"><value>Follow the browser's language</value></data>
   <data name="Follow the system setting" xml:space="preserve"><value>Follow the system setting</value></data>
   <data name="For" xml:space="preserve"><value>For</value></data>
@@ -1114,6 +1115,7 @@
   <data name="That user does not exist." xml:space="preserve"><value>That user does not exist.</value></data>
   <data name="That user has no e-mail address." xml:space="preserve"><value>That user has no e-mail address.</value></data>
   <data name="That would leave nobody who can administer the WAF. Make another user, or a team with at least one member, a WAF Administrator first." xml:space="preserve"><value>That would leave nobody who can administer the WAF. Make another user, or a team with at least one member, a WAF Administrator first.</value></data>
+  <data name="The account made at the first sign-in. It has no extra rights; like every administrator it can only be removed when another administrator remains." xml:space="preserve"><value>The account made at the first sign-in. It has no extra rights; like every administrator it can only be removed when another administrator remains.</value></data>
   <data name="The API key does not look like an ip2location.io key." xml:space="preserve"><value>The API key does not look like an ip2location.io key.</value></data>
   <data name="The API key is too long." xml:space="preserve"><value>The API key is too long.</value></data>
   <data name="the client is a known proxy" xml:space="preserve"><value>the client is a known proxy</value></data>

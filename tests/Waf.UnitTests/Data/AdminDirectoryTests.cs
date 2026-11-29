@@ -272,4 +272,107 @@ public sealed class AdminDirectoryTests : IAsyncLifetime
         Assert.Equal("keep", Assert.Single(row.Members).UserName);
         Assert.Equal(team, row.Id);
     }
+
+    /// <summary>
+    /// The rule applied to every action in every combination: who holds the role (directly, through one or two teams,
+    /// both, an empty team) and what is attempted. The expected answer is what the rule says: refused exactly when
+    /// nobody who can administer would be left.
+    /// </summary>
+    [Theory]
+    [InlineData("direct-only", "delete-a", false)]
+    [InlineData("direct-only", "untick-a", false)]
+    [InlineData("team-only", "delete-a", false)]
+    [InlineData("team-only", "remove-a", false)]
+    [InlineData("team-only", "untick-team", false)]
+    [InlineData("team-only", "delete-team", false)]
+    [InlineData("both-ways", "delete-a", false)]
+    [InlineData("both-ways", "untick-a", true)]
+    [InlineData("both-ways", "remove-a", true)]
+    [InlineData("both-ways", "untick-team", true)]
+    [InlineData("both-ways", "delete-team", true)]
+    [InlineData("two-teams", "delete-a", true)]
+    [InlineData("two-teams", "remove-a", true)]
+    [InlineData("two-teams", "untick-team", true)]
+    [InlineData("two-teams", "delete-team", true)]
+    [InlineData("team-of-two", "delete-a", true)]
+    [InlineData("team-of-two", "remove-a", true)]
+    [InlineData("team-of-two", "untick-team", false)]
+    [InlineData("team-of-two", "delete-team", false)]
+    [InlineData("direct-and-empty-team", "delete-a", false)]
+    [InlineData("direct-and-empty-team", "untick-a", false)]
+    [InlineData("direct-and-empty-team", "untick-team", true)]
+    [InlineData("direct-and-empty-team", "delete-team", true)]
+    [InlineData("direct-and-plain-team", "delete-a", false)]
+    [InlineData("direct-and-plain-team", "remove-a", true)]
+    public async Task The_rule_holds_for_every_action_in_every_combination(string scenario, string action, bool allowed)
+    {
+        var (directory, db) = await OpenAsync();
+        using var _ = db;
+        var a = await AddUserAsync(db, "a");
+        var b = await AddUserAsync(db, "b");
+        Guid team;
+        switch (scenario)
+        {
+            case "direct-only":
+                await directory.SetUserAdministratorAsync(a, true, Ct);
+                team = Guid.Empty;
+                break;
+            case "team-only":
+                team = (await directory.CreateTeamAsync("T", null, administrator: true, [a], Ct)).Id!.Value;
+                break;
+            case "both-ways":
+                await directory.SetUserAdministratorAsync(a, true, Ct);
+                team = (await directory.CreateTeamAsync("T", null, administrator: true, [a], Ct)).Id!.Value;
+                break;
+            case "two-teams":
+                team = (await directory.CreateTeamAsync("T", null, administrator: true, [a], Ct)).Id!.Value;
+                await directory.CreateTeamAsync("T2", null, administrator: true, [b], Ct);
+                break;
+            case "team-of-two":
+                team = (await directory.CreateTeamAsync("T", null, administrator: true, [a, b], Ct)).Id!.Value;
+                break;
+            case "direct-and-empty-team":
+                await directory.SetUserAdministratorAsync(a, true, Ct);
+                team = (await directory.CreateTeamAsync("T", null, administrator: true, [], Ct)).Id!.Value;
+                break;
+            case "direct-and-plain-team":
+                await directory.SetUserAdministratorAsync(a, true, Ct);
+                team = (await directory.CreateTeamAsync("T", null, administrator: false, [a], Ct)).Id!.Value;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(scenario), scenario, null);
+        }
+
+        var before = await directory.CountAdministratorsAsync(Ct);
+        var result = action switch
+        {
+            "delete-a" => await directory.DeleteUserAsync(a, Ct),
+            "untick-a" => await directory.SetUserAdministratorAsync(a, false, Ct),
+            "remove-a" => await directory.RemoveMemberAsync(team, a, Ct),
+            "untick-team" => await directory.SetTeamAdministratorAsync(team, false, Ct),
+            "delete-team" => await directory.DeleteTeamAsync(team, Ct),
+            _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
+        };
+
+        Assert.Equal(allowed, result.Succeeded);
+        if (!allowed)
+        {
+            Assert.Equal(DirectoryResult.LastAdministratorError, result.Error);
+            Assert.Equal(before, await directory.CountAdministratorsAsync(Ct)); // nothing changed
+        }
+
+        Assert.True(await directory.CountAdministratorsAsync(Ct) >= 1, "the rule: somebody can always administer");
+    }
+
+    [Fact]
+    public async Task The_first_user_is_the_oldest_account()
+    {
+        var (directory, db) = await OpenAsync();
+        using var _ = db;
+        await AddUserAsync(db, "first");
+        await AddUserAsync(db, "second");
+
+        var users = await directory.UsersAsync(Ct);
+        Assert.Equal(["first"], users.Where(u => u.IsFirstUser).Select(u => u.UserName));
+    }
 }

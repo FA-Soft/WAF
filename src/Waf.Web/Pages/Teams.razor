@@ -30,6 +30,8 @@
     </div>
 }
 
+<p id="administrators">@T("Administrators:") <strong>@string.Join("; ", _administrators)</strong></p>
+
 @if (_teams.Count == 0)
 {
     <p>@T("No teams yet.")</p>
@@ -80,6 +82,7 @@ else
 
 @code {
     private IReadOnlyList<TeamRow> _teams = [];
+    private IReadOnlyList<string> _administrators = [];
     private IReadOnlyList<string> _errors = [];
 
     [CascadingParameter]
@@ -95,6 +98,7 @@ else
     {
         Model ??= new TeamFormModel();
         _teams = await Directory.TeamsAsync();
+        _administrators = await Directory.AdministratorNamesAsync();
     }
 
     private async Task CreateAsync()

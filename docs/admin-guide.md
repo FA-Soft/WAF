@@ -444,6 +444,10 @@ first account (made at the first sign-in) is the first **WAF Administrator**.
   the reason: deleting the last administrator (the first user too), taking the role from them, removing the last
   member of the only team that has the role, taking the role from that team, or deleting it. Make another user, or a
   team with at least one member, a WAF Administrator first. A user who has not finished the invitation does not count.
+  The Users and Teams pages show who the administrators are, the buttons that would be refused are disabled with the
+  reason, and the first user is marked **First user**: it has no extra rights, it is simply the first administrator,
+  and is removed like any other once another administrator remains. Two changes at the same moment cannot together
+  break the rule.
 - Access is checked on every request: when you remove someone's role or team membership, they lose access at their
   next click.
 - Every change is in the **Audit log**, refused ones too. Locked out completely? On the gateway's machine,
