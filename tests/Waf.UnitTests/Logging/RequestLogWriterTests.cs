@@ -195,7 +195,7 @@ public class RequestLogWriterTests
 
         // The first batch fails; wait until the writer reports it, then send more.
         var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (writer.Statistics!.Dropped < 10 && DateTime.UtcNow < deadline)
+        while ((writer.Statistics!.Dropped < 10 || writer.Statistics.LastError is null) && DateTime.UtcNow < deadline)
         {
             await Task.Delay(20, Ct);
         }

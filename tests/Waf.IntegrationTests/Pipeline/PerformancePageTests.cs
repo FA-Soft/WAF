@@ -242,12 +242,35 @@ public sealed class PerformancePageTests
 
         // The request log and the audit log too.
         await page.GotoAsync($"http://127.0.0.1:{gateway.AdminPort}/logs");
-        await page.SelectOptionAsync("#show", "Blocked");
-        await page.WaitForURLAsync("**/logs?*show=Blocked*", new() { Timeout = BrowserWait });
+        // The page's script may not have attached its handlers yet when the page has loaded: try again until it has.
+        await RetryUntilUrlAsync(page, "show=Blocked", () => page.SelectOptionAsync("#show", "Blocked"));
         await page.GotoAsync($"http://127.0.0.1:{gateway.AdminPort}/audit");
-        await page.FillAsync("#version", "1");
-        await page.PressAsync("#version", "Enter");
-        await page.WaitForURLAsync("**/audit?*version=1*", new() { Timeout = BrowserWait });
+        await RetryUntilUrlAsync(page, "version=1", async () =>
+        {
+            await page.FillAsync("#version", "1");
+            await page.PressAsync("#version", "Enter");
+        });
+    }
+
+    private static async Task RetryUntilUrlAsync(Microsoft.Playwright.IPage page, string part, Func<Task> act)
+    {
+        var deadline = DateTime.UtcNow.AddMilliseconds(BrowserWait);
+        while (true)
+        {
+            await act();
+            var until = DateTime.UtcNow.AddSeconds(3);
+            while (!page.Url.Contains(part, StringComparison.Ordinal) && DateTime.UtcNow < until)
+            {
+                await page.WaitForTimeoutAsync(100);
+            }
+
+            if (page.Url.Contains(part, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            Assert.True(DateTime.UtcNow < deadline, $"The address did not get '{part}': {page.Url}");
+        }
     }
 
     /// <summary>

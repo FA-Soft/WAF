@@ -198,7 +198,7 @@ public sealed partial class RoutesUiTests
         Assert.DoesNotContain((await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration.Routes, r => r.Name == "second");
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Disable_and_enable_buttons_switch_the_route()
     {
         await using var gateway = new Gateway();

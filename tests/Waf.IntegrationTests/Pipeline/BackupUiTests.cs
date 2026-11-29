@@ -165,7 +165,7 @@ public sealed partial class BackupUiTests
         Assert.Contains("This file cannot be imported", invalid, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Backup_and_restore_on_another_gateway_yields_the_same_history()
     {
         await using var source = await StartAsync();

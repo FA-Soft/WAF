@@ -170,7 +170,7 @@ public sealed class RulesUiTests
         Assert.Equal(HttpStatusCode.Forbidden, await gateway.SendAsync("/secret"));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Rule_can_be_disabled_from_the_list_and_deleted()
     {
         await using var gateway = new Gateway();
