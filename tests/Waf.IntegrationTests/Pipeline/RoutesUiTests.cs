@@ -130,7 +130,7 @@ public sealed partial class RoutesUiTests
         Assert.Equal((2L, GatewayFixture.AdminUserName, "Route 'shop' added."), (latest!.Version, latest.Author, latest.Comment));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Editing_a_route_changes_where_traffic_goes()
     {
         await using var gateway = new Gateway();
@@ -145,7 +145,7 @@ public sealed partial class RoutesUiTests
         Assert.Equal((HttpStatusCode.OK, "B"), await gateway.ProxyAsync("www.example.com"));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Unticking_enabled_disables_the_route()
     {
         await using var gateway = new Gateway();

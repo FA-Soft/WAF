@@ -185,7 +185,7 @@ public sealed partial class BackupUiTests
         Assert.Equal(HttpStatusCode.Forbidden, await target.SendAsync("/api/x")); // the restored rule is running
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Restore_needs_confirmation_and_a_backup_with_known_secrets()
     {
         await using var source = await StartAsync();

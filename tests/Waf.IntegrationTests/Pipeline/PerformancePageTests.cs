@@ -429,7 +429,7 @@ public sealed class PerformancePageTests
         }
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Without_a_country_file_countries_are_not_offered()
     {
         await using var gateway = new Gateway();

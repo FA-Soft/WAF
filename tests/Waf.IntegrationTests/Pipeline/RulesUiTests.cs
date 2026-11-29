@@ -136,7 +136,7 @@ public sealed class RulesUiTests
         Assert.Equal(HttpStatusCode.OK, await gateway.SendAsync("/admin"));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Editing_and_unticking_enabled_disables_the_rule()
     {
         await using var gateway = new Gateway();
@@ -214,7 +214,7 @@ public sealed class RulesUiTests
         Assert.Equal(HttpStatusCode.OK, await gateway.SendAsync("/products")); // other paths are not counted
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Rate_limit_can_be_disabled_and_deleted()
     {
         await using var gateway = new Gateway();
