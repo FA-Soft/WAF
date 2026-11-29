@@ -73,7 +73,7 @@ public sealed partial class LibraryUiTests
         Assert.Equal(HttpStatusCode.OK, await gateway.SendAsync("/backup.zip")); // attack detection alone lets it through
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Applying_a_preset_activates_exactly_the_previewed_changes()
     {
         await using var gateway = new Gateway();
@@ -113,7 +113,7 @@ public sealed partial class LibraryUiTests
         Assert.NotEqual("0123456789abcdef", PreviewTag(html)); // the page now shows the current preview
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Lock_path_preset_needs_inputs_then_locks_the_path()
     {
         await using var gateway = new Gateway();

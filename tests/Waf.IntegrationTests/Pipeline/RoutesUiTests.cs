@@ -115,7 +115,7 @@ public sealed partial class RoutesUiTests
         Assert.Contains("Add a route", html, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Adding_a_route_creates_a_version_and_proxies_immediately()
     {
         await using var gateway = new Gateway();
@@ -185,7 +185,7 @@ public sealed partial class RoutesUiTests
         Assert.Equal(1, await gateway.Store.CountAsync(Ct));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Change_based_on_an_outdated_version_is_refused()
     {
         await using var gateway = new Gateway();

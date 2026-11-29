@@ -122,7 +122,7 @@ public sealed class TargetTests
         Assert.Equal($"lab · web (http://127.0.0.1:{gateway.A.Port}/)", entry.Destination);
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Targets_are_added_used_by_a_route_and_protected_against_deletion_in_the_admin_ui()
     {
         await using var gateway = await StartAsync();
@@ -179,7 +179,7 @@ public sealed class TargetTests
         Assert.Equal(1, (await gateway.Store.GetLatestAsync(Ct))!.Version);
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task A_target_nobody_uses_is_deleted_and_audited()
     {
         await using var gateway = await StartAsync();

@@ -34,7 +34,7 @@ public sealed class LogRetentionUiTests
         return gateway;
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Settings_page_shows_the_log_and_saves_new_limits()
     {
         await using var gateway = await StartAsync();
@@ -66,7 +66,7 @@ public sealed class LogRetentionUiTests
         Assert.Equal(2, (await gateway.Store.GetLastKnownGoodAsync(Ct))!.Version);
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Clean_up_now_removes_entries_beyond_the_age_limit()
     {
         await using var gateway = await StartAsync();

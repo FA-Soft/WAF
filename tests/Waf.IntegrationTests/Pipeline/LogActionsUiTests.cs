@@ -76,7 +76,7 @@ public sealed partial class LogActionsUiTests
         return (path, html);
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Blocking_a_source_starts_an_ip_block_list()
     {
         await using var gateway = await StartAsync();
@@ -92,7 +92,7 @@ public sealed partial class LogActionsUiTests
         Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, "/products"));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Blocking_a_source_adds_it_to_the_existing_ip_block_list()
     {
         await using var gateway = await StartAsync(c => c.Rules.Add(new WafRule
@@ -115,7 +115,7 @@ public sealed partial class LogActionsUiTests
         Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, "/products"));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Allowing_a_false_positive_of_a_rule_adds_an_exception_before_it()
     {
         await using var gateway = await StartAsync();
@@ -133,7 +133,7 @@ public sealed partial class LogActionsUiTests
         Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, "/admin/settings")); // only the path that was allowed
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Allowing_a_false_positive_of_attack_detection_adds_an_exclusion()
     {
         await using var gateway = await StartAsync();
@@ -160,7 +160,7 @@ public sealed partial class LogActionsUiTests
         Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, Request));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task A_request_without_a_route_becomes_a_route()
     {
         await using var gateway = await StartAsync();
@@ -179,7 +179,7 @@ public sealed partial class LogActionsUiTests
         Assert.Equal(HttpStatusCode.OK, await SendAsync(gateway, "/", host: "shop.example.org"));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task A_rule_for_a_path_is_pre_filled_with_the_path_and_route()
     {
         await using var gateway = await StartAsync();

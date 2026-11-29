@@ -81,7 +81,7 @@ public sealed class AiProposalUiTests
         return response.StatusCode;
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task A_sentence_becomes_a_reviewed_change_that_can_be_undone()
     {
         await using var gateway = await StartAsync();

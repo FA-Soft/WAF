@@ -109,7 +109,7 @@ public sealed partial class BackupUiTests
         Assert.Contains("s3cret", Encoding.UTF8.GetString(with), StringComparison.Ordinal);
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Export_and_import_on_another_gateway_yields_the_identical_configuration()
     {
         await using var source = await StartAsync();
@@ -210,7 +210,7 @@ public sealed partial class BackupUiTests
         Assert.Contains("s3cret", (await ActiveAsync(source)).Configuration.Rules[0].Conditions[1].Values);
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task An_earlier_version_can_be_restored_from_the_history()
     {
         await using var gateway = await StartAsync();

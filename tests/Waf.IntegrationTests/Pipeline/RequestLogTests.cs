@@ -130,7 +130,7 @@ public sealed class RequestLogTests
     /// Load test: while events.db is locked (as if the disk stalls), a burst of requests is served without delay;
     /// what does not fit in the queue is dropped and counted, and everything else is written once the lock is gone.
     /// </summary>
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Requests_are_not_slowed_down_while_the_log_database_is_locked()
     {
         await using var gateway = new Gateway("--Gateway:EventLog:QueueCapacity=200", "--Gateway:EventLog:BatchSize=50");

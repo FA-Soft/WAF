@@ -48,7 +48,7 @@ public sealed class AuditLogTests
         ["Model.Enabled"] = "True",
     };
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task A_change_in_the_admin_ui_records_who_made_it_and_what_changed()
     {
         await using var gateway = await StartAsync();
@@ -73,7 +73,7 @@ public sealed class AuditLogTests
         await AssertEveryVersionIsAuditedAsync(gateway);
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Audit_page_lists_and_filters_entries_and_history_links_to_them()
     {
         await using var gateway = await StartAsync();
@@ -130,7 +130,7 @@ public sealed class AuditLogTests
         Assert.All(entries.Where(e => e.Category != AuditCategory.Configuration), e => Assert.Equal(GatewayFixture.AdminUserName, e.UserName));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Restoring_a_backup_keeps_the_audit_log_and_every_version_linked()
     {
         await using var source = await StartAsync();

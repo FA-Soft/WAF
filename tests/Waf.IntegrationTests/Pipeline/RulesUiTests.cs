@@ -50,7 +50,7 @@ public sealed class RulesUiTests
     private static async Task<WafRule?> StoredRuleAsync(Gateway gateway, string name) =>
         (await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration.Rules.FirstOrDefault(r => r.Name == name);
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Adding_a_rule_blocks_matching_requests_immediately()
     {
         await using var gateway = new Gateway();
@@ -65,7 +65,7 @@ public sealed class RulesUiTests
         Assert.Equal(HttpStatusCode.OK, await gateway.SendAsync("/public"));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Ip_block_list_blocks_the_listed_clients()
     {
         await using var gateway = new Gateway();
@@ -120,7 +120,7 @@ public sealed class RulesUiTests
         Assert.Equal(1, await gateway.Store.CountAsync(Ct));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Rule_with_two_conditions_requires_both()
     {
         await using var gateway = new Gateway();
@@ -153,7 +153,7 @@ public sealed class RulesUiTests
         Assert.False((await StoredRuleAsync(gateway, "no-secret"))!.Enabled);
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Global_detection_only_lets_blocked_requests_through_and_can_be_switched_back()
     {
         await using var gateway = new Gateway();
@@ -185,7 +185,7 @@ public sealed class RulesUiTests
         Assert.Null(await StoredRuleAsync(gateway, "no-secret"));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Rate_limit_added_in_the_ui_limits_requests()
     {
         await using var gateway = new Gateway();

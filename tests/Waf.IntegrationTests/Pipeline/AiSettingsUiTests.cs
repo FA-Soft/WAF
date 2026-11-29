@@ -68,7 +68,7 @@ public sealed class AiSettingsUiTests
         Assert.All(entries, e => Assert.DoesNotContain(ApiKey, e.Summary + e.Details, StringComparison.Ordinal));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task The_key_is_encrypted_and_never_part_of_versions_or_backups()
     {
         await using var gateway = await StartAsync();

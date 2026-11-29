@@ -175,7 +175,7 @@ public sealed partial class WafCtlTests
         return response.StatusCode == HttpStatusCode.OK && response.RequestMessage!.RequestUri!.AbsolutePath == "/routes";
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Rules_disable_all_takes_effect_in_a_running_gateway()
     {
         await WithGatewayAsync(async (gateway, data) =>
@@ -224,7 +224,7 @@ public sealed partial class WafCtlTests
         });
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Config_restore_last_good_goes_back_to_the_previous_or_a_chosen_version()
     {
         await WithGatewayAsync(async (gateway, data) =>

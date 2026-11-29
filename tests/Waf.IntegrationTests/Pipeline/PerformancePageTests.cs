@@ -357,7 +357,7 @@ public sealed class PerformancePageTests
         Assert.Equal(["3", "0", "0", "0", "0", "3", "0", "0"], cells); // requests, 2xx..5xx, 502, 503, 504
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task A_network_can_be_blocked_from_the_page_as_a_new_configuration_version()
     {
         await using var gateway = new Gateway();
@@ -439,7 +439,7 @@ public sealed class PerformancePageTests
         Assert.DoesNotContain("sources=country", html, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task A_simulated_attack_shows_a_notice_on_the_dashboard_until_notices_are_switched_off()
     {
         await using var gateway = new Gateway();

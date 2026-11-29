@@ -250,7 +250,7 @@ public sealed class HttpsEnforcementTests
         Assert.Contains(result.Errors, e => e.Contains($"needs a certificate for {Secure}", StringComparison.Ordinal));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task The_route_editor_and_certificates_page_set_https_options()
     {
         await using var gateway = await StartAsync();

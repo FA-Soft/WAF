@@ -184,7 +184,7 @@ public sealed class AcmeTests
         }
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task The_admin_ui_chooses_lets_encrypt_per_host_name()
     {
         var (acme, gateway) = await StartAsync();

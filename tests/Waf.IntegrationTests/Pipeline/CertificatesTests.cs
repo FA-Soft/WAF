@@ -96,7 +96,7 @@ public sealed class CertificatesTests
 
     private static string Thumbprint(X509Certificate2 certificate) => certificate.GetCertHashString(HashAlgorithmName.SHA256);
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Each_host_name_gets_its_own_certificate_over_https()
     {
         await using var gateway = new Gateway();
@@ -132,7 +132,7 @@ public sealed class CertificatesTests
         Assert.Equal(3, (await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration.Certificates.Count);
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Private_keys_are_encrypted_at_rest()
     {
         await using var gateway = new Gateway();
@@ -157,7 +157,7 @@ public sealed class CertificatesTests
         Assert.Equal(Thumbprint(certificate), (await HttpsGetAsync(gateway, "a.example.test")).Thumbprint);
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Expiring_wrong_and_missing_certificates_are_warned_about()
     {
         await using var gateway = new Gateway();
@@ -226,7 +226,7 @@ public sealed class CertificatesTests
         }
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task Removing_a_host_and_deleting_the_certificate()
     {
         await using var gateway = new Gateway();
@@ -267,7 +267,7 @@ public sealed class CertificatesTests
         Assert.Empty(await gateway.Certificates.GetStoredAsync(Ct));
     }
 
-    [Fact]
+    [FactSkippedOnSelfHostedWindows]
     public async Task A_backup_with_secrets_brings_https_back_on_another_gateway()
     {
         await using var source = new Gateway();
