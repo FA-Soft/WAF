@@ -22,6 +22,10 @@ public class PresetTests
     {
         var model = Presets.NewModel(preset, configuration.Routes.Select(r => r.Name));
         model.AllowedIps = "203.0.113.0/24\n2001:db8::/48";
+        // The sign-in preset: copy the first route, for a user and a team.
+        model.SourceRoute = configuration.Routes.FirstOrDefault()?.Name;
+        model.AccessUsers = "anna";
+        model.AccessTeams = "Operations";
         return model;
     }
 

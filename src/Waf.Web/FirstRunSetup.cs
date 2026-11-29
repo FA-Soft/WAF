@@ -44,6 +44,8 @@ public sealed partial class FirstRunSetup(
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AdminIdentityDbContext>();
         await db.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+        // The role exists from now on; on the first start with it, every existing account becomes an administrator.
+        await scope.ServiceProvider.GetRequiredService<AdminDirectory>().EnsureRoleAsync(cancellationToken).ConfigureAwait(false);
         _hasAdmin = await db.Users.AnyAsync(cancellationToken).ConfigureAwait(false);
         if (!_hasAdmin)
         {
@@ -116,6 +118,12 @@ public sealed partial class FirstRunSetup(
             if (!result.Succeeded)
             {
                 return (result, null);
+            }
+
+            await using (var scope = scopes.CreateAsyncScope())
+            {
+                // The first user is the first administrator.
+                await scope.ServiceProvider.GetRequiredService<AdminDirectory>().SetUserAdministratorAsync(user.Id, true).ConfigureAwait(false);
             }
 
             _hasAdmin = true;

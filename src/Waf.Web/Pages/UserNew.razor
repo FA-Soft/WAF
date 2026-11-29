@@ -1,0 +1,116 @@
+@page "/users/new"
+@inject AdminDirectory Directory
+@inject UserInvitations Invitations
+@inject AdminAccessStore Access
+@inject IServiceProvider Services
+@inject AuditLogStore Audit
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Invite a user") · @ProductInfo.Name</PageTitle>
+
+<p><a href="users">← @T("Users")</a></p>
+<h1>@T("Invite a user")</h1>
+
+<p>@T("The user gets an e-mail with a one-time password that nobody else sees, not even you. With it they sign in once, then choose their own password and set up two-factor sign-in.")</p>
+
+@if (!Invitations.CanInvite)
+{
+    <div class="alert alert-info" role="note">@T("E-mail is not set up yet, so users cannot be invited. Set up e-mail first.")</div>
+}
+else
+{
+    @if (_errors.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            <strong>@T("The user was not invited.")</strong>
+            <ul>
+                @foreach (var error in _errors)
+                {
+                    <li>@Message(error)</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <EditForm Model="Model" FormName="invite-user" OnValidSubmit="InviteAsync" Enhance class="form">
+        <DataAnnotationsValidator />
+        <FormField Id="user-name" Label="@T("User name")" For="() => Model!.UserName">
+            <InputText id="user-name" @bind-Value="Model!.UserName" autocomplete="off" />
+        </FormField>
+        <FormField Id="user-email" Label="@T("E-mail address")" Help="@T("The one-time password is sent here.")" For="() => Model!.Email">
+            <InputText id="user-email" type="email" @bind-Value="Model!.Email" autocomplete="off" />
+        </FormField>
+        <FormField Id="user-language" Label="@T("Language of the e-mail")" For="() => Model!.Language">
+            <InputSelect id="user-language" @bind-Value="Model!.Language">
+                @foreach (var language in Languages.Supported)
+                {
+                    <option value="@language">@LanguageName(language)</option>
+                }
+            </InputSelect>
+        </FormField>
+        <div class="field">
+            <label><InputCheckbox @bind-Value="Model!.Administrator" /> @T("WAF Administrator")</label>
+            <p class="field-help">@T("May use the whole admin UI.")</p>
+        </div>
+        @if (_teams.Count > 0)
+        {
+            <fieldset>
+                <legend>@T("Teams")</legend>
+                @foreach (var team in _teams)
+                {
+                    var id = team.Id;
+                    <div class="field">
+                        <label><input type="checkbox" name="Teams" value="@id" checked="@(Selected.Contains(id.ToString()))" /> @team.Name</label>
+                    </div>
+                }
+            </fieldset>
+        }
+        <button type="submit" class="button">@T("Send the invitation")</button>
+    </EditForm>
+}
+
+@code {
+    private IReadOnlyList<TeamRow> _teams = [];
+    private IReadOnlyList<string> _errors = [];
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    [SupplyParameterFromForm(FormName = "invite-user")]
+    private InviteFormModel? Model { get; set; }
+
+    /// <summary>The teams ticked in the posted form (repeated fields: read from the form itself).</summary>
+    private HashSet<string> Selected =>
+        HttpContext.Request.HasFormContentType ? [.. HttpContext.Request.Form["Teams"].Select(v => v ?? string.Empty)] : [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Model ??= new InviteFormModel { Language = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName };
+        _teams = await Directory.TeamsAsync();
+    }
+
+    private async Task InviteAsync()
+    {
+        var teams = Selected.Select(id => Guid.TryParse(id, out var guid) ? guid : Guid.Empty).Where(g => g != Guid.Empty).ToList();
+        var address = await DirectoryAudit.SignInAddressAsync(Access, (MailSettingsStore?)Services.GetService(typeof(MailSettingsStore)), HttpContext);
+        var actor = AdminActor.From(HttpContext).UserName;
+        var result = await Invitations.InviteAsync(Model!.UserName, Model.Email, Model.Language, Model.Administrator, teams, actor, address);
+        if (!result.Succeeded)
+        {
+            _errors = [result.Error!];
+            return;
+        }
+
+        await Audit.RecordAsync(AuditCategory.Security, AuditActions.UserInvited, AdminActor.From(HttpContext), $"User '{Model.UserName.Trim()}' invited.",
+            $"E-mail address: {Model.Email.Trim()}; WAF Administrator: {(Model.Administrator ? "yes" : "no")}; teams: {teams.Count}.");
+        Navigation.NavigateTo($"users?saved={Uri.EscapeDataString($"Invitation sent to {Model.Email.Trim()}.")}");
+    }
+
+    private static string LanguageName(string code) => code switch
+    {
+        "nl" => "Nederlands",
+        "fr" => "Français",
+        "de" => "Deutsch",
+        _ => "English",
+    };
+}

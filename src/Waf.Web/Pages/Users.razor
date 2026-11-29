@@ -1,0 +1,101 @@
+@page "/users"
+@inject AdminDirectory Directory
+@inject UserInvitations Invitations
+
+<PageTitle>@T("Users") · @ProductInfo.Name</PageTitle>
+
+<h1>
+    @T("Users")
+    <HelpTip Title="@T("Users")">
+        <p>@T("The people who can sign in. A WAF Administrator can use this whole admin UI; the role is held by a user directly or through a team. A new user gets an e-mail with a one-time password, and must then choose a password and set up two-factor sign-in. Other users cannot open this admin UI.")</p>
+    </HelpTip>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (Invitations.CanInvite)
+{
+    <p class="actions"><a class="button" href="users/new">@T("Invite a user")</a></p>
+}
+else
+{
+    <div class="alert alert-info" role="note">@T("E-mail is not set up yet, so users cannot be invited. Set up e-mail first.")</div>
+}
+
+<p id="administrators">@T("Administrators:") <strong>@string.Join("; ", _administrators)</strong></p>
+
+<table>
+    <thead>
+        <tr>
+            <th scope="col">@T("User")</th><th scope="col">@T("E-mail")</th><th scope="col">@T("Status")</th><th scope="col">@T("Administrator")</th>
+            <th scope="col">@T("Teams")</th><th scope="col">@T("Two-factor sign-in")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var user in _users)
+        {
+            <tr>
+                <td>
+                    @user.UserName
+                    @if (user.IsFirstUser)
+                    {
+                        <span class="badge badge-muted" title="@T("The account made at the first sign-in. It has no extra rights; like every administrator it can only be removed when another administrator remains.")">@T("First user")</span>
+                    }
+                </td>
+                <td>@user.Email</td>
+                <td>
+                    @if (user.InviteOpen && user.InviteExpiresAtUtc <= DateTime.UtcNow)
+                    {
+                        <span class="badge badge-warning">@T("Invitation expired")</span>
+                    }
+                    else if (user.InviteOpen)
+                    {
+                        <span class="badge badge-muted">@T("Invited")</span>
+                    }
+                    else if (user.Locked)
+                    {
+                        <span class="badge badge-warning">@T("Locked")</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge-ok">@T("Active")</span>
+                    }
+                </td>
+                <td>
+                    @if (user.HasRoleDirectly)
+                    {
+                        @T("Yes")
+                    }
+                    else if (user.AdministratorTeams.Count > 0)
+                    {
+                        @T("Yes, via {0}", string.Join(", ", user.AdministratorTeams))
+                    }
+                    else
+                    {
+                        @T("No")
+                    }
+                </td>
+                <td>@string.Join(", ", user.Teams)</td>
+                <td>@(user.TwoFactor ? Text.T("On") : Text.T("Off"))</td>
+                <td><div class="row-actions"><a href="@($"users/{Uri.EscapeDataString(user.Id)}")">@T("Edit")</a></div></td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private IReadOnlyList<UserRow> _users = [];
+    private IReadOnlyList<string> _administrators = [];
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _users = await Directory.UsersAsync();
+        _administrators = await Directory.AdministratorNamesAsync();
+    }
+}

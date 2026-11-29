@@ -65,6 +65,26 @@ internal static class Describe
     }
 
     /// <summary>A moment as the admin UI shows it: "2026-11-24 10:42 UTC".</summary>
+    /// <summary>e.g. "Sign-in: anna, Operations (team); ends after 5 minutes without requests or 4 hours".</summary>
+    public static string Access(RouteAccessOptions access)
+    {
+        ArgumentNullException.ThrowIfNull(access);
+
+        var who = string.Join(", ", access.Users.Concat(access.Teams.Select(t => Text.T("{0} (team)", t))));
+        var limits = new List<string>();
+        if (access.IdleMinutes > 0)
+        {
+            limits.Add(Text.Plural(access.IdleMinutes, "{0} minute without requests", "{0} minutes without requests"));
+        }
+
+        if (access.MaxHours > 0)
+        {
+            limits.Add(Text.Plural(access.MaxHours, "{0} hour after signing in", "{0} hours after signing in"));
+        }
+
+        return Text.T("Sign-in: {0}; ends after {1}", who, string.Join(Text.T(" or "), limits));
+    }
+
     public static string Time(DateTimeOffset moment) =>
         moment.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";
 
@@ -234,7 +254,8 @@ internal static class Describe
                 return $"{SettingValue(change.Before)} → {SettingValue(change.After)}";
 
             case ConfigurationSection.Route when source.Routes.FirstOrDefault(r => Named(r.Name)) is { } route:
-                return $"{Match(route.Match)} → {Destinations(route.Destinations, source.Targets)}";
+                return $"{Match(route.Match)} → {Destinations(route.Destinations, source.Targets)}"
+                    + (route.Access.Enabled ? "; " + Access(route.Access) : string.Empty);
 
             case ConfigurationSection.Target when source.Targets.FirstOrDefault(t => Named(t.Name)) is { } target:
                 return $"{target.Address}: " + string.Join(", ", target.Ports.Select(p => $"{p.Name} {Address(p.Scheme, target.Address, p.Port)}"));

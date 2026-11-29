@@ -340,7 +340,7 @@ public sealed partial class AdminSecurityTests
     private static partial Regex RecoveryCodePattern();
 
     /// <summary>RFC 6238 time-based codes (SHA-1, 30 s, 6 digits), as an authenticator app computes them.</summary>
-    private static class Totp
+    internal static class Totp
     {
         public static string Code(string base32Key, DateTimeOffset? at = null)
         {

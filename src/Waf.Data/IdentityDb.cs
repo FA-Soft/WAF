@@ -21,6 +21,18 @@ public sealed class AdminIdentityDbContext(DbContextOptions<AdminIdentityDbConte
     /// <summary>Remote admin access of this machine (one row).</summary>
     public DbSet<AdminAccess> AdminAccessSettings => Set<AdminAccess>();
 
+    /// <summary>The teams.</summary>
+    public DbSet<Team> Teams => Set<Team>();
+
+    /// <summary>Which users are in which team.</summary>
+    public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
+
+    /// <summary>The roles the teams hold.</summary>
+    public DbSet<TeamRole> TeamRoles => Set<TeamRole>();
+
+    /// <summary>The invitations of users.</summary>
+    public DbSet<UserInvite> UserInvites => Set<UserInvite>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -37,6 +49,37 @@ public sealed class AdminIdentityDbContext(DbContextOptions<AdminIdentityDbConte
             entity.Property(e => e.UserAgent).HasMaxLength(SignInEvent.MaxUserAgentLength);
             entity.Property(e => e.Result).IsRequired().HasConversion<string>().HasMaxLength(32);
             entity.HasIndex(e => e.TimestampMs);
+        });
+        builder.Entity<Team>(entity =>
+        {
+            entity.ToTable("Teams");
+            entity.HasKey(t => t.Id);
+            entity.Property(t => t.Name).IsRequired().HasMaxLength(Team.MaxNameLength);
+            entity.Property(t => t.Description).HasMaxLength(Team.MaxDescriptionLength);
+            entity.Property(t => t.NormalizedName).IsRequired().HasMaxLength(Team.MaxNameLength);
+            entity.HasIndex(t => t.NormalizedName).IsUnique();
+        });
+        builder.Entity<TeamMember>(entity =>
+        {
+            entity.ToTable("TeamMembers");
+            entity.HasKey(m => new { m.TeamId, m.UserId });
+            entity.HasOne<Team>().WithMany().HasForeignKey(m => m.TeamId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<IdentityUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<TeamRole>(entity =>
+        {
+            entity.ToTable("TeamRoles");
+            entity.HasKey(r => new { r.TeamId, r.RoleId });
+            entity.HasOne<Team>().WithMany().HasForeignKey(r => r.TeamId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<IdentityRole>().WithMany().HasForeignKey(r => r.RoleId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<UserInvite>(entity =>
+        {
+            entity.ToTable("UserInvites");
+            entity.HasKey(i => i.UserId);
+            entity.Property(i => i.Language).HasMaxLength(16);
+            entity.Property(i => i.InvitedBy).HasMaxLength(256);
+            entity.HasOne<IdentityUser>().WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<AdminAccess>(entity =>
         {
@@ -136,6 +179,12 @@ public enum SignInOutcome
 
     /// <summary>Password correct, but refused: signing in remotely needs two-factor sign-in.</summary>
     RemoteNeedsTwoFactor,
+
+    /// <summary>Signed in on a protected route (not the admin UI).</summary>
+    RouteSignedIn,
+
+    /// <summary>Password correct, but refused: the user may not open the protected route.</summary>
+    RouteNoAccess,
 }
 
 /// <summary>One entry of the login history.</summary>

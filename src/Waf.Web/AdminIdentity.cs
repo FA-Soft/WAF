@@ -91,7 +91,7 @@ public static class AdminIdentity
             options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
             options.LoginPath = LoginPath;
             options.LogoutPath = LogoutPath;
-            options.AccessDeniedPath = LoginPath;
+            options.AccessDeniedPath = AdministratorAuthorization.NoAccessPath;
             options.ExpireTimeSpan = IdleTimeout;
             options.SlidingExpiration = true;
 
@@ -146,13 +146,16 @@ public static class AdminIdentity
             };
         });
 
-        services.AddAuthorization();
+        services.AddAdministratorAuthorization();
         services.AddCascadingAuthenticationState();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<SignInThrottle>();
+        services.AddSingleton<DirectoryChangeNotifier>();
         services.AddScoped<SignInHistory>();
         services.AddScoped<AdminAccessStore>();
         services.AddScoped<AdminSignIn>();
+        services.AddScoped<UserInvitations>();
+        services.TryAddSingleton<IMailSender, UnconfiguredMailSender>();
         services.AddSingleton<FirstRunSetup>();
         services.AddHostedService(sp => sp.GetRequiredService<FirstRunSetup>());
         return services;

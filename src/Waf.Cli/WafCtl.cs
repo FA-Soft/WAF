@@ -44,6 +44,9 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
           config history                    List the newest configuration versions.
 
         Admin account and access:
+          admin list                        List the users: administrators, teams, invitations.
+          admin add --user <name> [--password-stdin]
+                                            Create a WAF Administrator (the way back in when nobody can sign in).
           admin reset-password [--user <name>] [--password-stdin]
                                             Set a new password, unlock the account and end all sessions.
           admin reset-2fa [--user <name>]   Turn two-factor sign-in off (it can be set up again in the admin UI).
@@ -98,6 +101,8 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
             ("mode enforce", 2) => (s, ct) => SetDetectionOnlyAsync(s, false, ct),
             ("config restore-last-good", 2) => RestoreLastGoodAsync,
             ("config history", 2) => HistoryAsync,
+            ("admin list", 2) => ListUsersAsync,
+            ("admin add", 2) => AddAdministratorAsync,
             ("admin reset-password", 2) => ResetPasswordAsync,
             ("admin reset-2fa", 2) => ResetTwoFactorAsync,
             ("admin allow-ip", 3) => (s, ct) => AllowIpAsync(s, words[2], ct),
@@ -410,6 +415,89 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
         return Success;
     }
 
+    private async Task<int> ListUsersAsync(Session session, CancellationToken cancellationToken)
+    {
+        if (!session.HasIdentity)
+        {
+            NoIdentity();
+            return Failed;
+        }
+
+        var users = await session.Directory.UsersAsync(cancellationToken).ConfigureAwait(false);
+        if (users.Count == 0)
+        {
+            output.WriteLine("There are no users yet. Create the first one in the admin UI on this machine, or with 'wafctl admin add'.");
+            return Success;
+        }
+
+        foreach (var user in users)
+        {
+            var administrator = user.HasRoleDirectly ? "administrator" : user.AdministratorTeams.Count > 0 ? $"administrator via {string.Join(", ", user.AdministratorTeams)}" : "no administrator";
+            var status = user.InviteOpen ? "invited, setup not finished" : user.Locked ? "locked" : "active";
+            output.WriteLine($"{user.UserName}: {administrator}; {status}; two-factor {(user.TwoFactor ? "on" : "off")}; teams: {(user.Teams.Count == 0 ? "-" : string.Join(", ", user.Teams))}");
+        }
+
+        output.WriteLine($"Administrators who can sign in: {await session.Directory.CountAdministratorsAsync(cancellationToken).ConfigureAwait(false)}.");
+        return Success;
+    }
+
+    private async Task<int> AddAdministratorAsync(Session session, CancellationToken cancellationToken)
+    {
+        if (!session.HasIdentity)
+        {
+            NoIdentity();
+            return Failed;
+        }
+
+        if (!_options.TryGetValue("--user", out var name) || string.IsNullOrWhiteSpace(name))
+        {
+            error.WriteLine("Name the user: wafctl admin add --user <name>");
+            return UsageError;
+        }
+
+        name = name.Trim();
+        if (await session.Users.FindByNameAsync(name).ConfigureAwait(false) is not null)
+        {
+            error.WriteLine($"There is already a user '{name}'. To get back in with it, use 'wafctl admin reset-password --user {name}'.");
+            return Failed;
+        }
+
+        var password = await ReadNewPasswordAsync().ConfigureAwait(false);
+        if (password is null)
+        {
+            return Failed;
+        }
+
+        var user = new IdentityUser(name);
+        var created = await session.Users.CreateAsync(user, password).ConfigureAwait(false);
+        if (!created.Succeeded)
+        {
+            error.WriteLine("The user was not created:");
+            foreach (var problem in created.Errors)
+            {
+                error.WriteLine($"  - {problem.Description}");
+            }
+
+            error.WriteLine($"Use at least {AdminAccountPolicy.MinPasswordLength} characters; a few unrelated words make a strong password.");
+            return Failed;
+        }
+
+        await session.Directory.EnsureRoleAsync(cancellationToken).ConfigureAwait(false);
+        Check(await session.Users.UpdateSecurityStampAsync(user).ConfigureAwait(false));
+        var role = await session.Directory.SetUserAdministratorAsync(user.Id, true, cancellationToken).ConfigureAwait(false);
+        if (!role.Succeeded)
+        {
+            error.WriteLine(role.Error);
+            return Failed;
+        }
+
+        await session.Audit.RecordAsync(
+            AuditCategory.Security, AuditActions.UserInvited, Actor, $"WAF Administrator '{name}' created with wafctl.",
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        output.WriteLine($"The user '{name}' was created as a WAF Administrator. Two-factor sign-in can be set up under Your account in the admin UI.");
+        return Success;
+    }
+
     private async Task<int> ResetTwoFactorAsync(Session session, CancellationToken cancellationToken)
     {
         var (users, user) = await AdminAsync(session).ConfigureAwait(false);
@@ -636,6 +724,7 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
             _scope = services.CreateAsyncScope();
             Users = _scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
             AdminAccess = new AdminAccessStore(_scope.ServiceProvider.GetRequiredService<AdminIdentityDbContext>(), time);
+            Directory = new AdminDirectory(_scope.ServiceProvider.GetRequiredService<AdminIdentityDbContext>(), time);
         }
 
         public StoragePaths Paths { get; }
@@ -650,6 +739,8 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
         public bool HasIdentity { get; private init; }
 
         public AdminAccessStore AdminAccess { get; }
+
+        public AdminDirectory Directory { get; }
 
         public static async Task<Session> OpenAsync(StoragePaths paths, TimeProvider time, CancellationToken cancellationToken)
         {

@@ -1,0 +1,311 @@
+@page "/users/{UserId}"
+@inject AdminDirectory Directory
+@inject UserManager<IdentityUser> Users
+@inject UserInvitations Invitations
+@inject AdminAccessStore Access
+@inject IServiceProvider Services
+@inject AuditLogStore Audit
+@inject IGatewayConfigurationService Configurations
+@inject NavigationManager Navigation
+
+<PageTitle>@T("User {0}", _row?.UserName ?? string.Empty) · @ProductInfo.Name</PageTitle>
+
+<p><a href="users">← @T("Users")</a></p>
+
+@if (_row is null)
+{
+    <div class="alert alert-danger" role="alert">@T("That user does not exist (any more).") <a href="users">@T("Back to the users")</a>.</div>
+}
+else
+{
+    <h1>@_row.UserName</h1>
+
+    @if (!string.IsNullOrEmpty(Saved))
+    {
+        <div class="alert alert-ok" role="status">@Message(Saved)</div>
+    }
+
+    @if (_errors.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            <strong>@T("The change was not applied.")</strong>
+            <ul>
+                @foreach (var error in _errors)
+                {
+                    <li>@Message(error)</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <p>
+        @if (_row.InviteOpen)
+        {
+            <span class="badge badge-muted">@T("Invited")</span>
+            @T("Has not finished the setup (own password and two-factor sign-in) yet. The one-time password works until {0} UTC.", _row.InviteExpiresAtUtc?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))
+        }
+        else if (_row.Locked)
+        {
+            <span class="badge badge-warning">@T("Locked")</span>
+        }
+        else
+        {
+            <span class="badge badge-ok">@T("Active")</span>
+        }
+        @T("Two-factor sign-in:") @(_row.TwoFactor ? Text.T("On") : Text.T("Off"))
+    </p>
+
+    <section class="form">
+        <h2>@T("WAF Administrator")</h2>
+        <p class="muted">@(_row.AdministratorTeams.Count > 0 ? Text.T("Also an administrator through the team {0}.", string.Join(", ", _row.AdministratorTeams)) : Text.T("May use the whole admin UI."))</p>
+        <form method="post" @formname="user-role" @onsubmit="RoleAsync" data-enhance>
+            <AntiforgeryToken />
+            <div class="field">
+                <label><input type="checkbox" name="Administrator" value="true" checked="@_row.HasRoleDirectly" /> @T("WAF Administrator")</label>
+            </div>
+            @if (_whyNotUntick is not null)
+            {
+                <p class="muted" id="role-why">@Message(_whyNotUntick)</p>
+            }
+            <button type="submit" class="button">@T("Save")</button>
+        </form>
+    </section>
+
+    <EditForm Model="Details" FormName="user-details" OnValidSubmit="DetailsAsync" Enhance class="form">
+        <DataAnnotationsValidator />
+        <fieldset>
+            <legend>@T("Name and e-mail address")</legend>
+            <FormField Id="details-name" Label="@T("User name")" For="() => Details!.UserName">
+                <InputText id="details-name" @bind-Value="Details!.UserName" autocomplete="off" />
+            </FormField>
+            <FormField Id="details-email" Label="@T("E-mail address")" Optional="true" For="() => Details!.Email">
+                <InputText id="details-email" type="email" @bind-Value="Details!.Email" autocomplete="off" />
+            </FormField>
+            <button type="submit" class="button button-secondary">@T("Save")</button>
+        </fieldset>
+    </EditForm>
+
+    <section class="form">
+        <h2>@T("Teams")</h2>
+        @if (_row.Teams.Count == 0)
+        {
+            <p class="muted">@T("Not in a team. Add users to a team on the Teams page.")</p>
+        }
+        else
+        {
+            <p>@string.Join(", ", _row.Teams)</p>
+        }
+    </section>
+
+    <section class="form">
+        <h2>@(_row.InviteOpen ? Text.T("Invitation") : Text.T("Password"))</h2>
+        <p class="muted">@(_row.InviteOpen
+            ? Text.T("Sends a new one-time password by e-mail. The old one stops working.")
+            : Text.T("Sends a one-time password by e-mail, like an invitation: the user chooses a new password and sets up two-factor sign-in again. All their sessions end."))</p>
+        @if (!Invitations.CanInvite)
+        {
+            <p class="muted">@T("E-mail is not set up yet, so users cannot be invited. Set up e-mail first.")</p>
+        }
+        <form method="post" @formname="user-resend" @onsubmit="ResendAsync" data-enhance class="actions">
+            <AntiforgeryToken />
+            <button type="submit" class="button button-secondary" disabled="@(!Invitations.CanInvite || string.IsNullOrWhiteSpace(_row.Email))">@(_row.InviteOpen ? Text.T("Send the invitation again") : Text.T("Reset the password"))</button>
+        </form>
+    </section>
+
+    @if (_row.Locked)
+    {
+        <section class="form">
+            <h2>@T("Locked")</h2>
+            <p class="muted">@T("Too many wrong passwords: the account is locked for a while.")</p>
+            <form method="post" @formname="user-unlock" @onsubmit="UnlockAsync" data-enhance class="actions">
+                <AntiforgeryToken />
+                <button type="submit" class="button button-secondary">@T("Unlock")</button>
+            </form>
+        </section>
+    }
+
+    <section class="form">
+        <h2>@T("Delete")</h2>
+        <p class="muted">@T("Deletes the user, with their team memberships.")</p>
+        @if (_usedOn.Count > 0)
+        {
+            <div class="alert alert-warning" role="note" id="used-on-routes">
+                @Plural(_usedOn.Count, "This user is named on the sign-in of route {1}. Nobody gets in through the name any more once the user is deleted, and a new user with the same name would get the access back.", "This user is named on the sign-in of routes {1}. Nobody gets in through the name any more once the user is deleted, and a new user with the same name would get the access back.", string.Join(", ", _usedOn))
+            </div>
+        }
+        @if (_whyNotDelete is not null)
+        {
+            <p class="muted" id="delete-why">@Message(_whyNotDelete)</p>
+        }
+        <form method="post" @formname="user-delete" @onsubmit="DeleteAsync" data-enhance class="actions">
+            <AntiforgeryToken />
+            @if (_usedOn.Count > 0)
+            {
+                <label class="check-item"><input type="checkbox" name="ConfirmUsage" value="true" /> @T("I understand: delete it anyway")</label>
+            }
+            <button type="submit" class="button button-danger" disabled="@(_whyNotDelete is not null)" title="@(_whyNotDelete is null ? null : Message(_whyNotDelete))">@T("Delete user")</button>
+        </form>
+    </section>
+}
+
+@code {
+    private UserRow? _row;
+    private IReadOnlyList<string> _errors = [];
+    private string? _whyNotUntick;
+    private string? _whyNotDelete;
+    private IReadOnlyList<string> _usedOn = [];
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    [Parameter]
+    public string UserId { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    [SupplyParameterFromForm(FormName = "user-details")]
+    private UserDetailsFormModel? Details { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Before the first await: the page is rendered once while it loads, and its form needs a model.
+        Details ??= new UserDetailsFormModel();
+        await LoadAsync();
+        if (_row is not null && string.IsNullOrEmpty(Details.UserName))
+        {
+            Details.UserName = _row.UserName;
+            Details.Email = _row.Email;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _row = (await Directory.UsersAsync()).FirstOrDefault(u => u.Id == UserId);
+        if (_row is null)
+        {
+            return;
+        }
+
+        _whyNotUntick = _row.HasRoleDirectly ? await Directory.WhyRefusedAsync(d => d.SetUserAdministratorAsync(UserId, false)) : null;
+        _whyNotDelete = await Directory.WhyRefusedAsync(d => d.DeleteUserAsync(UserId));
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        _usedOn = active is null ? [] : RouteAccessNames.RoutesUsing(active.Configuration, team: false, _row.UserName);
+    }
+
+    private async Task RoleAsync()
+    {
+        var administrator = HttpContext.Request.Form["Administrator"] == "true";
+        var result = await DirectoryAudit.RecordAsync(Audit, HttpContext, await Directory.SetUserAdministratorAsync(UserId, administrator), AuditActions.UserChanged,
+            $"User '{_row!.UserName}': WAF Administrator {(administrator ? "given" : "taken")}.");
+        await Finish(result, "Saved.");
+    }
+
+    private async Task DetailsAsync()
+    {
+        var user = await Users.FindByIdAsync(UserId);
+        if (user is null)
+        {
+            return;
+        }
+
+        var name = Details!.UserName.Trim();
+        var email = string.IsNullOrWhiteSpace(Details.Email) ? null : Details.Email.Trim();
+        if (email is not null && !UserInvitations.IsValidEmail(email))
+        {
+            _errors = [Text.N("Enter a valid e-mail address.")];
+            return;
+        }
+
+        var old = user.UserName;
+        if (!string.Equals(name, old, StringComparison.Ordinal))
+        {
+            var renamed = await Users.SetUserNameAsync(user, name);
+            if (!renamed.Succeeded)
+            {
+                _errors = [.. renamed.Errors.Select(e => e.Description)];
+                return;
+            }
+        }
+
+        var changed = await Users.SetEmailAsync(user, email);
+        if (!changed.Succeeded)
+        {
+            _errors = [.. changed.Errors.Select(e => e.Description)];
+            return;
+        }
+
+        await Audit.RecordAsync(AuditCategory.Security, AuditActions.UserChanged, AdminActor.From(HttpContext), $"User '{old}' changed (name '{name}').");
+        if (!string.Equals(name, old, StringComparison.Ordinal) && old is not null)
+        {
+            // The routes that name the user follow the new name: the access stays.
+            var (_, errors) = await RouteAccessNames.RenameInRoutesAsync(Configurations, HttpContext, team: false, old, name);
+            if (errors.Count > 0)
+            {
+                _errors = errors;
+                return;
+            }
+        }
+
+        Navigation.NavigateTo($"users/{Uri.EscapeDataString(UserId)}?saved={Uri.EscapeDataString("Saved.")}");
+    }
+
+    private async Task ResendAsync()
+    {
+        var address = await DirectoryAudit.SignInAddressAsync(Access, (MailSettingsStore?)Services.GetService(typeof(MailSettingsStore)), HttpContext);
+        var result = await Invitations.ResendAsync(UserId, AdminActor.From(HttpContext).UserName, address);
+        if (!result.Succeeded)
+        {
+            _errors = [result.Error!];
+            return;
+        }
+
+        await Audit.RecordAsync(AuditCategory.Security, AuditActions.UserInvited, AdminActor.From(HttpContext), $"New one-time password sent to user '{_row!.UserName}'.");
+        Navigation.NavigateTo($"users/{Uri.EscapeDataString(UserId)}?saved={Uri.EscapeDataString("A new one-time password was sent.")}");
+    }
+
+    private async Task UnlockAsync()
+    {
+        var user = await Users.FindByIdAsync(UserId);
+        if (user is not null)
+        {
+            await Users.SetLockoutEndDateAsync(user, null);
+            await Users.ResetAccessFailedCountAsync(user);
+            await Audit.RecordAsync(AuditCategory.Security, AuditActions.UserChanged, AdminActor.From(HttpContext), $"User '{user.UserName}' unlocked.");
+        }
+
+        Navigation.NavigateTo($"users/{Uri.EscapeDataString(UserId)}?saved={Uri.EscapeDataString("Unlocked.")}");
+    }
+
+    private async Task DeleteAsync()
+    {
+        var name = _row!.UserName;
+        if (_usedOn.Count > 0 && HttpContext.Request.Form["ConfirmUsage"] != "true")
+        {
+            _errors = [Text.N("Tick the box to confirm: the user is named on the sign-in of a route.")];
+            return;
+        }
+
+        var result = await DirectoryAudit.RecordAsync(Audit, HttpContext, await Directory.DeleteUserAsync(UserId), AuditActions.UserDeleted, $"User '{name}' deleted.");
+        if (!result.Succeeded)
+        {
+            _errors = [result.Error!];
+            await LoadAsync();
+            return;
+        }
+
+        Navigation.NavigateTo($"users?saved={Uri.EscapeDataString($"User '{name}' deleted.")}");
+    }
+
+    private async Task Finish(DirectoryResult result, string saved)
+    {
+        if (!result.Succeeded)
+        {
+            _errors = [result.Error!];
+            await LoadAsync();
+            return;
+        }
+
+        Navigation.NavigateTo($"users/{Uri.EscapeDataString(UserId)}?saved={Uri.EscapeDataString(saved)}");
+    }
+}

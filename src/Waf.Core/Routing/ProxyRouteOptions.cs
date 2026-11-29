@@ -43,6 +43,12 @@ public sealed class ProxyRouteOptions
     public RouteHttpsOptions Https { get; set; } = new();
 
     /// <summary>
+    /// Who may open the route: when enabled, visitors must sign in as one of the listed users or a member of one of the
+    /// listed teams. Off by default (the route is public).
+    /// </summary>
+    public RouteAccessOptions Access { get; set; } = new();
+
+    /// <summary>
     /// Optional short text for visitors when no backend answers, e.g. "Planned maintenance until 14:00". Shown in the
     /// error response, in every format.
     /// </summary>
@@ -53,6 +59,46 @@ public sealed class ProxyRouteOptions
     /// language code (<c>nl</c>, <c>fr</c>, <c>de</c>) → text. Other visitors get the English <see cref="ErrorMessage"/>.
     /// </summary>
     public IDictionary<string, string>? ErrorMessageTranslations { get; set; }
+}
+
+/// <summary>
+/// Access to a route: a sign-in for chosen users and teams, and for how long it lasts. Users and teams are referenced
+/// by name (they live in the account database of the machine, not in the configuration); a name that does not exist
+/// grants nothing.
+/// </summary>
+public sealed class RouteAccessOptions
+{
+    /// <summary>The default time without requests after which the access ends.</summary>
+    public const int DefaultIdleMinutes = 5;
+
+    public const int MinIdleMinutes = 1;
+    public const int MaxIdleMinutes = 60;
+    public const int MinMaxHours = 1;
+    public const int MaxMaxHours = 12;
+
+    /// <summary>The longest user or team name.</summary>
+    public const int MaxNameLength = 64;
+
+    /// <summary>The route needs a sign-in. Off: the route is public.</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>User names that may open the route.</summary>
+    public IList<string> Users { get; } = [];
+
+    /// <summary>Team names whose members may open the route.</summary>
+    public IList<string> Teams { get; } = [];
+
+    /// <summary>
+    /// Time of no communication: the access ends when nothing was sent through the route for this many minutes
+    /// (1 to 60, default 5). 0: no limit on idle time (then <see cref="MaxHours"/> must be set).
+    /// </summary>
+    public int IdleMinutes { get; set; } = DefaultIdleMinutes;
+
+    /// <summary>
+    /// Maximum open time: the access ends this many hours after signing in, however active the user is (1 to 12).
+    /// 0 (default): no fixed period. With both set, whichever comes first ends the access.
+    /// </summary>
+    public int MaxHours { get; set; }
 }
 
 /// <summary>How a route enforces HTTPS.</summary>

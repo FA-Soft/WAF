@@ -104,6 +104,34 @@ event, or at shutdown. The request log (`events.db`) still records every request
     two-factor sign-in and an optional address allowlist. Before sign-in everything except the sign-in pages is an
     empty 404, the same as an unknown address.
   - Sign-in: failed attempts are throttled, accounts lock out, sessions end after an idle timeout.
+  - Route sign-in: users and teams are named on a route (`Access`), validated (ranges, at least one name, at least one
+    limit). Unknown names grant nothing, are warned about and kept; renaming follows on the routes; deleting one that a
+    route names needs a confirmation.
+  - Enforcement (`RouteAccessMiddleware`, after the WAF, before the proxy): no session → 302 to `/.waf/access/sign-in`
+    (browsers) or 401 (others). Sessions are server-side; the cookie is a 256-bit random token (only its hash is kept),
+    `HttpOnly`, `SameSite=Lax`, per route and path, never forwarded. The visitor chooses the idle and maximum time at
+    signing in, within the fixed ranges (1 to 60 minutes, 1 to 12 hours, at least one; anything else is refused); they
+    are stored with the session and checked against the server's own last-seen time, so an old cookie cannot extend a
+    session. Every request is checked against an
+    in-memory picture of users and teams (rebuilt before a directory change is answered, and every 2 seconds); the
+    security stamp is part of the check. No picture: protected routes 503.
+  - Sign-in page: same lockout and per-address throttle as the admin UI, the same message for unknown user, wrong
+    password and wrong code, a double-submit token against forged posts, return path limited to this site and never
+    the sign-in pages, page only on the route's host names, `default-src 'none'` Content-Security-Policy, no cache.
+    Tests: `RouteSignInTests`, `RouteAccessSessionTests`.
+  - Users and teams: the admin UI needs the WAF Administrator role (directly or through a team), checked against
+    `identity.db` on every request, so removing access is immediate. Other users reach only their own account page
+    and a "no access" page. The set of administrators can never become empty: every change that could do it runs in one
+    transaction with a count before the commit, one at a time (`AdminDirectoryTests`, `UsersAndTeamsUiTests`).
+  - E-mail (MailKit): STARTTLS or TLS; no encryption only for a loopback or local-network relay (checked on save).
+    The SMTP password is encrypted with Data Protection, never shown, logged or exported. One receiver per message,
+    receivers and subjects without line breaks (no header injection), at most 30 messages per hour, 30-second
+    time-out. Messages are logged with receiver and subject only. Tests: `EmailSettingsTests` (with a fake SMTP
+    server), `MailSettingsFormTests`.
+  - Invited users get a random 20-character one-time password (cryptographic generator, only in the e-mail, stored as
+    a hash like every password, one use, 72 hours). It leads to a forced setup of their own password and two-factor
+    sign-in; until then no admin page opens. An expired one fails like a wrong password. The e-mail needs a trusted
+    channel: whoever reads it within the validity can start the setup first.
   - Cookies are `HttpOnly`, `SameSite=Strict` and `Secure` over HTTPS.
   - Every form has an antiforgery token.
 - **Live traffic hub (SignalR, `/hubs/traffic`).** It pushes the dashboard's live numbers once a second.

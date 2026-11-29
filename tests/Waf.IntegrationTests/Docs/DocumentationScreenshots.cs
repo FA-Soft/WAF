@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using FASoft.Waf.Ai;
@@ -53,6 +54,17 @@ public sealed partial class DocumentationScreenshots
             "--Gateway:Locations:LookupsPerSecond=100",
             $"--{AiProviderFactory.AnthropicBaseUrlSetting}={Anthropic.BaseUrl}",
         ];
+
+        /// <summary>E-mail is "set up" for the pictures: the invitation page is only shown with it. Nothing is sent.</summary>
+        private sealed class NoMailSender : IMailSender
+        {
+            public bool IsConfigured => true;
+
+            public Task SendAsync(MailMessage message, CancellationToken cancellationToken) => Task.CompletedTask;
+        }
+
+        protected override void ConfigureServices(IServiceCollection services) =>
+            services.AddSingleton<IMailSender, NoMailSender>();
 
         protected override async ValueTask AfterStopAsync()
         {
@@ -660,6 +672,18 @@ public sealed partial class DocumentationScreenshots
             await ShotAsync(page, "/ai/settings", "admin-ai-settings.png");
             await ShotAsync(page, "/locations", "admin-client-locations.png");
 
+            // E-mail settings (the server is not contacted for the picture)
+            await gateway.PostAsync("/email", "mail-settings", new()
+            {
+                ["Model.Host"] = "smtp.example.com", ["Model.Port"] = "587", ["Model.Security"] = "StartTls", ["Model.UserName"] = "waf@example.com",
+                ["Model.Password"] = "app password", ["Model.FromAddress"] = "waf@example.com", ["Model.FromName"] = "WAF Gateway",
+                ["Model.BaseAddress"] = "https://admin.example.com",
+            });
+            await ShotAsync(page, "/email", "admin-email.png");
+
+            // Users and teams
+            await UsersAndTeamsAsync(page);
+
             // Language menu
             await ShotAsync(page, "/", "admin-language.png", null, async () =>
             {
@@ -706,6 +730,76 @@ public sealed partial class DocumentationScreenshots
             await ShotAsync(page, "/performance", "admin-performance-live.png", wait: 7000);
             await stop.CancelAsync();
             await traffic;
+        }
+
+        /// <summary>Some users and teams, and the pages of them.</summary>
+        private async Task UsersAndTeamsAsync(IPage page)
+        {
+            string peter, sophie;
+            await using (var scope = gateway.App.Services.CreateAsyncScope())
+            {
+                var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+                async Task<string> AddAsync(string name, string email)
+                {
+                    var user = new IdentityUser(name) { Email = email };
+                    await users.CreateAsync(user, "an unrelated set of words");
+                    await users.ResetAuthenticatorKeyAsync(user);
+                    await users.SetTwoFactorEnabledAsync(user, true);
+                    return user.Id;
+                }
+
+                peter = await AddAsync("peter.devries", "peter.devries@example.com");
+                sophie = await AddAsync("sophie.martin", "sophie.martin@example.com");
+            }
+
+            // The invitation: as an administrator would send it (nothing is sent in these pictures).
+            await gateway.PostAsync("/users/new", "invite-user", new() { ["Model.UserName"] = "maria.jansen", ["Model.Email"] = "maria.jansen@example.com", ["Model.Language"] = "nl" });
+
+            var operations = await gateway.App.Services.CreateAsyncScope().ServiceProvider.GetRequiredService<AdminDirectory>()
+                .CreateTeamAsync("Operations", "Runs the gateway day to day", administrator: true, [peter, sophie]);
+            await gateway.App.Services.CreateAsyncScope().ServiceProvider.GetRequiredService<AdminDirectory>()
+                .CreateTeamAsync("Support", "Reads the request log", administrator: false, [sophie]);
+
+            await ShotAsync(page, "/users", "admin-users.png");
+            await ShotAsync(page, "/users/new", "admin-user-invite.png");
+            string maria;
+            await using (var scope = gateway.App.Services.CreateAsyncScope())
+            {
+                maria = (await scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>().FindByNameAsync("maria.jansen"))!.Id;
+            }
+
+            await ShotAsync(page, $"/users/{maria}", "admin-user-edit.png");
+            await ShotAsync(page, "/teams", "admin-teams.png");
+            await ShotAsync(page, $"/teams/{operations.Id}", "admin-team-edit.png");
+
+            // Protect a path with a sign-in: the preset (filled in, with its preview), and the route it made.
+            await ShotAsync(page, "/presets/protect-path", "admin-preset-protect-path.png", null, async () =>
+            {
+                await page.SelectOptionAsync("#source-route", "website");
+                await page.FillAsync("#access-users", "peter.devries");
+                await page.FillAsync("#access-teams", "Operations");
+                await page.FillAsync("#access-max", "4");
+                await page.ClickAsync("button[value='preview']");
+                await page.WaitForTimeoutAsync(800);
+            });
+            var tagPage = await gateway.PostAsync("/presets/protect-path", "preset-apply", new()
+            {
+                ["Model.Command"] = "preview", ["Model.PathPrefix"] = "/admin", ["Model.SourceRoute"] = "website",
+                ["Model.AccessUsers"] = "peter.devries", ["Model.AccessTeams"] = "Operations", ["Model.AccessIdleMinutes"] = "5", ["Model.AccessMaxHours"] = "4",
+            });
+            var tag = Regex.Match(tagPage, "name=\"Model.PreviewTag\" value=\"(?<tag>[^\"]*)\"").Groups["tag"].Value;
+            await gateway.PostAsync("/presets/protect-path", "preset-apply", new()
+            {
+                ["Model.Command"] = "apply", ["Model.PreviewTag"] = tag, ["Model.PathPrefix"] = "/admin", ["Model.SourceRoute"] = "website",
+                ["Model.AccessUsers"] = "peter.devries", ["Model.AccessTeams"] = "Operations", ["Model.AccessIdleMinutes"] = "5", ["Model.AccessMaxHours"] = "4",
+            });
+            await ShotAsync(page, "/routes/website-admin/edit", "admin-route-sign-in.png", "#sign-in");
+
+            // What a visitor of the protected path sees: the gateway's own sign-in page (rendered as the gateway sends it).
+            await page.GotoAsync("about:blank"); // not under the admin UI's Content-Security-Policy
+            await page.SetContentAsync(FASoft.Waf.Proxy.AccessPages.SignInForm("en", "website-admin", "/admin", "token", new FASoft.Waf.Proxy.Limits(5, 4)));
+            await page.WaitForTimeoutAsync(200);
+            await SaveAsync(page, "public-sign-in.png");
         }
 
         private async Task LanguagePagesAsync()

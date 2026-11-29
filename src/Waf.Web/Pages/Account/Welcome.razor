@@ -1,0 +1,212 @@
+@page "/account/welcome"
+@layout AccountLayout
+@attribute [AllowAnonymous]
+@inject UserManager<IdentityUser> Users
+@inject SignInManager<IdentityUser> SignIn
+@inject AdminDirectory Directory
+@inject AuditLogStore Audit
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Finish your account") · @ProductInfo.Name</PageTitle>
+
+<h1>@T("Finish your account")</h1>
+
+<p>@T("Before you can use your account, choose your own password and set up two-factor sign-in. Both are required.")</p>
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        @foreach (var error in _errors)
+        {
+            <p>@Message(error)</p>
+        }
+    </div>
+}
+
+@if (_step == 1)
+{
+    <h2>@T("Step 1 of 3: choose your password")</h2>
+    <EditForm Model="Password" FormName="welcome-password" OnValidSubmit="PasswordAsync" Enhance class="form">
+        <DataAnnotationsValidator />
+        <FormField Id="welcome-new" Label="@T("New password")" Help="@AdminIdentity.PasswordHelp" For="() => Password!.NewPassword">
+            <input id="welcome-new" type="password" name="Password.NewPassword" autocomplete="new-password" aria-describedby="welcome-new-help" />
+        </FormField>
+        <FormField Id="welcome-confirm" Label="@T("Repeat the new password")" For="() => Password!.ConfirmPassword">
+            <input id="welcome-confirm" type="password" name="Password.ConfirmPassword" autocomplete="new-password" />
+        </FormField>
+        <button type="submit" class="button">@T("Continue")</button>
+    </EditForm>
+}
+else if (_step == 2)
+{
+    <h2>@T("Step 2 of 3: set up two-factor sign-in")</h2>
+    <p>@T("Signing in needs your password and a 6-digit code from an authenticator app on your phone (for example Microsoft Authenticator, Google Authenticator or 1Password).")</p>
+    <ol class="setup-steps">
+        <li>
+            <p>@T("Open your authenticator app, add an account and scan this QR code.")</p>
+            <img class="qr-code" src="@_qrCode" width="200" height="200" alt="@T("QR code to add {0} to an authenticator app", ProductInfo.Name)" />
+            <p class="muted">@T("Can't scan it? Enter this key instead (time-based, 6 digits):") <code class="authenticator-key">@_formattedKey</code></p>
+        </li>
+        <li>
+            <p>@T("Enter the 6-digit code the app now shows.")</p>
+            <EditForm Model="Code" FormName="welcome-code" OnValidSubmit="CodeAsync" Enhance class="form">
+                <DataAnnotationsValidator />
+                <FormField Id="welcome-code" Label="@T("Code")" For="() => Code!.Code">
+                    <input id="welcome-code" name="Code.Code" inputmode="numeric" autocomplete="one-time-code" maxlength="9" />
+                </FormField>
+                <button type="submit" class="button">@T("Turn on two-factor sign-in")</button>
+            </EditForm>
+        </li>
+    </ol>
+}
+else
+{
+    <h2>@T("Step 3 of 3: save your recovery codes")</h2>
+    <div class="alert alert-warning" role="status">
+        <p>@T("Save these recovery codes somewhere safe, apart from your phone (print them, or keep them in a password manager). Each one signs you in once if you lose your phone. They are shown only now.")</p>
+        <ol class="recovery-codes">
+            @foreach (var recoveryCode in _codes)
+            {
+                <li><code>@recoveryCode</code></li>
+            }
+        </ol>
+    </div>
+    <form method="post" @formname="welcome-done" @onsubmit="DoneAsync" data-enhance class="actions">
+        <AntiforgeryToken />
+        <button type="submit" class="button">@T("I have saved the recovery codes")</button>
+    </form>
+}
+
+@code {
+    private IdentityUser _user = null!;
+    private int _step;
+    private string? _qrCode;
+    private string? _formattedKey;
+    private IReadOnlyList<string> _codes = [];
+    private IReadOnlyList<string> _errors = [];
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    [SupplyParameterFromForm(FormName = "welcome-password")]
+    private WelcomePasswordFormModel? Password { get; set; }
+
+    [SupplyParameterFromForm(FormName = "welcome-code")]
+    private EnableTwoFactorFormModel? Code { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Password ??= new WelcomePasswordFormModel();
+        Code ??= new EnableTwoFactorFormModel();
+
+        var user = await Users.GetUserAsync(HttpContext.User);
+        if (user is null)
+        {
+            Navigation.NavigateTo(AdminIdentity.LoginPath.TrimStart('/'));
+            return;
+        }
+
+        _user = user;
+        var invite = await Directory.GetInviteAsync(user.Id);
+        if (invite is not { CompletedAtUtc: null })
+        {
+            Navigation.NavigateTo(string.Empty); // nothing to finish
+            return;
+        }
+
+        await LoadAsync(invite);
+        if (_step == 3 && HttpMethods.IsGet(HttpContext.Request.Method))
+        {
+            // Back here after leaving before the codes were saved: make new ones.
+            await NewCodesAsync();
+        }
+    }
+
+    private async Task LoadAsync(UserInvite invite)
+    {
+        if (invite.PasswordChangedAtUtc is null)
+        {
+            _step = 1;
+        }
+        else if (!await Users.GetTwoFactorEnabledAsync(_user))
+        {
+            _step = 2;
+            var key = await Users.GetAuthenticatorKeyAsync(_user);
+            if (string.IsNullOrEmpty(key))
+            {
+                await Users.ResetAuthenticatorKeyAsync(_user);
+                await SignIn.RefreshSignInAsync(_user);
+                key = await Users.GetAuthenticatorKeyAsync(_user);
+            }
+
+            _formattedKey = Authenticator.FormatKey(key!);
+            _qrCode = Authenticator.QrCodeDataUri(Authenticator.SetupUri(_user.UserName!, key!));
+        }
+        else
+        {
+            _step = 3;
+        }
+    }
+
+    private async Task NewCodesAsync() =>
+        _codes = [.. (await Users.GenerateNewTwoFactorRecoveryCodesAsync(_user, AdminIdentity.RecoveryCodeCount))!];
+
+    private async Task PasswordAsync()
+    {
+        if (!string.IsNullOrEmpty(_user.PasswordHash)
+            && Users.PasswordHasher.VerifyHashedPassword(_user, _user.PasswordHash, Password!.NewPassword) != PasswordVerificationResult.Failed)
+        {
+            _errors = [Text.N("Choose a password that is different from the one-time password.")];
+            return;
+        }
+
+        var problems = new List<string>();
+        foreach (var validator in Users.PasswordValidators)
+        {
+            var result = await validator.ValidateAsync(Users, _user, Password!.NewPassword);
+            problems.AddRange(result.Errors.Select(e => e.Description));
+        }
+
+        if (problems.Count > 0)
+        {
+            _errors = problems;
+            return;
+        }
+
+        _user.PasswordHash = Users.PasswordHasher.HashPassword(_user, Password!.NewPassword);
+        var updated = await Users.UpdateAsync(_user);
+        if (!updated.Succeeded)
+        {
+            _errors = [.. updated.Errors.Select(e => e.Description)];
+            return;
+        }
+
+        await Users.UpdateSecurityStampAsync(_user); // the one-time password's sessions end
+        await Directory.MarkPasswordChangedAsync(_user.Id);
+        await SignIn.RefreshSignInAsync(_user);
+        await Audit.RecordAsync(AuditCategory.Security, AuditActions.PasswordChanged, AdminActor.From(HttpContext), $"User '{_user.UserName}' chose a password (invitation).");
+        Navigation.NavigateTo("account/welcome", forceLoad: true);
+    }
+
+    private async Task CodeAsync()
+    {
+        if (!await Users.VerifyTwoFactorTokenAsync(_user, Users.Options.Tokens.AuthenticatorTokenProvider, AdminSignIn.NormalizeCode(Code!.Code)))
+        {
+            _errors = [Text.N("The code is not correct. Check that the app shows the account just added, and use the current code.")];
+            return;
+        }
+
+        await Users.SetTwoFactorEnabledAsync(_user, true);
+        await NewCodesAsync();
+        _step = 3;
+        await Audit.RecordAsync(AuditCategory.Security, AuditActions.TwoFactorEnabled, AdminActor.From(HttpContext), $"User '{_user.UserName}' turned on two-factor sign-in (invitation).");
+        await SignIn.RefreshSignInAsync(_user);
+    }
+
+    private async Task DoneAsync()
+    {
+        await Directory.CompleteInviteAsync(_user.Id);
+        await Audit.RecordAsync(AuditCategory.Security, AuditActions.UserSetupCompleted, AdminActor.From(HttpContext), $"User '{_user.UserName}' finished the setup of the account.");
+        Navigation.NavigateTo(string.Empty, forceLoad: true);
+    }
+}

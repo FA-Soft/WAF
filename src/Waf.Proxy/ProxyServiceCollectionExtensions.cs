@@ -39,6 +39,13 @@ public static class ProxyServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         // Client locations: the host registers its location service; without one, locations are unknown.
         services.TryAddSingleton<IClientLocations>(NoClientLocations.Instance);
+
+        // The sign-in of protected routes: the sessions are here; who may sign in and the account picture come from the host
+        // (without them protected routes fail closed).
+        services.AddSingleton<RouteAccessSessions>();
+        services.TryAddSingleton<NoRouteAccess>();
+        services.TryAddSingleton<IRouteAccessDirectory>(sp => sp.GetRequiredService<NoRouteAccess>());
+        services.TryAddSingleton<IRouteSignIn>(sp => sp.GetRequiredService<NoRouteAccess>());
         services.AddSingleton<FailoverMonitor>();
         services.AddSingleton<IRouteFailoverMonitor>(sp => sp.GetRequiredService<FailoverMonitor>());
         services.Replace(ServiceDescriptor.Singleton<IForwarderHttpClientFactory, FailoverHttpClientFactory>());

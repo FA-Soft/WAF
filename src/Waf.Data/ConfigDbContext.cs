@@ -50,6 +50,9 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
 
     public DbSet<LocationSettings> LocationSettings => Set<LocationSettings>();
 
+    /// <summary>The e-mail settings (one row).</summary>
+    public DbSet<MailSettings> MailSettings => Set<MailSettings>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -123,6 +126,21 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
             entity.Property(s => s.ProtectedApiKey).IsRequired();
             entity.Property(s => s.KeyHint).IsRequired().HasMaxLength(8);
             entity.Property(s => s.UpdatedBy).IsRequired().HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<MailSettings>(entity =>
+        {
+            entity.ToTable("MailSettings");
+            entity.HasKey(m => m.Id);
+            entity.Property(m => m.Id).ValueGeneratedNever();
+            entity.Property(m => m.Host).IsRequired().HasMaxLength(FASoft.Waf.Data.MailSettings.MaxHostLength);
+            entity.Property(m => m.Security).IsRequired().HasConversion<string>().HasMaxLength(16);
+            entity.Property(m => m.UserName).IsRequired().HasMaxLength(FASoft.Waf.Data.MailSettings.MaxUserNameLength);
+            entity.Property(m => m.ProtectedPassword).IsRequired();
+            entity.Property(m => m.FromAddress).IsRequired().HasMaxLength(FASoft.Waf.Data.MailSettings.MaxAddressLength);
+            entity.Property(m => m.FromName).IsRequired().HasMaxLength(FASoft.Waf.Data.MailSettings.MaxNameLength);
+            entity.Property(m => m.BaseAddress).IsRequired().HasMaxLength(FASoft.Waf.Data.MailSettings.MaxBaseAddressLength);
+            entity.Property(m => m.UpdatedBy).IsRequired().HasMaxLength(256);
         });
 
         modelBuilder.Entity<LocationSettings>(entity =>

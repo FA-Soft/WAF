@@ -20,6 +20,7 @@ Built for personal use (one administrator, a modest number of sites), but design
 - **Fail-closed**: if the engine or its configuration fails, traffic is blocked (HTTP 503), never passed through unchecked
 - **Web UI** with plain-language forms, inline help, a sample/template library and one-click presets
 - **AI configuration assistant** (optional): describe what you want in a sentence, review a generated diff, then approve it
+- **Users and teams**: invite people by e-mail (one-time password, own password and two-factor sign-in required), give them the WAF Administrator role directly or through a team; the WAF always keeps an administrator
 - **User-friendly logs**: filter and search what was blocked or routed, and turn any log entry into a route or rule with one click
 - **TLS** with Let's Encrypt (automatic renewal) or your own certificates, selectable per hostname
 - **Runs on Windows 11, Windows Server and Ubuntu on Raspberry Pi** as a Windows service or systemd service
@@ -131,6 +132,30 @@ Turn it off on the page, or on the gateway's machine with `wafctl admin unregist
 
 The admin UI is exempt from user-defined WAF rules and from the fail-closed 503 state, so a bad rule can never lock you out.
 
+### E-mail
+
+![E-mail settings](docs/images/admin-email.png)
+
+The gateway sends e-mail (for now: the invitations of new users) through an SMTP server set on the **E-mail** page: server, port, security (**STARTTLS**, usually port 587; **TLS** from the start, usually port 465; or **none**, only allowed for a relay on this machine or the local network), the account, the sender, and the address of the admin UI used in links. Most providers need an app password or a relay.
+
+- The password is stored encrypted (Data Protection, like the AI and ip2location.io keys) and never shown again; an empty field keeps it. The settings stay on this machine: not in configuration versions, exports, backups or the AI summary.
+- **Send a test e-mail** shows the server's answer in plain words (refused password, no connection, certificate or security mismatch, time-out).
+- One receiver per message, receivers and subjects on one line (no header injection), a 30-second time-out with one retry after a connection failure, and at most 30 e-mails per hour.
+- Changing the settings and test e-mails are in the audit log; each e-mail is logged with receiver and subject, never its body.
+
+### Users and teams
+
+![Users](docs/images/admin-users.png)
+
+More than one person can manage the gateway. The **Users** and **Teams** pages manage who can sign in; the built-in **WAF Administrator** role may use the whole admin UI, held by a user directly or through a team. The first account (the first-run setup) is the first administrator, and existing accounts become administrators when you upgrade.
+
+- **Invitations.** A new user gets an e-mail with a random **one-time password** (20 characters, valid for 72 hours and for one sign-in; not even the administrator sees it). With it they sign in once, then must choose their own password and **set up two-factor sign-in** (with recovery codes); until both are done the account can do nothing. Two-factor sign-in cannot be turned off by users made this way. Sending the invitation again, or resetting the password of another user, works the same way and the old one-time password stops working. Inviting needs e-mail to be set up (see [E-mail](#e-mail)); until then the page says so.
+- **There is always an administrator.** The change that would leave nobody who can administer the WAF is refused: deleting the last administrator (the first user too), taking the role from them, removing the last member of the only team that has the role, taking the role from that team, or deleting it. The check is made in the same database transaction as the change, so two changes at the same moment cannot together break it. A user who has not finished the invitation does not count.
+- **Access is checked on every request** against the database: removing a role, a team membership or an account takes effect at the next request, not at the end of the session. Users without the role can only use their own account page (password, two-factor sign-in, login history).
+- **Audited.** User, team, role and invitation changes are in the audit log; so are refusals. Passwords and one-time passwords never are.
+- **Recovery.** `wafctl admin list` shows the users; `wafctl admin add --user <name>` makes an administrator on the gateway's machine even when nobody can sign in.
+- The accounts are machine-local (`identity.db`): not part of configuration versions, exports or backups.
+
 ## Configuration concepts
 
 - **Routes:** match by host, path and/or method, then forward to a destination IP/hostname and port, or to a target.
@@ -213,6 +238,31 @@ When a route matches but no backend gives an answer, the client gets a short err
 - A failure after the response has started (halfway through a download) just ends the connection. The gateway's own answers (403 blocked, 429 rate limited, 503 fail-closed) are short plain texts, in the visitor's language too, with the same `Content-Language` and `Vary` headers; 404 for a request that matches no route is the server's empty answer.
 
 ![The error page a browser gets when no backend answers](docs/images/error-page.png)
+
+### Protecting a route with a sign-in
+
+A route can require a sign-in of chosen **users and teams** (see [Users and teams](#users-and-teams)), for example an admin page or the settings of a web application. The settings of a route, in the route editor (section **Sign-in**), in the configuration JSON as `Access`, or with the preset **Protect a path with a sign-in**:
+
+```json
+"Access": { "Enabled": true, "Users": ["anna"], "Teams": ["Operations"], "IdleMinutes": 5, "MaxHours": 4 }
+```
+
+- **Users and teams** are named, not numbered: they live in `identity.db`, not in the configuration. A name that does not exist gives nobody access (fail closed), and the editor and the import preview warn about it. Renaming a user or team in the admin UI renames it on the routes too (one new configuration version); deleting one that a route names asks for a confirmation, and the name stays on the route.
+- **How long the access lasts** is chosen by the visitor on the sign-in page, whichever comes first: minutes without requests through the route (1 to 60) and/or hours after signing in (1 to 12), at least one. The route's **`IdleMinutes`** (default 5) and **`MaxHours`** are the values the page starts with (0 = empty). `Enabled` needs at least one user or team.
+- **Administrators get no automatic access**; they must be named like everyone else.
+- **Only a part of a site:** make a separate route for the path (path prefix `/admin`) in front of the public one, with the same host names and backends. The preset does exactly that.
+- Changes are normal configuration versions: audited, in the history, exported and imported with the rest.
+- **What a visitor sees.** A browser without a valid session is sent (302) to the gateway's own sign-in page on the same host, `/.waf/access/sign-in`; an API client gets `401` with `WWW-Authenticate: Gateway` and a JSON body with the sign-in address. The page asks the user name and password and how long to stay signed in, and the authenticator code (or a recovery code) when the user has two-factor sign-in. Afterwards the visitor goes back to the page they asked for (only a path on the same site). `/.waf/access/sign-out?route=<name>` ends the session.
+- **The path `/.waf/access` is reserved** on the hosts of protected routes: it is never forwarded.
+- **Sessions** are kept in memory and identified by a random token in an `HttpOnly`, `SameSite=Lax` cookie (one per route, with the route's path prefix as cookie path, `Secure` over HTTPS). The backend never receives that cookie. A restart of the gateway ends all sessions.
+- **Checked on every request**, from an in-memory picture of the users and teams (no database on the request path): removing a user from a team, deleting a user or taking a name off a route ends the access at the next request; a new password or a two-factor change ends the user's sessions; a user who has not finished the invitation cannot sign in. If the picture cannot be made, protected routes answer 503 (fail closed); public routes are not affected.
+- **The same protection as the admin UI:** wrong passwords lock the account after 5 attempts, 10 failures from one address block it for 15 minutes (429), the form has its own token against forged posts, and the page loads nothing from elsewhere (strict Content-Security-Policy). The same message for an unknown user, a wrong password and a wrong code.
+- **Logged:** turned-away requests are in the request log as **needs sign-in** (counted as good traffic, not as attacks); sign-ins and refusals are in the login history, and successful sign-ins and refusals for want of access in the audit log, with the route.
+- The sign-in runs after the WAF checks, so rules, rate limits and attack detection also protect the sign-in page. Only the request that opens a WebSocket is checked; an open WebSocket is not closed when the session ends.
+
+![The sign-in page](docs/images/public-sign-in.png)
+
+![The sign-in of a route](docs/images/admin-route-sign-in.png)
 
 ### Targets
 
@@ -667,6 +717,8 @@ wafctl mode enforce                          # block again
 wafctl config restore-last-good              # activate the configuration that was active before the current one
 wafctl config restore-last-good --version 7  # activate version 7 again
 wafctl config history                        # list the newest configuration versions
+wafctl admin list                            # the users: administrators, teams, invitations
+wafctl admin add --user <name>               # make a WAF Administrator (the way back in when nobody can sign in)
 wafctl admin reset-password                  # new password; also unlocks the account and ends all sessions
 wafctl admin reset-2fa                       # turn two-factor sign-in off
 wafctl admin allow-ip <address-or-cidr>      # add an address range to the remote admin allowlist
@@ -676,7 +728,7 @@ wafctl status                                # data folder, active configuration
 
 - **Local privileges only.** `wafctl` needs no network and no sign-in: it works directly on the data folder (`config.db`, `identity.db`). Run it as Administrator on Windows. On Linux, run it with `sudo` (`sudo wafctl status`): the installed `wafctl` switches to the service account, so files it writes stay the service's. It finds the data folder the same way the service does (the same appsettings and environment variables); `--data-dir <path>` points it elsewhere.
 - **Configuration changes are normal versions.** `rules disable-all`, `mode …` and `config restore-last-good` check the result like the admin UI does, store it as a new configuration version and make it the active one. A running gateway applies it within about two seconds; a stopped one uses it at the next start. Nothing is changed when there is nothing to do.
-- **Accounts.** `admin reset-password` asks for the new password twice without showing it (or reads one line with `--password-stdin` for scripts); the same rules as in the admin UI apply. With several admin accounts, choose one with `--user <name>`.
+- **Accounts.** `admin reset-password` asks for the new password twice without showing it (or reads one line with `--password-stdin` for scripts); the same rules as in the admin UI apply. With several accounts, choose one with `--user <name>`. `admin add` creates a WAF Administrator.
 - **Remote admin access** settings (registered URL and allowlist) are stored on this machine only, next to the admin account, and are never part of configuration exports or backups.
 - **Audited.** Every change is recorded in the audit log, with the operating-system user and source `wafctl`.
 - Exit codes: 0 done (or nothing to do), 1 failed, 2 wrong usage.

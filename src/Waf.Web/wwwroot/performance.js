@@ -134,7 +134,7 @@
         const axis = { stroke: textColor, grid: { stroke: border, width: 1 }, ticks: { stroke: border, width: 1 } };
         return {
             width,
-            height: width < 600 ? 220 : 300,
+            height: chartHeight(width, 220, 300),
             series: s,
             axes: [{ ...axis, values: timeLabels }, { ...axis, values: (u, ticks) => ticks.map((t) => number(t)) }],
             scales: { x: { time: true }, y: { range: (u, min, max) => [0, Math.max(1, max * 1.1)] } },
@@ -257,7 +257,7 @@
         const width = Math.max(280, element.clientWidth);
         latencyChart = new uPlot({
             width,
-            height: width < 600 ? 200 : 260,
+            height: chartHeight(width, 200, 260),
             series: [
                 { value: (u, v) => (v === null ? '–' : new Date(v * 1000).toLocaleString(lang())) },
                 { label: label('P50'), stroke: css('--ok', '#1d7a46'), width: 2, value: ms, spanGaps: false },
@@ -471,8 +471,14 @@
         return { slices: top.filter((s) => s.count > 0), total };
     };
 
+    const pieSize = () => (window.innerWidth >= 2200 ? 280 : window.innerWidth >= 1600 ? 240 : 200);
+
+    /** The height of a chart for its width: taller on wide screens, so its shape stays readable. */
+    const chartHeight = (width, small, large) => (width < 600 ? small : Math.round(Math.min(large * 1.6, Math.max(large, width * 0.25))));
+
     const drawPie = (canvas, slices, total) => {
-        const size = 200;
+        // Bigger on wide screens, where the blocks have room for it.
+        const size = pieSize();
         const ratio = window.devicePixelRatio || 1;
         canvas.width = size * ratio;
         canvas.height = size * ratio;
@@ -658,12 +664,12 @@
         resizeObserver = new ResizeObserver(() => {
             if (chart && root) {
                 const width = Math.max(280, root.clientWidth);
-                chart.setSize({ width, height: width < 600 ? 220 : 300 });
+                chart.setSize({ width, height: chartHeight(width, 220, 300) });
             }
             const latency = document.getElementById('perf-latency');
             if (latencyChart && latency) {
                 const width = Math.max(280, latency.clientWidth);
-                latencyChart.setSize({ width, height: width < 600 ? 200 : 260 });
+                latencyChart.setSize({ width, height: chartHeight(width, 200, 260) });
             }
         });
         resizeObserver.observe(root);

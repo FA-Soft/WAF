@@ -93,6 +93,11 @@ internal static partial class GatewayApplication
         // Admin UI texts in English, Dutch, French and German (Waf.Web/Resources); see AdminLanguage.
         builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
         builder.Services.AddAdminIdentity(storagePaths);
+        // E-mail through the SMTP server of the E-mail settings (replaces the "not set up" sender).
+        builder.Services.AddSingleton(sp => MailSettingsStore.Create(storagePaths, sp.GetRequiredService<IApiKeyProtector>(), TimeProvider.System));
+        builder.Services.AddSingleton<SmtpMailSender>();
+        builder.Services.AddSingleton<Waf.Web.IMailSender>(sp => sp.GetRequiredService<SmtpMailSender>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<SmtpMailSender>());
         builder.Services.AddLiveTraffic();
         AddDataProtection(builder, storagePaths);
         builder.Services.AddHealthChecks().AddCheck<WafEngineHealthCheck>("waf-engine");
@@ -122,6 +127,12 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<IAcmeChallengeStore>(sp => sp.GetRequiredService<InMemoryAcmeChallengeStore>());
         builder.Services.AddSingleton(builder.Configuration.GetSection(FailoverOptions.SectionName).Get<FailoverOptions>() ?? new FailoverOptions());
         builder.Services.AddWafProxy(TargetResolver.Resolve(gatewayConfiguration), configTag);
+
+        // The sign-in of protected routes: who may open what, and checking passwords and codes with the admin accounts.
+        builder.Services.AddSingleton<IdentityRouteAccess>();
+        builder.Services.AddSingleton<IRouteAccessDirectory>(sp => sp.GetRequiredService<IdentityRouteAccess>());
+        builder.Services.AddSingleton<IRouteSignIn>(sp => sp.GetRequiredService<IdentityRouteAccess>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<IdentityRouteAccess>());
 
         var endpoints = builder.Configuration
             .GetSection(GatewayEndpointOptions.SectionName)

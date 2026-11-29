@@ -134,6 +134,7 @@ public sealed class RequestLoggingMiddleware(
             WafEventKind.RateLimited => RequestAction.RateLimited,
             WafEventKind.FailClosed => RequestAction.FailClosed,
             _ when context.Items.ContainsKey(HttpsEnforcementMiddleware.RedirectedItemKey) => RequestAction.Redirected,
+            _ when context.Items.ContainsKey(RouteAccessMiddleware.RequiredItemKey) => RequestAction.AccessRequired,
             _ when feature.BackendError is not null => RequestAction.BackendUnavailable,
             _ when destination is not null => RequestAction.Forwarded,
             _ when route is not null => RequestAction.BackendUnavailable,

@@ -22,10 +22,11 @@ public sealed class SignInHistory(AdminIdentityDbContext db, AuditLogStore audit
     public static readonly IReadOnlySet<SignInOutcome> Failures = new HashSet<SignInOutcome>
     {
         SignInOutcome.WrongPassword, SignInOutcome.UnknownUser, SignInOutcome.LockedOut, SignInOutcome.Throttled, SignInOutcome.TwoFactorFailed,
-        SignInOutcome.RemoteNeedsTwoFactor,
+        SignInOutcome.RemoteNeedsTwoFactor, SignInOutcome.RouteNoAccess,
     };
 
-    public async Task RecordAsync(HttpContext context, SignInOutcome result, IdentityUser? user, CancellationToken cancellationToken = default)
+    /// <param name="route">The protected route, for a sign-in on one (the audit log names it).</param>
+    public async Task RecordAsync(HttpContext context, SignInOutcome result, IdentityUser? user, string? route = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -44,8 +45,10 @@ public sealed class SignInHistory(AdminIdentityDbContext db, AuditLogStore audit
         if (AuditOf(result) is { } audited)
         {
             var name = user?.UserName;
+            var onRoute = result is SignInOutcome.RouteSignedIn or SignInOutcome.RouteNoAccess;
             await audit.RecordAsync(
-                audited.Category, audited.Action, AdminActor.From(context, name, AdminActor.AdminUi), audited.Summary, null, cancellationToken)
+                audited.Category, audited.Action, AdminActor.From(context, name, onRoute ? "route sign-in" : AdminActor.AdminUi),
+                onRoute && route is not null ? $"{audited.Summary} Route: {route}." : audited.Summary, null, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -63,6 +66,8 @@ public sealed class SignInHistory(AdminIdentityDbContext db, AuditLogStore audit
         SignInOutcome.SignedOut => (AuditCategory.SignIn, AuditActions.SignedOut, "Signed out."),
         SignInOutcome.LockedOut => (AuditCategory.SignIn, AuditActions.LockedOut, "Account locked after too many failed sign-in attempts."),
         SignInOutcome.SessionsEnded => (AuditCategory.Security, AuditActions.SessionsEnded, "Signed out all other sessions."),
+        SignInOutcome.RouteSignedIn => (AuditCategory.SignIn, AuditActions.RouteSignedIn, "Signed in on a protected route."),
+        SignInOutcome.RouteNoAccess => (AuditCategory.SignIn, AuditActions.RouteNoAccess, "Refused on a protected route: no access."),
         _ => null,
     };
 
@@ -114,6 +119,8 @@ public sealed class SignInHistory(AdminIdentityDbContext db, AuditLogStore audit
         SignInOutcome.SignedOut => Text.N("Signed out"),
         SignInOutcome.SessionsEnded => Text.N("Other sessions signed out"),
         SignInOutcome.RemoteNeedsTwoFactor => Text.N("Refused: remote sign-in needs two-factor sign-in"),
+        SignInOutcome.RouteSignedIn => Text.N("Signed in on a protected route"),
+        SignInOutcome.RouteNoAccess => Text.N("Refused: no access to the protected route"),
         _ => result.ToString(),
     };
 }

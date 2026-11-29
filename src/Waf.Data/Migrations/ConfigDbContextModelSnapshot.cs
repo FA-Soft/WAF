@@ -15,7 +15,7 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129112741_AddLocationSettings";
+    public override string LastMigrationId => "20261129185047_AddMailSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -294,6 +294,61 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("LocationSettings");
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.MailSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("BaseAddress")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("FromAddress")
+                    .IsRequired()
+                    .HasMaxLength(254)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("FromName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Host")
+                    .IsRequired()
+                    .HasMaxLength(253)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Port")
+                    .HasColumnType("INTEGER");
+
+                b.Property<byte[]>("ProtectedPassword")
+                    .IsRequired()
+                    .HasColumnType("BLOB");
+
+                b.Property<string>("Security")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("UpdatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("UpdatedBy")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("UserName")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("MailSettings");
             });
 
         modelBuilder.Entity("FASoft.Waf.Data.StoredCertificate", b =>

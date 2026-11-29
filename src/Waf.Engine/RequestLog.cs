@@ -26,6 +26,9 @@ public enum RequestAction
 
     /// <summary>Redirected from HTTP to HTTPS (308).</summary>
     Redirected,
+
+    /// <summary>The route needs a sign-in and the visitor had none: sent to the sign-in page (302) or refused (401).</summary>
+    AccessRequired,
 }
 
 /// <summary>

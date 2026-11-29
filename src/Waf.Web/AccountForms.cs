@@ -47,6 +47,17 @@ internal sealed class ChangePasswordFormModel
     public string ConfirmPassword { get; set; } = string.Empty;
 }
 
+/// <summary>Form model of choosing a password at the welcome page of an invited user.</summary>
+internal sealed class WelcomePasswordFormModel
+{
+    [Required(ErrorMessage = "Choose a new password.")]
+    [StringLength(256, MinimumLength = AdminIdentity.MinPasswordLength, ErrorMessage = "Use at least 12 characters.")]
+    public string NewPassword { get; set; } = string.Empty;
+
+    [Compare(nameof(NewPassword), ErrorMessage = "The passwords do not match.")]
+    public string ConfirmPassword { get; set; } = string.Empty;
+}
+
 /// <summary>Form model of the 2FA code and recovery-code sign-in pages.</summary>
 internal sealed class CodeFormModel
 {

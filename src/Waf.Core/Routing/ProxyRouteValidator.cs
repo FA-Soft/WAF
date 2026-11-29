@@ -50,9 +50,52 @@ public static class ProxyRouteValidator
             }
 
             ValidateErrorMessageTranslations(label, route, errors);
+            ValidateAccess(label, route.Access, errors);
         }
 
         return errors;
+    }
+
+    private static void ValidateAccess(string label, RouteAccessOptions? access, List<string> errors)
+    {
+        if (access is null)
+        {
+            return;
+        }
+
+        if (access.IdleMinutes != 0 && (access.IdleMinutes < RouteAccessOptions.MinIdleMinutes || access.IdleMinutes > RouteAccessOptions.MaxIdleMinutes))
+        {
+            errors.Add($"{label}: the idle time of the sign-in must be between {RouteAccessOptions.MinIdleMinutes} and {RouteAccessOptions.MaxIdleMinutes} minutes.");
+        }
+
+        if (access.MaxHours != 0 && (access.MaxHours < RouteAccessOptions.MinMaxHours || access.MaxHours > RouteAccessOptions.MaxMaxHours))
+        {
+            errors.Add($"{label}: the maximum open time of the sign-in must be between {RouteAccessOptions.MinMaxHours} and {RouteAccessOptions.MaxMaxHours} hours.");
+        }
+
+        foreach (var name in access.Users.Concat(access.Teams))
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.Length > RouteAccessOptions.MaxNameLength || name.Any(char.IsControl))
+            {
+                errors.Add($"{label}: a user or team name of the sign-in must be 1 to {RouteAccessOptions.MaxNameLength} characters, on one line.");
+                break;
+            }
+        }
+
+        if (!access.Enabled)
+        {
+            return;
+        }
+
+        if (access.Users.Count == 0 && access.Teams.Count == 0)
+        {
+            errors.Add($"{label}: the sign-in needs at least one user or team, or nobody could ever open the route.");
+        }
+
+        if (access.IdleMinutes == 0 && access.MaxHours == 0)
+        {
+            errors.Add($"{label}: set the idle time, the maximum open time or both for the sign-in.");
+        }
     }
 
     /// <summary>True for a non-empty name of letters, digits, '-', '_' and '.' (route and rule names).</summary>

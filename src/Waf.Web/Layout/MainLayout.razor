@@ -10,8 +10,13 @@
             <span>@ProductInfo.Name</span>
         </a>
         <div class="topbar-end">
-            <WafStateBadge />
             <AuthorizeView>
+                <Authorized>
+                    <WafStateBadge />
+                </Authorized>
+            </AuthorizeView>
+            @* Any signed-in user: someone who is not an administrator can still change their own password and two-factor sign-in. *@
+            <AuthorizeView Policy="@AdministratorAuthorization.SignedInPolicy">
                 <Authorized>
                     @* The color theme: a plain form in a disclosure (no script), like the language. Not enhanced: the page
                        loads again in full, in the new theme. *@
@@ -53,6 +58,8 @@
         </div>
     </header>
 
+    <AuthorizeView>
+    <Authorized>
     <nav class="sidenav" aria-label="@T("Main navigation")">
         <NavLink href="" Match="NavLinkMatch.All">@T("Dashboard")</NavLink>
         <NavLink href="performance">@T("Performance")</NavLink>
@@ -67,10 +74,15 @@
         <NavLink href="history">@T("Configuration history")</NavLink>
         <NavLink href="audit">@T("Audit log")</NavLink>
         <NavLink href="backup">@T("Backup and import")</NavLink>
+        <NavLink href="users">@T("Users")</NavLink>
+        <NavLink href="teams">@T("Teams")</NavLink>
         <NavLink href="remote-access">@T("Remote access")</NavLink>
         <NavLink href="locations">@T("Client locations")</NavLink>
+        <NavLink href="email">@T("E-mail")</NavLink>
         <NavLink href="ai">@T("AI assistant")</NavLink>
     </nav>
+    </Authorized>
+    </AuthorizeView>
 
     <main id="main" class="content" tabindex="-1">
         @Body

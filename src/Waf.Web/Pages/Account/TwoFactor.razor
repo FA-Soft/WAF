@@ -3,6 +3,7 @@
 @inject SignInManager<IdentityUser> SignIn
 @inject NavigationManager Navigation
 @inject AuditLogStore Audit
+@inject AdminDirectory Directory
 
 <PageTitle>@T("Two-factor sign-in") · @ProductInfo.Name</PageTitle>
 
@@ -57,6 +58,12 @@
         </fieldset>
     </EditForm>
 
+    @if (_invited)
+    {
+        <p class="muted">@T("Two-factor sign-in is required for your account and cannot be turned off.")</p>
+    }
+    else
+    {
     <EditForm Model="Disable" FormName="disable-two-factor" OnValidSubmit="DisableAsync" Enhance class="form">
         <DataAnnotationsValidator />
         <fieldset>
@@ -68,6 +75,7 @@
             <button type="submit" class="button button-danger">@T("Turn off two-factor sign-in")</button>
         </fieldset>
     </EditForm>
+    }
 }
 else
 {
@@ -95,6 +103,7 @@ else
 @code {
     private IdentityUser _user = null!;
     private bool _enabled;
+    private bool _invited;
     private int _recoveryCodesLeft;
     private string? _qrCode;
     private string? _formattedKey;
@@ -128,6 +137,7 @@ else
         }
 
         _user = user;
+        _invited = await Directory.WasInvitedAsync(user.Id);
         await LoadAsync();
     }
 
@@ -186,6 +196,12 @@ else
 
     private async Task DisableAsync()
     {
+        if (_invited)
+        {
+            _errors = [Text.T("Two-factor sign-in is required for your account and cannot be turned off.")];
+            return;
+        }
+
         if (RemoteAdminRequest.IsRemote(HttpContext))
         {
             _errors = [Text.T("Two-factor sign-in cannot be turned off over remote access, which requires it. Use the gateway's own machine.")];

@@ -1,0 +1,197 @@
+@page "/email"
+@inject MailSettingsStore Store
+@inject IMailSender Mail
+@inject UserManager<IdentityUser> Users
+@inject AuditLogStore Audit
+@inject NavigationManager Navigation
+
+<PageTitle>@T("E-mail") · @ProductInfo.Name</PageTitle>
+
+<h1>
+    @T("E-mail")
+    <HelpTip Title="@T("E-mail")">
+        <p>@T("The mail server the gateway sends its e-mails through, for example the invitations of new users. Most providers need an app password or a relay for this, not your normal password.")</p>
+        <p>@T("The settings stay on this machine: they are not part of configuration versions, exports or backups. The password is stored encrypted and never shown again.")</p>
+    </HelpTip>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+<p id="mail-status">
+    @if (_settings.IsSetUp)
+    {
+        <span class="badge badge-ok">@T("Set up")</span> @T("E-mails are sent through {0}:{1} from {2}.", _settings.Host, _settings.Port, _settings.FromAddress)
+    }
+    else
+    {
+        <span class="badge badge-muted">@T("Not set up")</span> @T("No e-mail is sent. Users cannot be invited until e-mail is set up.")
+    }
+</p>
+
+<EditForm Model="Model" FormName="mail-settings" OnValidSubmit="SaveAsync" Enhance class="form">
+    <DataAnnotationsValidator />
+    <fieldset>
+        <legend>@T("Mail server")</legend>
+        <div class="field-row">
+            <FormField Id="mail-host" Label="@T("Server")" Help="@T("e.g. smtp.example.com")" For="() => Model!.Host">
+                <InputText id="mail-host" aria-describedby="mail-host-help" @bind-Value="Model!.Host" autocomplete="off" />
+            </FormField>
+            <FormField Id="mail-port" Label="@T("Port")" Help="@T("587 for STARTTLS, 465 for TLS.")" For="() => Model!.Port">
+                <InputNumber id="mail-port" aria-describedby="mail-port-help" @bind-Value="Model!.Port" min="1" max="65535" />
+            </FormField>
+        </div>
+        <FormField Id="mail-security" Label="@T("Security")" For="() => Model!.Security">
+            <InputSelect id="mail-security" @bind-Value="Model!.Security">
+                <option value="@MailSecurity.StartTls">@T("STARTTLS (usually port 587)")</option>
+                <option value="@MailSecurity.Tls">@T("TLS from the start (usually port 465)")</option>
+                <option value="@MailSecurity.None">@T("None: only for a relay on this machine or the local network")</option>
+            </InputSelect>
+        </FormField>
+        @if (Model!.Security == MailSecurity.None)
+        {
+            <p class="field-help">@T("Without encryption the password and the e-mails can be read on the way. Only use this for a relay on this machine or the local network.")</p>
+        }
+        <FormField Id="mail-user" Label="@T("User name")" Optional Help="@T("The account on the mail server. Empty: no sign-in.")" For="() => Model!.UserName">
+            <InputText id="mail-user" aria-describedby="mail-user-help" @bind-Value="Model!.UserName" autocomplete="off" />
+        </FormField>
+        <FormField Id="mail-password" Label="@T("Password")" Optional Help="@(_settings.HasPassword ? Text.T("A password is set. Type a new one to replace it; leave it empty to keep it.") : Text.T("Most providers want an app password here."))" For="() => Model!.Password">
+            <input id="mail-password" type="password" name="Model.Password" aria-describedby="mail-password-help" autocomplete="new-password" />
+        </FormField>
+        @if (_settings.HasPassword)
+        {
+            <div class="field checkbox-field">
+                <InputCheckbox id="mail-remove-password" @bind-Value="Model!.RemovePassword" />
+                <label for="mail-remove-password">@T("Remove the stored password")</label>
+            </div>
+        }
+    </fieldset>
+
+    <fieldset>
+        <legend>@T("Sender")</legend>
+        <FormField Id="mail-from" Label="@T("Sender address")" Help="@T("The From address of the e-mails; the mail server must allow it.")" For="() => Model!.FromAddress">
+            <InputText id="mail-from" type="email" aria-describedby="mail-from-help" @bind-Value="Model!.FromAddress" autocomplete="off" />
+        </FormField>
+        <FormField Id="mail-from-name" Label="@T("Sender name")" Optional For="() => Model!.FromName">
+            <InputText id="mail-from-name" @bind-Value="Model!.FromName" autocomplete="off" />
+        </FormField>
+        <FormField Id="mail-base" Label="@T("Address of the admin UI in e-mails")" Optional Help="@T("e.g. https://admin.example.com. Empty: the remote admin address, else the address you use now.")" For="() => Model!.BaseAddress">
+            <InputText id="mail-base" aria-describedby="mail-base-help" @bind-Value="Model!.BaseAddress" autocomplete="off" />
+        </FormField>
+    </fieldset>
+
+    <button type="submit" class="button">@T("Save")</button>
+</EditForm>
+
+@if (_settings.IsSetUp)
+{
+    <EditForm Model="Test" FormName="mail-test" OnValidSubmit="TestAsync" Enhance class="form">
+        <DataAnnotationsValidator />
+        <fieldset>
+            <legend>@T("Send a test e-mail")</legend>
+            @if (_testResult is not null)
+            {
+                <div class="alert @(_testOk ? "alert-ok" : "alert-danger")" role="status" id="mail-test-result">@_testResult</div>
+            }
+            <FormField Id="mail-test-to" Label="@T("To")" For="() => Test!.To">
+                <InputText id="mail-test-to" type="email" @bind-Value="Test!.To" autocomplete="email" />
+            </FormField>
+            <button type="submit" class="button button-secondary">@T("Send a test e-mail")</button>
+        </fieldset>
+    </EditForm>
+}
+
+@code {
+    private MailSettingsInfo _settings = MailSettingsInfo.NotSetUp;
+    private IReadOnlyList<string> _errors = [];
+    private string? _testResult;
+    private bool _testOk;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    [SupplyParameterFromForm(FormName = "mail-settings")]
+    private MailFormModel? Model { get; set; }
+
+    [SupplyParameterFromForm(FormName = "mail-test")]
+    private MailTestFormModel? Test { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Before the first await: the page is rendered once while it loads, and its forms need a model.
+        Model ??= new MailFormModel();
+        Test ??= new MailTestFormModel();
+        var posted = HttpMethods.IsPost(HttpContext.Request.Method) && HttpContext.Request.Form["_handler"] == "mail-settings";
+        _settings = await Store.GetAsync(CancellationToken.None);
+        if (!posted)
+        {
+            var model = MailFormModel.From(_settings);
+            Model.Host = model.Host;
+            Model.Port = model.Port;
+            Model.Security = model.Security;
+            Model.UserName = model.UserName;
+            Model.FromAddress = model.FromAddress;
+            Model.FromName = model.FromName;
+            Model.BaseAddress = model.BaseAddress;
+        }
+
+        if (string.IsNullOrEmpty(Test.To) && await Users.GetUserAsync(HttpContext.User) is { Email: { Length: > 0 } email })
+        {
+            Test.To = email;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        var model = Model!;
+        var actor = AdminActor.From(HttpContext);
+        await Store.SaveAsync(model.Host, model.Port, model.Security, model.UserName ?? string.Empty, model.Password, model.RemovePassword,
+            model.FromAddress, model.FromName ?? string.Empty, model.BaseAddress ?? string.Empty, actor.UserName, CancellationToken.None);
+        var password = model.RemovePassword ? "password removed" : string.IsNullOrEmpty(model.Password) ? "password kept" : "new password";
+        await Audit.RecordAsync(AuditCategory.Security, AuditActions.MailSettingsChanged, actor,
+            $"E-mail settings saved: {model.Host.Trim()}:{model.Port}, {model.Security}, from {model.FromAddress.Trim()}; {password}.");
+        Navigation.NavigateTo($"email?saved={Uri.EscapeDataString("E-mail settings saved.")}");
+    }
+
+    private async Task TestAsync()
+    {
+        var to = Test!.To.Trim();
+        if (!UserInvitations.IsValidEmail(to))
+        {
+            _testOk = false;
+            _testResult = Text.T("Enter a valid e-mail address.");
+            return;
+        }
+
+        try
+        {
+            await Mail.SendAsync(new MailMessage(to, Text.T("Test e-mail from {0}", ProductInfo.Name),
+                Text.T("This is a test e-mail from {0}. E-mail works.", ProductInfo.Name)), CancellationToken.None);
+            _testOk = true;
+            _testResult = Text.T("The test e-mail was sent to {0}.", to);
+            await Audit.RecordAsync(AuditCategory.Security, AuditActions.MailSent, AdminActor.From(HttpContext), $"Test e-mail sent to {to}.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _testOk = false;
+            _testResult = Text.T("The test e-mail was not sent: {0}", ex.Message);
+        }
+    }
+}

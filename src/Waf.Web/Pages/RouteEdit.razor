@@ -4,6 +4,7 @@
 @inject IGatewayConfigurationService Configurations
 @inject NavigationManager Navigation
 @inject RequestLogReader LogReader
+@inject AdminDirectory Directory
 
 <PageTitle>@(IsNew ? Text.T("Add a route") : Text.T("Edit route {0}", RouteName)) · @ProductInfo.Name</PageTitle>
 
@@ -174,6 +175,66 @@ else if (Model is not null)
             </div>
         </fieldset>
 
+        <fieldset id="sign-in">
+            <legend>
+                @T("Sign-in")
+                <HelpTip Title="@T("Sign-in")">
+                    <p>@T("With a sign-in, visitors of this route must sign in as one of the chosen users, or a member of one of the chosen teams, before anything is passed on. Administrators get no automatic access: they must be chosen too.")</p>
+                    <p>@T("The access ends after the idle time (no requests through this route) or after the maximum open time since signing in, whichever comes first. Then the visitor signs in again.")</p>
+                    <p>@T("The idle time and the maximum open time here are the defaults on the sign-in page: the visitor chooses there, within the same limits (1 to 60 minutes, 1 to 12 hours).")</p>
+                    <p>@T("To protect only a part of a site, for example /admin, make a separate route for that path in front of the public one, with the same backends.")</p>
+                </HelpTip>
+            </legend>
+
+            <div class="field checkbox-field">
+                <InputCheckbox id="access-enabled" @bind-Value="Model.AccessEnabled" aria-describedby="access-enabled-help" />
+                <label for="access-enabled">@T("Require a sign-in")</label>
+                <p class="field-help" id="access-enabled-help">@T("Off: the route is public.")</p>
+            </div>
+            @if (Model.AccessEnabled && Model.AccessUsers.Count == 0 && Model.AccessTeams.Count == 0)
+            {
+                <p class="field-help">@T("Choose at least one user or team below.")</p>
+            }
+
+            @if (_unknownAccessNames.Count > 0)
+            {
+                <div class="alert alert-warning" role="note" id="access-unknown">@T("These names do not exist here (any more), so they give nobody access: {0}.", string.Join(", ", _unknownAccessNames))</div>
+            }
+
+            <fieldset class="check-list">
+                <legend>@T("Users")</legend>
+                @if (AccessUserChoices.Count == 0)
+                {
+                    <p class="field-help">@TM("No users yet. Invite them on the <a href=\"users\">Users</a> page.")</p>
+                }
+                @foreach (var user in AccessUserChoices)
+                {
+                    <label class="check-item"><input type="checkbox" name="AccessUsers" value="@user" checked="@Model.AccessUsers.Contains(user, StringComparer.OrdinalIgnoreCase)" /> @user</label>
+                }
+            </fieldset>
+
+            <fieldset class="check-list">
+                <legend>@T("Teams")</legend>
+                @if (AccessTeamChoices.Count == 0)
+                {
+                    <p class="field-help">@TM("No teams yet. Make them on the <a href=\"teams\">Teams</a> page.")</p>
+                }
+                @foreach (var team in AccessTeamChoices)
+                {
+                    <label class="check-item"><input type="checkbox" name="AccessTeams" value="@team" checked="@Model.AccessTeams.Contains(team, StringComparer.OrdinalIgnoreCase)" /> @team</label>
+                }
+            </fieldset>
+
+            <div class="field-row">
+                <FormField Id="access-idle" Label="@T("Idle time (minutes)")" Optional Help="@T("The access ends after this long without requests. 1 to 60; empty: no idle limit.")" For="() => Model.AccessIdleMinutes">
+                    <InputNumber id="access-idle" aria-describedby="access-idle-help" @bind-Value="Model.AccessIdleMinutes" min="1" max="60" />
+                </FormField>
+                <FormField Id="access-max" Label="@T("Maximum open time (hours)")" Optional Help="@T("The access ends this long after signing in, however active the user is. 1 to 12; empty: no fixed period.")" For="() => Model.AccessMaxHours">
+                    <InputNumber id="access-max" aria-describedby="access-max-help" @bind-Value="Model.AccessMaxHours" min="1" max="12" />
+                </FormField>
+            </div>
+        </fieldset>
+
         <fieldset>
             <legend>
                 @T("Health check")
@@ -235,6 +296,19 @@ else if (Model is not null)
     private IReadOnlyList<string> _errors = [];
     private bool _notFound;
     private IReadOnlyList<string> _certificateHosts = [];
+    private IReadOnlyList<string> _userNames = [];
+    private IReadOnlyList<string> _teamNames = [];
+
+    /// <summary>The users to choose from: all that exist, and the ones the route names that do not (so they can be unticked).</summary>
+    private IReadOnlyList<string> AccessUserChoices => [.. _userNames.Concat(Model?.AccessUsers ?? []).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+
+    private IReadOnlyList<string> AccessTeamChoices => [.. _teamNames.Concat(Model?.AccessTeams ?? []).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>Names of the route that no user or team has (any more).</summary>
+    private IReadOnlyList<string> _unknownAccessNames => Model is null
+        ? []
+        : [.. Model.AccessUsers.Where(u => !_userNames.Contains(u, StringComparer.OrdinalIgnoreCase))
+            .Concat(Model.AccessTeams.Where(t => !_teamNames.Contains(t, StringComparer.OrdinalIgnoreCase)))];
 
     /// <summary>Host names of the form that no certificate covers (a redirect to HTTPS would fail for them).</summary>
     private IReadOnlyList<string> _hostsWithoutCertificate => Model?.Hosts is not { } hosts
@@ -249,6 +323,8 @@ else if (Model is not null)
     {
         var configuration = (await Configurations.GetActiveAsync(CancellationToken.None))?.Configuration;
         _certificateHosts = [.. configuration?.Certificates.Select(c => c.HostName) ?? []];
+        _userNames = [.. (await Directory.UsersAsync()).Select(u => u.UserName)];
+        _teamNames = [.. (await Directory.TeamsAsync()).Select(t => t.Name)];
         var targets = configuration?.Targets ?? [];
         _targetChoices = [.. targets.SelectMany(t => t.Ports.Select(p =>
             (RouteFormModel.TargetLine(t.Name, p.Name), Describe.Destinations([new ProxyDestinationOptions { Target = t.Name, TargetPort = p.Name }], targets, Addresses))))];
@@ -312,6 +388,13 @@ else if (Model is not null)
 
     private async Task HandleAsync(EditContext editContext)
     {
+        // The ticked users and teams are repeated checkboxes: read them from the posted form.
+        if (HttpContext?.Request.HasFormContentType == true)
+        {
+            Model!.AccessUsers = [.. HttpContext.Request.Form["AccessUsers"].Select(v => v ?? string.Empty)];
+            Model.AccessTeams = [.. HttpContext.Request.Form["AccessTeams"].Select(v => v ?? string.Empty)];
+        }
+
         if (Model!.TryApplyCommand())
         {
             return; // only the form changed; nothing is saved

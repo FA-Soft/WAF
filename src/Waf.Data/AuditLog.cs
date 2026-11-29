@@ -92,6 +92,8 @@ public static class AuditActions
     public const string AiKeySaved = "ai.key-saved";
     public const string AiKeyRemoved = "ai.key-removed";
     public const string LocationSettingsChanged = "locations.settings-changed";
+    public const string MailSettingsChanged = "mail.settings-changed";
+    public const string MailSent = "mail.sent";
     public const string AiProposalRequested = "ai.proposal-requested";
     public const string AiProposalDiscarded = "ai.proposal-discarded";
     public const string CertificateUploaded = "certificate.uploaded";
@@ -100,6 +102,16 @@ public static class AuditActions
     public const string CertificateRenewed = "certificate.renewed";
     public const string TargetAddressChanged = "target.address-changed";
     public const string TargetUnavailable = "target.unavailable";
+    public const string UserInvited = "user.invited";
+    public const string UserChanged = "user.changed";
+    public const string UserDeleted = "user.deleted";
+    public const string UserSetupCompleted = "user.setup-completed";
+    public const string TeamCreated = "team.created";
+    public const string TeamChanged = "team.changed";
+    public const string TeamDeleted = "team.deleted";
+    public const string DirectoryRefused = "directory.refused";
+    public const string RouteSignedIn = "route.signin";
+    public const string RouteNoAccess = "route.no-access";
 }
 
 /// <summary>Who did something, for the audit log.</summary>

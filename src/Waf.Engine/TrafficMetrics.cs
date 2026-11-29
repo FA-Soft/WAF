@@ -34,6 +34,9 @@ public enum TrafficKind
     /// <summary>Forwarded, but a rule, attack check or rate limit in detection-only mode would have blocked it.</summary>
     WouldBeBlocked = 4,
 
+    /// <summary>The route needs a sign-in and the visitor had none (not an attack).</summary>
+    AccessRequired = 5,
+
     /// <summary>Blocked by a rule (403). Name: the rule.</summary>
     RuleBlocked = 10,
 
@@ -182,6 +185,7 @@ public static class TrafficClassifier
             }, string.Empty),
             _ when failed => (TrafficKind.GatewayError, string.Empty),
             RequestAction.Redirected => (TrafficKind.Redirected, string.Empty),
+            RequestAction.AccessRequired => (TrafficKind.AccessRequired, string.Empty),
             RequestAction.Answered => (TrafficKind.Answered, string.Empty),
             _ => entry.Event switch
             {

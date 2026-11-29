@@ -1,0 +1,41 @@
+@page "/account/no-access"
+@layout AccountLayout
+@attribute [AllowAnonymous]
+@inject UserManager<IdentityUser> Users
+@inject AdminDirectory Directory
+@inject NavigationManager Navigation
+
+<PageTitle>@T("No access") · @ProductInfo.Name</PageTitle>
+
+<h1>@T("No access")</h1>
+
+@if (_signedIn)
+{
+    <p>@T("You are signed in, but this account is not a WAF Administrator, so it cannot use this admin UI.")</p>
+    <form method="post" action="account/logout" class="signout">
+        <AntiforgeryToken />
+        <button type="submit" class="button button-secondary">@T("Sign out")</button>
+    </form>
+}
+else
+{
+    <p>@T("Sign in first.") <a href="account/login">@T("Sign in")</a></p>
+}
+
+@code {
+    private bool _signedIn;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await Users.GetUserAsync(HttpContext.User);
+        _signedIn = user is not null;
+        if (user is not null && await Directory.GetInviteAsync(user.Id) is { CompletedAtUtc: null })
+        {
+            // Invited, setup not finished: that comes first.
+            Navigation.NavigateTo(AdministratorAuthorization.WelcomePath.TrimStart('/'));
+        }
+    }
+}

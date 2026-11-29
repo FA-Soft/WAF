@@ -311,6 +311,33 @@
             },
             "additionalProperties": false
           },
+          "Access": {
+            "type": "object",
+            "properties": {
+              "Enabled": {
+                "type": "boolean"
+              },
+              "Users": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Teams": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "IdleMinutes": {
+                "type": "integer"
+              },
+              "MaxHours": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          },
           "ErrorMessage": {
             "type": [
               "string",

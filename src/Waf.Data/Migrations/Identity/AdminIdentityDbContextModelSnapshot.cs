@@ -15,7 +15,7 @@ partial class AdminIdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261123170418_AddAdminAccess";
+    public override string LastMigrationId => "20261129155942_AddUsersAndTeams";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -79,6 +79,97 @@ partial class AdminIdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TimestampMs");
 
                 b.ToTable("SignInEvents");
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.Team", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(300)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("NormalizedName")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NormalizedName")
+                    .IsUnique();
+
+                b.ToTable("Teams");
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.TeamMember", b =>
+            {
+                b.Property<Guid>("TeamId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("TeamId", "UserId");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("TeamMembers");
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.TeamRole", b =>
+            {
+                b.Property<Guid>("TeamId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("RoleId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("TeamId", "RoleId");
+
+                b.HasIndex("RoleId");
+
+                b.ToTable("TeamRoles");
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.UserInvite", b =>
+            {
+                b.Property<string>("UserId")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("CompletedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("ExpiresAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("InvitedBy")
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Language")
+                    .HasMaxLength(16)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("PasswordChangedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("UserId");
+
+                b.ToTable("UserInvites");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -271,6 +362,45 @@ partial class AdminIdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.TeamMember", b =>
+            {
+                b.HasOne("FASoft.Waf.Data.Team", null)
+                    .WithMany()
+                    .HasForeignKey("TeamId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.TeamRole", b =>
+            {
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
+                    .WithMany()
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("FASoft.Waf.Data.Team", null)
+                    .WithMany()
+                    .HasForeignKey("TeamId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.UserInvite", b =>
+            {
+                b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

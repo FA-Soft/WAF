@@ -282,6 +282,49 @@ lookups, the optional API key and the status.
 
 ![Client locations](images/admin-client-locations.png)
 
+## Protect a path with a sign-in
+
+The preset: the route to copy, the users and teams, the idle time and the maximum open time, with its preview.
+
+![The preset](images/admin-preset-protect-path.png)
+
+The sign-in section of a route.
+
+![The sign-in of a route](images/admin-route-sign-in.png)
+
+What a visitor of a protected path sees: the gateway's own sign-in page, in the visitor's language, with how long to stay
+signed in (the route's settings filled in).
+
+![The sign-in page](images/public-sign-in.png)
+
+## E-mail
+
+The mail server, the account (the password is never shown again), the sender and the address used in links, and the
+test e-mail.
+
+![E-mail settings](images/admin-email.png)
+
+## Users and teams
+
+The users with their status (invited, active, locked), role, teams and two-factor sign-in, and the line of who can
+administer the WAF.
+
+![Users](images/admin-users.png)
+
+Inviting a user: the one-time password goes to the e-mail address, in the chosen language.
+
+![Invite a user](images/admin-user-invite.png)
+
+A user who has not finished the invitation: the one-time password's validity, and sending it again.
+
+![A user](images/admin-user-edit.png)
+
+The teams, and a team with its members and the WAF Administrator role.
+
+![Teams](images/admin-teams.png)
+
+![A team](images/admin-team-edit.png)
+
 ## Your account
 
 Two-factor sign-in, the previous sign-in with the failed attempts since, sessions, and changing the password.
