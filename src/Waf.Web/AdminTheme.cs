@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Routing;
 namespace FASoft.Waf.Web;
 
 /// <summary>
-/// The admin UI's color theme: FA-Soft (the company colors, the default), the system setting, light or dark. A choice
-/// other than the default is stored with the account (a user claim in identity.db), so it applies at the next sign-in,
+/// The admin UI's color theme: Standard (the FA-Soft company colors, the default), the system setting, light or dark.
+/// A choice other than the default is stored with the account (a user claim in identity.db), so it applies at the next sign-in,
 /// on any device.
 /// </summary>
 /// <remarks>
@@ -18,11 +18,11 @@ namespace FASoft.Waf.Web;
 /// </remarks>
 public static class AdminTheme
 {
-    /// <summary>Claim type of the stored theme; absent means the default, <see cref="FaSoft"/>.</summary>
+    /// <summary>Claim type of the stored theme; absent means the default, <see cref="Standard"/>.</summary>
     public const string ClaimType = "waf:theme";
 
-    /// <summary>The company colors (navy and light blue of the FA-Soft logo); the default, also before signing in.</summary>
-    public const string FaSoft = "fasoft";
+    /// <summary>Standard: the FA-Soft company colors (navy and light blue of the logo); the default, also before signing in.</summary>
+    public const string Standard = "standard";
     public const string System = "system";
     public const string Light = "light";
     public const string Dark = "dark";
@@ -31,18 +31,18 @@ public static class AdminTheme
     public const string Path = "/account/theme";
 
     /// <summary>The theme when none is stored.</summary>
-    public const string Default = FaSoft;
+    public const string Default = Standard;
 
     /// <summary>The choices, in the order the switch shows them, with the text of their tooltip.</summary>
     public static readonly IReadOnlyList<(string Value, string Label, string Title)> Choices =
     [
-        (FaSoft, Text.N("FA-Soft"), Text.N("The FA-Soft company colors")),
+        (Standard, Text.N("Standard"), Text.N("The standard colors")),
         (System, Text.N("System"), Text.N("Follow the system setting")),
         (Light, Text.N("Light"), Text.N("Always light")),
         (Dark, Text.N("Dark"), Text.N("Always dark")),
     ];
 
-    /// <summary>The user's theme: <see cref="FaSoft"/>, <see cref="System"/>, <see cref="Light"/> or <see cref="Dark"/>.</summary>
+    /// <summary>The user's theme: <see cref="Standard"/>, <see cref="System"/>, <see cref="Light"/> or <see cref="Dark"/>.</summary>
     public static string Of(ClaimsPrincipal? user) =>
         user?.FindFirst(ClaimType)?.Value switch
         {
@@ -62,7 +62,7 @@ public static class AdminTheme
         return theme == System ? null : theme;
     }
 
-    public static bool IsValid(string? theme) => theme is FaSoft or System or Light or Dark;
+    public static bool IsValid(string? theme) => theme is Standard or System or Light or Dark;
 
     /// <summary>Stores <paramref name="theme"/> for <paramref name="user"/>; <see cref="Default"/> removes the stored choice.</summary>
     public static async Task<IdentityResult> SaveAsync(UserManager<IdentityUser> users, IdentityUser user, string theme)

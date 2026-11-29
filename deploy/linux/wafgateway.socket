@@ -1,0 +1,24 @@
+# WAF Gateway: the public ports, held open by systemd (socket activation).
+# Installed by install.sh as /etc/systemd/system/wafgateway.socket; @LISTEN@ is replaced by one ListenStream= line per
+# public port (Gateway:Endpoints HttpPort and HttpsPort, on PublicBindAddress).
+#
+# systemd keeps these ports open while the service restarts (an upgrade, systemctl restart wafgateway): new
+# connections wait in the queue and the new version answers them, instead of being refused. The gateway takes the
+# sockets over at start; without this unit it opens the ports itself.
+#
+# Stopping the gateway completely: sudo systemctl stop wafgateway.socket wafgateway (with only the service stopped,
+# the next connection starts it again).
+
+[Unit]
+Description=WAF Gateway public ports (kept open across restarts)
+Documentation=https://github.com/FA-Soft/WAF#installation
+
+[Socket]
+@LISTEN@
+# Room for the connections that arrive while the service restarts.
+Backlog=4096
+# Binds a specific address also before the network interface has it (PublicBindAddress other than *).
+FreeBind=true
+
+[Install]
+WantedBy=sockets.target

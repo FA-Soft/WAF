@@ -10,6 +10,10 @@
     public HTTP and HTTPS ports in Windows Firewall and starts the service. Running it again upgrades an
     existing installation; the data folder (configuration, accounts, logs) is kept.
 
+    Upgrades keep the gateway running as long as possible: the new version is copied next to the running one
+    (<InstallPath>.new) and everything is prepared first; then the service stops (finishing the requests in
+    progress), the folders are swapped and the new version starts. Only that restart is a gap.
+
     IIS: the installer reports IIS sites bound to the public ports, and any other program listening on them.
     It never changes IIS unless -MoveIisBindings is given. Then applicationHost.config is backed up first and
     the sites' bindings on those ports are moved to 127.0.0.1 (ports 8080 and 8443 by default), so they can be
@@ -111,6 +115,8 @@ $ServiceAccount = "NT SERVICE\$ServiceName"
 $DisplayName = 'WAF Gateway'
 $FirewallGroup = 'WAF Gateway'
 $GatewayExe = Join-Path $InstallPath 'WafGateway.exe'
+$StagedPath = "$InstallPath.new"
+$PreviousPath = "$InstallPath.old"
 $InetSrv = Join-Path $env:windir 'System32\inetsrv'
 
 function Write-Step([string] $Text) { Write-Host "==> $Text" -ForegroundColor Cyan }
@@ -121,10 +127,14 @@ function Write-Note([string] $Text) { Write-Host "    $Text" }
 # Settings and ports
 # ---------------------------------------------------------------------------------------------------------------
 
-<# The effective Gateway:Endpoints:<Name>: the built-in appsettings.json, overridden by the one in the data folder. #>
+<#
+The effective Gateway:Endpoints:<Name>: the built-in appsettings.json (of the version being installed, when it waits
+in <InstallPath>.new), overridden by the one in the data folder.
+#>
 function Get-EndpointSetting([string] $Name, [int] $Default) {
     $value = $Default
-    foreach ($file in @((Join-Path $InstallPath 'appsettings.json'), (Join-Path $DataPath 'appsettings.json'))) {
+    $program = if (Test-Path -LiteralPath $StagedPath) { $StagedPath } else { $InstallPath }
+    foreach ($file in @((Join-Path $program 'appsettings.json'), (Join-Path $DataPath 'appsettings.json'))) {
         if (-not (Test-Path -LiteralPath $file)) { continue }
         try {
             $json = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
@@ -154,7 +164,7 @@ function Get-PortListener([int[]] $Ports) {
             $process = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
             if ($null -ne $process) { "$($process.ProcessName) (process $($listener.OwningProcess))" } else { "process $($listener.OwningProcess)" }
         }
-        [pscustomobject] @{ Port = $listener.LocalPort; Address = $listener.LocalAddress; Program = $name }
+        [pscustomobject] @{ Port = $listener.LocalPort; Address = $listener.LocalAddress; Program = $name; ProcessId = $listener.OwningProcess }
     }
 }
 
@@ -307,6 +317,36 @@ function Stop-GatewayService {
     }
 }
 
+<# The process of the running gateway service; 0 when it does not run. #>
+function Get-GatewayProcessId {
+    $service = Get-CimInstance -ClassName Win32_Service -Filter "Name='$ServiceName'" -ErrorAction SilentlyContinue
+    if ($null -ne $service) { return [int] $service.ProcessId }
+    return 0
+}
+
+<#
+Puts the copied version (<InstallPath>.new) in place: two renames, so the gap during an upgrade stays short. When a
+file of the program folder is in use (an open wafctl, Explorer), the new files are copied over it instead.
+#>
+function Install-StagedProgram {
+    if (-not (Test-Path -LiteralPath $StagedPath)) { return }
+    if (Test-Path -LiteralPath $PreviousPath) { Remove-Item -LiteralPath $PreviousPath -Recurse -Force }
+    try {
+        if (Test-Path -LiteralPath $InstallPath) { Rename-Item -LiteralPath $InstallPath -NewName (Split-Path -Leaf $PreviousPath) }
+        Rename-Item -LiteralPath $StagedPath -NewName (Split-Path -Leaf $InstallPath)
+    }
+    catch {
+        if (-not (Test-Path -LiteralPath $InstallPath) -and (Test-Path -LiteralPath $PreviousPath)) {
+            Rename-Item -LiteralPath $PreviousPath -NewName (Split-Path -Leaf $InstallPath)
+        }
+        & robocopy.exe $StagedPath $InstallPath /MIR /NFL /NDL /NJH /NJS /NP /R:5 /W:1 | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "Copying the program files to $InstallPath failed (robocopy exit code $LASTEXITCODE)." }
+        Remove-Item -LiteralPath $StagedPath -Recurse -Force
+    }
+    if (Test-Path -LiteralPath $PreviousPath) { Remove-Item -LiteralPath $PreviousPath -Recurse -Force -ErrorAction SilentlyContinue }
+    Write-Note "Program files in place in $InstallPath."
+}
+
 function Invoke-Sc([string[]] $Arguments) {
     $output = & sc.exe @Arguments 2>&1
     if ($LASTEXITCODE -ne 0) { throw "sc.exe $($Arguments -join ' ') failed (exit code $LASTEXITCODE): $output" }
@@ -413,7 +453,9 @@ if ($Uninstall) {
     }
     if ($PSCmdlet.ShouldProcess($InstallPath, 'Remove the program folder and its PATH entry')) {
         Remove-FromMachinePath $InstallPath
-        if (Test-Path -LiteralPath $InstallPath) { Remove-Item -LiteralPath $InstallPath -Recurse -Force }
+        foreach ($folder in @($InstallPath, $StagedPath, $PreviousPath)) {
+            if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
+        }
         Write-Note "$InstallPath removed."
     }
     if ($RemoveData) {
@@ -446,19 +488,20 @@ foreach ($file in @('WafGateway.exe', 'wafctl.exe')) {
 }
 
 $existing = Get-GatewayService
+$running = $null -ne $existing -and $existing.Status -ne 'Stopped'
 $moved = $false
 Write-Step $(if ($null -ne $existing) { "Upgrading WAF Gateway in $InstallPath" } else { "Installing WAF Gateway in $InstallPath" })
 
-# Stop an existing installation first, so its own listeners do not count as "port in use".
-Stop-GatewayService
-
-# 1. Program files.
+# 1. Program files: copied next to the running version (<InstallPath>.new); the gateway keeps running until step 7.
 $sameFolder = [string]::Equals($SourcePath.TrimEnd('\'), [IO.Path]::GetFullPath($InstallPath).TrimEnd('\'), [StringComparison]::OrdinalIgnoreCase)
 if (-not $sameFolder -and $PSCmdlet.ShouldProcess($InstallPath, "Copy the program files from $SourcePath")) {
-    New-Item -ItemType Directory -Path $InstallPath -Force | Out-Null
-    & robocopy.exe $SourcePath $InstallPath /MIR /NFL /NDL /NJH /NJS /NP /R:2 /W:2 | Out-Null
-    if ($LASTEXITCODE -ge 8) { throw "Copying the program files to $InstallPath failed (robocopy exit code $LASTEXITCODE)." }
-    Write-Note "Program files copied to $InstallPath."
+    if (Test-Path -LiteralPath $StagedPath) { Remove-Item -LiteralPath $StagedPath -Recurse -Force }
+    New-Item -ItemType Directory -Path $StagedPath -Force | Out-Null
+    & robocopy.exe $SourcePath $StagedPath /MIR /NFL /NDL /NJH /NJS /NP /R:2 /W:2 | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "Copying the program files to $StagedPath failed (robocopy exit code $LASTEXITCODE)." }
+    Write-Note "Program files copied to $StagedPath."
+    # Nothing runs yet: put them in place now.
+    if (-not $running) { Install-StagedProgram }
 }
 
 # 2. The service, as its own virtual account, restarted automatically after a failure.
@@ -551,27 +594,41 @@ else {
 # 6. wafctl on the PATH.
 if ($PSCmdlet.ShouldProcess('PATH', "Add $InstallPath")) { Add-ToMachinePath $InstallPath }
 
-# 7. Start, unless something else holds the public ports. IIS needs a moment to apply moved bindings.
-$busy = @(Get-PortListener $publicPorts)
+# 7. Start (an upgrade: stop, swap the program folders, start), unless something else holds the public ports. The
+#    running gateway's own listeners do not count. IIS needs a moment to apply moved bindings.
+$gatewayProcess = Get-GatewayProcessId
+$busy = @(Get-PortListener $publicPorts | Where-Object { $_.ProcessId -ne $gatewayProcess })
 if ($moved) {
     $deadline = (Get-Date).AddSeconds(30)
     while ($busy.Count -gt 0 -and (Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 1
-        $busy = @(Get-PortListener $publicPorts)
+        $busy = @(Get-PortListener $publicPorts | Where-Object { $_.ProcessId -ne $gatewayProcess })
     }
 }
 if ($NoStart) {
+    Stop-GatewayService
+    Install-StagedProgram
     Write-Step "Installed; not started (-NoStart). Start it with: Start-Service $ServiceName"
 }
 elseif ($busy.Count -gt 0) {
+    Stop-GatewayService
+    Install-StagedProgram
     Write-Step 'Installed, but not started: the public ports are in use'
     $busy | Format-Table Port, Address, Program -AutoSize | Out-String -Width 200 | Write-Host
     Write-Note "Free the ports (see the IIS note above), then start the gateway with: Start-Service $ServiceName"
 }
 elseif ($PSCmdlet.ShouldProcess($ServiceName, 'Start the service')) {
+    $gap = [Diagnostics.Stopwatch]::StartNew()
+    if ($running) {
+        # Stopping finishes the requests in progress first (at most 15 s).
+        Write-Note 'Switching to the new version: the gateway stops only for the restart.'
+        Stop-GatewayService
+        Install-StagedProgram
+    }
     Start-Service -Name $ServiceName
     if (Wait-GatewayHealthy $adminPort) {
         Write-Step 'WAF Gateway is running'
+        if ($running) { Write-Note ('The restart took {0:N1} s.' -f $gap.Elapsed.TotalSeconds) }
     }
     else {
         Write-Warning "The service did not become healthy within 60 seconds. See Event Viewer (Windows Logs > Application, source $ServiceName), or run: wafctl status"

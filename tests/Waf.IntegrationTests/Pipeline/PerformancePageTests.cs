@@ -166,18 +166,36 @@ public sealed class PerformancePageTests
         await page.GotoAsync($"http://127.0.0.1:{gateway.AdminPort}/performance?period=1h");
         await page.WaitForFunctionAsync(threePies, null, new() { Timeout = 10_000 });
 
-        // A period tab: Blazor's enhanced navigation updates the page in place, and the charts must be drawn again.
+        // A period tab and a source level: Blazor's enhanced navigation updates the page in place (and removes what
+        // the script added), so the pie charts must be drawn again, for the new data. The old ones are marked, so
+        // only newly drawn charts count; they must still be there a moment later.
+        const string markOld = "document.querySelectorAll('.pie-block canvas').forEach((c) => c.dataset.old = '1')";
+        // Every breakdown table with data (two or three, depending on the period) has a newly drawn pie chart.
+        const string newPiesForEveryTable = "(() => { const tables = document.querySelectorAll('table[data-pie]').length; return tables > 0 && document.querySelectorAll('.pie-block:not([hidden]) canvas:not([data-old])').length === tables && document.querySelectorAll('canvas[data-old]').length === 0; })()";
+        await page.EvaluateAsync(markOld);
         await page.ClickAsync("nav.period-tabs a[href='performance?period=24h']");
-        await page.WaitForURLAsync("**/performance?period=24h", new() { Timeout = 10_000 });
-        await page.WaitForFunctionAsync(threePies, null, new() { Timeout = 10_000 });
+        await page.WaitForSelectorAsync("nav.period-tabs a[aria-current='page'][href='performance?period=24h']", new() { Timeout = 10_000 });
+        await page.WaitForFunctionAsync(newPiesForEveryTable, null, new() { Timeout = 10_000 });
+        await page.WaitForTimeoutAsync(500);
+        Assert.True(await page.EvaluateAsync<bool>(newPiesForEveryTable), "the pie charts stay after switching the period");
 
-        // The filters apply themselves (auto-apply.js), without the Apply button: a list choice at once, a typed
-        // source when the field is left.
+        await page.EvaluateAsync(markOld);
+        await page.ClickAsync("nav.source-levels a:has-text('Networks')");
+        await page.WaitForSelectorAsync("nav.source-levels a[aria-current='page']:has-text('Networks')", new() { Timeout = 10_000 });
+        await page.WaitForFunctionAsync(newPiesForEveryTable, null, new() { Timeout = 10_000 });
+        await page.WaitForTimeoutAsync(500);
+        Assert.True(await page.EvaluateAsync<bool>(newPiesForEveryTable), "the pie charts stay after switching to networks");
+        await page.ClickAsync("nav.source-levels a:has-text('Addresses')");
+        await page.WaitForSelectorAsync("nav.source-levels a[aria-current='page']:has-text('Addresses')", new() { Timeout = 10_000 });
+
+        // The filters apply themselves (auto-apply.js) and the Apply button is not shown: a list choice at once, a
+        // typed source when typing pauses, with the cursor back in the field afterwards.
+        Assert.True(await page.IsHiddenAsync("form.perf-filter button[type='submit']"), "the Apply button is hidden");
         await page.SelectOptionAsync("#perf-route", "website");
         await page.WaitForURLAsync(url => url.Contains("period=24h&route=website", StringComparison.Ordinal), new() { Timeout = 10_000 });
         await page.FillAsync("#perf-source", "127.0.0.1");
-        await page.PressAsync("#perf-source", "Tab");
         await page.WaitForURLAsync(url => url.Contains("source=127.0.0.1", StringComparison.Ordinal), new() { Timeout = 10_000 });
+        await page.WaitForFunctionAsync("document.activeElement && document.activeElement.id === 'perf-source'", null, new() { Timeout = 10_000 });
 
         // Another period keeps the filters as the form holds them now, also a change not applied yet (the source
         // field emptied).
@@ -198,6 +216,25 @@ public sealed class PerformancePageTests
         Assert.Equal("website", query["route"].ToString());
         Assert.Equal("127.0.0.3", query["source"].ToString());
 
+        // A custom period applies itself as well (no Show button).
+        await page.WaitForSelectorAsync("nav.source-levels a[aria-current='page']:has-text('Networks')", new() { Timeout = 10_000 });
+        await page.ClickAsync(".perf-custom summary");
+        Assert.True(await page.IsHiddenAsync("form.perf-custom-form button[type='submit']"), "the Show button is hidden");
+        var from = DateTime.Now.AddHours(-2).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        await page.FillAsync("#perf-from", from);
+        await page.WaitForURLAsync(url => url.Contains("period=custom", StringComparison.Ordinal), new() { Timeout = 10_000 });
+        Assert.True(await page.IsVisibleAsync("#perf-from"), "the custom period stays open");
+
+        // The live view, reached with its tab (the page is updated in place): the live chart connects and receives
+        // data. After a change in the live view (the route) it does again.
+        const string liveData = "document.querySelector('#perf-chart ~ [data-live=\"status\"]')?.dataset.state === 'live'";
+        await page.ClickAsync("nav.period-tabs a:first-child");
+        await page.WaitForSelectorAsync("nav.period-tabs a:first-child[aria-current='page']", new() { Timeout = 10_000 });
+        await WaitUntilAsync(page, liveData, TimeSpan.FromSeconds(15));
+        await page.SelectOptionAsync("#perf-route", "");
+        await page.WaitForURLAsync(url => !url.Contains("route=website", StringComparison.Ordinal), new() { Timeout = 10_000 });
+        await WaitUntilAsync(page, liveData, TimeSpan.FromSeconds(15));
+
         // The request log and the audit log too.
         await page.GotoAsync($"http://127.0.0.1:{gateway.AdminPort}/logs");
         await page.SelectOptionAsync("#show", "Blocked");
@@ -206,6 +243,20 @@ public sealed class PerformancePageTests
         await page.FillAsync("#version", "1");
         await page.PressAsync("#version", "Enter");
         await page.WaitForURLAsync("**/audit?*version=1*", new() { Timeout = 10_000 });
+    }
+
+    /// <summary>
+    /// Waits until <paramref name="expression"/> is true on the page. Plain evaluation, polled: Playwright's own
+    /// WaitForFunction can need eval, which the admin UI's Content-Security-Policy forbids.
+    /// </summary>
+    private static async Task WaitUntilAsync(Microsoft.Playwright.IPage page, string expression, TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (!await page.EvaluateAsync<bool>(expression))
+        {
+            Assert.True(DateTime.UtcNow < deadline, $"Not true within {timeout.TotalSeconds} s: {expression}");
+            await Task.Delay(200, Ct);
+        }
     }
 
     /// <summary>A website on backend A and a route whose backend is down (nothing listens on its port).</summary>

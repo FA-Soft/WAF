@@ -90,9 +90,9 @@ else if (_report is { } report)
 
     @if (!_query.IsLive)
     {
-        <details class="perf-custom">
+        <details class="perf-custom" open="@(_query.Period == PerformanceQuery.Custom)">
             <summary>@T("Custom period")</summary>
-            <form method="get" action="performance" class="perf-custom-form" data-local-range>
+            <form method="get" action="performance" class="perf-custom-form" data-local-range data-auto-apply>
                 <input type="hidden" name="period" value="custom" />
                 @foreach (var (name, value) in _query.Parameters().Where(p => p.Key is not ("period" or "from" or "to")))
                 {

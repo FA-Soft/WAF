@@ -24,18 +24,18 @@
 }
 
 /*
- * Theme: <html data-theme="fasoft|light|dark">: FA-Soft is the default (AdminTheme); another choice is stored with the
- * account. Without the attribute (the "System" choice) the system setting applies. The dark colors appear twice: for
+ * Theme: <html data-theme="standard|light|dark">: Standard (the FA-Soft company colors) is the default (AdminTheme);
+ * another choice is stored with the account. Without the attribute (the "System" choice) the system setting applies. The dark colors appear twice: for
  * the system setting, and for the explicit choice.
  */
 :root[data-theme="light"] { color-scheme: light; }
 
 /*
- * FA-Soft: the company colors, light. Navy and light blue of the logo carry the brand (buttons, links, the selected
- * page, the line under the top bar); amber is the accent that marks where you are and what has focus. Navy on white
+ * Standard: the FA-Soft company colors, light. Navy and light blue of the logo carry the brand (buttons, links, the
+ * selected page, the line under the top bar); amber is the accent that marks where you are and what has focus. Navy on white
  * is about 9:1, white on navy too, so text stays well readable; light blue is only used for lines and tints.
  */
-:root[data-theme="fasoft"] {
+:root[data-theme="standard"] {
     color-scheme: light;
     --brand-navy: #1e4a8c;
     --brand-light: #7aa7dc;
@@ -50,13 +50,13 @@
     --info-bg: #e5eef9;
     --focus: 0 0 0 3px rgba(122, 167, 220, 0.75);
 }
-:root[data-theme="fasoft"] .only-dark { display: none; }
-:root[data-theme="fasoft"] .topbar { border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, var(--brand-navy), var(--brand-light)) 1; }
-:root[data-theme="fasoft"] .brand { color: var(--brand-navy); }
-:root[data-theme="fasoft"] h1 { color: var(--brand-navy); }
-:root[data-theme="fasoft"] .sidenav a:hover { background: var(--info-bg); }
-:root[data-theme="fasoft"] .sidenav a.active { box-shadow: inset 4px 0 0 var(--brand-amber); }
-:root[data-theme="fasoft"] .button-secondary:hover { border-color: var(--brand-light); }
+:root[data-theme="standard"] .only-dark { display: none; }
+:root[data-theme="standard"] .topbar { border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, var(--brand-navy), var(--brand-light)) 1; }
+:root[data-theme="standard"] .brand { color: var(--brand-navy); }
+:root[data-theme="standard"] h1 { color: var(--brand-navy); }
+:root[data-theme="standard"] .sidenav a:hover { background: var(--info-bg); }
+:root[data-theme="standard"] .sidenav a.active { box-shadow: inset 4px 0 0 var(--brand-amber); }
+:root[data-theme="standard"] .button-secondary:hover { border-color: var(--brand-light); }
 
 :root[data-theme="dark"] {
     color-scheme: dark;
@@ -372,6 +372,10 @@ legend { font-weight: 700; padding: 0 0.35rem; display: flex; align-items: cente
 input[type="number"] { width: 100%; padding: 0.5rem 0.6rem; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
 .actions form { margin: 0; }
+/* Filter forms apply themselves (auto-apply.js): their Apply button is only for use without scripts. */
+@media (scripting: enabled) {
+    form[data-auto-apply] button[type="submit"] { display: none; }
+}
 .button { display: inline-block; text-decoration: none; }
 .button-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
 .button-danger { background: var(--danger); color: #ffffff; }

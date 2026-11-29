@@ -14,18 +14,24 @@ namespace FASoft.Waf.Host.Hosting;
 internal static class KestrelListeners
 {
     /// <param name="dedicatedAdminPort">Port of a remote admin URL with its own port: an extra HTTPS listener on all interfaces.</param>
-    public static void Configure(KestrelServerOptions kestrel, GatewayEndpointOptions endpoints, int? dedicatedAdminPort = null)
+    /// <param name="inherited">
+    /// Listening sockets passed by systemd (socket activation), by port: a public port found here is taken over
+    /// instead of opened, so it stays open across restarts. The admin port is always opened here (loopback only).
+    /// </param>
+    public static void Configure(
+        KestrelServerOptions kestrel, GatewayEndpointOptions endpoints, int? dedicatedAdminPort = null, IReadOnlyDictionary<int, ulong>? inherited = null)
     {
         // The real server header gives attackers free fingerprinting.
         kestrel.AddServerHeader = false;
+        inherited ??= new Dictionary<int, ulong>();
 
-        ListenPublic(kestrel, endpoints.PublicBindAddress, endpoints.HttpPort, _ => { });
+        ListenPublic(kestrel, endpoints.PublicBindAddress, endpoints.HttpPort, inherited, _ => { });
 
-        ListenPublic(kestrel, endpoints.PublicBindAddress, endpoints.HttpsPort, UseCertificates);
+        ListenPublic(kestrel, endpoints.PublicBindAddress, endpoints.HttpsPort, inherited, UseCertificates);
         if (dedicatedAdminPort is { } port)
         {
             // Only serves remote admin requests (everything else gets 404); HTTPS with the same certificates.
-            ListenPublic(kestrel, endpoints.PublicBindAddress, port, UseCertificates);
+            ListenPublic(kestrel, endpoints.PublicBindAddress, port, inherited, UseCertificates);
         }
 
         // Admin UI: loopback only, never all interfaces. Not configurable on purpose.
@@ -56,9 +62,14 @@ internal static class KestrelListeners
             });
 
     private static void ListenPublic(
-        KestrelServerOptions kestrel, string bindAddress, int port, Action<ListenOptions> configure)
+        KestrelServerOptions kestrel, string bindAddress, int port, IReadOnlyDictionary<int, ulong> inherited, Action<ListenOptions> configure)
     {
-        if (bindAddress == "*")
+        if (inherited.TryGetValue(port, out var handle))
+        {
+            // Opened by systemd with the address of wafgateway.socket (the installer writes PublicBindAddress there).
+            kestrel.ListenHandle(handle, configure);
+        }
+        else if (bindAddress == "*")
         {
             // Binds IPv6Any (dual-mode) and falls back to IPv4 Any when IPv6 is unavailable.
             kestrel.ListenAnyIP(port, configure);

@@ -7,6 +7,7 @@
 
     const liveSeconds = 300;
     let root = null;
+    let drawnChart = null; // the data-chart of the drawn chart
     let chart = null;
     let latencyChart = null;
     let connection = null;
@@ -542,6 +543,7 @@
             const scroll = table.closest('.table-scroll') || table;
             const section = scroll.parentElement;
             section.querySelectorAll(':scope > .view-switch, :scope > .pie-block').forEach((old) => old.remove());
+            table.dataset.pieReady = '1'; // removed by Blazor when it replaces the content (see init)
 
             const { slices, total } = slicesOf(table);
             if (slices.length === 0) {
@@ -607,7 +609,12 @@
 
     const init = () => {
         const found = document.getElementById('perf-chart');
-        if (found === root && root) {
+        // Blazor's enhanced navigation (a period tab, a source level) updates the page in place: it may keep this
+        // element (with new data) and removes what this script added, the pie charts and the marks on their tables.
+        // Only a page that still shows what was drawn is left alone.
+        const drawn = found && found === root && found.dataset.chart === drawnChart
+            && [...document.querySelectorAll('table[data-pie]')].every((table) => table.dataset.pieReady === '1');
+        if (drawn) {
             return;
         }
         teardown();
@@ -616,6 +623,7 @@
         }
 
         root = found;
+        drawnChart = found.dataset.chart;
         let data;
         try {
             data = JSON.parse(root.dataset.chart || '{}');

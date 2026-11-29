@@ -145,8 +145,11 @@ Test-That $refused 'the local admin port 8900 is never opened'
 
 Write-Host '=== Upgrade (run again)' -ForegroundColor Cyan
 $configBefore = (Get-Item -LiteralPath (Join-Path $dataPath 'config.db')).Length
+$processBefore = (Get-CimInstance -ClassName Win32_Service -Filter "Name='WafGateway'").ProcessId
 Invoke-Installer @{}
 Test-Running
+Test-That ((Get-CimInstance -ClassName Win32_Service -Filter "Name='WafGateway'").ProcessId -ne $processBefore) 'the new version runs (the service was restarted)'
+Test-That (-not (Test-Path -LiteralPath "$installPath.new") -and -not (Test-Path -LiteralPath "$installPath.old")) 'no copy of the program is left next to it (.new, .old)'
 Test-That ((Get-Item -LiteralPath (Join-Path $dataPath 'config.db')).Length -ge $configBefore) 'the configuration is kept'
 if ($firewall) {
     Test-That (@(Get-NetFirewallRule -Group 'WAF Gateway').Count -eq 2) 'the firewall rules are recreated (remote admin port closed again)'

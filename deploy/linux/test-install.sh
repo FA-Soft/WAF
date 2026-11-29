@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end check of install.sh on this machine: install, service user, capabilities and hardening, folders and
-# permissions, wafctl, upgrade, uninstall and purge. Changes the machine while it runs and removes everything again
+# permissions, wafctl, the public ports held by systemd (socket activation), an upgrade without refused connections,
+# uninstall and purge. Changes the machine while it runs and removes everything again
 # at the end (data included): use it on CI runners, containers, test machines or a test Raspberry Pi only.
 #
 #   sudo deploy/linux/test-install.sh artifacts/linux/wafgateway-linux-arm64
@@ -48,6 +49,8 @@ check 'it cannot gain privileges (NoNewPrivileges)' sh -c "[ \"$(proc_field NoNe
 check 'the admin UI answers on 127.0.0.1:8900' sh -c "[ \"$(status_code http://127.0.0.1:8900/healthz)\" = 200 ]"
 check 'the admin port listens on loopback only' sh -c "! ss -Hltn 'sport = :8900' | awk '{print \$4}' | grep -vqE '^(127\.0\.0\.1|\[::1\]):8900$'"
 check 'the gateway answers on port 80' sh -c "[ \"$(status_code http://127.0.0.1/)\" != 000 ]"
+check 'systemd holds the public ports (wafgateway.socket, enabled)' sh -c 'systemctl is-active --quiet wafgateway.socket && systemctl is-enabled --quiet wafgateway.socket'
+check 'the gateway took ports 80 and 443 over from systemd' sh -c "ss -Hltnp 'sport = :80' | grep -q '\"WafGateway\"' && ss -Hltnp 'sport = :80' | grep -q '\"systemd\"' && ss -Hltnp 'sport = :443' | grep -q '\"WafGateway\"'"
 check 'the program is in /opt/wafgateway, owned by root' sh -c '[ "$(stat -c %U /opt/wafgateway/WafGateway)" = root ] && [ -x /opt/wafgateway/WafGateway ]'
 check 'the data folder is 0750 and owned by wafgateway' sh -c '[ "$(stat -c "%a %U" /var/lib/wafgateway)" = "750 wafgateway" ]'
 check 'config.db was created there' test -f /var/lib/wafgateway/config.db
@@ -63,9 +66,28 @@ echo '=== Hardening (systemd-analyze security)'
 systemd-analyze security wafgateway --no-pager 2>/dev/null | tail -n 1 || true
 check 'systemd rates the exposure as OK or better' sh -c "systemd-analyze security wafgateway --no-pager 2>/dev/null | tail -n 1 | grep -qE 'OK|SAFE'"
 
-echo '=== Upgrade (run again, with a memory limit)'
+echo '=== Upgrade (run again, with a memory limit) while requests keep coming'
 size_before="$(stat -c %s /var/lib/wafgateway/config.db)"
+pid_before="$(main_pid)"
+# Requests one after the other during the whole upgrade: none may be refused (000). A request that arrives during
+# the restart waits for the new version; the longest wait is shown.
+requests="$(mktemp)"
+( while [ ! -e "$requests.stop" ]; do
+      curl -s -o /dev/null -w '%{http_code} %{time_total}\n' --max-time 600 http://127.0.0.1/ >> "$requests" || true
+      sleep 0.05
+  done ) &
+load=$!
+sleep 1
 run_installer --memory-max 512M || failures=$((failures + 1))
+sleep 1
+touch "$requests.stop"
+wait "$load" || true
+printf '    %s requests during the upgrade, %s refused, longest %ss\n' "$(wc -l < "$requests")" \
+    "$(grep -c '^000 ' "$requests" || true)" "$(sort -k2 -n "$requests" | tail -n 1 | cut -d' ' -f2)"
+check 'a new version runs (the service was restarted)' sh -c "[ \"$(main_pid)\" != \"$pid_before\" ] && [ \"$(main_pid)\" != 0 ]"
+check 'no request was refused during the upgrade' sh -c "[ \"\$(wc -l < '$requests')\" -gt 10 ] && ! grep -q '^000 ' '$requests'"
+check 'the previous version is removed (/opt/wafgateway.old)' test ! -e /opt/wafgateway.old
+rm -f "$requests" "$requests.stop"
 check 'the service is active again' systemctl is-active --quiet wafgateway
 check 'the admin UI answers again' sh -c "[ \"$(status_code http://127.0.0.1:8900/healthz)\" = 200 ]"
 check 'the configuration is kept' sh -c "[ \"\$(stat -c %s /var/lib/wafgateway/config.db)\" -ge $size_before ]"
@@ -75,10 +97,12 @@ check 'it runs with that limit' sh -c '[ "$(cat /sys/fs/cgroup/system.slice/wafg
 echo '=== Memory limit removed (--memory-max none --no-start)'
 run_installer --memory-max none --no-start || failures=$((failures + 1))
 check 'the memory limit is gone' sh -c '[ "$(systemctl show -p MemoryMax --value wafgateway)" = infinity ]'
+check 'with --no-start the ports are closed too' sh -c '! systemctl is-active --quiet wafgateway.socket && ! systemctl is-active --quiet wafgateway'
 
 echo '=== Uninstall'
 run_installer --uninstall || failures=$((failures + 1))
 check 'the service is removed' sh -c '! systemctl cat wafgateway'
+check 'the socket unit is removed' sh -c '! systemctl cat wafgateway.socket'
 check 'the program folder is removed' test ! -e /opt/wafgateway
 check 'wafctl is removed' test ! -e /usr/local/bin/wafctl
 check 'the data folder is kept' test -f /var/lib/wafgateway/config.db
