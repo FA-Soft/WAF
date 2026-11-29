@@ -123,11 +123,19 @@ public sealed class PerformancePageTests
         var bad = (await filtered.Content.ReadAsStringAsync(Ct)).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Skip(1);
         Assert.Equal(2, bad.Sum(l => long.Parse(l.Split(',')[3], System.Globalization.CultureInfo.InvariantCulture)));
 
-        // History periods and the live view render too.
+        // History periods and the live view render too, and every link on them is a real URL (the period tabs, Live and
+        // Clear filters once rendered the query object's ToString() followed by ".Url()").
         foreach (var period in new[] { "", "?period=24h&compare=1", "?period=7d", "?period=30d", "?period=3m", "?period=1y", "?period=3y", "?period=1h&source=127.0.0.1&route=website" })
         {
-            Assert.Contains("id=\"perf-chart\"", await gateway.GetPageAsync("/performance" + period), StringComparison.Ordinal);
+            var page = WebUtility.HtmlDecode(await gateway.GetPageAsync("/performance" + period));
+            Assert.Contains("id=\"perf-chart\"", page, StringComparison.Ordinal);
+            Assert.DoesNotContain("PerformanceQuery {", page, StringComparison.Ordinal);
+            Assert.DoesNotContain(".Url()", page, StringComparison.Ordinal);
+            Assert.Contains("href=\"performance?period=7d", page, StringComparison.Ordinal);
         }
+
+        var withFilter = WebUtility.HtmlDecode(await gateway.GetPageAsync("/performance?period=1h&source=127.0.0.1&route=website"));
+        Assert.Contains("class=\"button button-secondary\" href=\"performance?period=1h\"", withFilter, StringComparison.Ordinal);
     }
 
     /// <summary>A website on backend A and a route whose backend is down (nothing listens on its port).</summary>

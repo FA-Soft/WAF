@@ -23,10 +23,10 @@
 else if (_report is { } report)
 {
     <nav class="period-tabs" aria-label="@T("Period")">
-        <a href="@(_query with { Period = PerformanceQuery.Live, From = null, To = null, Compare = false }).Url()" aria-current="@(_query.IsLive ? "page" : null)">@T("Live")</a>
+        <a href="@((_query with { Period = PerformanceQuery.Live, From = null, To = null, Compare = false }).Url())" aria-current="@(_query.IsLive ? "page" : null)">@T("Live")</a>
         @foreach (var (value, label, _) in PerformanceQuery.Periods)
         {
-            <a href="@(_query with { Period = value, From = null, To = null }).Url()" aria-current="@(_query.Period == value ? "page" : null)">@T(label)</a>
+            <a href="@((_query with { Period = value, From = null, To = null }).Url())" aria-current="@(_query.Period == value ? "page" : null)">@T(label)</a>
         }
         @if (_query.Period == PerformanceQuery.Custom)
         {
@@ -83,7 +83,7 @@ else if (_report is { } report)
             <button type="submit" class="button">@T("Apply")</button>
             @if (_query.IsFiltered || _query.Compare)
             {
-                <a class="button button-secondary" href="@(new PerformanceQuery { Period = _query.Period, From = _query.From, To = _query.To }).Url()">@T("Clear filters")</a>
+                <a class="button button-secondary" href="@((new PerformanceQuery { Period = _query.Period, From = _query.From, To = _query.To }).Url())">@T("Clear filters")</a>
             }
         </div>
     </form>
