@@ -69,10 +69,18 @@ public static class DirectoryAudit
         return result;
     }
 
-    /// <summary>The address people sign in at, for the e-mail: the registered remote admin address, else this request's.</summary>
-    public static async Task<string> SignInAddressAsync(AdminAccessStore access, HttpContext? context)
+    /// <summary>
+    /// The address people sign in at, for the e-mail: the address of the E-mail settings, else the registered remote
+    /// admin address, else this request's.
+    /// </summary>
+    public static async Task<string> SignInAddressAsync(AdminAccessStore access, MailSettingsStore? mail, HttpContext? context)
     {
         ArgumentNullException.ThrowIfNull(access);
+
+        if (mail is not null && (await mail.GetAsync(CancellationToken.None).ConfigureAwait(false)).BaseAddress is { Length: > 0 } configured)
+        {
+            return configured.TrimEnd('/') + AdminIdentity.LoginPath;
+        }
 
         var registered = (await access.GetAsync().ConfigureAwait(false)).RemoteUrl;
         if (!string.IsNullOrWhiteSpace(registered))

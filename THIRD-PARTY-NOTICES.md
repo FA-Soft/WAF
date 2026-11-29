@@ -16,6 +16,8 @@ license. Those licenses apply to those components only.
 | uPlot (charts, sent to the admin UI's browser) | npm package uplot 1.6.32 (`dist/uPlot.iife.min.js`, `dist/uPlot.min.css`, unchanged) | MIT | Leon Sorokin |
 | SignalR JavaScript client (sent to the admin UI's browser) | npm package @microsoft/signalr 11.0.0 (`dist/browser/signalr.min.js`, unchanged) | MIT | .NET Foundation and Contributors |
 | QRCoder | QRCoder | MIT | Raffael Herrmann; Shane Krueger |
+| MailKit and MimeKit (e-mail) | MailKit, MimeKit | MIT | .NET Foundation and Contributors |
+| Bouncy Castle (used by MimeKit) | BouncyCastle.Cryptography | MIT | The Legion of the Bouncy Castle Inc. |
 | Anthropic SDK for .NET | Anthropic | Apache-2.0 | Anthropic, PBC |
 | SQLitePCLRaw | SQLitePCLRaw.bundle_e_sqlite3, SQLitePCLRaw.config.e_sqlite3, SQLitePCLRaw.core, SQLitePCLRaw.provider.e_sqlite3 | Apache-2.0 | Eric Sink |
 | SQLite | SQLite | Public domain | — |

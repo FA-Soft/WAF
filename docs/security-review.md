@@ -123,6 +123,11 @@ event, or at shutdown. The request log (`events.db`) still records every request
     `identity.db` on every request, so removing access is immediate. Other users reach only their own account page
     and a "no access" page. The set of administrators can never become empty: every change that could do it runs in one
     transaction with a count before the commit, one at a time (`AdminDirectoryTests`, `UsersAndTeamsUiTests`).
+  - E-mail (MailKit): STARTTLS or TLS; no encryption only for a loopback or local-network relay (checked on save).
+    The SMTP password is encrypted with Data Protection, never shown, logged or exported. One receiver per message,
+    receivers and subjects without line breaks (no header injection), at most 30 messages per hour, 30-second
+    time-out. Messages are logged with receiver and subject only. Tests: `EmailSettingsTests` (with a fake SMTP
+    server), `MailSettingsFormTests`.
   - Invited users get a random 20-character one-time password (cryptographic generator, only in the e-mail, stored as
     a hash like every password, one use, 72 hours). It leads to a forced setup of their own password and two-factor
     sign-in; until then no admin page opens. An expired one fails like a wrong password. The e-mail needs a trusted

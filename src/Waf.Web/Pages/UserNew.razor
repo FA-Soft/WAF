@@ -2,6 +2,7 @@
 @inject AdminDirectory Directory
 @inject UserInvitations Invitations
 @inject AdminAccessStore Access
+@inject IServiceProvider Services
 @inject AuditLogStore Audit
 @inject NavigationManager Navigation
 
@@ -91,7 +92,7 @@ else
     private async Task InviteAsync()
     {
         var teams = Selected.Select(id => Guid.TryParse(id, out var guid) ? guid : Guid.Empty).Where(g => g != Guid.Empty).ToList();
-        var address = await DirectoryAudit.SignInAddressAsync(Access, HttpContext);
+        var address = await DirectoryAudit.SignInAddressAsync(Access, (MailSettingsStore?)Services.GetService(typeof(MailSettingsStore)), HttpContext);
         var actor = AdminActor.From(HttpContext).UserName;
         var result = await Invitations.InviteAsync(Model!.UserName, Model.Email, Model.Language, Model.Administrator, teams, actor, address);
         if (!result.Succeeded)

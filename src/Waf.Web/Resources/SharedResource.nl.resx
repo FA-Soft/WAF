@@ -31,6 +31,7 @@
   <data name="10 to 3600; empty: every 60 seconds." xml:space="preserve"><value>10 tot 3600; leeg: elke 60 seconden.</value></data>
   <data name="2xx to 5xx: the backend's own answers. 502, 503 and 504: the gateway answered because the backend did not." xml:space="preserve"><value>2xx tot 5xx: de eigen antwoorden van de backend. 502, 503 en 504: de gateway antwoordde omdat de backend dat niet deed.</value></data>
   <data name="365 is the usual value. 0 tells browsers to forget it." xml:space="preserve"><value>365 is de gebruikelijke waarde. 0 laat browsers het vergeten.</value></data>
+  <data name="587 for STARTTLS, 465 for TLS." xml:space="preserve"><value>587 voor STARTTLS, 465 voor TLS.</value></data>
   <data name="95 of 100 requests were faster" xml:space="preserve"><value>95 van de 100 aanvragen waren sneller</value></data>
   <data name="95th percentile" xml:space="preserve"><value>95e percentiel</value></data>
   <data name="99 of 100 requests were faster" xml:space="preserve"><value>99 van de 100 aanvragen waren sneller</value></data>
@@ -74,6 +75,7 @@
   <data name="A new rule that blocks every request from {0}." xml:space="preserve"><value>Een nieuwe regel die elk verzoek uit {0} blokkeert.</value></data>
   <data name="A note for yourself, e.g. where the machine is." xml:space="preserve"><value>Een notitie voor uzelf, bijv. waar de machine staat.</value></data>
   <data name="A notice starts when traffic reaches this many times its usual level for that hour of the week (2 to 100). Lower notices more; higher only big spikes." xml:space="preserve"><value>Een melding begint wanneer het verkeer zoveel keer zijn gewone niveau voor dat uur van de week bereikt (2 tot 100). Lager meldt meer; hoger alleen grote pieken.</value></data>
+  <data name="A password is set. Type a new one to replace it; leave it empty to keep it." xml:space="preserve"><value>Er is een wachtwoord ingesteld. Typ een nieuw om het te vervangen; laat leeg om het te behouden.</value></data>
   <data name="A permanent redirect (308) to the same address over HTTPS." xml:space="preserve"><value>Een permanente doorverwijzing (308) naar hetzelfde adres via HTTPS.</value></data>
   <data name="A rate limit allows at most a number of requests per time window, counted per client IP, per client IP and route, or per route for all clients together. Requests over the limit get 429 Too Many Requests. Rejected requests count too, so a client that keeps hammering stays limited until it slows down." xml:space="preserve"><value>Een snelheidslimiet staat hoogstens een aantal verzoeken per tijdvenster toe, geteld per client-IP, per client-IP en route, of per route voor alle clients samen. Verzoeken boven de limiet krijgen 429 Too Many Requests. Geweigerde verzoeken tellen ook mee, dus een client die blijft aandringen, blijft beperkt tot hij vertraagt.</value></data>
   <data name="A rate limit named '{0}' already exists. Choose another name." xml:space="preserve"><value>Er bestaat al een snelheidslimiet met de naam '{0}'. Kies een andere naam.</value></data>
@@ -95,6 +97,7 @@
   <data name="A user with that name already exists." xml:space="preserve"><value>Er bestaat al een gebruiker met die naam.</value></data>
   <data name="Add a user" xml:space="preserve"><value>Een gebruiker toevoegen</value></data>
   <data name="Add to the team" xml:space="preserve"><value>Aan het team toevoegen</value></data>
+  <data name="Address of the admin UI in e-mails" xml:space="preserve"><value>Adres van de beheeromgeving in e-mails</value></data>
   <data name="Address: {0}" xml:space="preserve"><value>Adres: {0}</value></data>
   <data name="Addresses known" xml:space="preserve"><value>Bekende adressen</value></data>
   <data name="Adds a route for the path in front of an existing route, with the same host names and backends. Visitors of the path must sign in as one of the users, or a member of one of the teams, you enter; the access ends after the idle time (no requests) or the maximum open time since signing in, whichever comes first. The rest of the site stays as it is. Names that do not exist yet (Users and Teams pages) give nobody access." xml:space="preserve"><value>Voegt een route toe voor het pad, vóór een bestaande route, met dezelfde hostnamen en backends. Bezoekers van het pad moeten zich aanmelden als een van de gebruikers, of als lid van een van de teams, die u invoert; de toegang eindigt na de inactiviteitstijd (geen verzoeken) of de maximale open tijd sinds het aanmelden, wat het eerst komt. De rest van de site blijft zoals die is. Namen die nog niet bestaan (pagina's Gebruikers en Teams) geven niemand toegang.</value></data>
@@ -435,9 +438,13 @@
   <data name="E-mail" xml:space="preserve"><value>E-mail</value></data>
   <data name="E-mail address" xml:space="preserve"><value>E-mailadres</value></data>
   <data name="E-mail is not set up yet, so users cannot be invited. Set up e-mail first." xml:space="preserve"><value>E-mail is nog niet ingesteld, dus gebruikers kunnen niet worden uitgenodigd. Stel eerst e-mail in.</value></data>
+  <data name="E-mail settings saved." xml:space="preserve"><value>E-mailinstellingen opgeslagen.</value></data>
+  <data name="E-mails are sent through {0}:{1} from {2}." xml:space="preserve"><value>E-mails worden verstuurd via {0}:{1} vanaf {2}.</value></data>
   <data name="e.g. 15169." xml:space="preserve"><value>bijv. 15169.</value></data>
   <data name="e.g. BE" xml:space="preserve"><value>bijv. BE</value></data>
   <data name="e.g. Flanders." xml:space="preserve"><value>bijv. Vlaanderen.</value></data>
+  <data name="e.g. https://admin.example.com. Empty: the remote admin address, else the address you use now." xml:space="preserve"><value>bv. https://admin.example.com. Leeg: het adres voor beheer op afstand, anders het adres dat u nu gebruikt.</value></data>
+  <data name="e.g. smtp.example.com" xml:space="preserve"><value>bv. smtp.example.com</value></data>
   <data name="E.g. www.example.com. A host name that has another certificate switches to Let's Encrypt." xml:space="preserve"><value>Bijv. www.example.com. Een hostnaam die een ander certificaat heeft, schakelt over naar Let's Encrypt.</value></data>
   <data name="Each action opens a pre-filled form; nothing changes until you check it and save." xml:space="preserve"><value>Elke actie opent een vooraf ingevuld formulier; er verandert niets tot u het controleert en opslaat.</value></data>
   <data name="Each port gets a label, unique for this machine, such as &lt;em&gt;web&lt;/em&gt; or &lt;em&gt;admin&lt;/em&gt;. Routes use the label (nas · web), so a changed port number is changed here once." xml:space="preserve"><value>Elke poort krijgt een label, uniek voor deze machine, zoals &lt;em&gt;web&lt;/em&gt; of &lt;em&gt;admin&lt;/em&gt;. Routes gebruiken het label (nas · web), dus een gewijzigd poortnummer past u hier één keer aan.</value></data>
@@ -464,12 +471,14 @@
   <data name="Enter a user name of at most 64 characters." xml:space="preserve"><value>Voer een gebruikersnaam van maximaal 64 tekens in.</value></data>
   <data name="Enter a user name." xml:space="preserve"><value>Voer een gebruikersnaam in.</value></data>
   <data name="Enter a valid e-mail address." xml:space="preserve"><value>Voer een geldig e-mailadres in.</value></data>
+  <data name="Enter an address such as https://admin.example.com, or leave it empty." xml:space="preserve"><value>Voer een adres in zoals https://admin.example.com, of laat het leeg.</value></data>
   <data name="Enter an e-mail address." xml:space="preserve"><value>Voer een e-mailadres in.</value></data>
   <data name="Enter at least one country code, e.g. BE." xml:space="preserve"><value>Geef ten minste één landcode op, bijv. BE.</value></data>
   <data name="Enter at least one IP address or range that may still open the path, e.g. 203.0.113.0/24." xml:space="preserve"><value>Voer minstens één IP-adres of -bereik in dat het pad nog mag openen, bijv. 203.0.113.0/24.</value></data>
   <data name="Enter at least one backend, e.g. http://10.0.0.5:8080 or a target such as nas/web." xml:space="preserve"><value>Voer minstens één backend in, bijv. http://10.0.0.5:8080 of een doel zoals nas/web.</value></data>
   <data name="Enter at least one user or team, or nobody could ever open the path." xml:space="preserve"><value>Voer minstens één gebruiker of team in, anders kan niemand het pad ooit openen.</value></data>
   <data name="Enter one of the recovery codes you saved when you turned on two-factor sign-in. Each code works once." xml:space="preserve"><value>Voer een van de herstelcodes in die u bewaarde toen u aanmelden in twee stappen aanzette. Elke code werkt één keer.</value></data>
+  <data name="Enter only the server name or address, e.g. smtp.example.com." xml:space="preserve"><value>Voer alleen de servernaam of het adres in, bv. smtp.example.com.</value></data>
   <data name="Enter the 6-digit code that your authenticator app shows for {0}." xml:space="preserve"><value>Voer de 6-cijferige code in die uw authenticator-app toont voor {0}.</value></data>
   <data name="Enter the 6-digit code the app now shows." xml:space="preserve"><value>Voer de 6-cijferige code in die de app nu toont.</value></data>
   <data name="Enter the 6-digit code." xml:space="preserve"><value>Voer de 6-cijferige code in.</value></data>
@@ -480,7 +489,9 @@
   <data name="Enter the code." xml:space="preserve"><value>Voer de code in.</value></data>
   <data name="Enter the device's current IP address above first (not a host name), then look up its MAC address." xml:space="preserve"><value>Voer eerst hierboven het huidige IP-adres van het apparaat in (geen hostnaam) en zoek dan het MAC-adres op.</value></data>
   <data name="Enter the machine's IP address or host name (e.g. 192.168.1.20), or its MAC address." xml:space="preserve"><value>Voer het IP-adres of de hostnaam van de machine in (bijv. 192.168.1.20), of het MAC-adres.</value></data>
+  <data name="Enter the mail server, e.g. smtp.example.com." xml:space="preserve"><value>Voer de mailserver in, bv. smtp.example.com.</value></data>
   <data name="Enter the network number (ASN) as digits, e.g. 15169, or leave it empty." xml:space="preserve"><value>Geef het netwerknummer (ASN) in cijfers op, bijv. 15169, of laat het leeg.</value></data>
+  <data name="Enter the sender address." xml:space="preserve"><value>Voer het afzenderadres in.</value></data>
   <data name="Enter your current password." xml:space="preserve"><value>Voer uw huidige wachtwoord in.</value></data>
   <data name="Enter your password." xml:space="preserve"><value>Voer uw wachtwoord in.</value></data>
   <data name="Enter your user name and password first." xml:space="preserve"><value>Voer eerst uw gebruikersnaam en wachtwoord in.</value></data>
@@ -674,6 +685,7 @@
   <data name="Lookups per day" xml:space="preserve"><value>Opzoekingen per dag</value></data>
   <data name="Lower numbers run first. The first matching Allow or Block decides." xml:space="preserve"><value>Lagere nummers lopen eerst. De eerste passende Toestaan of Blokkeren beslist.</value></data>
   <data name="MAC address" xml:space="preserve"><value>MAC-adres</value></data>
+  <data name="Mail server" xml:space="preserve"><value>Mailserver</value></data>
   <data name="Main navigation" xml:space="preserve"><value>Hoofdnavigatie</value></data>
   <data name="Make new recovery codes" xml:space="preserve"><value>Nieuwe herstelcodes maken</value></data>
   <data name="Make the team" xml:space="preserve"><value>Het team maken</value></data>
@@ -697,6 +709,7 @@
   <data name="Missing" xml:space="preserve"><value>Ontbreekt</value></data>
   <data name="Model" xml:space="preserve"><value>Model</value></data>
   <data name="More filters" xml:space="preserve"><value>Meer filters</value></data>
+  <data name="Most providers want an app password here." xml:space="preserve"><value>De meeste providers vragen hier een app-wachtwoord.</value></data>
   <data name="Mostly from {0}." xml:space="preserve"><value>Vooral vanaf {0}.</value></data>
   <data name="Mostly {0}, from {1}." xml:space="preserve"><value>Vooral {0}, vanaf {1}.</value></data>
   <data name="Mostly {0}." xml:space="preserve"><value>Vooral {0}.</value></data>
@@ -737,6 +750,7 @@
   <data name="No configuration is active yet, so there is nothing to apply the preset to." xml:space="preserve"><value>Er is nog geen configuratie actief, dus er is niets om de voorinstelling op toe te passen.</value></data>
   <data name="No configuration is active yet." xml:space="preserve"><value>Er is nog geen configuratie actief.</value></data>
   <data name="No destinations in this period." xml:space="preserve"><value>Geen bestemmingen in deze periode.</value></data>
+  <data name="No e-mail is sent. Users cannot be invited until e-mail is set up." xml:space="preserve"><value>Er wordt geen e-mail verstuurd. Gebruikers kunnen pas worden uitgenodigd als e-mail is ingesteld.</value></data>
   <data name="No entries match the filter." xml:space="preserve"><value>Geen regels passen bij het filter.</value></data>
   <data name="No entry." xml:space="preserve"><value>Geen regel.</value></data>
   <data name="No forwarded requests in this period." xml:space="preserve"><value>Geen doorgestuurde aanvragen in deze periode.</value></data>
@@ -772,12 +786,14 @@
   <data name="None ticked: every request, also requests that match no route." xml:space="preserve"><value>Niets aangevinkt: elk verzoek, ook verzoeken die bij geen route passen.</value></data>
   <data name="none yet" xml:space="preserve"><value>nog geen</value></data>
   <data name="None: attack detection checks every path." xml:space="preserve"><value>Geen: aanvalsdetectie controleert elk pad.</value></data>
+  <data name="None: only for a relay on this machine or the local network" xml:space="preserve"><value>Geen: alleen voor een relay op deze machine of het lokale netwerk</value></data>
   <data name="Not a valid IP address or range: {0}" xml:space="preserve"><value>Geen geldig IP-adres of -bereik: {0}</value></data>
   <data name="Not found" xml:space="preserve"><value>Niet gevonden</value></data>
   <data name="Not found: no traffic" xml:space="preserve"><value>Niet gevonden: geen verkeer</value></data>
   <data name="Not in a team. Add users to a team on the Teams page." xml:space="preserve"><value>Niet in een team. Voeg gebruikers toe aan een team op de pagina Teams.</value></data>
   <data name="Not issued yet" xml:space="preserve"><value>Nog niet uitgegeven</value></data>
   <data name="Not needed for a PFX file, or when the key is in the certificate file." xml:space="preserve"><value>Niet nodig voor een PFX-bestand, of als de sleutel in het certificaatbestand zit.</value></data>
+  <data name="Not set up" xml:space="preserve"><value>Niet ingesteld</value></data>
   <data name="Not yet" xml:space="preserve"><value>Nog niet</value></data>
   <data name="Not yet valid" xml:space="preserve"><value>Nog niet geldig</value></data>
   <data name="Nothing recorded yet." xml:space="preserve"><value>Nog niets vastgelegd.</value></data>
@@ -946,6 +962,7 @@
   <data name="Remove the key" xml:space="preserve"><value>De sleutel verwijderen</value></data>
   <data name="Remove the route from these first, or disable the route instead." xml:space="preserve"><value>Haal de route eerst daaruit weg, of schakel de route in plaats daarvan uit.</value></data>
   <data name="Remove the stored API key" xml:space="preserve"><value>De opgeslagen API-sleutel verwijderen</value></data>
+  <data name="Remove the stored password" xml:space="preserve"><value>Het bewaarde wachtwoord verwijderen</value></data>
   <data name="Removed" xml:space="preserve"><value>Verwijderd</value></data>
   <data name="Repeat the new password" xml:space="preserve"><value>Herhaal het nieuwe wachtwoord</value></data>
   <data name="Replace the API key" xml:space="preserve"><value>De API-sleutel vervangen</value></data>
@@ -1020,11 +1037,18 @@
   <data name="Rules allow or block requests, for example by IP address or path. They run in priority order; the first Allow or Block decides." xml:space="preserve"><value>Regels staan verzoeken toe of blokkeren ze, bijvoorbeeld op IP-adres of pad. Ze lopen in volgorde van prioriteit; de eerste Toestaan of Blokkeren beslist.</value></data>
   <data name="Rules allow or block requests, for example by IP address, path or header. They run in priority order (lowest number first); the first matching Allow or Block rule decides. &quot;Log only&quot; rules just record a match. Requests no rule decides on are allowed, after attack detection and rate limits." xml:space="preserve"><value>Regels staan verzoeken toe of blokkeren ze, bijvoorbeeld op IP-adres, pad of header. Ze lopen in volgorde van prioriteit (laagste nummer eerst); de eerste passende toestaan- of blokkeerregel beslist. Regels om "alleen te loggen" leggen alleen een overeenkomst vast. Verzoeken waarover geen regel beslist, worden toegestaan, na aanvalsdetectie en snelheidslimieten.</value></data>
   <data name="Saved." xml:space="preserve"><value>Opgeslagen.</value></data>
+  <data name="Security" xml:space="preserve"><value>Beveiliging</value></data>
+  <data name="Send a test e-mail" xml:space="preserve"><value>Een test-e-mail versturen</value></data>
   <data name="Send the invitation" xml:space="preserve"><value>De uitnodiging versturen</value></data>
   <data name="Send the invitation again" xml:space="preserve"><value>De uitnodiging opnieuw versturen</value></data>
+  <data name="Sender" xml:space="preserve"><value>Afzender</value></data>
+  <data name="Sender address" xml:space="preserve"><value>Afzenderadres</value></data>
+  <data name="Sender name" xml:space="preserve"><value>Naam van de afzender</value></data>
   <data name="Sends a new one-time password by e-mail. The old one stops working." xml:space="preserve"><value>Stuurt een nieuw eenmalig wachtwoord per e-mail. Het oude werkt niet meer.</value></data>
   <data name="Sends a one-time password by e-mail, like an invitation: the user chooses a new password and sets up two-factor sign-in again. All their sessions end." xml:space="preserve"><value>Stuurt een eenmalig wachtwoord per e-mail, zoals een uitnodiging: de gebruiker kiest een nieuw wachtwoord en stelt tweestapsaanmelding opnieuw in. Al hun sessies eindigen.</value></data>
+  <data name="Server" xml:space="preserve"><value>Server</value></data>
   <data name="Set the idle time, the maximum open time or both." xml:space="preserve"><value>Stel de inactiviteitstijd, de maximale open tijd of beide in.</value></data>
+  <data name="Set up" xml:space="preserve"><value>Ingesteld</value></data>
   <data name="SHA-256 thumbprint" xml:space="preserve"><value>SHA-256-vingerafdruk</value></data>
   <data name="Sign in first." xml:space="preserve"><value>Meld u eerst aan.</value></data>
   <data name="Sign in with these, then choose your own password and set up two-factor sign-in with an authenticator app on your phone. The one-time password works for {0} hours and only until you have chosen your own." xml:space="preserve"><value>Meld u hiermee aan, kies daarna uw eigen wachtwoord en stel tweestapsaanmelding in met een authenticator-app op uw telefoon. Het eenmalige wachtwoord werkt {0} uur en alleen totdat u uw eigen wachtwoord hebt gekozen.</value></data>
@@ -1107,6 +1131,7 @@
   <data name="Start an IP block list with this address." xml:space="preserve"><value>Een IP-blokkeerlijst beginnen met dit adres.</value></data>
   <data name="Start short (a day) and raise it to a year once everything works over HTTPS. 0 tells browsers to forget it. &lt;strong&gt;Subdomains&lt;/strong&gt; extends it to every subdomain; &lt;strong&gt;preload&lt;/strong&gt; asks to be built into browsers (hstspreload.org) and is very hard to undo." xml:space="preserve"><value>Begin kort (een dag) en verhoog naar een jaar zodra alles via HTTPS werkt. 0 laat browsers het vergeten. &lt;strong&gt;Subdomeinen&lt;/strong&gt; breidt het uit naar elk subdomein; &lt;strong&gt;preload&lt;/strong&gt; vraagt om in browsers te worden ingebouwd (hstspreload.org) en is heel moeilijk terug te draaien.</value></data>
   <data name="Started from the template &quot;{0}&quot;." xml:space="preserve"><value>Gestart vanuit het sjabloon "{0}".</value></data>
+  <data name="STARTTLS (usually port 587)" xml:space="preserve"><value>STARTTLS (meestal poort 587)</value></data>
   <data name="Status" xml:space="preserve"><value>Status</value></data>
   <data name="Step 1 of 3: choose your password" xml:space="preserve"><value>Stap 1 van 3: kies uw wachtwoord</value></data>
   <data name="Step 2 of 3: set up two-factor sign-in" xml:space="preserve"><value>Stap 2 van 3: tweestapsaanmelding instellen</value></data>
@@ -1132,6 +1157,10 @@
   <data name="Team names, one per line (see the Teams page). All their members may open the path." xml:space="preserve"><value>Teamnamen, één per regel (zie de pagina Teams). Alle leden mogen het pad openen.</value></data>
   <data name="Team {0}" xml:space="preserve"><value>Team {0}</value></data>
   <data name="Teams" xml:space="preserve"><value>Teams</value></data>
+  <data name="Test e-mail from {0}" xml:space="preserve"><value>Test-e-mail van {0}</value></data>
+  <data name="That is too long for a password." xml:space="preserve"><value>Dat is te lang voor een wachtwoord.</value></data>
+  <data name="That is too long for a server name." xml:space="preserve"><value>Dat is te lang voor een servernaam.</value></data>
+  <data name="That is too long for a user name." xml:space="preserve"><value>Dat is te lang voor een gebruikersnaam.</value></data>
   <data name="That is too long for an e-mail address." xml:space="preserve"><value>Dat is te lang voor een e-mailadres.</value></data>
   <data name="That team does not exist (any more)." xml:space="preserve"><value>Dat team bestaat niet (meer).</value></data>
   <data name="That team does not exist." xml:space="preserve"><value>Dat team bestaat niet.</value></data>
@@ -1144,6 +1173,7 @@
   <data name="The access ends after this long without requests. 1 to 60; empty: no idle limit." xml:space="preserve"><value>De toegang eindigt na zo lang zonder verzoeken. 1 tot 60; leeg: geen limiet.</value></data>
   <data name="The access ends this long after signing in, however active the user is. 1 to 12; empty: no fixed period." xml:space="preserve"><value>De toegang eindigt zo lang na het aanmelden, hoe actief de gebruiker ook is. 1 tot 12; leeg: geen vaste periode.</value></data>
   <data name="The account made at the first sign-in. It has no extra rights; like every administrator it can only be removed when another administrator remains." xml:space="preserve"><value>Het account dat bij de eerste aanmelding is gemaakt. Het heeft geen extra rechten; net als elke beheerder kan het alleen worden verwijderd als er nog een andere beheerder overblijft.</value></data>
+  <data name="The account on the mail server. Empty: no sign-in." xml:space="preserve"><value>Het account op de mailserver. Leeg: zonder aanmelding.</value></data>
   <data name="The API key does not look like an ip2location.io key." xml:space="preserve"><value>De API-sleutel lijkt niet op een sleutel van ip2location.io.</value></data>
   <data name="The API key is too long." xml:space="preserve"><value>De API-sleutel is te lang.</value></data>
   <data name="the client is a known proxy" xml:space="preserve"><value>de client is een bekende proxy</value></data>
@@ -1154,9 +1184,11 @@
   <data name="the country" xml:space="preserve"><value>het land</value></data>
   <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>Het aantal opzoekingen per dag moet tussen 1 en 10000000 liggen.</value></data>
   <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>Het aantal opzoekingen per dag moet tussen 1 en {0} liggen.</value></data>
+  <data name="The From address of the e-mails; the mail server must allow it." xml:space="preserve"><value>Het afzenderadres van de e-mails; de mailserver moet het toestaan.</value></data>
   <data name="The idle time and the maximum open time here are the defaults on the sign-in page: the visitor chooses there, within the same limits (1 to 60 minutes, 1 to 12 hours)." xml:space="preserve"><value>De inactiviteitstijd en de maximale open tijd hier zijn de standaardwaarden op de aanmeldpagina: de bezoeker kiest daar, binnen dezelfde grenzen (1 tot 60 minuten, 1 tot 12 uur).</value></data>
   <data name="The idle time is between 1 and 60 minutes." xml:space="preserve"><value>De inactiviteitstijd ligt tussen 1 en 60 minuten.</value></data>
   <data name="The invitation could not be sent: {0}" xml:space="preserve"><value>De uitnodiging kon niet worden verstuurd: {0}</value></data>
+  <data name="The mail server the gateway sends its e-mails through, for example the invitations of new users. Most providers need an app password or a relay for this, not your normal password." xml:space="preserve"><value>De mailserver waarlangs de gateway zijn e-mails verstuurt, bijvoorbeeld de uitnodigingen van nieuwe gebruikers. De meeste providers vragen hiervoor een app-wachtwoord of een relay, niet uw gewone wachtwoord.</value></data>
   <data name="The maximum open time is between 1 and 12 hours." xml:space="preserve"><value>De maximale open tijd ligt tussen 1 en 12 uur.</value></data>
   <data name="The name may not contain control characters." xml:space="preserve"><value>De naam mag geen stuurtekens bevatten.</value></data>
   <data name="the network (ASN)" xml:space="preserve"><value>het netwerk (ASN)</value></data>
@@ -1164,12 +1196,16 @@
   <data name="The one-time password is sent here." xml:space="preserve"><value>Het eenmalige wachtwoord wordt hierheen gestuurd.</value></data>
   <data name="The people who can sign in. A WAF Administrator can use this whole admin UI; the role is held by a user directly or through a team. A new user gets an e-mail with a one-time password, and must then choose a password and set up two-factor sign-in. Other users cannot open this admin UI." xml:space="preserve"><value>De mensen die kunnen aanmelden. Een WAF-beheerder kan deze hele beheeromgeving gebruiken; de rol heeft een gebruiker rechtstreeks of via een team. Een nieuwe gebruiker krijgt een e-mail met een eenmalig wachtwoord en moet daarna een wachtwoord kiezen en tweestapsaanmelding instellen. Andere gebruikers kunnen deze beheeromgeving niet openen.</value></data>
   <data name="the region" xml:space="preserve"><value>de regio</value></data>
+  <data name="The settings stay on this machine: they are not part of configuration versions, exports or backups. The password is stored encrypted and never shown again." xml:space="preserve"><value>De instellingen blijven op deze machine: ze maken geen deel uit van configuratieversies, exports of back-ups. Het wachtwoord wordt versleuteld bewaard en nooit meer getoond.</value></data>
   <data name="The sign-in of these routes names users or teams that do not exist on this gateway. They give nobody access until you make them (the names are kept):" xml:space="preserve"><value>De aanmelding van deze routes noemt gebruikers of teams die op deze gateway niet bestaan. Ze geven niemand toegang totdat u ze maakt (de namen blijven bewaard):</value></data>
   <data name="The standard colors" xml:space="preserve"><value>De standaardkleuren</value></data>
   <data name="The team was not made." xml:space="preserve"><value>Het team is niet gemaakt.</value></data>
+  <data name="The test e-mail was not sent: {0}" xml:space="preserve"><value>De test-e-mail is niet verstuurd: {0}</value></data>
+  <data name="The test e-mail was sent to {0}." xml:space="preserve"><value>De test-e-mail is verstuurd naar {0}.</value></data>
   <data name="The user gets an e-mail with a one-time password that nobody else sees, not even you. With it they sign in once, then choose their own password and set up two-factor sign-in." xml:space="preserve"><value>De gebruiker krijgt een e-mail met een eenmalig wachtwoord dat niemand anders ziet, ook u niet. Daarmee meldt hij of zij zich één keer aan, kiest daarna een eigen wachtwoord en stelt tweestapsaanmelding in.</value></data>
   <data name="The user was not invited." xml:space="preserve"><value>De gebruiker is niet uitgenodigd.</value></data>
   <data name="These names do not exist here (any more), so they give nobody access: {0}." xml:space="preserve"><value>Deze namen bestaan hier niet (meer), dus ze geven niemand toegang: {0}.</value></data>
+  <data name="This is a test e-mail from {0}. E-mail works." xml:space="preserve"><value>Dit is een test-e-mail van {0}. E-mail werkt.</value></data>
   <data name="This team is named on the sign-in of route {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back." xml:space="preserve"><value>Dit team staat bij de aanmelding van route {1}. Niemand komt er nog door binnen zodra het is verwijderd, en een nieuw team met dezelfde naam zou de toegang terugkrijgen.</value></data>
   <data name="This team is named on the sign-in of routes {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back." xml:space="preserve"><value>Dit team staat bij de aanmelding van routes {1}. Niemand komt er nog door binnen zodra het is verwijderd, en een nieuw team met dezelfde naam zou de toegang terugkrijgen.</value></data>
   <data name="This team is the only administrator access: it cannot be emptied." xml:space="preserve"><value>Dit team is de enige beheerderstoegang: het kan niet worden leeggemaakt.</value></data>
@@ -1177,6 +1213,7 @@
   <data name="This user is named on the sign-in of routes {1}. Nobody gets in through the name any more once the user is deleted, and a new user with the same name would get the access back." xml:space="preserve"><value>Deze gebruiker staat bij de aanmelding van routes {1}. Niemand komt er nog door de naam binnen zodra de gebruiker is verwijderd, en een nieuwe gebruiker met dezelfde naam zou de toegang terugkrijgen.</value></data>
   <data name="Tick the box to confirm: the team is named on the sign-in of a route." xml:space="preserve"><value>Vink het vakje aan om te bevestigen: het team staat bij de aanmelding van een route.</value></data>
   <data name="Tick the box to confirm: the user is named on the sign-in of a route." xml:space="preserve"><value>Vink het vakje aan om te bevestigen: de gebruiker staat bij de aanmelding van een route.</value></data>
+  <data name="TLS from the start (usually port 465)" xml:space="preserve"><value>TLS vanaf het begin (meestal poort 465)</value></data>
   <data name="To protect only a part of a site, for example /admin, make a separate route for that path in front of the public one, with the same backends." xml:space="preserve"><value>Om slechts een deel van een site te beveiligen, bijvoorbeeld /admin, maakt u een aparte route voor dat pad vóór de openbare, met dezelfde backends.</value></data>
   <data name="Too many wrong passwords: the account is locked for a while." xml:space="preserve"><value>Te veel foute wachtwoorden: het account is een tijdje vergrendeld.</value></data>
   <data name="TRACE and TRACK are only used to probe servers." xml:space="preserve"><value>TRACE en TRACK worden alleen gebruikt om servers af te tasten.</value></data>
@@ -1399,8 +1436,10 @@
   <data name="Uploaded certificates and their private keys are only in a full backup with &quot;Include secrets&quot;; restoring it adds them to this gateway's certificate store." xml:space="preserve"><value>Geüploade certificaten en hun privésleutels zitten alleen in een volledige back-up met "Geheimen meenemen"; terugzetten voegt ze toe aan de certificaatopslag van deze gateway.</value></data>
   <data name="Use 0 (no age limit) up to 3650 days." xml:space="preserve"><value>Gebruik 0 (geen leeftijdsgrens) tot 3650 dagen.</value></data>
   <data name="Use 2 to 100 times the usual level." xml:space="preserve"><value>Gebruik 2 tot 100 keer het gewone niveau.</value></data>
+  <data name="Use a port between 1 and 65535, usually 587 (STARTTLS) or 465 (TLS)." xml:space="preserve"><value>Gebruik een poort tussen 1 en 65535, meestal 587 (STARTTLS) of 465 (TLS).</value></data>
   <data name="Use a value between 1 and 12 hours, or leave it empty." xml:space="preserve"><value>Gebruik een waarde tussen 1 en 12 uur, of laat het leeg.</value></data>
   <data name="Use a value between 1 and 60 minutes, or leave it empty." xml:space="preserve"><value>Gebruik een waarde tussen 1 en 60 minuten, of laat het leeg.</value></data>
+  <data name="Use at most 100 characters." xml:space="preserve"><value>Gebruik maximaal 100 tekens.</value></data>
   <data name="Use at most 300 characters." xml:space="preserve"><value>Gebruik maximaal 300 tekens.</value></data>
   <data name="Use at most 64 characters for the name." xml:space="preserve"><value>Gebruik maximaal 64 tekens voor de naam.</value></data>
   <data name="Use Let's Encrypt" xml:space="preserve"><value>Let's Encrypt gebruiken</value></data>
@@ -1493,11 +1532,15 @@
   <data name="With two-factor sign-in, signing in needs your password and a 6-digit code from an authenticator app on your phone (for example Microsoft Authenticator, Google Authenticator or 1Password). Someone who learns your password still cannot sign in. Remote access to the admin UI requires it." xml:space="preserve"><value>Met aanmelden in twee stappen hebt u bij het aanmelden uw wachtwoord en een 6-cijferige code nodig van een authenticator-app op uw telefoon (bijvoorbeeld Microsoft Authenticator, Google Authenticator of 1Password). Iemand die uw wachtwoord kent, kan zich dan toch niet aanmelden. Toegang op afstand tot de beheeromgeving vereist het.</value></data>
   <data name="Without a key, everything AI-related is off and the gateway sends nothing anywhere." xml:space="preserve"><value>Zonder sleutel staat alles met AI uit en stuurt de gateway nergens iets naartoe.</value></data>
   <data name="Without an API key." xml:space="preserve"><value>Zonder API-sleutel.</value></data>
+  <data name="Without encryption the password and the e-mails can be read on the way. Only use this for a relay on this machine or the local network." xml:space="preserve"><value>Zonder versleuteling kunnen het wachtwoord en de e-mails onderweg worden gelezen. Gebruik dit alleen voor een relay op deze machine of het lokale netwerk.</value></data>
+  <data name="Without encryption the password and the e-mails would cross the internet readable: only for a relay on this machine or the local network. Choose STARTTLS or TLS." xml:space="preserve"><value>Zonder versleuteling zouden het wachtwoord en de e-mails leesbaar over het internet gaan: alleen voor een relay op deze machine of het lokale netwerk. Kies STARTTLS of TLS.</value></data>
   <data name="Without this option they are replaced by &quot;{0}&quot;; importing the file here keeps the current values. Only include them when you store the file safely." xml:space="preserve"><value>Zonder deze optie worden ze vervangen door "{0}"; als u het bestand hier importeert, blijven de huidige waarden behouden. Neem ze alleen mee als u het bestand veilig bewaart.</value></data>
   <data name="Would be blocked" xml:space="preserve"><value>Zou geblokkeerd worden</value></data>
   <data name="Would be blocked (detection only)" xml:space="preserve"><value>Zou geblokkeerd worden (alleen detectie)</value></data>
   <data name="Would block" xml:space="preserve"><value>Zou blokkeren</value></data>
   <data name="Write the message on one line." xml:space="preserve"><value>Schrijf het bericht op één regel.</value></data>
+  <data name="Write the name on one line." xml:space="preserve"><value>Schrijf de naam op één regel.</value></data>
+  <data name="Write the user name and the password on one line." xml:space="preserve"><value>Schrijf de gebruikersnaam en het wachtwoord op één regel.</value></data>
   <data name="Writing fails: {0}" xml:space="preserve"><value>Schrijven mislukt: {0}</value></data>
   <data name="Wrong 2FA code" xml:space="preserve"><value>Verkeerde 2FA-code</value></data>
   <data name="Wrong host name" xml:space="preserve"><value>Verkeerde hostnaam</value></data>

@@ -93,6 +93,11 @@ internal static partial class GatewayApplication
         // Admin UI texts in English, Dutch, French and German (Waf.Web/Resources); see AdminLanguage.
         builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
         builder.Services.AddAdminIdentity(storagePaths);
+        // E-mail through the SMTP server of the E-mail settings (replaces the "not set up" sender).
+        builder.Services.AddSingleton(sp => MailSettingsStore.Create(storagePaths, sp.GetRequiredService<IApiKeyProtector>(), TimeProvider.System));
+        builder.Services.AddSingleton<SmtpMailSender>();
+        builder.Services.AddSingleton<Waf.Web.IMailSender>(sp => sp.GetRequiredService<SmtpMailSender>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<SmtpMailSender>());
         builder.Services.AddLiveTraffic();
         AddDataProtection(builder, storagePaths);
         builder.Services.AddHealthChecks().AddCheck<WafEngineHealthCheck>("waf-engine");

@@ -76,10 +76,19 @@ public sealed class AiSettingsUiTests
 
         foreach (var file in Directory.GetFiles(gateway.DataDirectory, "*.db*"))
         {
-            // The running gateway keeps the databases open: read them alongside it.
-            await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            // The running gateway keeps the databases open: read them alongside it. SQLite's journal files come and go
+            // (the gateway reads its databases in the background), so one that is gone by now is skipped.
             using var copy = new MemoryStream();
-            await stream.CopyToAsync(copy, Ct);
+            try
+            {
+                await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                await stream.CopyToAsync(copy, Ct);
+            }
+            catch (FileNotFoundException)
+            {
+                continue;
+            }
+
             Assert.DoesNotContain(ApiKey, System.Text.Encoding.UTF8.GetString(copy.ToArray()), StringComparison.Ordinal);
         }
 

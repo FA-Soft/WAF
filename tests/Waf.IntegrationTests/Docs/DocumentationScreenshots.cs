@@ -672,6 +672,15 @@ public sealed partial class DocumentationScreenshots
             await ShotAsync(page, "/ai/settings", "admin-ai-settings.png");
             await ShotAsync(page, "/locations", "admin-client-locations.png");
 
+            // E-mail settings (the server is not contacted for the picture)
+            await gateway.PostAsync("/email", "mail-settings", new()
+            {
+                ["Model.Host"] = "smtp.example.com", ["Model.Port"] = "587", ["Model.Security"] = "StartTls", ["Model.UserName"] = "waf@example.com",
+                ["Model.Password"] = "app password", ["Model.FromAddress"] = "waf@example.com", ["Model.FromName"] = "WAF Gateway",
+                ["Model.BaseAddress"] = "https://admin.example.com",
+            });
+            await ShotAsync(page, "/email", "admin-email.png");
+
             // Users and teams
             await UsersAndTeamsAsync(page);
 

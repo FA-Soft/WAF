@@ -132,13 +132,24 @@ Turn it off on the page, or on the gateway's machine with `wafctl admin unregist
 
 The admin UI is exempt from user-defined WAF rules and from the fail-closed 503 state, so a bad rule can never lock you out.
 
+### E-mail
+
+![E-mail settings](docs/images/admin-email.png)
+
+The gateway sends e-mail (for now: the invitations of new users) through an SMTP server set on the **E-mail** page: server, port, security (**STARTTLS**, usually port 587; **TLS** from the start, usually port 465; or **none**, only allowed for a relay on this machine or the local network), the account, the sender, and the address of the admin UI used in links. Most providers need an app password or a relay.
+
+- The password is stored encrypted (Data Protection, like the AI and ip2location.io keys) and never shown again; an empty field keeps it. The settings stay on this machine: not in configuration versions, exports, backups or the AI summary.
+- **Send a test e-mail** shows the server's answer in plain words (refused password, no connection, certificate or security mismatch, time-out).
+- One receiver per message, receivers and subjects on one line (no header injection), a 30-second time-out with one retry after a connection failure, and at most 30 e-mails per hour.
+- Changing the settings and test e-mails are in the audit log; each e-mail is logged with receiver and subject, never its body.
+
 ### Users and teams
 
 ![Users](docs/images/admin-users.png)
 
 More than one person can manage the gateway. The **Users** and **Teams** pages manage who can sign in; the built-in **WAF Administrator** role may use the whole admin UI, held by a user directly or through a team. The first account (the first-run setup) is the first administrator, and existing accounts become administrators when you upgrade.
 
-- **Invitations.** A new user gets an e-mail with a random **one-time password** (20 characters, valid for 72 hours and for one sign-in; not even the administrator sees it). With it they sign in once, then must choose their own password and **set up two-factor sign-in** (with recovery codes); until both are done the account can do nothing. Two-factor sign-in cannot be turned off by users made this way. Sending the invitation again, or resetting the password of another user, works the same way and the old one-time password stops working. Inviting needs e-mail to be set up; until then the page says so.
+- **Invitations.** A new user gets an e-mail with a random **one-time password** (20 characters, valid for 72 hours and for one sign-in; not even the administrator sees it). With it they sign in once, then must choose their own password and **set up two-factor sign-in** (with recovery codes); until both are done the account can do nothing. Two-factor sign-in cannot be turned off by users made this way. Sending the invitation again, or resetting the password of another user, works the same way and the old one-time password stops working. Inviting needs e-mail to be set up (see [E-mail](#e-mail)); until then the page says so.
 - **There is always an administrator.** The change that would leave nobody who can administer the WAF is refused: deleting the last administrator (the first user too), taking the role from them, removing the last member of the only team that has the role, taking the role from that team, or deleting it. The check is made in the same database transaction as the change, so two changes at the same moment cannot together break it. A user who has not finished the invitation does not count.
 - **Access is checked on every request** against the database: removing a role, a team membership or an account takes effect at the next request, not at the end of the session. Users without the role can only use their own account page (password, two-factor sign-in, login history).
 - **Audited.** User, team, role and invitation changes are in the audit log; so are refusals. Passwords and one-time passwords never are.

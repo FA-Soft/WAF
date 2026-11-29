@@ -3,6 +3,7 @@
 @inject UserManager<IdentityUser> Users
 @inject UserInvitations Invitations
 @inject AdminAccessStore Access
+@inject IServiceProvider Services
 @inject AuditLogStore Audit
 @inject IGatewayConfigurationService Configurations
 @inject NavigationManager Navigation
@@ -251,7 +252,7 @@ else
 
     private async Task ResendAsync()
     {
-        var address = await DirectoryAudit.SignInAddressAsync(Access, HttpContext);
+        var address = await DirectoryAudit.SignInAddressAsync(Access, (MailSettingsStore?)Services.GetService(typeof(MailSettingsStore)), HttpContext);
         var result = await Invitations.ResendAsync(UserId, AdminActor.From(HttpContext).UserName, address);
         if (!result.Succeeded)
         {

@@ -297,6 +297,13 @@ signed in (the route's settings filled in).
 
 ![The sign-in page](images/public-sign-in.png)
 
+## E-mail
+
+The mail server, the account (the password is never shown again), the sender and the address used in links, and the
+test e-mail.
+
+![E-mail settings](images/admin-email.png)
+
 ## Users and teams
 
 The users with their status (invited, active, locked), role, teams and two-factor sign-in, and the line of who can

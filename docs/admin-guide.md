@@ -452,6 +452,12 @@ first account (made at the first sign-in) is the first **WAF Administrator**.
 
 - **WAF Administrator** is the role that may use the whole admin UI. A user has it directly, or through a team that
   has it. Other users can sign in, but see only **no access**, and their own account page.
+- **E-mail** first: on the **E-mail** page enter your mail server (for example `smtp.example.com`, port 587 with
+  STARTTLS), the account and an app password, and the sender address, then **Send a test e-mail**. The password is
+  stored encrypted and never shown again.
+
+  ![E-mail settings](images/admin-email.png)
+
 - **Invite a user** (needs e-mail to be set up): enter a user name and an e-mail address, choose the language of the
   e-mail, and tick **WAF Administrator** if the user should have the role. The user gets an e-mail with a **one-time
   password** that nobody else sees, not even you.
