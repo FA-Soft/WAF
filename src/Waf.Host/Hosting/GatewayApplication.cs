@@ -123,6 +123,12 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton(builder.Configuration.GetSection(FailoverOptions.SectionName).Get<FailoverOptions>() ?? new FailoverOptions());
         builder.Services.AddWafProxy(TargetResolver.Resolve(gatewayConfiguration), configTag);
 
+        // The sign-in of protected routes: who may open what, and checking passwords and codes with the admin accounts.
+        builder.Services.AddSingleton<IdentityRouteAccess>();
+        builder.Services.AddSingleton<IRouteAccessDirectory>(sp => sp.GetRequiredService<IdentityRouteAccess>());
+        builder.Services.AddSingleton<IRouteSignIn>(sp => sp.GetRequiredService<IdentityRouteAccess>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<IdentityRouteAccess>());
+
         var endpoints = builder.Configuration
             .GetSection(GatewayEndpointOptions.SectionName)
             .Get<GatewayEndpointOptions>() ?? new GatewayEndpointOptions();

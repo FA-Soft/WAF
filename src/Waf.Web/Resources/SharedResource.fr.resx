@@ -23,7 +23,6 @@
   <data name="'{0}': {1}." xml:space="preserve"><value>« {0} » : {1}.</value></data>
   <data name="(no route)" xml:space="preserve"><value>(aucune route)</value></data>
   <data name="(none available)" xml:space="preserve"><value>(aucun disponible)</value></data>
-  <data name="(not enforced yet)" xml:space="preserve"><value>(pas encore appliqué)</value></data>
   <data name="(not set)" xml:space="preserve"><value>(non défini)</value></data>
   <data name="(optional)" xml:space="preserve"><value>(facultatif)</value></data>
   <data name="(the name cannot be changed because rules may refer to it)" xml:space="preserve"><value>(le nom ne peut pas être modifié car des règles peuvent s'y référer)</value></data>
@@ -706,6 +705,7 @@
   <data name="Name and e-mail address" xml:space="preserve"><value>Nom et adresse e-mail</value></data>
   <data name="Nederlands" xml:space="preserve"><value>Nederlands</value></data>
   <data name="Needs JavaScript to update." xml:space="preserve"><value>Nécessite JavaScript pour se mettre à jour.</value></data>
+  <data name="Needs sign-in" xml:space="preserve"><value>Connexion requise</value></data>
   <data name="Needs subdomains and at least 365 days." xml:space="preserve"><value>Exige les sous-domaines et au moins 365 jours.</value></data>
   <data name="Network" xml:space="preserve"><value>Réseau</value></data>
   <data name="Network (ASN)" xml:space="preserve"><value>Réseau (ASN)</value></data>
@@ -773,7 +773,6 @@
   <data name="none yet" xml:space="preserve"><value>aucune pour l'instant</value></data>
   <data name="None: attack detection checks every path." xml:space="preserve"><value>Aucune : la détection des attaques vérifie chaque chemin.</value></data>
   <data name="Not a valid IP address or range: {0}" xml:space="preserve"><value>Adresse ou plage IP invalide : {0}</value></data>
-  <data name="Not enforced yet: the gateway does not ask visitors to sign in until a later version, so the route is still public. The settings are stored already." xml:space="preserve"><value>Pas encore appliqué : la passerelle ne demande aux visiteurs de se connecter que dans une version ultérieure, la route est donc encore publique. Les réglages sont déjà enregistrés.</value></data>
   <data name="Not found" xml:space="preserve"><value>Introuvable</value></data>
   <data name="Not found: no traffic" xml:space="preserve"><value>Introuvable : aucun trafic</value></data>
   <data name="Not in a team. Add users to a team on the Teams page." xml:space="preserve"><value>Dans aucune équipe. Ajoutez des utilisateurs à une équipe sur la page Équipes.</value></data>
@@ -926,6 +925,7 @@
   <data name="Refuse requests from addresses known as proxies, VPNs or anonymizers." xml:space="preserve"><value>Refuser les requêtes d'adresses connues comme proxys, VPN ou anonymiseurs.</value></data>
   <data name="Refused (WAF unavailable)" xml:space="preserve"><value>Refusée (WAF indisponible)</value></data>
   <data name="Refused: account locked" xml:space="preserve"><value>Refusé : compte verrouillé</value></data>
+  <data name="Refused: no access to the protected route" xml:space="preserve"><value>Refusé : pas d'accès à la route protégée</value></data>
   <data name="Refused: remote sign-in needs two-factor sign-in" xml:space="preserve"><value>Refusé : la connexion à distance exige la connexion à deux facteurs</value></data>
   <data name="Refused: too many attempts from this address" xml:space="preserve"><value>Refusé : trop de tentatives depuis cette adresse</value></data>
   <data name="Region" xml:space="preserve"><value>Région</value></data>
@@ -1030,6 +1030,7 @@
   <data name="Sign in with these, then choose your own password and set up two-factor sign-in with an authenticator app on your phone. The one-time password works for {0} hours and only until you have chosen your own." xml:space="preserve"><value>Connectez-vous avec ces informations, puis choisissez votre propre mot de passe et configurez la connexion en deux étapes avec une application d'authentification sur votre téléphone. Le mot de passe à usage unique fonctionne {0} heures et seulement jusqu'à ce que vous ayez choisi le vôtre.</value></data>
   <data name="Sign-in" xml:space="preserve"><value>Connexion</value></data>
   <data name="Sign-in: {0}; ends after {1}" xml:space="preserve"><value>Connexion : {0} ; se termine après {1}</value></data>
+  <data name="Signed in on a protected route" xml:space="preserve"><value>Connecté sur une route protégée</value></data>
   <data name="Signing in needs your password and a 6-digit code from an authenticator app on your phone (for example Microsoft Authenticator, Google Authenticator or 1Password)." xml:space="preserve"><value>La connexion demande votre mot de passe et un code à 6 chiffres d'une application d'authentification sur votre téléphone (par exemple Microsoft Authenticator, Google Authenticator ou 1Password).</value></data>
   <data name="SQL injection" xml:space="preserve"><value>Injection SQL</value></data>
   <data name="SQL injection detection" xml:space="preserve"><value>Détection des injections SQL</value></data>
@@ -1153,6 +1154,7 @@
   <data name="the country" xml:space="preserve"><value>le pays</value></data>
   <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>Le nombre de recherches par jour doit être compris entre 1 et 10000000.</value></data>
   <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>Le nombre de recherches par jour doit être compris entre 1 et {0}.</value></data>
+  <data name="The idle time and the maximum open time here are the defaults on the sign-in page: the visitor chooses there, within the same limits (1 to 60 minutes, 1 to 12 hours)." xml:space="preserve"><value>Le temps d'inactivité et la durée d'ouverture maximale indiqués ici sont les valeurs par défaut de la page de connexion : le visiteur y choisit, dans les mêmes limites (1 à 60 minutes, 1 à 12 heures).</value></data>
   <data name="The idle time is between 1 and 60 minutes." xml:space="preserve"><value>Le temps d'inactivité est compris entre 1 et 60 minutes.</value></data>
   <data name="The invitation could not be sent: {0}" xml:space="preserve"><value>L'invitation n'a pas pu être envoyée : {0}</value></data>
   <data name="The maximum open time is between 1 and 12 hours." xml:space="preserve"><value>La durée d'ouverture maximale est comprise entre 1 et 12 heures.</value></data>

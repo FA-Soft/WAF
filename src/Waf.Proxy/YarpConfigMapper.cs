@@ -22,6 +22,24 @@ public static class YarpConfigMapper
     /// <summary>Route metadata key: "true" when HTTPS responses carry the HSTS header.</summary>
     public const string HstsMetadataKey = "WafHsts";
 
+    /// <summary>Route metadata key: "true" when the route needs a sign-in (see <see cref="RouteAccessPolicy"/>).</summary>
+    public const string AccessMetadataKey = "WafAccess";
+
+    /// <summary>Route metadata key: the user names of the sign-in, one per line.</summary>
+    public const string AccessUsersMetadataKey = "WafAccessUsers";
+
+    /// <summary>Route metadata key: the team names of the sign-in, one per line.</summary>
+    public const string AccessTeamsMetadataKey = "WafAccessTeams";
+
+    /// <summary>Route metadata key: the idle time of the sign-in in minutes (0: none).</summary>
+    public const string AccessIdleMetadataKey = "WafAccessIdle";
+
+    /// <summary>Route metadata key: the maximum open time of the sign-in in hours (0: none).</summary>
+    public const string AccessMaxMetadataKey = "WafAccessMax";
+
+    /// <summary>Route metadata key: the path prefix of the route, the path of its cookie.</summary>
+    public const string AccessPathMetadataKey = "WafAccessPath";
+
     /// <summary>Route metadata key: the route's message for visitors when no backend answers.</summary>
     public const string ErrorMessageMetadataKey = "WafErrorMessage";
 
@@ -90,6 +108,17 @@ public static class YarpConfigMapper
             if (route.Https?.Hsts == true)
             {
                 metadata[HstsMetadataKey] = "true";
+            }
+
+            if (route.Access is { Enabled: true } access)
+            {
+                metadata[AccessMetadataKey] = "true";
+                metadata[AccessUsersMetadataKey] = string.Join('\n', access.Users);
+                metadata[AccessTeamsMetadataKey] = string.Join('\n', access.Teams);
+                metadata[AccessIdleMetadataKey] = access.IdleMinutes.ToString(CultureInfo.InvariantCulture);
+                metadata[AccessMaxMetadataKey] = access.MaxHours.ToString(CultureInfo.InvariantCulture);
+                var prefix = (route.Match.PathPrefix ?? "/").TrimEnd('/');
+                metadata[AccessPathMetadataKey] = prefix.Length == 0 ? "/" : prefix;
             }
 
             if (!string.IsNullOrWhiteSpace(route.ErrorMessage))

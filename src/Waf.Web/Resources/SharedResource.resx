@@ -23,7 +23,6 @@
   <data name="'{0}': {1}." xml:space="preserve"><value>'{0}': {1}.</value></data>
   <data name="(no route)" xml:space="preserve"><value>(no route)</value></data>
   <data name="(none available)" xml:space="preserve"><value>(none available)</value></data>
-  <data name="(not enforced yet)" xml:space="preserve"><value>(not enforced yet)</value></data>
   <data name="(not set)" xml:space="preserve"><value>(not set)</value></data>
   <data name="(optional)" xml:space="preserve"><value>(optional)</value></data>
   <data name="(the name cannot be changed because rules may refer to it)" xml:space="preserve"><value>(the name cannot be changed because rules may refer to it)</value></data>
@@ -706,6 +705,7 @@
   <data name="Name and e-mail address" xml:space="preserve"><value>Name and e-mail address</value></data>
   <data name="Nederlands" xml:space="preserve"><value>Nederlands</value></data>
   <data name="Needs JavaScript to update." xml:space="preserve"><value>Needs JavaScript to update.</value></data>
+  <data name="Needs sign-in" xml:space="preserve"><value>Needs sign-in</value></data>
   <data name="Needs subdomains and at least 365 days." xml:space="preserve"><value>Needs subdomains and at least 365 days.</value></data>
   <data name="Network" xml:space="preserve"><value>Network</value></data>
   <data name="Network (ASN)" xml:space="preserve"><value>Network (ASN)</value></data>
@@ -773,7 +773,6 @@
   <data name="none yet" xml:space="preserve"><value>none yet</value></data>
   <data name="None: attack detection checks every path." xml:space="preserve"><value>None: attack detection checks every path.</value></data>
   <data name="Not a valid IP address or range: {0}" xml:space="preserve"><value>Not a valid IP address or range: {0}</value></data>
-  <data name="Not enforced yet: the gateway does not ask visitors to sign in until a later version, so the route is still public. The settings are stored already." xml:space="preserve"><value>Not enforced yet: the gateway does not ask visitors to sign in until a later version, so the route is still public. The settings are stored already.</value></data>
   <data name="Not found" xml:space="preserve"><value>Not found</value></data>
   <data name="Not found: no traffic" xml:space="preserve"><value>Not found: no traffic</value></data>
   <data name="Not in a team. Add users to a team on the Teams page." xml:space="preserve"><value>Not in a team. Add users to a team on the Teams page.</value></data>
@@ -926,6 +925,7 @@
   <data name="Refuse requests from addresses known as proxies, VPNs or anonymizers." xml:space="preserve"><value>Refuse requests from addresses known as proxies, VPNs or anonymizers.</value></data>
   <data name="Refused (WAF unavailable)" xml:space="preserve"><value>Refused (WAF unavailable)</value></data>
   <data name="Refused: account locked" xml:space="preserve"><value>Refused: account locked</value></data>
+  <data name="Refused: no access to the protected route" xml:space="preserve"><value>Refused: no access to the protected route</value></data>
   <data name="Refused: remote sign-in needs two-factor sign-in" xml:space="preserve"><value>Refused: remote sign-in needs two-factor sign-in</value></data>
   <data name="Refused: too many attempts from this address" xml:space="preserve"><value>Refused: too many attempts from this address</value></data>
   <data name="Region" xml:space="preserve"><value>Region</value></data>
@@ -1030,6 +1030,7 @@
   <data name="Sign in with these, then choose your own password and set up two-factor sign-in with an authenticator app on your phone. The one-time password works for {0} hours and only until you have chosen your own." xml:space="preserve"><value>Sign in with these, then choose your own password and set up two-factor sign-in with an authenticator app on your phone. The one-time password works for {0} hours and only until you have chosen your own.</value></data>
   <data name="Sign-in" xml:space="preserve"><value>Sign-in</value></data>
   <data name="Sign-in: {0}; ends after {1}" xml:space="preserve"><value>Sign-in: {0}; ends after {1}</value></data>
+  <data name="Signed in on a protected route" xml:space="preserve"><value>Signed in on a protected route</value></data>
   <data name="Signing in needs your password and a 6-digit code from an authenticator app on your phone (for example Microsoft Authenticator, Google Authenticator or 1Password)." xml:space="preserve"><value>Signing in needs your password and a 6-digit code from an authenticator app on your phone (for example Microsoft Authenticator, Google Authenticator or 1Password).</value></data>
   <data name="SQL injection" xml:space="preserve"><value>SQL injection</value></data>
   <data name="SQL injection detection" xml:space="preserve"><value>SQL injection detection</value></data>
@@ -1153,6 +1154,7 @@
   <data name="the country" xml:space="preserve"><value>the country</value></data>
   <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>The daily number of lookups must be between 1 and 10000000.</value></data>
   <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>The daily number of lookups must be between 1 and {0}.</value></data>
+  <data name="The idle time and the maximum open time here are the defaults on the sign-in page: the visitor chooses there, within the same limits (1 to 60 minutes, 1 to 12 hours)." xml:space="preserve"><value>The idle time and the maximum open time here are the defaults on the sign-in page: the visitor chooses there, within the same limits (1 to 60 minutes, 1 to 12 hours).</value></data>
   <data name="The idle time is between 1 and 60 minutes." xml:space="preserve"><value>The idle time is between 1 and 60 minutes.</value></data>
   <data name="The invitation could not be sent: {0}" xml:space="preserve"><value>The invitation could not be sent: {0}</value></data>
   <data name="The maximum open time is between 1 and 12 hours." xml:space="preserve"><value>The maximum open time is between 1 and 12 hours.</value></data>

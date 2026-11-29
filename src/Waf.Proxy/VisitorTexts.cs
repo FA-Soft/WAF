@@ -40,6 +40,53 @@ public static class VisitorTexts
         ["Request ID {0} · {1}"] = ("Verzoek-ID {0} · {1}", "ID de requête {0} · {1}", "Anfrage-ID {0} · {1}"),
         ["{0}: {1}"] = ("{0}: {1}", "{0} : {1}", "{0}: {1}"),
 
+        // The sign-in of protected routes.
+        ["Sign-in required"] = ("Aanmelding vereist", "Connexion requise", "Anmeldung erforderlich"),
+        ["Sign in to open this route."] = ("Meld u aan om deze route te openen.", "Connectez-vous pour ouvrir cette route.", "Melden Sie sich an, um diese Route zu öffnen."),
+        ["User name"] = ("Gebruikersnaam", "Nom d'utilisateur", "Benutzername"),
+        ["Password"] = ("Wachtwoord", "Mot de passe", "Passwort"),
+        ["Sign in"] = ("Aanmelden", "Se connecter", "Anmelden"),
+        ["Code"] = ("Code", "Code", "Code"),
+        ["Continue"] = ("Doorgaan", "Continuer", "Weiter"),
+        ["Enter the 6-digit code from your authenticator app, or a recovery code."] = (
+            "Voer de code van 6 cijfers uit uw authenticator-app in, of een herstelcode.",
+            "Saisissez le code à 6 chiffres de votre application d'authentification, ou un code de récupération.",
+            "Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App oder einen Wiederherstellungscode ein."),
+        ["The user name, password or code is not correct."] = (
+            "De gebruikersnaam, het wachtwoord of de code is niet juist.",
+            "Le nom d'utilisateur, le mot de passe ou le code n'est pas correct.",
+            "Benutzername, Passwort oder Code ist nicht korrekt."),
+        ["This account is locked for a while after too many wrong attempts. Try again later."] = (
+            "Dit account is een tijdje vergrendeld na te veel foute pogingen. Probeer het later opnieuw.",
+            "Ce compte est verrouillé pour un moment après trop de tentatives incorrectes. Réessayez plus tard.",
+            "Dieses Konto ist nach zu vielen falschen Versuchen für eine Weile gesperrt. Versuchen Sie es später erneut."),
+        ["Too many attempts. Try again in a few minutes."] = (
+            "Te veel pogingen. Probeer het over een paar minuten opnieuw.",
+            "Trop de tentatives. Réessayez dans quelques minutes.",
+            "Zu viele Versuche. Versuchen Sie es in ein paar Minuten erneut."),
+        ["This account may not open this page."] = (
+            "Dit account mag deze pagina niet openen.", "Ce compte n'a pas le droit d'ouvrir cette page.", "Dieses Konto darf diese Seite nicht öffnen."),
+        ["Finish setting up your account first: choose your own password and set up two-factor sign-in on the administration page."] = (
+            "Rond eerst de instelling van uw account af: kies een eigen wachtwoord en stel tweestapsaanmelding in op de beheerpagina.",
+            "Terminez d'abord la configuration de votre compte : choisissez votre propre mot de passe et configurez la connexion en deux étapes sur la page d'administration.",
+            "Schließen Sie zuerst die Einrichtung Ihres Kontos ab: Wählen Sie ein eigenes Passwort und richten Sie die Zwei-Faktor-Anmeldung auf der Verwaltungsseite ein."),
+        ["Signing in is not possible now. Try again later."] = (
+            "Aanmelden is nu niet mogelijk. Probeer het later opnieuw.", "La connexion est impossible pour le moment. Réessayez plus tard.", "Die Anmeldung ist jetzt nicht möglich. Versuchen Sie es später erneut."),
+        ["How long you stay signed in"] = ("Hoe lang u aangemeld blijft", "Durée de votre connexion", "Wie lange Sie angemeldet bleiben"),
+        ["Minutes without activity"] = ("Minuten zonder activiteit", "Minutes sans activité", "Minuten ohne Aktivität"),
+        ["1 to 60. Empty: no limit."] = ("1 tot 60. Leeg: geen limiet.", "1 à 60. Vide : pas de limite.", "1 bis 60. Leer: keine Begrenzung."),
+        ["At most (hours)"] = ("Hoogstens (uren)", "Au maximum (heures)", "Höchstens (Stunden)"),
+        ["1 to 12. Empty: no limit. Whichever comes first signs you out; set at least one."] = (
+            "1 tot 12. Leeg: geen limiet. Wat het eerst komt, meldt u af; vul er minstens één in.",
+            "1 à 12. Vide : pas de limite. Le premier atteint vous déconnecte ; remplissez-en au moins un.",
+            "1 bis 12. Leer: keine Begrenzung. Was zuerst eintritt, meldet Sie ab; füllen Sie mindestens eines aus."),
+        ["Choose an idle time of 1 to 60 minutes, a maximum time of 1 to 12 hours, or both."] = (
+            "Kies een inactiviteitstijd van 1 tot 60 minuten, een maximale tijd van 1 tot 12 uur, of beide.",
+            "Choisissez un temps d'inactivité de 1 à 60 minutes, une durée maximale de 1 à 12 heures, ou les deux.",
+            "Wählen Sie eine Leerlaufzeit von 1 bis 60 Minuten, eine Höchstdauer von 1 bis 12 Stunden oder beides."),
+        ["You are signed out."] = ("U bent afgemeld.", "Vous êtes déconnecté.", "Sie sind abgemeldet."),
+        ["Sign in again"] = ("Opnieuw aanmelden", "Se reconnecter", "Erneut anmelden"),
+
         // The gateway's own short answers.
         ["Forbidden. The request was blocked by the web application firewall."] = (
             "Verboden. Het verzoek is geblokkeerd door de webapplicatiefirewall.",

@@ -179,6 +179,12 @@ public enum SignInOutcome
 
     /// <summary>Password correct, but refused: signing in remotely needs two-factor sign-in.</summary>
     RemoteNeedsTwoFactor,
+
+    /// <summary>Signed in on a protected route (not the admin UI).</summary>
+    RouteSignedIn,
+
+    /// <summary>Password correct, but refused: the user may not open the protected route.</summary>
+    RouteNoAccess,
 }
 
 /// <summary>One entry of the login history.</summary>

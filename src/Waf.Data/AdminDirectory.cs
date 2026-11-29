@@ -85,6 +85,29 @@ public sealed class UserInvite
     public string? InvitedBy { get; set; }
 }
 
+/// <summary>
+/// Tells those who keep a picture of the users and teams (the sign-in of protected routes) that something changed, so
+/// the picture is current before the change is answered. One per process.
+/// </summary>
+public sealed class DirectoryChangeNotifier
+{
+    /// <summary>Raised after a change was saved; the handlers run one after the other.</summary>
+    public event Func<Task>? Changed;
+
+    public async Task NotifyAsync()
+    {
+        if (Changed is not { } handlers)
+        {
+            return;
+        }
+
+        foreach (var handler in handlers.GetInvocationList().Cast<Func<Task>>())
+        {
+            await handler().ConfigureAwait(false);
+        }
+    }
+}
+
 /// <summary>The outcome of a change to users and teams.</summary>
 /// <param name="Succeeded">False when the change was refused; nothing was changed.</param>
 /// <param name="Error">Why it was refused, in English (the text key for translation).</param>
@@ -119,7 +142,7 @@ public sealed record MemberRow(string UserId, string UserName);
 /// Every change runs in a transaction that counts the administrators again before it is committed, and all changes
 /// are done one at a time, so two changes at the same moment cannot together break the rule.
 /// </remarks>
-public sealed class AdminDirectory(AdminIdentityDbContext db, TimeProvider time)
+public sealed class AdminDirectory(AdminIdentityDbContext db, TimeProvider time, DirectoryChangeNotifier? notifier = null)
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
@@ -293,6 +316,7 @@ public sealed class AdminDirectory(AdminIdentityDbContext db, TimeProvider time)
         invite.Language = language;
         invite.InvitedBy = invitedBy;
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await TellAsync().ConfigureAwait(false);
     }
 
     /// <summary>Notes that the user chose their own password (step 1 of the setup).</summary>
@@ -303,6 +327,7 @@ public sealed class AdminDirectory(AdminIdentityDbContext db, TimeProvider time)
         {
             invite.PasswordChangedAtUtc = time.GetUtcNow().UtcDateTime;
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await TellAsync().ConfigureAwait(false);
         }
     }
 
@@ -314,6 +339,7 @@ public sealed class AdminDirectory(AdminIdentityDbContext db, TimeProvider time)
         {
             invite.CompletedAtUtc = time.GetUtcNow().UtcDateTime;
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await TellAsync().ConfigureAwait(false);
         }
     }
 
@@ -376,6 +402,7 @@ public sealed class AdminDirectory(AdminIdentityDbContext db, TimeProvider time)
         team.Name = trimmed;
         team.Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await TellAsync().ConfigureAwait(false);
         return DirectoryResult.Ok;
     }
 
@@ -405,6 +432,7 @@ public sealed class AdminDirectory(AdminIdentityDbContext db, TimeProvider time)
         {
             db.TeamMembers.Add(new TeamMember { TeamId = teamId, UserId = userId });
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await TellAsync().ConfigureAwait(false);
         }
 
         return DirectoryResult.Ok;
@@ -488,6 +516,7 @@ public sealed class AdminDirectory(AdminIdentityDbContext db, TimeProvider time)
                 }
 
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                await TellAsync().ConfigureAwait(false);
                 return DirectoryResult.Ok;
             }
             catch
@@ -501,6 +530,9 @@ public sealed class AdminDirectory(AdminIdentityDbContext db, TimeProvider time)
             Gate.Release();
         }
     }
+
+    /// <summary>Tells those who keep a picture of the users and teams (the sign-in of routes) that it changed.</summary>
+    private Task TellAsync() => _dryRun || notifier is null ? Task.CompletedTask : notifier.NotifyAsync();
 
     private static string? ValidateTeamName(string name)
     {

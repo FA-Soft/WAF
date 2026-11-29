@@ -108,6 +108,8 @@ public static class AuditActions
     public const string TeamChanged = "team.changed";
     public const string TeamDeleted = "team.deleted";
     public const string DirectoryRefused = "directory.refused";
+    public const string RouteSignedIn = "route.signin";
+    public const string RouteNoAccess = "route.no-access";
 }
 
 /// <summary>Who did something, for the audit log.</summary>

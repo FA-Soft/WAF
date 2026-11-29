@@ -785,6 +785,12 @@ public sealed partial class DocumentationScreenshots
                 ["Model.AccessUsers"] = "peter.devries", ["Model.AccessTeams"] = "Operations", ["Model.AccessIdleMinutes"] = "5", ["Model.AccessMaxHours"] = "4",
             });
             await ShotAsync(page, "/routes/website-admin/edit", "admin-route-sign-in.png", "#sign-in");
+
+            // What a visitor of the protected path sees: the gateway's own sign-in page (rendered as the gateway sends it).
+            await page.GotoAsync("about:blank"); // not under the admin UI's Content-Security-Policy
+            await page.SetContentAsync(FASoft.Waf.Proxy.AccessPages.SignInForm("en", "website-admin", "/admin", "token", new FASoft.Waf.Proxy.Limits(5, 4)));
+            await page.WaitForTimeoutAsync(200);
+            await SaveAsync(page, "public-sign-in.png");
         }
 
         private async Task LanguagePagesAsync()

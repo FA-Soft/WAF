@@ -237,11 +237,19 @@ A route can require a sign-in of chosen **users and teams** (see [Users and team
 ```
 
 - **Users and teams** are named, not numbered: they live in `identity.db`, not in the configuration. A name that does not exist gives nobody access (fail closed), and the editor and the import preview warn about it. Renaming a user or team in the admin UI renames it on the routes too (one new configuration version); deleting one that a route names asks for a confirmation, and the name stays on the route.
-- **How long the access lasts**, whichever comes first: **`IdleMinutes`** (1 to 60, default 5) ends it after that long without requests through the route, **`MaxHours`** (1 to 12) ends it that long after signing in. Idle only, a fixed period only (idle 0 = no limit) or both; at least one must be set. `Enabled` needs at least one user or team.
+- **How long the access lasts** is chosen by the visitor on the sign-in page, whichever comes first: minutes without requests through the route (1 to 60) and/or hours after signing in (1 to 12), at least one. The route's **`IdleMinutes`** (default 5) and **`MaxHours`** are the values the page starts with (0 = empty). `Enabled` needs at least one user or team.
 - **Administrators get no automatic access**; they must be named like everyone else.
 - **Only a part of a site:** make a separate route for the path (path prefix `/admin`) in front of the public one, with the same host names and backends. The preset does exactly that.
 - Changes are normal configuration versions: audited, in the history, exported and imported with the rest.
-- **Not enforced yet.** This version stores and shows the settings; visitors are asked to sign in only from the next version. Until then the route stays public (the editor and the list say so).
+- **What a visitor sees.** A browser without a valid session is sent (302) to the gateway's own sign-in page on the same host, `/.waf/access/sign-in`; an API client gets `401` with `WWW-Authenticate: Gateway` and a JSON body with the sign-in address. The page asks the user name and password and how long to stay signed in, and the authenticator code (or a recovery code) when the user has two-factor sign-in. Afterwards the visitor goes back to the page they asked for (only a path on the same site). `/.waf/access/sign-out?route=<name>` ends the session.
+- **The path `/.waf/access` is reserved** on the hosts of protected routes: it is never forwarded.
+- **Sessions** are kept in memory and identified by a random token in an `HttpOnly`, `SameSite=Lax` cookie (one per route, with the route's path prefix as cookie path, `Secure` over HTTPS). The backend never receives that cookie. A restart of the gateway ends all sessions.
+- **Checked on every request**, from an in-memory picture of the users and teams (no database on the request path): removing a user from a team, deleting a user or taking a name off a route ends the access at the next request; a new password or a two-factor change ends the user's sessions; a user who has not finished the invitation cannot sign in. If the picture cannot be made, protected routes answer 503 (fail closed); public routes are not affected.
+- **The same protection as the admin UI:** wrong passwords lock the account after 5 attempts, 10 failures from one address block it for 15 minutes (429), the form has its own token against forged posts, and the page loads nothing from elsewhere (strict Content-Security-Policy). The same message for an unknown user, a wrong password and a wrong code.
+- **Logged:** turned-away requests are in the request log as **needs sign-in** (counted as good traffic, not as attacks); sign-ins and refusals are in the login history, and successful sign-ins and refusals for want of access in the audit log, with the route.
+- The sign-in runs after the WAF checks, so rules, rate limits and attack detection also protect the sign-in page. Only the request that opens a WebSocket is checked; an open WebSocket is not closed when the session ends.
+
+![The sign-in page](docs/images/public-sign-in.png)
 
 ![The sign-in of a route](docs/images/admin-route-sign-in.png)
 

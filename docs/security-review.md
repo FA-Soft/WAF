@@ -104,10 +104,21 @@ event, or at shutdown. The request log (`events.db`) still records every request
     two-factor sign-in and an optional address allowlist. Before sign-in everything except the sign-in pages is an
     empty 404, the same as an unknown address.
   - Sign-in: failed attempts are throttled, accounts lock out, sessions end after an idle timeout.
-  - Route sign-in (settings only so far): users and teams are named on a route (`Access`), validated (ranges, at least
-    one name, at least one limit). Unknown names grant nothing, are warned about and kept; renaming follows on the
-    routes; deleting one that a route names needs a confirmation. The route stays public until the sign-in is
-    enforced on the request path (a later step), and the editor and list say so.
+  - Route sign-in: users and teams are named on a route (`Access`), validated (ranges, at least one name, at least one
+    limit). Unknown names grant nothing, are warned about and kept; renaming follows on the routes; deleting one that a
+    route names needs a confirmation.
+  - Enforcement (`RouteAccessMiddleware`, after the WAF, before the proxy): no session → 302 to `/.waf/access/sign-in`
+    (browsers) or 401 (others). Sessions are server-side; the cookie is a 256-bit random token (only its hash is kept),
+    `HttpOnly`, `SameSite=Lax`, per route and path, never forwarded. The visitor chooses the idle and maximum time at
+    signing in, within the fixed ranges (1 to 60 minutes, 1 to 12 hours, at least one; anything else is refused); they
+    are stored with the session and checked against the server's own last-seen time, so an old cookie cannot extend a
+    session. Every request is checked against an
+    in-memory picture of users and teams (rebuilt before a directory change is answered, and every 2 seconds); the
+    security stamp is part of the check. No picture: protected routes 503.
+  - Sign-in page: same lockout and per-address throttle as the admin UI, the same message for unknown user, wrong
+    password and wrong code, a double-submit token against forged posts, return path limited to this site and never
+    the sign-in pages, page only on the route's host names, `default-src 'none'` Content-Security-Policy, no cache.
+    Tests: `RouteSignInTests`, `RouteAccessSessionTests`.
   - Users and teams: the admin UI needs the WAF Administrator role (directly or through a team), checked against
     `identity.db` on every request, so removing access is immediate. Other users reach only their own account page
     and a "no access" page. The set of administrators can never become empty: every change that could do it runs in one

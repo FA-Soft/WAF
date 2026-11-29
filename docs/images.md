@@ -292,6 +292,11 @@ The sign-in section of a route.
 
 ![The sign-in of a route](images/admin-route-sign-in.png)
 
+What a visitor of a protected path sees: the gateway's own sign-in page, in the visitor's language, with how long to stay
+signed in (the route's settings filled in).
+
+![The sign-in page](images/public-sign-in.png)
+
 ## Users and teams
 
 The users with their status (invited, active, locked), role, teams and two-factor sign-in, and the line of who can

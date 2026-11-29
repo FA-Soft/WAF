@@ -57,7 +57,7 @@ else if (_active is not null)
                         }
                         @if (route.Access.Enabled)
                         {
-                            <div class="muted route-lock"><span aria-hidden="true">🔒</span> @Describe.Access(route.Access) <strong>@T("(not enforced yet)")</strong></div>
+                            <div class="muted route-lock"><span aria-hidden="true">🔒</span> @Describe.Access(route.Access)</div>
                         }
                     </td>
                     <td>@Describe.Destinations(route.Destinations, _active.Configuration.Targets, Addresses)</td>

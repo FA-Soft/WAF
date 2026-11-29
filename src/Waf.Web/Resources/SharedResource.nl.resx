@@ -23,7 +23,6 @@
   <data name="'{0}': {1}." xml:space="preserve"><value>'{0}': {1}.</value></data>
   <data name="(no route)" xml:space="preserve"><value>(geen route)</value></data>
   <data name="(none available)" xml:space="preserve"><value>(geen beschikbaar)</value></data>
-  <data name="(not enforced yet)" xml:space="preserve"><value>(nog niet afgedwongen)</value></data>
   <data name="(not set)" xml:space="preserve"><value>(niet ingesteld)</value></data>
   <data name="(optional)" xml:space="preserve"><value>(optioneel)</value></data>
   <data name="(the name cannot be changed because rules may refer to it)" xml:space="preserve"><value>(de naam kan niet worden gewijzigd omdat regels ernaar kunnen verwijzen)</value></data>
@@ -706,6 +705,7 @@
   <data name="Name and e-mail address" xml:space="preserve"><value>Naam en e-mailadres</value></data>
   <data name="Nederlands" xml:space="preserve"><value>Nederlands</value></data>
   <data name="Needs JavaScript to update." xml:space="preserve"><value>Heeft JavaScript nodig om bij te werken.</value></data>
+  <data name="Needs sign-in" xml:space="preserve"><value>Vraagt aanmelding</value></data>
   <data name="Needs subdomains and at least 365 days." xml:space="preserve"><value>Vereist subdomeinen en minstens 365 dagen.</value></data>
   <data name="Network" xml:space="preserve"><value>Netwerk</value></data>
   <data name="Network (ASN)" xml:space="preserve"><value>Netwerk (ASN)</value></data>
@@ -773,7 +773,6 @@
   <data name="none yet" xml:space="preserve"><value>nog geen</value></data>
   <data name="None: attack detection checks every path." xml:space="preserve"><value>Geen: aanvalsdetectie controleert elk pad.</value></data>
   <data name="Not a valid IP address or range: {0}" xml:space="preserve"><value>Geen geldig IP-adres of -bereik: {0}</value></data>
-  <data name="Not enforced yet: the gateway does not ask visitors to sign in until a later version, so the route is still public. The settings are stored already." xml:space="preserve"><value>Nog niet afgedwongen: de gateway vraagt bezoekers pas in een latere versie zich aan te melden, dus de route is nog openbaar. De instellingen worden al bewaard.</value></data>
   <data name="Not found" xml:space="preserve"><value>Niet gevonden</value></data>
   <data name="Not found: no traffic" xml:space="preserve"><value>Niet gevonden: geen verkeer</value></data>
   <data name="Not in a team. Add users to a team on the Teams page." xml:space="preserve"><value>Niet in een team. Voeg gebruikers toe aan een team op de pagina Teams.</value></data>
@@ -926,6 +925,7 @@
   <data name="Refuse requests from addresses known as proxies, VPNs or anonymizers." xml:space="preserve"><value>Verzoeken weigeren van adressen die bekendstaan als proxy, VPN of anonimiseerder.</value></data>
   <data name="Refused (WAF unavailable)" xml:space="preserve"><value>Geweigerd (WAF niet beschikbaar)</value></data>
   <data name="Refused: account locked" xml:space="preserve"><value>Geweigerd: account vergrendeld</value></data>
+  <data name="Refused: no access to the protected route" xml:space="preserve"><value>Geweigerd: geen toegang tot de beveiligde route</value></data>
   <data name="Refused: remote sign-in needs two-factor sign-in" xml:space="preserve"><value>Geweigerd: aanmelden op afstand vereist aanmelden in twee stappen</value></data>
   <data name="Refused: too many attempts from this address" xml:space="preserve"><value>Geweigerd: te veel pogingen vanaf dit adres</value></data>
   <data name="Region" xml:space="preserve"><value>Regio</value></data>
@@ -1030,6 +1030,7 @@
   <data name="Sign in with these, then choose your own password and set up two-factor sign-in with an authenticator app on your phone. The one-time password works for {0} hours and only until you have chosen your own." xml:space="preserve"><value>Meld u hiermee aan, kies daarna uw eigen wachtwoord en stel tweestapsaanmelding in met een authenticator-app op uw telefoon. Het eenmalige wachtwoord werkt {0} uur en alleen totdat u uw eigen wachtwoord hebt gekozen.</value></data>
   <data name="Sign-in" xml:space="preserve"><value>Aanmelding</value></data>
   <data name="Sign-in: {0}; ends after {1}" xml:space="preserve"><value>Aanmelding: {0}; eindigt na {1}</value></data>
+  <data name="Signed in on a protected route" xml:space="preserve"><value>Aangemeld op een beveiligde route</value></data>
   <data name="Signing in needs your password and a 6-digit code from an authenticator app on your phone (for example Microsoft Authenticator, Google Authenticator or 1Password)." xml:space="preserve"><value>Aanmelden vraagt uw wachtwoord en een code van 6 cijfers uit een authenticator-app op uw telefoon (bijvoorbeeld Microsoft Authenticator, Google Authenticator of 1Password).</value></data>
   <data name="SQL injection" xml:space="preserve"><value>SQL-injectie</value></data>
   <data name="SQL injection detection" xml:space="preserve"><value>Detectie van SQL-injectie</value></data>
@@ -1153,6 +1154,7 @@
   <data name="the country" xml:space="preserve"><value>het land</value></data>
   <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>Het aantal opzoekingen per dag moet tussen 1 en 10000000 liggen.</value></data>
   <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>Het aantal opzoekingen per dag moet tussen 1 en {0} liggen.</value></data>
+  <data name="The idle time and the maximum open time here are the defaults on the sign-in page: the visitor chooses there, within the same limits (1 to 60 minutes, 1 to 12 hours)." xml:space="preserve"><value>De inactiviteitstijd en de maximale open tijd hier zijn de standaardwaarden op de aanmeldpagina: de bezoeker kiest daar, binnen dezelfde grenzen (1 tot 60 minuten, 1 tot 12 uur).</value></data>
   <data name="The idle time is between 1 and 60 minutes." xml:space="preserve"><value>De inactiviteitstijd ligt tussen 1 en 60 minuten.</value></data>
   <data name="The invitation could not be sent: {0}" xml:space="preserve"><value>De uitnodiging kon niet worden verstuurd: {0}</value></data>
   <data name="The maximum open time is between 1 and 12 hours." xml:space="preserve"><value>De maximale open tijd ligt tussen 1 en 12 uur.</value></data>

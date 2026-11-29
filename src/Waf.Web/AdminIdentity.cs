@@ -150,6 +150,7 @@ public static class AdminIdentity
         services.AddCascadingAuthenticationState();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<SignInThrottle>();
+        services.AddSingleton<DirectoryChangeNotifier>();
         services.AddScoped<SignInHistory>();
         services.AddScoped<AdminAccessStore>();
         services.AddScoped<AdminSignIn>();

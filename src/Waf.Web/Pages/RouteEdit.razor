@@ -181,11 +181,10 @@ else if (Model is not null)
                 <HelpTip Title="@T("Sign-in")">
                     <p>@T("With a sign-in, visitors of this route must sign in as one of the chosen users, or a member of one of the chosen teams, before anything is passed on. Administrators get no automatic access: they must be chosen too.")</p>
                     <p>@T("The access ends after the idle time (no requests through this route) or after the maximum open time since signing in, whichever comes first. Then the visitor signs in again.")</p>
+                    <p>@T("The idle time and the maximum open time here are the defaults on the sign-in page: the visitor chooses there, within the same limits (1 to 60 minutes, 1 to 12 hours).")</p>
                     <p>@T("To protect only a part of a site, for example /admin, make a separate route for that path in front of the public one, with the same backends.")</p>
                 </HelpTip>
             </legend>
-
-            <div class="alert alert-warning" role="note" id="access-not-enforced">@T("Not enforced yet: the gateway does not ask visitors to sign in until a later version, so the route is still public. The settings are stored already.")</div>
 
             <div class="field checkbox-field">
                 <InputCheckbox id="access-enabled" @bind-Value="Model.AccessEnabled" aria-describedby="access-enabled-help" />

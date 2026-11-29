@@ -389,6 +389,7 @@ internal static class PerformanceText
     {
         TrafficKind.Forwarded => Text.T("Forwarded"),
         TrafficKind.Redirected => Text.T("Redirected to HTTPS"),
+        TrafficKind.AccessRequired => Text.T("Needs sign-in"),
         TrafficKind.Answered => Text.T("Answered by the gateway"),
         TrafficKind.WouldBeBlocked => Text.T("Would be blocked"),
         TrafficKind.RuleBlocked => Text.T("Blocked by a rule"),
@@ -495,6 +496,9 @@ internal static class PerformanceText
                     break;
                 case TrafficKind.Redirected:
                     parameters["status"] = "308";
+                    break;
+                case TrafficKind.AccessRequired:
+                    parameters["status"] = "302";
                     break;
                 case TrafficKind.NoBackend:
                     parameters["status"] = "503";

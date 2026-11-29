@@ -37,7 +37,12 @@ internal static class PublicPipeline
         // 5. HTTPS per route: plain HTTP redirected (308) where configured, HSTS on HTTPS responses.
         app.UseHttpsEnforcement();
 
-        // 6. Reverse proxy. Requests that match no route fall through to the default 404.
+        // 6. The sign-in of protected routes: a request without a valid session is sent to the sign-in page.
+        app.UseRouteAccess();
+
+        // 7. The gateway's own sign-in pages (under /.waf/access), then the reverse proxy. Requests that match no
+        //    route fall through to the default 404.
+        app.MapRouteAccess();
         app.MapWafProxy();
 
         // Security events also go to IWafEventSink (the application log); every request ends up in events.db.

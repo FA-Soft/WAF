@@ -1,0 +1,288 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Http;
+using FASoft.Waf.Core.Routing;
+
+namespace FASoft.Waf.Proxy;
+
+/// <summary>
+/// The sign-in of one route as the request path sees it: who may open it and for how long. Read from the route's YARP
+/// metadata, so it changes together with the routes (a configuration swap changes both at once).
+/// </summary>
+/// <param name="RouteName">The route.</param>
+/// <param name="Users">User names that may open the route.</param>
+/// <param name="Teams">Team names whose members may open it.</param>
+/// <param name="IdleMinutes">The default on the sign-in page: minutes without requests after which the access ends; 0: no idle limit.</param>
+/// <param name="MaxHours">The default on the sign-in page: hours after signing in after which the access ends; 0: no fixed period.</param>
+/// <param name="PathPrefix">The route's path prefix, the path of its cookie.</param>
+public sealed record RouteAccessPolicy(
+    string RouteName, IReadOnlyList<string> Users, IReadOnlyList<string> Teams, int IdleMinutes, int MaxHours, string PathPrefix)
+{
+    /// <summary>The idle limit; null: none.</summary>
+    public TimeSpan? Idle => IdleMinutes > 0 ? TimeSpan.FromMinutes(IdleMinutes) : null;
+
+    /// <summary>The fixed period; null: none.</summary>
+    public TimeSpan? MaxOpen => MaxHours > 0 ? TimeSpan.FromHours(MaxHours) : null;
+
+    /// <summary>The prefix of the cookie names of the sign-in; the name of a route's cookie is this plus a short code of the route.</summary>
+    public const string CookiePrefix = "WafAccess-";
+
+    /// <summary>The cookie of this route's access: one per route, so access to one route is no access to another.</summary>
+    public string CookieName => CookiePrefix + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(RouteName)))[..8];
+
+    /// <summary>The policy in a route's metadata; null when the route has no sign-in.</summary>
+    public static RouteAccessPolicy? FromMetadata(IReadOnlyDictionary<string, string>? metadata, string routeName)
+    {
+        if (metadata is null || !metadata.ContainsKey(YarpConfigMapper.AccessMetadataKey))
+        {
+            return null;
+        }
+
+        static IReadOnlyList<string> Split(string? text) =>
+            string.IsNullOrEmpty(text) ? [] : text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+        int Number(string key) =>
+            metadata.TryGetValue(key, out var value) && int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0;
+
+        return new RouteAccessPolicy(
+            routeName,
+            Split(metadata.GetValueOrDefault(YarpConfigMapper.AccessUsersMetadataKey)),
+            Split(metadata.GetValueOrDefault(YarpConfigMapper.AccessTeamsMetadataKey)),
+            Number(YarpConfigMapper.AccessIdleMetadataKey),
+            Number(YarpConfigMapper.AccessMaxMetadataKey),
+            metadata.GetValueOrDefault(YarpConfigMapper.AccessPathMetadataKey) is { Length: > 0 } path ? path : "/");
+    }
+}
+
+/// <summary>Who may open the protected routes: an in-memory picture of the users and teams, so no request waits for a database.</summary>
+public interface IRouteAccessDirectory
+{
+    /// <summary>False while the picture could not be made: protected routes then fail closed (503).</summary>
+    bool IsReady { get; }
+
+    /// <summary>
+    /// Whether the user may open the route now: the account exists and finished its invitation, the security stamp is
+    /// still the one the session was made with (a password or two-factor change ends sessions), and the user is named
+    /// on the route or is a member of a team named on it.
+    /// </summary>
+    bool Allows(string userId, string securityStamp, RouteAccessPolicy policy);
+}
+
+/// <summary>Where a visitor's sign-in ended.</summary>
+public enum RouteSignInStep
+{
+    /// <summary>Signed in: a session can start.</summary>
+    SignedIn,
+
+    /// <summary>The password was right; the code of the authenticator app is next.</summary>
+    NeedsCode,
+
+    /// <summary>Wrong name, password or code (the same answer for all of them).</summary>
+    Failed,
+
+    /// <summary>The account is locked.</summary>
+    LockedOut,
+
+    /// <summary>Too many attempts from this address.</summary>
+    Throttled,
+
+    /// <summary>The password was right, but the user may not open this route.</summary>
+    NoAccess,
+
+    /// <summary>The user has not finished the setup of their account (own password and two-factor sign-in).</summary>
+    SetupNotFinished,
+
+    /// <summary>Signing in is not possible now.</summary>
+    Unavailable,
+}
+
+/// <summary>The outcome of a sign-in step.</summary>
+/// <param name="Step">Where it ended.</param>
+/// <param name="UserId">The user, when signed in.</param>
+/// <param name="SecurityStamp">The user's security stamp, when signed in.</param>
+/// <param name="PendingToken">Identifies the password step, when the code is next.</param>
+/// <param name="RetryAfter">How long a lock or block lasts.</param>
+public sealed record RouteSignInResult(
+    RouteSignInStep Step, string? UserId = null, string? SecurityStamp = null, string? PendingToken = null, TimeSpan RetryAfter = default);
+
+/// <summary>Checks the credentials of a visitor of a protected route (the same accounts, lockout and throttling as the admin UI).</summary>
+public interface IRouteSignIn
+{
+    /// <summary>The first step: user name and password.</summary>
+    Task<RouteSignInResult> PasswordAsync(HttpContext context, RouteAccessPolicy policy, string userName, string password);
+
+    /// <summary>The second step for a user with two-factor sign-in: a code of the authenticator app, or a recovery code.</summary>
+    Task<RouteSignInResult> CodeAsync(HttpContext context, RouteAccessPolicy policy, string pendingToken, string code);
+}
+
+/// <summary>Used while no account database is connected: nobody can sign in and protected routes are refused (fail closed).</summary>
+public sealed class NoRouteAccess : IRouteAccessDirectory, IRouteSignIn
+{
+    public bool IsReady => false;
+
+    public bool Allows(string userId, string securityStamp, RouteAccessPolicy policy) => false;
+
+    public Task<RouteSignInResult> PasswordAsync(HttpContext context, RouteAccessPolicy policy, string userName, string password) =>
+        Task.FromResult(new RouteSignInResult(RouteSignInStep.Unavailable));
+
+    public Task<RouteSignInResult> CodeAsync(HttpContext context, RouteAccessPolicy policy, string pendingToken, string code) =>
+        Task.FromResult(new RouteSignInResult(RouteSignInStep.Unavailable));
+}
+
+/// <summary>What became of the session of a request.</summary>
+public enum RouteAccessCheck
+{
+    /// <summary>A valid session: the request may go on.</summary>
+    Valid,
+
+    /// <summary>No such session (never made, ended, or lost with a restart).</summary>
+    Unknown,
+
+    /// <summary>The idle time or the maximum open time is over.</summary>
+    Expired,
+
+    /// <summary>The user may not open the route (any more).</summary>
+    Refused,
+}
+
+/// <summary>
+/// The sessions of visitors of protected routes, in memory (a restart ends them). A cookie holds only a random token;
+/// everything else, including when the session was last used, is here, so a copy of an old cookie cannot extend a
+/// session beyond its limits.
+/// </summary>
+public sealed class RouteAccessSessions(TimeProvider time)
+{
+    /// <summary>At most this many sessions; beyond it the oldest are dropped.</summary>
+    public const int MaxSessions = 50_000;
+
+    private sealed class Session(string route, string userId, string stamp, DateTimeOffset signedIn, TimeSpan? idle, TimeSpan? maxOpen)
+    {
+        public TimeSpan? Idle { get; } = idle;
+
+        public TimeSpan? MaxOpen { get; } = maxOpen;
+
+        public string Route { get; } = route;
+
+        public string UserId { get; } = userId;
+
+        public string Stamp { get; } = stamp;
+
+        public DateTimeOffset SignedIn { get; } = signedIn;
+
+        public DateTimeOffset LastSeen { get; set; } = signedIn;
+    }
+
+    private readonly ConcurrentDictionary<string, Session> _sessions = new(StringComparer.Ordinal);
+    private DateTimeOffset _pruned = DateTimeOffset.MinValue;
+
+    /// <summary>The number of open sessions.</summary>
+    public int Count => _sessions.Count;
+
+    /// <summary>
+    /// Starts a session with the limits the visitor chose on the sign-in page (<paramref name="idleMinutes"/> 1 to 60,
+    /// <paramref name="maxHours"/> 1 to 12, 0 for none; at least one); returns the token for the cookie.
+    /// </summary>
+    public string Start(string route, string userId, string securityStamp, int idleMinutes, int maxHours)
+    {
+        if (!AreValidLimits(idleMinutes, maxHours))
+        {
+            throw new ArgumentOutOfRangeException(nameof(idleMinutes), "Choose an idle time of 1 to 60 minutes, a maximum of 1 to 12 hours, or both.");
+        }
+
+        var now = time.GetUtcNow();
+        Prune(now);
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        _sessions[Key(token)] = new Session(
+            route, userId, securityStamp, now,
+            idleMinutes > 0 ? TimeSpan.FromMinutes(idleMinutes) : null,
+            maxHours > 0 ? TimeSpan.FromHours(maxHours) : null);
+        return token;
+    }
+
+    /// <summary>The limits a visitor may choose: idle 1 to 60 minutes and/or a maximum of 1 to 12 hours (0: none), at least one.</summary>
+    public static bool AreValidLimits(int idleMinutes, int maxHours) =>
+        idleMinutes is 0 or (>= RouteAccessOptions.MinIdleMinutes and <= RouteAccessOptions.MaxIdleMinutes)
+        && maxHours is 0 or (>= RouteAccessOptions.MinMaxHours and <= RouteAccessOptions.MaxMaxHours)
+        && (idleMinutes > 0 || maxHours > 0);
+
+    /// <summary>
+    /// Checks the session of a request against the limits chosen at signing in and the directory, and (when valid) renews
+    /// its idle time. An expired or refused session is removed.
+    /// </summary>
+    public RouteAccessCheck Touch(string token, RouteAccessPolicy policy, IRouteAccessDirectory directory)
+    {
+        ArgumentNullException.ThrowIfNull(token);
+        ArgumentNullException.ThrowIfNull(policy);
+        ArgumentNullException.ThrowIfNull(directory);
+
+        var key = Key(token);
+        if (!_sessions.TryGetValue(key, out var session) || !string.Equals(session.Route, policy.RouteName, StringComparison.Ordinal))
+        {
+            return RouteAccessCheck.Unknown;
+        }
+
+        var now = time.GetUtcNow();
+        if ((session.Idle is { } idle && now - session.LastSeen > idle) || (session.MaxOpen is { } max && now - session.SignedIn > max))
+        {
+            _sessions.TryRemove(key, out _);
+            return RouteAccessCheck.Expired;
+        }
+
+        if (!directory.Allows(session.UserId, session.Stamp, policy))
+        {
+            _sessions.TryRemove(key, out _);
+            return RouteAccessCheck.Refused;
+        }
+
+        session.LastSeen = now;
+        return RouteAccessCheck.Valid;
+    }
+
+    /// <summary>Ends a session (sign-out).</summary>
+    public void End(string token) => _sessions.TryRemove(Key(token), out _);
+
+    /// <summary>Ends every session of a user.</summary>
+    public void EndUser(string userId)
+    {
+        foreach (var (key, session) in _sessions)
+        {
+            if (session.UserId == userId)
+            {
+                _sessions.TryRemove(key, out _);
+            }
+        }
+    }
+
+    private void Prune(DateTimeOffset now)
+    {
+        // Longer than any session can live (12 hours), or idle for longer than any idle limit (1 hour) is not enough to
+        // drop a fixed-period session, so only the first rule applies to all; the count limit is the other bound.
+        if (now - _pruned < TimeSpan.FromMinutes(1) && _sessions.Count < MaxSessions)
+        {
+            return;
+        }
+
+        _pruned = now;
+        var maxAge = TimeSpan.FromHours(RouteAccessOptions.MaxMaxHours + 1);
+        foreach (var (key, session) in _sessions)
+        {
+            if (now - session.SignedIn > maxAge)
+            {
+                _sessions.TryRemove(key, out _);
+            }
+        }
+
+        if (_sessions.Count >= MaxSessions)
+        {
+            foreach (var key in _sessions.OrderBy(s => s.Value.LastSeen).Take(_sessions.Count - (MaxSessions * 9 / 10)).Select(s => s.Key).ToList())
+            {
+                _sessions.TryRemove(key, out _);
+            }
+        }
+    }
+
+    /// <summary>Only a hash of the token is kept, so the sessions cannot be used from a memory dump of the keys.</summary>
+    private static string Key(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+}
