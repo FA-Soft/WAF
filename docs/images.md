@@ -2,25 +2,28 @@
 
 Screenshots of every page of the WAF Gateway admin UI at 1280×720. They use the example configuration (`schemas/gateway-config.example.json`) plus a few changes made through the UI, so the history has several versions.
 
-- [Signing in](#signing-in)
-- [Dashboard](#dashboard)
-- [Request log](#request-log)
-- [Routes](#routes)
-- [Targets](#targets)
-- [Rules](#rules)
-- [Rate limits](#rate-limits)
-- [Certificates](#certificates)
-- [Templates and presets](#templates-and-presets)
-- [Test a request](#test-a-request)
-- [Configuration history](#configuration-history)
-- [Audit log](#audit-log)
-- [Backup and import](#backup-and-import)
-- [Remote access](#remote-access)
-- [Client locations](#client-locations)
-- [Your account](#your-account)
-- [Light and dark theme](#light-and-dark-theme)
-- [Language](#language)
-- [When no backend answers](#when-no-backend-answers)
+- [Admin UI screenshots](#admin-ui-screenshots)
+  - [Signing in](#signing-in)
+  - [Dashboard](#dashboard)
+  - [Performance](#performance)
+  - [Request log](#request-log)
+  - [Routes](#routes)
+  - [Targets](#targets)
+  - [Rules](#rules)
+  - [Rate limits](#rate-limits)
+  - [Certificates](#certificates)
+  - [Templates and presets](#templates-and-presets)
+  - [Test a request](#test-a-request)
+  - [Configuration history](#configuration-history)
+  - [Audit log](#audit-log)
+  - [Backup and import](#backup-and-import)
+  - [Remote access](#remote-access)
+  - [AI assistant](#ai-assistant)
+  - [Client locations](#client-locations)
+  - [Your account](#your-account)
+  - [Light and dark theme](#light-and-dark-theme)
+  - [Language](#language)
+  - [When no backend answers](#when-no-backend-answers)
 
 ## Signing in
 
@@ -81,10 +84,6 @@ Notices of unusual traffic: the list of past notices (here still learning what i
 ![Notices of unusual traffic](images/admin-performance-notices.png)
 
 ![Notice settings](images/admin-notice-settings.png)
-
-The same in the dark theme.
-
-![Performance in the dark theme](images/admin-performance-dark.png)
 
 ## Request log
 
