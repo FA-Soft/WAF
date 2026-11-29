@@ -138,6 +138,76 @@ public sealed class PerformancePageTests
         Assert.Contains("class=\"button button-secondary\" href=\"performance?period=1h\"", withFilter, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Filters_apply_themselves_and_the_breakdowns_stay_pie_charts_after_switching_the_period()
+    {
+        var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+        var browser = await LayoutTests.LaunchAsync(playwright);
+        if (browser is null)
+        {
+            playwright.Dispose();
+            Assert.Skip("No browser for Playwright on this machine: neither its own Chromium nor an installed Chrome or Edge.");
+            return;
+        }
+
+        using var _ = playwright;
+        await using var __ = browser;
+        // Development: the scripts are served from the source folders (a test run has no published wwwroot).
+        await using var gateway = new Gateway("--environment=Development");
+        await gateway.InitializeAsync();
+        await WithTrafficAsync(gateway);
+
+        await using var context = await browser.NewContextAsync();
+        await context.AddCookiesAsync(gateway.AdminCookies.GetAllCookies()
+            .Select(c => new Microsoft.Playwright.Cookie { Name = c.Name, Value = c.Value, Domain = "127.0.0.1", Path = "/", HttpOnly = c.HttpOnly }));
+        var page = await context.NewPageAsync();
+        const string threePies = "document.querySelectorAll('.pie-block:not([hidden]) canvas').length === 3";
+
+        await page.GotoAsync($"http://127.0.0.1:{gateway.AdminPort}/performance?period=1h");
+        await page.WaitForFunctionAsync(threePies, null, new() { Timeout = 10_000 });
+
+        // A period tab: Blazor's enhanced navigation updates the page in place, and the charts must be drawn again.
+        await page.ClickAsync("nav.period-tabs a[href='performance?period=24h']");
+        await page.WaitForURLAsync("**/performance?period=24h", new() { Timeout = 10_000 });
+        await page.WaitForFunctionAsync(threePies, null, new() { Timeout = 10_000 });
+
+        // The filters apply themselves (auto-apply.js), without the Apply button: a list choice at once, a typed
+        // source when the field is left.
+        await page.SelectOptionAsync("#perf-route", "website");
+        await page.WaitForURLAsync(url => url.Contains("period=24h&route=website", StringComparison.Ordinal), new() { Timeout = 10_000 });
+        await page.FillAsync("#perf-source", "127.0.0.1");
+        await page.PressAsync("#perf-source", "Tab");
+        await page.WaitForURLAsync(url => url.Contains("source=127.0.0.1", StringComparison.Ordinal), new() { Timeout = 10_000 });
+
+        // Another period keeps the filters as the form holds them now, also a change not applied yet (the source
+        // field emptied).
+        await page.FillAsync("#perf-source", "");
+        await page.ClickAsync("nav.period-tabs a:has-text('Last 7 days')");
+        await page.WaitForURLAsync(url => url.Contains("period=7d", StringComparison.Ordinal), new() { Timeout = 10_000 });
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(page.Url).Query);
+        Assert.Equal("website", query["route"].ToString());
+        Assert.False(query.ContainsKey("source"), page.Url);
+        await page.WaitForSelectorAsync("nav.period-tabs a[aria-current='page']:has-text('Last 7 days')", new() { Timeout = 10_000 }); // the new content is in place
+
+        // Switching the sources between addresses and networks too.
+        await page.FillAsync("#perf-source", "127.0.0.3");
+        await page.ClickAsync("nav.source-levels a:has-text('Networks')");
+        await page.WaitForURLAsync(url => url.Contains("sources=network", StringComparison.Ordinal), new() { Timeout = 10_000 });
+        query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(page.Url).Query);
+        Assert.Equal("7d", query["period"].ToString());
+        Assert.Equal("website", query["route"].ToString());
+        Assert.Equal("127.0.0.3", query["source"].ToString());
+
+        // The request log and the audit log too.
+        await page.GotoAsync($"http://127.0.0.1:{gateway.AdminPort}/logs");
+        await page.SelectOptionAsync("#show", "Blocked");
+        await page.WaitForURLAsync("**/logs?*show=Blocked*", new() { Timeout = 10_000 });
+        await page.GotoAsync($"http://127.0.0.1:{gateway.AdminPort}/audit");
+        await page.FillAsync("#version", "1");
+        await page.PressAsync("#version", "Enter");
+        await page.WaitForURLAsync("**/audit?*version=1*", new() { Timeout = 10_000 });
+    }
+
     /// <summary>A website on backend A and a route whose backend is down (nothing listens on its port).</summary>
     private sealed class TwoRoutes : AdminGateway
     {

@@ -26,7 +26,7 @@ else if (_report is { } report)
         <a href="@((_query with { Period = PerformanceQuery.Live, From = null, To = null, Compare = false }).Url())" aria-current="@(_query.IsLive ? "page" : null)">@T("Live")</a>
         @foreach (var (value, label, _) in PerformanceQuery.Periods)
         {
-            <a href="@((_query with { Period = value, From = null, To = null }).Url())" aria-current="@(_query.Period == value ? "page" : null)">@T(label)</a>
+            <a href="@((_query with { Period = value, From = null, To = null }).Url())" data-keep-filters aria-current="@(_query.Period == value ? "page" : null)">@T(label)</a>
         }
         @if (_query.Period == PerformanceQuery.Custom)
         {
@@ -34,7 +34,7 @@ else if (_report is { } report)
         }
     </nav>
 
-    <form method="get" action="performance" class="perf-filter" role="search" aria-label="@T("Filter the traffic")">
+    <form method="get" action="performance" class="perf-filter" data-auto-apply role="search" aria-label="@T("Filter the traffic")">
         @if (!_query.IsLive)
         {
             <input type="hidden" name="period" value="@_query.Period" />
@@ -366,11 +366,11 @@ else if (_report is { } report)
         <section aria-labelledby="sources-heading">
             <h2 id="sources-heading">@T("Sources of bad traffic")</h2>
             <nav class="source-levels" aria-label="@T("List the sources by")">
-                <a href="@((_query with { SourcesBy = SourceLevel.Address }).Url())" aria-current="@(_query.SourcesBy == SourceLevel.Address ? "page" : null)">@T("Addresses")</a>
-                <a href="@((_query with { SourcesBy = SourceLevel.Network }).Url())" aria-current="@(_query.SourcesBy == SourceLevel.Network ? "page" : null)">@T("Networks")</a>
+                <a href="@((_query with { SourcesBy = SourceLevel.Address }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Address ? "page" : null)">@T("Addresses")</a>
+                <a href="@((_query with { SourcesBy = SourceLevel.Network }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Network ? "page" : null)">@T("Networks")</a>
                 @if (History.CountrySource is not null)
                 {
-                    <a href="@((_query with { SourcesBy = SourceLevel.Country }).Url())" aria-current="@(_query.SourcesBy == SourceLevel.Country ? "page" : null)">@T("Countries")</a>
+                    <a href="@((_query with { SourcesBy = SourceLevel.Country }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Country ? "page" : null)">@T("Countries")</a>
                 }
             </nav>
             <p class="muted">@SourceNote</p>

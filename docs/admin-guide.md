@@ -62,8 +62,9 @@ ssh -L 8900:127.0.0.1:8900 pi@raspberrypi     # then open http://localhost:8900 
 
    ![Two-factor setup](images/admin-two-factor-setup.png)
 
-3. **Choose the theme** if you like: **System**, **Light** or **Dark** at the top right. Light and Dark are stored with
-   your account and apply on every device you sign in from.
+3. **Choose the theme** if you like, in the theme menu at the top right: **FA-Soft** (the company colors, the default),
+   **System** (the device's light or dark setting), **Light** or **Dark**. Your choice is stored with your account and
+   applies on every device you sign in from.
 4. **Choose the language** if you like. The admin UI follows your browser's language (English, Dutch, French or
    German; English for any other language). The language menu at the top right sets one for your account, on every
    device; **Browser** goes back to following the browser.

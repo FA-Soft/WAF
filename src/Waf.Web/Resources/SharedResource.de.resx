@@ -441,6 +441,7 @@
   <data name="Expires soon" xml:space="preserve"><value>Läuft bald ab</value></data>
   <data name="Export the configuration" xml:space="preserve"><value>Die Konfiguration exportieren</value></data>
   <data name="Export this version" xml:space="preserve"><value>Diese Version exportieren</value></data>
+  <data name="FA-Soft" xml:space="preserve"><value>FA-Soft</value></data>
   <data name="Failed" xml:space="preserve"><value>Fehlgeschlagen</value></data>
   <data name="Failed requests" xml:space="preserve"><value>Fehlgeschlagene Anfragen</value></data>
   <data name="Failover backends" xml:space="preserve"><value>Ausweich-Backends</value></data>
@@ -978,6 +979,7 @@
   <data name="Switched off with the traffic counts." xml:space="preserve"><value>Mit der Verkehrszählung ausgeschaltet.</value></data>
   <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Schaltet die Erkennung von SQL-Injection, Cross-Site-Scripting, Path Traversal, Befehlsinjektion und Angriffswerkzeugen ein und fügt zwei Regeln hinzu: Eine blockiert Anfragen nach versteckten Dateien und Überbleibseln, die nie öffentlich sein dürfen (.git, .env, Sicherungskopien wie index.php.bak, Dumps wie backup.zip), die andere blockiert die Methoden TRACE und TRACK, die nur zum Abtasten von Servern dienen.</value></data>
   <data name="System" xml:space="preserve"><value>System</value></data>
+  <data name="The FA-Soft company colors" xml:space="preserve"><value>Die Firmenfarben von FA-Soft</value></data>
   <data name="TRACE and TRACK are only used to probe servers." xml:space="preserve"><value>TRACE und TRACK dienen nur zum Abtasten von Servern.</value></data>
   <data name="Table" xml:space="preserve"><value>Tabelle</value></data>
   <data name="Target #{0}" xml:space="preserve"><value>Ziel Nr. {0}</value></data>

@@ -441,6 +441,7 @@
   <data name="Expires soon" xml:space="preserve"><value>Expires soon</value></data>
   <data name="Export the configuration" xml:space="preserve"><value>Export the configuration</value></data>
   <data name="Export this version" xml:space="preserve"><value>Export this version</value></data>
+  <data name="FA-Soft" xml:space="preserve"><value>FA-Soft</value></data>
   <data name="Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="Failed requests" xml:space="preserve"><value>Failed requests</value></data>
   <data name="Failover backends" xml:space="preserve"><value>Failover backends</value></data>
@@ -978,6 +979,7 @@
   <data name="Switched off with the traffic counts." xml:space="preserve"><value>Switched off with the traffic counts.</value></data>
   <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers.</value></data>
   <data name="System" xml:space="preserve"><value>System</value></data>
+  <data name="The FA-Soft company colors" xml:space="preserve"><value>The FA-Soft company colors</value></data>
   <data name="TRACE and TRACK are only used to probe servers." xml:space="preserve"><value>TRACE and TRACK are only used to probe servers.</value></data>
   <data name="Table" xml:space="preserve"><value>Table</value></data>
   <data name="Target #{0}" xml:space="preserve"><value>Target #{0}</value></data>

@@ -441,6 +441,7 @@
   <data name="Expires soon" xml:space="preserve"><value>Expire bientôt</value></data>
   <data name="Export the configuration" xml:space="preserve"><value>Exporter la configuration</value></data>
   <data name="Export this version" xml:space="preserve"><value>Exporter cette version</value></data>
+  <data name="FA-Soft" xml:space="preserve"><value>FA-Soft</value></data>
   <data name="Failed" xml:space="preserve"><value>En échec</value></data>
   <data name="Failed requests" xml:space="preserve"><value>Les requêtes en échec</value></data>
   <data name="Failover backends" xml:space="preserve"><value>Backends de secours</value></data>
@@ -978,6 +979,7 @@
   <data name="Switched off with the traffic counts." xml:space="preserve"><value>Désactivé avec le comptage du trafic.</value></data>
   <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Active la détection des injections SQL, du cross-site scripting, des traversées de chemin, des injections de commandes et des outils d'attaque, et ajoute deux règles : l'une bloque les requêtes vers des fichiers cachés et des restes qui ne doivent jamais être publics (.git, .env, copies de sauvegarde comme index.php.bak, dumps comme backup.zip), l'autre bloque les méthodes TRACE et TRACK, qui ne servent qu'à sonder les serveurs.</value></data>
   <data name="System" xml:space="preserve"><value>Système</value></data>
+  <data name="The FA-Soft company colors" xml:space="preserve"><value>Les couleurs de l'entreprise FA-Soft</value></data>
   <data name="TRACE and TRACK are only used to probe servers." xml:space="preserve"><value>TRACE et TRACK ne servent qu'à sonder les serveurs.</value></data>
   <data name="Table" xml:space="preserve"><value>Tableau</value></data>
   <data name="Target #{0}" xml:space="preserve"><value>Cible n° {0}</value></data>

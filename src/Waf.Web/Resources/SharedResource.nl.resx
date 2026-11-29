@@ -441,6 +441,7 @@
   <data name="Expires soon" xml:space="preserve"><value>Verloopt binnenkort</value></data>
   <data name="Export the configuration" xml:space="preserve"><value>De configuratie exporteren</value></data>
   <data name="Export this version" xml:space="preserve"><value>Deze versie exporteren</value></data>
+  <data name="FA-Soft" xml:space="preserve"><value>FA-Soft</value></data>
   <data name="Failed" xml:space="preserve"><value>Mislukt</value></data>
   <data name="Failed requests" xml:space="preserve"><value>Mislukte aanvragen</value></data>
   <data name="Failover backends" xml:space="preserve"><value>Failover-backends</value></data>
@@ -978,6 +979,7 @@
   <data name="Switched off with the traffic counts." xml:space="preserve"><value>Uitgezet samen met de verkeerstellingen.</value></data>
   <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Zet de detectie aan van SQL-injectie, cross-site scripting, path traversal, commando-injectie en aanvalstools, en voegt twee regels toe: één blokkeert verzoeken naar verborgen bestanden en restanten die nooit openbaar mogen zijn (.git, .env, back-upkopieën zoals index.php.bak, dumps zoals backup.zip), de andere blokkeert de methoden TRACE en TRACK, die alleen worden gebruikt om servers af te tasten.</value></data>
   <data name="System" xml:space="preserve"><value>Systeem</value></data>
+  <data name="The FA-Soft company colors" xml:space="preserve"><value>De bedrijfskleuren van FA-Soft</value></data>
   <data name="TRACE and TRACK are only used to probe servers." xml:space="preserve"><value>TRACE en TRACK worden alleen gebruikt om servers af te tasten.</value></data>
   <data name="Table" xml:space="preserve"><value>Tabel</value></data>
   <data name="Target #{0}" xml:space="preserve"><value>Doel #{0}</value></data>
