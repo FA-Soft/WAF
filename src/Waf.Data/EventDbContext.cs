@@ -36,6 +36,9 @@ public sealed class RequestEvent
     public int StatusCode { get; set; }
 
     public double LatencyMs { get; set; }
+
+    /// <summary>The client's country (ISO 3166-1 alpha-2) when its location was known; indexed for the country filter.</summary>
+    public string? Country { get; set; }
 }
 
 /// <summary>EF Core context for <c>events.db</c>: the schema and (later) queries of the log viewer.</summary>
@@ -64,6 +67,8 @@ public sealed class EventDbContext(DbContextOptions<EventDbContext> options) : D
             entity.Property(e => e.Destination).HasMaxLength(300);
             entity.HasIndex(e => e.TimestampMs);
             entity.HasIndex(e => e.ClientIp);
+            entity.Property(e => e.Country).HasMaxLength(2);
+            entity.HasIndex(e => e.Country);
             entity.HasIndex(e => e.Action);
         });
     }

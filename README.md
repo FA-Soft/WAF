@@ -332,6 +332,8 @@ The complete configuration (`Settings`, `Routes`, `Rules`, `RateLimits`, `Certif
 
 **Rules** have a name, priority (lowest first), action (`Allow`, `Block`, `LogOnly`), an enabled flag, an optional list of route names they apply to, and conditions. All conditions must match; a condition matches when any of its values matches (or none, with `Negate`). Fields: `ClientIp` (operator `InCidr`), `Method` (`Equals`), and `Host`, `Path`, `QueryString`, `UserAgent`, `Header` (`Equals`, `StartsWith`, `EndsWith`, `Contains`, `Regex`). Regular expressions use the .NET non-backtracking engine, so they cannot be abused for ReDoS (no backreferences or lookarounds).
 
+**Rules on the location.** With [client locations](#traffic-counts) (or the offline country file for the country) rules can also test where a client is: `Country` (ISO 3166-1 alpha-2 codes such as `BE`, `NL`; `Equals`), `Region` (as ip2location.io names it, e.g. `Flanders`; the text operators), `Asn` (network numbers such as `15169`; `Equals`) and `IsProxy` (`true` or `false`; `Equals`). For example `"Field": "Country", "Operator": "Equals", "Negate": true, "Values": ["BE", "NL"]` with action `Block`: only visitors from Belgium and the Netherlands. A new address is looked up in the background, so its first requests arrive before its location is known: such a condition does **not** match then, unless `"MatchUnknownLocation": true` (strict: an "only these countries" rule then also refuses unknown addresses). Local network addresses never match a location condition. Location data is only as good as its source: VPNs and proxies move a client elsewhere. Presets: **Allow only some countries** and **Block anonymous proxies**; on a request in the log, **Block this country**; the request log filters by country; **Test a request** can simulate a client's location.
+
 **Detection-only:** set `DetectionOnly` on a rule, or `Settings.DetectionOnly` for all rules, to log Block decisions without enforcing them.
 
 **Evaluation:** enabled rules run by priority (lowest first, then name). The first matching `Allow` or `Block` decides; `LogOnly` matches are recorded and evaluation continues; a `Block` in detection-only mode is recorded as "would block" and evaluation continues. If no rule decides, the request is allowed. A condition on a header that is absent never matches (so with `Negate` it always matches, e.g. "block when `X-Api-Key` is missing"). The rule set is compiled once and swapped atomically when the configuration changes.
@@ -431,6 +433,28 @@ Counting never slows requests down: a request only increments a counter in memor
 ```
 
 **Countries.** Set `Gateway:Metrics:GeoIpFile` to an IP range file with countries that you download yourself: a CSV with one range per line (start, end, two-letter country code), as [DB-IP "IP to Country Lite"](https://db-ip.com/db/download/ip-to-country-lite) (CC BY 4.0, which asks for a link to DB-IP) and IP2Location LITE DB1 (CSV) publish them; IPv4 and IPv6 are read, addresses as text or as numbers. The file is read in the background at start (a restart reads a new one); the lookup happens on this machine only, so no address is sent anywhere. Without a file, the page does not offer countries.
+
+**Client locations (ip2location.io).** Optionally the gateway looks up where each client address is: country, region, city, network (ASN and name) and whether it is a known proxy. Switch it on in the admin UI (**Client locations** in the menu, page `/locations`); it is **off until you switch it on**, because then the IP address of every new client is sent to [ip2location.io](https://www.ip2location.io), a third party: check that your privacy statement covers this. How it works:
+
+- A request is never held up: the address is queued, and a background job asks `https://api.ip2location.io/?ip=<address>` (a few lookups per second at most).
+- The answer is stored in `locations.db` in the data folder and kept in memory; an address is looked up again only when its answer is **more than a month old** (a failed lookup after an hour). The locations of addresses that sent nothing for longer than the request log keeps entries (its age limit) are deleted.
+- Local and special addresses are **never sent** and show as "Local network": private (10/8, 172.16/12, 192.168/16), loopback, link-local (169.254/16, fe80::/10), unique local (fc00::/7), carrier-grade NAT (100.64/10), multicast, documentation and other reserved ranges.
+- **Limits:** without an API key ip2location.io allows 1,000 lookups a day; its free plan with a key 50,000 a month. The page sets a daily budget (default 1,000); when it is used, or the service reports its limit, lookups pause until 00:00 UTC. The API key is optional, stored encrypted on the machine and never shown again, exported or included in backups (like the AI key). Changes are in the audit log.
+- Where it shows: the request log (country code next to the client IP, the full location on a request's page, the country filter), the **Performance** page (**Where the traffic comes from**: all, good and blocked requests by country, as pie charts, and **Requests by country (CSV)**) and rules on the location (see **Rules on the location** under [Full configuration model and JSON schema](#full-configuration-model-and-json-schema)). Without a looked-up location the country comes from the `GeoIpFile` above, when you set one. Every request is counted by country in `metrics.db` (table `CountryTraffic`, per minute and rolled up like the other counts; "unknown" and "local" for clients without a country).
+
+Host settings (rarely needed):
+
+```json
+"Gateway": {
+  "Locations": {
+    "LookupsPerSecond": 5,         // 1 to 100
+    "RefreshAfterDays": 30,        // an answer older than this is looked up again
+    "RetryFailedAfterMinutes": 60, // a failed lookup is tried again after this
+    "MaxCached": 100000,           // addresses kept in memory (the most recently seen)
+    "QueueLength": 10000           // addresses waiting for a lookup
+  }
+}
+```
 
 **Live numbers.** While a dashboard is open, the gateway pushes the numbers of the last second to it every second over SignalR (`/hubs/traffic` on the admin listener only): requests in total, good, bad and failed, per kind, and the addresses with the most bad requests in the last minute. A view can be narrowed to one route. The hub uses WebSockets, falling back to Server-Sent Events and long polling. It is only for signed-in admins (also through remote access) and refuses requests from other sites. A connection is closed as soon as its session ends: idle timeout, the 8-hour maximum, or "sign out other sessions" or a password change. The browser client (`@microsoft/signalr`) is served by the gateway itself, so the Content-Security-Policy stays `script-src 'self'; connect-src 'self'`. The page reconnects by itself after a network break or a restart. With no dashboard open, nothing is counted for it and no snapshots are built. With dashboards open, one snapshot a second is built per view, not per viewer.
 

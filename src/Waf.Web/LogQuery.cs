@@ -43,6 +43,9 @@ internal sealed record LogQuery
     public string? Host { get; init; }
     public string? Route { get; init; }
     public string? Rule { get; init; }
+
+    /// <summary>Country of the client (ISO 3166-1 alpha-2, upper case).</summary>
+    public string? Country { get; init; }
     public int? Status { get; init; }
     public string? Search { get; init; }
     public int Size { get; init; } = DefaultSize;
@@ -59,7 +62,7 @@ internal sealed record LogQuery
     public bool HasPeriod => From is not null || To is not null;
 
     /// <summary>True when any filter other than the time range is set.</summary>
-    public bool IsFiltered => Show != LogView.All || Ip is not null || Host is not null || Route is not null || Rule is not null || Status is not null || Search is not null;
+    public bool IsFiltered => Show != LogView.All || Ip is not null || Host is not null || Route is not null || Rule is not null || Country is not null || Status is not null || Search is not null;
 
     /// <summary>The newest entries are shown (not an older or newer page): the live view applies.</summary>
     public bool IsFirstPage => Before is null && After is null;
@@ -86,6 +89,7 @@ internal sealed record LogQuery
             Host = Text("host", 255),
             Route = Text("route", 200),
             Rule = Text("rule", 200),
+            Country = Text("country", 2) is { Length: 2 } country && country.All(char.IsAsciiLetter) ? country.ToUpperInvariant() : null,
             Status = int.TryParse(query["status"], NumberStyles.None, CultureInfo.InvariantCulture, out var status) && status is >= 100 and <= 599 ? status : null,
             Search = Text("q", 200),
             Size = size,
@@ -105,6 +109,7 @@ internal sealed record LogQuery
         Host = Host,
         Route = Route,
         Rule = Rule,
+        Country = Country,
         Status = Status,
         Search = Search,
     };
@@ -129,6 +134,7 @@ internal sealed record LogQuery
         Add("host", Host);
         Add("route", Route);
         Add("rule", Rule);
+        Add("country", Country);
         Add("status", Status?.ToString(CultureInfo.InvariantCulture));
         Add("q", Search);
         Add("size", Size.ToString(CultureInfo.InvariantCulture), DefaultSize.ToString(CultureInfo.InvariantCulture));

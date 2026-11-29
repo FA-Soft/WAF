@@ -2,24 +2,28 @@
 
 Screenshots of every page of the WAF Gateway admin UI at 1280×720. They use the example configuration (`schemas/gateway-config.example.json`) plus a few changes made through the UI, so the history has several versions.
 
-- [Signing in](#signing-in)
-- [Dashboard](#dashboard)
-- [Request log](#request-log)
-- [Routes](#routes)
-- [Targets](#targets)
-- [Rules](#rules)
-- [Rate limits](#rate-limits)
-- [Certificates](#certificates)
-- [Templates and presets](#templates-and-presets)
-- [Test a request](#test-a-request)
-- [Configuration history](#configuration-history)
-- [Audit log](#audit-log)
-- [Backup and import](#backup-and-import)
-- [Remote access](#remote-access)
-- [Your account](#your-account)
-- [Light and dark theme](#light-and-dark-theme)
-- [Language](#language)
-- [When no backend answers](#when-no-backend-answers)
+- [Admin UI screenshots](#admin-ui-screenshots)
+  - [Signing in](#signing-in)
+  - [Dashboard](#dashboard)
+  - [Performance](#performance)
+  - [Request log](#request-log)
+  - [Routes](#routes)
+  - [Targets](#targets)
+  - [Rules](#rules)
+  - [Rate limits](#rate-limits)
+  - [Certificates](#certificates)
+  - [Templates and presets](#templates-and-presets)
+  - [Test a request](#test-a-request)
+  - [Configuration history](#configuration-history)
+  - [Audit log](#audit-log)
+  - [Backup and import](#backup-and-import)
+  - [Remote access](#remote-access)
+  - [AI assistant](#ai-assistant)
+  - [Client locations](#client-locations)
+  - [Your account](#your-account)
+  - [Light and dark theme](#light-and-dark-theme)
+  - [Language](#language)
+  - [When no backend answers](#when-no-backend-answers)
 
 ## Signing in
 
@@ -59,6 +63,10 @@ Sources by network (IPv4 /24, IPv6 /48), as a table, with "Only this", "Block" a
 
 ![Sources of bad traffic by network](images/admin-performance-networks.png)
 
+Where the traffic comes from: all, good and blocked requests by the country of their client (with client locations).
+
+![Where the traffic comes from](images/admin-performance-origins.png)
+
 The requested destinations of bad traffic (host and path), for example a scanner trying `/wp-login.php`.
 
 ![Requested destinations of bad traffic](images/admin-performance-destinations.png)
@@ -76,10 +84,6 @@ Notices of unusual traffic: the list of past notices (here still learning what i
 ![Notices of unusual traffic](images/admin-performance-notices.png)
 
 ![Notice settings](images/admin-notice-settings.png)
-
-The same in the dark theme.
-
-![Performance in the dark theme](images/admin-performance-dark.png)
 
 ## Request log
 
@@ -157,6 +161,10 @@ Editing a rule: action, priority, detection-only, route scope and conditions.
 
 ![Editing a rule](images/admin-rule-edit.png)
 
+A rule on the client's country, opened with "Block this country" on a request in the log.
+
+![A rule on the country](images/admin-rule-edit-country.png)
+
 An IP block list: paste addresses and CIDR ranges, one per line.
 
 ![IP block list](images/admin-ip-block-list.png)
@@ -198,6 +206,10 @@ HSTS: how long browsers use HTTPS only, for the routes that send the header.
 The library of one-click presets and templates for routes, rules and rate limits.
 
 ![Templates and presets](images/admin-library.png)
+
+The preset "Allow only some countries": the path, the countries, and whether unknown locations are refused too.
+
+![Allow only some countries](images/admin-preset-countries.png)
 
 The preview of the "Block common attacks" preset: nothing changes until you apply it.
 
@@ -262,6 +274,13 @@ Reviewing a proposal: the model's summary, the differences in plain language, an
 The AI assistant settings: off until an Anthropic API key is saved; the key's last four characters, and the summary of the configuration that would be sent.
 
 ![AI assistant settings](images/admin-ai-settings.png)
+
+## Client locations
+
+Where requests come from (ip2location.io): off until switched on, with the privacy notice, the daily number of
+lookups, the optional API key and the status.
+
+![Client locations](images/admin-client-locations.png)
 
 ## Your account
 

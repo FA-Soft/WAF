@@ -53,6 +53,26 @@
         </FormField>
     </div>
 
+    <details class="advanced" open="@(!string.IsNullOrEmpty(Model!.Country) || !string.IsNullOrEmpty(Model.Region) || !string.IsNullOrEmpty(Model.Asn) || Model.IsProxy)">
+        <summary>@T("Location of the client")</summary>
+        <p class="field-help">@T("For rules on the country, region, network or proxy. Leave everything empty for a client whose location is not known yet.")</p>
+        <div class="field-row">
+            <FormField Id="test-country" Label="@T("Country")" Optional Help="@T("Two letters, e.g. BE.")" For="() => Model!.Country">
+                <InputText id="test-country" aria-describedby="test-country-help" @bind-Value="Model!.Country" maxlength="2" autocomplete="off" />
+            </FormField>
+            <FormField Id="test-region" Label="@T("Region")" Optional Help="@T("e.g. Flanders.")" For="() => Model!.Region">
+                <InputText id="test-region" aria-describedby="test-region-help" @bind-Value="Model!.Region" autocomplete="off" />
+            </FormField>
+            <FormField Id="test-asn" Label="@T("Network (ASN)")" Optional Help="@T("e.g. 15169.")" For="() => Model!.Asn">
+                <InputText id="test-asn" aria-describedby="test-asn-help" @bind-Value="Model!.Asn" autocomplete="off" />
+            </FormField>
+        </div>
+        <div class="field checkbox-field">
+            <InputCheckbox id="test-proxy" @bind-Value="Model!.IsProxy" />
+            <label for="test-proxy">@T("The client is a known proxy, VPN or anonymizer")</label>
+        </div>
+    </details>
+
     <FormField Id="headers" Label="@T("Headers")" Optional Help="@T("One per line, e.g. User-Agent: curl/8.4. Cookie and Referer are inspected too.")" For="() => Model!.Headers">
         <InputTextArea id="headers" aria-describedby="headers-help" @bind-Value="Model!.Headers" rows="3" />
     </FormField>

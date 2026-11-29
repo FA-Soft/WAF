@@ -13,6 +13,7 @@ internal sealed record FakeRequest : IWafRequest
     public string Method { get; init; } = "GET";
     public string? RouteName { get; init; } = "website";
     public Dictionary<string, string> Headers { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    public ClientLocation? Location { get; init; }
 
     public string? GetHeader(string name) => Headers.TryGetValue(name, out var value) ? value : null;
 

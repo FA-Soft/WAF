@@ -234,6 +234,9 @@ internal sealed record PerformanceReport(
 
     public long CountryTotal { get; init; }
 
+    /// <summary>All requests of the period by the country of their client (history periods only; empty for live).</summary>
+    public IReadOnlyList<CountryTraffic> CountryTraffic { get; init; } = [];
+
     /// <summary>Response time percentiles per bucket (per minute and coarser).</summary>
     public IReadOnlyList<LatencyPoint> Latency { get; init; } = [];
 
@@ -305,6 +308,7 @@ internal sealed record PerformanceReport(
             TopCountries = await store.ReadTopCountriesAsync(request, TopSources, cancellationToken).ConfigureAwait(false),
             NetworkTotal = await store.ReadNetworkTotalAsync(request, cancellationToken).ConfigureAwait(false),
             CountryTotal = await store.ReadCountryTotalAsync(request, cancellationToken).ConfigureAwait(false),
+            CountryTraffic = query.IsLive ? [] : await store.ReadCountryTrafficAsync(request, cancellationToken).ConfigureAwait(false),
             Latency = latency,
             LatencySummary = latencySummary,
             Backends = backends,
@@ -432,7 +436,8 @@ internal static class PerformanceText
         TrafficType? type = null,
         string? source = null,
         string? destination = null,
-        string? network = null)
+        string? network = null,
+        string? country = null)
     {
         if (oldestLogged is not { } oldest || to <= oldest)
         {
@@ -445,6 +450,7 @@ internal static class PerformanceText
             ["to"] = ((to.ToUnixTimeMilliseconds() + 999) / 1000).ToString(CultureInfo.InvariantCulture), // rounded up: includes the running second
             ["route"] = route,
             ["ip"] = source,
+            ["country"] = country,
         };
 
         // A network: the address prefix as search text ("198.51.100." for 198.51.100.0/24; the log has no range filter).

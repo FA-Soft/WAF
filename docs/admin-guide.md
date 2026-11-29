@@ -16,8 +16,9 @@ setting, the file locations, the build) are in the [README](../README.md); scree
 7. [Changes, history and backups](#7-changes-history-and-backups)
 8. [Remote access](#8-remote-access)
 9. [The AI assistant](#9-the-ai-assistant)
-10. [When something goes wrong](#10-when-something-goes-wrong)
-11. [Maintenance](#11-maintenance)
+10. [Client locations](#10-client-locations)
+11. [When something goes wrong](#11-when-something-goes-wrong)
+12. [Maintenance](#12-maintenance)
 
 ## 1. Before you start
 
@@ -87,7 +88,7 @@ The badge at the top right always shows what the firewall is doing:
 |---|---|
 | **Protecting** | Rules, rate limits and attack detection are enforced. |
 | **Detection only** | Everything is checked and logged, but nothing is blocked: requests that would be blocked are marked "would be blocked" in the request log. |
-| **Unavailable: public traffic is refused** | The firewall cannot run (hover over the badge for the reason). Every public request gets `503`: nothing passes unchecked. The admin UI keeps working so you can fix it; see [When something goes wrong](#10-when-something-goes-wrong). |
+| **Unavailable: public traffic is refused** | The firewall cannot run (hover over the badge for the reason). Every public request gets `503`: nothing passes unchecked. The admin UI keeps working so you can fix it; see [When something goes wrong](#11-when-something-goes-wrong). |
 
 ![Dashboard](images/admin-dashboard.png)
 
@@ -196,6 +197,8 @@ The quickest start is **Templates and presets**:
 |---|---|
 | **Block common attacks** | Switches on every attack detector (SQL injection, cross-site scripting, path traversal, command injection, attack tools) and blocks probes for hidden files and unusual methods. |
 | **Lock a path to your IP addresses** | Only your addresses may open a path such as `/admin`; everyone else gets `403`. |
+| **Allow only some countries** | Only visitors from the countries you choose (for example BE, NL) may open a path or the whole site; needs [client locations](#10-client-locations). |
+| **Block anonymous proxies** | Refuses addresses known as proxies, VPNs or anonymizers; needs client locations. |
 | **Protect a login page** | Limits login attempts (POST to the login path) per client address. |
 | **Limit requests per client** | A fair number of requests per minute per client address, against aggressive bots. |
 
@@ -212,7 +215,8 @@ route, rule or rate-limit editor pre-filled for common cases.
 - A **Log only** rule just records the match.
 
 Conditions look at the client address (with ranges such as `203.0.113.0/24`), method, host, path, query string, user
-agent or any header. All conditions of a rule must match. **IP block lists and allow lists** are rules too: paste
+agent or any header, and, with [client locations](#10-client-locations), at the client's **country**, **region**,
+**network (ASN)** or whether it **is a proxy**. All conditions of a rule must match. **IP block lists and allow lists** are rules too: paste
 addresses and ranges, one per line.
 
 **Rate limits** allow a number of requests per time window, counted per client address, per client and route, or for a
@@ -256,6 +260,13 @@ The **Performance** page shows how much traffic the gateway handles, and how muc
   what most of it is and where it comes from, and links to the filtered view and the request log. Past notices are
   listed under the charts; the chart shows the usual level as a dashed line. **Notice settings** sets how many times
   the usual level counts (default 5), the minimum volume (default 60 requests a minute), or switches notices off.
+- **Where the traffic comes from** (history periods): three pie charts of all requests by the country of their
+  client: **all traffic**, **good traffic** and **blocked traffic**. "Unknown" are clients whose location was not
+  known yet, "Local network" those from local addresses. The count links to the request log of that country.
+  **Requests by country (CSV)** downloads the numbers. Needs [client locations](#10-client-locations) or a country
+  file; without them the section says so.
+
+  ![Where the traffic comes from](images/admin-performance-origins.png)
 - **Response times**: the median, the 95th and the 99th percentile over the period and over time, and what the
   gateway itself adds (WAF, routing, logging) apart from the backend's time. Kept per minute and coarser, accurate to
   about 12 %. Choose a route to see only its response times.
@@ -279,7 +290,7 @@ the tables instead of the chart.
 The **Request log** shows every request, newest first. You can:
 
 - filter by time, by what happened (blocked, would be blocked, forwarded, no route, server errors), by client, host,
-  route, rule or status;
+  route, rule, country or status; the country code next to a client (with client locations) filters on it;
 - search, and bookmark a view: the filters are in the address;
 - tick **Live** to see new requests as they arrive.
 
@@ -295,6 +306,9 @@ normal editor, pre-filled; nothing changes until you save.
   exception for that path and route.
 - **Create a route for** *host*: a host with no route yet.
 - **Create a rule for this path.**
+- **Block this country**: a new rule that blocks every request from the client's country (with client locations).
+
+The entry also shows where the client is: country, region, city, network and whether it is a known proxy.
 
 ![A request with its actions](images/admin-log-entry.png)
 
@@ -362,7 +376,42 @@ secrets, certificates, the request log or accounts. Usage is billed to your Anth
 
 ![Reviewing an AI proposal](images/admin-ai-proposal.png)
 
-## 10. When something goes wrong
+## 10. Client locations
+
+**Client locations** (in the menu) lets the gateway find out where requests come from: the country, region, city and
+network of each client address, and whether it is a known proxy, VPN or anonymizer. The gateway asks
+[ip2location.io](https://www.ip2location.io) once per new address, in the background (visitors never wait for it),
+stores the answer on the machine and asks again only after a month.
+
+It is **off until you switch it on**, because then the IP address of every new client is sent to ip2location.io, a
+third party: check that your privacy statement covers this. Addresses of your own network (192.168.x.x, 10.x.x.x,
+fe80::… and the like) are never sent; they show as "Local network".
+
+- **Look up the location of new client addresses**: on or off.
+- **Lookups per day**: without an API key ip2location.io allows 1,000 a day; its free plan with a key 50,000 a
+  month (about 1,600 a day). When the number is used, lookups pause until midnight (UTC); requests are never held up.
+- **API key** (optional): stored encrypted on the machine, never shown again, never exported or put in a backup.
+- **Status**: how many lookups are used today, how many addresses are known and waiting, and the last problem.
+
+![Client locations](images/admin-client-locations.png)
+
+What it is used for:
+
+- the **request log** (the country next to each client, the full location on a request, **Block this country**);
+- the **Performance** page (where the traffic comes from);
+- **rules** on the country, region, network or proxy, and the presets **Allow only some countries** and **Block
+  anonymous proxies**.
+
+A new address is looked up in the background, so its first requests arrive before its location is known. A rule on
+the location then does not match, so nothing is blocked by mistake. Tick **Location: also match while it is not known
+yet** (in the preset: **Also refuse unknown locations**) for a strict rule that also refuses those first requests.
+Location data is only as good as its source: a VPN or proxy places a visitor elsewhere.
+
+![A rule on the country](images/admin-rule-edit-country.png)
+
+**Test a request** can simulate a client's location (country, region, network, proxy) to try such rules.
+
+## 11. When something goes wrong
 
 `wafctl` works on the gateway's machine even when the service is down or you are locked out. Run it as Administrator
 on Windows and with `sudo` on Linux. Every change it makes is a normal configuration version, recorded in the audit
@@ -385,7 +434,7 @@ log, and a running gateway applies it within seconds.
 `wafctl status` shows the data folder, the active configuration, the admin accounts and remote access. `wafctl config
 history` lists the versions. The [README](../README.md#recovery-tool) has every command.
 
-## 11. Maintenance
+## 12. Maintenance
 
 - **Upgrades:** download the new package and run its installer again (`Install.ps1` or `sudo bash install.sh`). The
   new version is copied next to the running one first; then the gateway restarts, after finishing the requests in

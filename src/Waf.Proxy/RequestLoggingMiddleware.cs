@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using FASoft.Waf.Engine;
@@ -76,7 +77,8 @@ public sealed class RequestLogFeature(DateTimeOffset startedAt, long startTimest
 /// delays a request: the entry is handed to <see cref="IRequestLog"/>, which only queues it, and to
 /// <see cref="IRequestMetrics"/>, which only increments a counter in memory.
 /// </summary>
-public sealed class RequestLoggingMiddleware(RequestDelegate next, IRequestLog log, IRequestMetrics metrics, LiveTraffic live, TimeProvider time)
+public sealed class RequestLoggingMiddleware(
+    RequestDelegate next, IRequestLog log, IRequestMetrics metrics, LiveTraffic live, TimeProvider time, IClientLocations locations)
 {
     public const int MaxHostLength = 255;
     public const int MaxPathLength = 2048;
@@ -104,6 +106,15 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, IRequestLog l
         finally
         {
             var entry = CreateEntry(context, feature, failed, time.GetElapsedTime(feature.StartTimestamp));
+            if (IPAddress.TryParse(entry.ClientIp, out var client))
+            {
+                locations.Observe(client); // queues a lookup when the address is new; returns at once
+                if (locations.Find(client)?.CountryCode is { } country)
+                {
+                    entry = entry with { Country = country }; // for the request log's country filter
+                }
+            }
+
             metrics.Record(entry, failed);
             live.Record(entry, failed); // returns at once when no dashboard watches
             log.Write(entry);

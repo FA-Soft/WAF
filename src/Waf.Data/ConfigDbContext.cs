@@ -48,6 +48,8 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
 
     public DbSet<AiProposal> AiProposals => Set<AiProposal>();
 
+    public DbSet<LocationSettings> LocationSettings => Set<LocationSettings>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -118,6 +120,16 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
             entity.HasKey(s => s.Id);
             entity.Property(s => s.Id).ValueGeneratedNever();
             entity.Property(s => s.Provider).IsRequired().HasMaxLength(50);
+            entity.Property(s => s.ProtectedApiKey).IsRequired();
+            entity.Property(s => s.KeyHint).IsRequired().HasMaxLength(8);
+            entity.Property(s => s.UpdatedBy).IsRequired().HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<LocationSettings>(entity =>
+        {
+            entity.ToTable("LocationSettings");
+            entity.HasKey(s => s.Id);
+            entity.Property(s => s.Id).ValueGeneratedNever();
             entity.Property(s => s.ProtectedApiKey).IsRequired();
             entity.Property(s => s.KeyHint).IsRequired().HasMaxLength(8);
             entity.Property(s => s.UpdatedBy).IsRequired().HasMaxLength(256);

@@ -9,7 +9,7 @@ namespace FASoft.Waf.Engine;
 /// <summary>A condition prepared for fast evaluation.</summary>
 internal abstract class CompiledCondition(bool negate)
 {
-    public bool Matches(IWafRequest request) => Test(request) != negate;
+    public virtual bool Matches(IWafRequest request) => Test(request) != negate;
 
     protected abstract bool Test(IWafRequest request);
 
@@ -18,6 +18,11 @@ internal abstract class CompiledCondition(bool negate)
         if (condition.Field == ConditionField.ClientIp)
         {
             return new IpCondition(condition);
+        }
+
+        if (condition.Field.IsLocation())
+        {
+            return new LocationCondition(condition);
         }
 
         Func<IWafRequest, string?> selector = condition.Field switch
@@ -166,4 +171,63 @@ internal sealed class RegexCondition : CompiledCondition
 
     protected override bool Test(IWafRequest request) =>
         _selector(request) is { } value && _regex.IsMatch(value);
+}
+
+/// <summary>
+/// A test on the client's location (country, region, network, proxy). Two cases decide on their own, whatever
+/// <see cref="RuleCondition.Negate"/> says: a local network address never matches, and a location that is not known
+/// (yet) matches only when <see cref="RuleCondition.MatchUnknownLocation"/> is set.
+/// </summary>
+internal sealed class LocationCondition : CompiledCondition
+{
+    private readonly ConditionField _field;
+    private readonly bool _negate;
+    private readonly bool _matchUnknown;
+    private readonly CompiledCondition _test;
+
+    public LocationCondition(RuleCondition condition)
+        : base(condition.Negate)
+    {
+        _field = condition.Field;
+        _negate = condition.Negate;
+        _matchUnknown = condition.MatchUnknownLocation;
+        var plain = new RuleCondition
+        {
+            Field = condition.Field,
+            Operator = condition.Operator,
+            // Codes, numbers and true/false compare case-insensitively; a region as the rule says.
+            CaseSensitive = condition.Field == ConditionField.Region && condition.CaseSensitive,
+        };
+        foreach (var value in condition.Values)
+        {
+            plain.Values.Add(value.Trim());
+        }
+
+        Func<IWafRequest, string?> selector = r => ValueOf(r.Location);
+        _test = condition.Operator == ConditionOperator.Regex ? new RegexCondition(plain, selector) : new TextCondition(plain, selector);
+    }
+
+    public override bool Matches(IWafRequest request)
+    {
+        var location = request.Location;
+        if (location?.IsLocal == true)
+        {
+            return false;
+        }
+
+        return ValueOf(location) is null ? _matchUnknown : _test.Matches(request) != _negate;
+    }
+
+    protected override bool Test(IWafRequest request) => _test.Matches(request);
+
+    /// <summary>The tested value; null when it is not known.</summary>
+    private string? ValueOf(ClientLocation? location) => location is null ? null : _field switch
+    {
+        ConditionField.Country => location.CountryCode,
+        ConditionField.Region => location.Region,
+        ConditionField.Asn => location.Asn?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        // Only the location service knows proxies; a country from the offline file says nothing about them.
+        ConditionField.IsProxy => location.LookedUpAt is null ? null : location.IsProxy ? "true" : "false",
+        _ => null,
+    };
 }

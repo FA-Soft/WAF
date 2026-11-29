@@ -25,6 +25,18 @@ internal sealed class TestRequestModel : IValidatableObject
     [Required(ErrorMessage = "Enter the client's IP address, e.g. 203.0.113.10.")]
     public string ClientIp { get; set; } = "203.0.113.10";
 
+    /// <summary>Country of the simulated client (two letters); empty: its location is not known.</summary>
+    public string? Country { get; set; }
+
+    /// <summary>Region of the simulated client.</summary>
+    public string? Region { get; set; }
+
+    /// <summary>Network number (ASN) of the simulated client.</summary>
+    public string? Asn { get; set; }
+
+    /// <summary>The simulated client is a known proxy.</summary>
+    public bool IsProxy { get; set; }
+
     /// <summary>Route the request is assumed to match; empty for "no route".</summary>
     public string? Route { get; set; }
 
@@ -45,6 +57,16 @@ internal sealed class TestRequestModel : IValidatableObject
         if (!string.IsNullOrEmpty(ClientIp) && !StrictIpAddress.TryParse(ClientIp.Trim(), out _))
         {
             yield return new ValidationResult("This is not a valid IP address. Use e.g. 203.0.113.10 or 2001:db8::1.", [nameof(ClientIp)]);
+        }
+
+        if (!string.IsNullOrWhiteSpace(Country) && !CountryCodes.IsValid(Country.Trim()))
+        {
+            yield return new ValidationResult("Enter a two-letter country code, e.g. BE, or leave it empty.", [nameof(Country)]);
+        }
+
+        if (!string.IsNullOrWhiteSpace(Asn) && !uint.TryParse(Asn.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _))
+        {
+            yield return new ValidationResult("Enter the network number (ASN) as digits, e.g. 15169, or leave it empty.", [nameof(Asn)]);
         }
 
         var line = 0;
@@ -149,6 +171,26 @@ internal static class RequestTester
         public string? RouteName => string.IsNullOrEmpty(model.Route) ? null : model.Route;
 
         public string? GetHeader(string name) => _headers.TryGetValue(name, out var value) ? value : null;
+
+        /// <summary>
+        /// The location entered on the page (also for an example address such as 203.0.113.10); without one, a local
+        /// network address is local and any other address not known.
+        /// </summary>
+        public ClientLocation? Location { get; } = SimulatedLocation(model);
+
+        private static ClientLocation? SimulatedLocation(TestRequestModel model)
+        {
+            var country = string.IsNullOrWhiteSpace(model.Country) ? null : model.Country.Trim().ToUpperInvariant();
+            var region = string.IsNullOrWhiteSpace(model.Region) ? null : model.Region.Trim();
+            long? asn = long.TryParse(model.Asn?.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : null;
+            if (country is null && region is null && asn is null && !model.IsProxy)
+            {
+                return StrictIpAddress.TryParse(model.ClientIp.Trim(), out var ip) && FASoft.Waf.Core.Net.LocalAddress.IsLocal(ip) ? ClientLocation.Local : null;
+            }
+
+            // As if looked up, so "is a proxy" is known.
+            return new ClientLocation(country, Region: region, Asn: asn, IsProxy: model.IsProxy, LookedUpAt: DateTimeOffset.UnixEpoch);
+        }
 
         private static Dictionary<string, string> ParseHeaders(string? text)
         {

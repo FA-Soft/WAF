@@ -21,6 +21,9 @@ public sealed class ConditionFormModel
 
     public bool CaseSensitive { get; set; }
 
+    /// <summary>Location fields: the condition also matches while the client's location is not known yet.</summary>
+    public bool MatchUnknownLocation { get; set; }
+
     /// <summary>
     /// An untouched row (no values, default choices); such rows are ignored. A row whose field, operator or "not"
     /// was changed, e.g. a template's empty IP list, is not empty: dropping it silently would change what the rule
@@ -29,9 +32,17 @@ public sealed class ConditionFormModel
     public bool IsEmpty => string.IsNullOrWhiteSpace(Values) && string.IsNullOrWhiteSpace(HeaderName)
         && Field == ConditionField.Path && Operator == ConditionOperator.StartsWith && !Negate;
 
-    public IReadOnlyList<string> ValueList => Field == ConditionField.ClientIp
-        ? (Values ?? string.Empty).Split(['\n', '\r', ',', ' ', '\t', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        : [.. (Values ?? string.Empty).Split('\n').Select(v => v.TrimEnd('\r')).Where(v => v.Trim().Length > 0)];
+    public IReadOnlyList<string> ValueList => Field switch
+    {
+        // Lists of addresses, codes and numbers: also separated by commas or spaces.
+        ConditionField.ClientIp or ConditionField.Asn => Split(Values),
+        ConditionField.Country => [.. Split(Values).Select(v => v.ToUpperInvariant())],
+        ConditionField.IsProxy => [.. Split(Values).Select(v => v.ToLowerInvariant())],
+        _ => [.. (Values ?? string.Empty).Split('\n').Select(v => v.TrimEnd('\r')).Where(v => v.Trim().Length > 0)],
+    };
+
+    private static string[] Split(string? values) =>
+        (values ?? string.Empty).Split(['\n', '\r', ',', ' ', '\t', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     public static ConditionFormModel From(RuleCondition condition)
     {
@@ -45,6 +56,7 @@ public sealed class ConditionFormModel
             Values = string.Join(Environment.NewLine, condition.Values),
             Negate = condition.Negate,
             CaseSensitive = condition.CaseSensitive,
+            MatchUnknownLocation = condition.MatchUnknownLocation,
         };
     }
 
@@ -57,6 +69,7 @@ public sealed class ConditionFormModel
             Operator = Operator,
             Negate = Negate,
             CaseSensitive = CaseSensitive,
+            MatchUnknownLocation = Field.IsLocation() && MatchUnknownLocation,
         };
 
         foreach (var value in ValueList)
@@ -118,6 +131,10 @@ internal static class ConditionLabels
         (ConditionField.Method, Text.N("the method")),
         (ConditionField.UserAgent, Text.N("the user agent")),
         (ConditionField.Header, Text.N("a header")),
+        (ConditionField.Country, Text.N("the country")),
+        (ConditionField.Region, Text.N("the region")),
+        (ConditionField.Asn, Text.N("the network (ASN)")),
+        (ConditionField.IsProxy, Text.N("is a proxy")),
     ];
 
     public static readonly (ConditionOperator Value, string Label)[] Operators =

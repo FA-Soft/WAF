@@ -61,6 +61,22 @@ else if (Model is not null)
                     </FormField>
                 }
 
+                @if (_preset.Asks(PresetInputs.Countries))
+                {
+                    <FormField Id="countries" Label="@T("Countries")" Help="@T("Two-letter codes, one per line or separated by commas, e.g. BE, NL. Only visitors from these countries may open the path.")" For="() => Model.Countries">
+                        <InputTextArea id="countries" aria-describedby="countries-help" @bind-Value="Model.Countries" rows="3" />
+                    </FormField>
+                }
+
+                @if (_preset.Asks(PresetInputs.RefuseUnknown))
+                {
+                    <div class="field checkbox-field">
+                        <InputCheckbox id="refuse-unknown" @bind-Value="Model.RefuseUnknown" aria-describedby="refuse-unknown-help" />
+                        <label for="refuse-unknown">@T("Also refuse unknown locations")</label>
+                        <p class="field-help" id="refuse-unknown-help">@T("Strict: also refuse addresses whose location is not known yet (their first requests, or when lookups are off).")</p>
+                    </div>
+                }
+
                 @if (_preset.Asks(PresetInputs.PermitLimit))
                 {
                     <FormField Id="limit" Label="@T("Requests per minute")" Help="@T("Per client IP. Clients that send more get 429 until they slow down.")" For="() => Model.PermitLimit">

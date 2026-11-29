@@ -288,6 +288,11 @@ public static class GatewayConfigurationValidator
             errors.Add($"{where}: HeaderName is only used with the Header field.");
         }
 
+        if (condition.MatchUnknownLocation && !condition.Field.IsLocation())
+        {
+            errors.Add($"{where}: MatchUnknownLocation is only used with the location fields (Country, Region, Asn, IsProxy).");
+        }
+
         var allowed = AllowedOperators(condition.Field);
         if (!allowed.Contains(condition.Operator))
         {
@@ -348,6 +353,18 @@ public static class GatewayConfigurationValidator
                 {
                     errors.Add($"{where}: '{value}' is not a valid HTTP method (use e.g. GET, POST).");
                 }
+                else if (condition.Field == ConditionField.Country && !CountryCodes.IsValid(value))
+                {
+                    errors.Add($"{where}: '{value}' is not a country code (use the two letters of ISO 3166, e.g. BE, NL).");
+                }
+                else if (condition.Field == ConditionField.Asn && !uint.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _))
+                {
+                    errors.Add($"{where}: '{value}' is not a network number (ASN, e.g. 15169).");
+                }
+                else if (condition.Field == ConditionField.IsProxy && !(value.Equals("true", StringComparison.OrdinalIgnoreCase) || value.Equals("false", StringComparison.OrdinalIgnoreCase)))
+                {
+                    errors.Add($"{where}: '{value}' must be true or false.");
+                }
 
                 break;
         }
@@ -376,6 +393,7 @@ public static class GatewayConfigurationValidator
     {
         ConditionField.ClientIp => [ConditionOperator.InCidr],
         ConditionField.Method => [ConditionOperator.Equals],
+        ConditionField.Country or ConditionField.Asn or ConditionField.IsProxy => [ConditionOperator.Equals],
         _ =>
         [
             ConditionOperator.Equals,

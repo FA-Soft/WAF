@@ -37,6 +37,30 @@ internal static class LogActions
     /// <summary>A client IP or network to block or rate-limit, from the Performance page: <c>?source=203.0.113.0/24</c>.</summary>
     public const string SourceParameter = "source";
 
+    /// <summary>A country to block, from a request's page: <c>?country=CN</c>.</summary>
+    public const string CountryParameter = "country";
+
+    /// <summary>The country code of a <see cref="CountryParameter"/>, upper case; null when it is not one.</summary>
+    public static string? ParseCountry(string? country) =>
+        CountryCodes.IsValid(country?.Trim()) ? country!.Trim().ToUpperInvariant() : null;
+
+    /// <summary>A link to a new rule that blocks requests from <paramref name="country"/>.</summary>
+    public static string BlockCountryUrl(string country) =>
+        $"rules/new?{ActionParameter}={LogAction.Block}&{CountryParameter}={Uri.EscapeDataString(country)}";
+
+    /// <summary>A new rule that blocks requests from <paramref name="country"/>; nothing changes until it is saved.</summary>
+    public static RuleFormModel NewCountryBlock(string country, GatewayConfiguration configuration, long baseVersion)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var model = RuleFormModel.ForNewRule(baseVersion, [.. configuration.Routes.Select(r => r.Name)], null);
+        model.Name = UniqueName($"block-country-{country.ToLowerInvariant()}", configuration.Rules.Select(r => r.Name));
+        model.Description = Text.T("Block requests from {0}. {1}", Countries.Name(country), Text.T("From the request log."));
+        model.Action = RuleAction.Block;
+        model.Conditions = [new ConditionFormModel { Field = ConditionField.Country, Operator = ConditionOperator.Equals, Values = country }];
+        return model;
+    }
+
     /// <summary>The address or network of a <see cref="SourceParameter"/>, normalised ("203.0.113.0/24"); null when it is neither.</summary>
     public static string? ParseSource(string? source)
     {

@@ -436,6 +436,7 @@ textarea.code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
 .table-scroll { overflow-x: auto; position: relative; max-width: 100%; }
 .log-table { font-size: 0.9rem; }
 .log-table td { vertical-align: top; }
+.country-code { margin-left: 0.35rem; font-size: 0.8rem; color: var(--muted); }
 .nowrap { white-space: nowrap; }
 .method { font-weight: 700; margin-right: 0.25rem; }
 .path { display: block; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.85rem; word-break: break-all; color: var(--muted); }
@@ -563,6 +564,10 @@ select { max-width: 100%; }
 .perf-chart .u-select { background: rgba(31, 95, 191, 0.15); }
 .two-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2rem; margin: 1rem 0; }
 .two-columns td { white-space: nowrap; }
+/* Three charts side by side on a wide screen, below each other on a phone. */
+.three-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem 1.5rem; margin: 1rem 0; }
+.origin-chart { min-width: 0; }
+.origin-chart h3 { margin: 0 0 0.5rem; font-size: 1rem; }
 .perf-destinations th code { overflow-wrap: anywhere; white-space: normal; }
 .perf-destinations td { white-space: nowrap; }
 

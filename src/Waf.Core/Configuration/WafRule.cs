@@ -57,6 +57,15 @@ public sealed class RuleCondition
 
     /// <summary>Invert the result: the condition matches when none of the values match.</summary>
     public bool Negate { get; set; }
+
+    /// <summary>
+    /// Location fields only (<see cref="ConditionField.Country"/>, <see cref="ConditionField.Region"/>,
+    /// <see cref="ConditionField.Asn"/>, <see cref="ConditionField.IsProxy"/>): whether the condition matches while the
+    /// client's location is not known yet (a new address is looked up in the background). Default false: nothing is
+    /// blocked by mistake; true is strict (an "only these countries" rule also refuses unknown addresses). Local network
+    /// addresses never match a location condition, whatever this and <see cref="Negate"/> say.
+    /// </summary>
+    public bool MatchUnknownLocation { get; set; }
 }
 
 /// <summary>What a matching rule does.</summary>
@@ -95,6 +104,26 @@ public enum ConditionField
 
     /// <summary>The User-Agent header.</summary>
     UserAgent,
+
+    /// <summary>The country of the client: ISO 3166-1 alpha-2 code (<c>BE</c>), from its location (ip2location.io or the offline country file).</summary>
+    Country,
+
+    /// <summary>The region of the client's location, for example <c>Flanders</c> (ip2location.io).</summary>
+    Region,
+
+    /// <summary>The number of the client's network (autonomous system, for example <c>15169</c>; ip2location.io).</summary>
+    Asn,
+
+    /// <summary>Whether the client is a known proxy, VPN or anonymizer: <c>true</c> or <c>false</c> (ip2location.io).</summary>
+    IsProxy,
+}
+
+/// <summary>Helpers for <see cref="ConditionField"/>.</summary>
+public static class ConditionFields
+{
+    /// <summary>True for the fields that test the client's location.</summary>
+    public static bool IsLocation(this ConditionField field) =>
+        field is ConditionField.Country or ConditionField.Region or ConditionField.Asn or ConditionField.IsProxy;
 }
 
 /// <summary>How a condition compares the request value with its values.</summary>

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using FASoft.Waf.Core.Routing;
+using FASoft.Waf.Engine;
 using Yarp.ReverseProxy.Forwarder;
 
 namespace FASoft.Waf.Proxy;
@@ -36,6 +37,8 @@ public static class ProxyServiceCollectionExtensions
         // Failover: the host may register its own FailoverOptions (Gateway:Failover) first.
         services.TryAddSingleton(new FailoverOptions());
         services.TryAddSingleton(TimeProvider.System);
+        // Client locations: the host registers its location service; without one, locations are unknown.
+        services.TryAddSingleton<IClientLocations>(NoClientLocations.Instance);
         services.AddSingleton<FailoverMonitor>();
         services.AddSingleton<IRouteFailoverMonitor>(sp => sp.GetRequiredService<FailoverMonitor>());
         services.Replace(ServiceDescriptor.Singleton<IForwarderHttpClientFactory, FailoverHttpClientFactory>());

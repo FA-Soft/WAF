@@ -265,6 +265,15 @@ public sealed class TrafficCounter
     /// <summary>Sources kept per minute; the rest are added up as <see cref="OtherSource"/>.</summary>
     public const int TopSources = 100;
 
+    /// <summary>The "country" of a request whose client's location is not known (yet).</summary>
+    public const string UnknownCountry = "unknown";
+
+    /// <summary>The "country" of a request from a local network address.</summary>
+    public const string LocalCountry = "local";
+
+    /// <summary>True for a two-letter country code, false for <see cref="UnknownCountry"/> and <see cref="LocalCountry"/>.</summary>
+    public static bool IsCountryCode(string? country) => country is { Length: 2 } && char.IsAsciiLetterUpper(country[0]) && char.IsAsciiLetterUpper(country[1]);
+
     private const long Taken = long.MinValue / 2;
 
     private readonly ConcurrentDictionary<CountKey, Cell> _counts = new();
@@ -272,6 +281,7 @@ public sealed class TrafficCounter
     private readonly ConcurrentDictionary<SourceKey, Cell> _destinations = new();
     private readonly ConcurrentDictionary<SourceKey, Cell> _networks = new();
     private readonly ConcurrentDictionary<SourceKey, Cell> _countries = new();
+    private readonly ConcurrentDictionary<SourceKey, Cell> _countryTraffic = new();
     private readonly ConcurrentDictionary<LatencyKey, Cell> _latencies = new();
     private readonly ConcurrentDictionary<BackendKey, Cell> _backends = new();
     private readonly int _maxCells;
@@ -281,6 +291,7 @@ public sealed class TrafficCounter
     private int _destinationCells;
     private int _networkCells;
     private int _countryCells;
+    private int _countryTrafficCells;
     private int _latencyCells;
     private int _backendCells;
 
@@ -297,7 +308,7 @@ public sealed class TrafficCounter
     /// <summary>Counts waiting in memory.</summary>
     public int Pending =>
         Volatile.Read(ref _countCells) + Volatile.Read(ref _sourceCells) + Volatile.Read(ref _destinationCells)
-        + Volatile.Read(ref _networkCells) + Volatile.Read(ref _countryCells)
+        + Volatile.Read(ref _networkCells) + Volatile.Read(ref _countryCells) + Volatile.Read(ref _countryTrafficCells)
         + Volatile.Read(ref _latencyCells) + Volatile.Read(ref _backendCells);
 
     /// <summary>
@@ -330,7 +341,11 @@ public sealed class TrafficCounter
     /// store is not keeping up).
     /// </summary>
     /// <param name="destination">The requested host and path (<see cref="TrafficClassifier.Destination"/>), kept for bad requests like the source.</param>
-    /// <param name="country">The source's country (ISO code), when a country database is configured.</param>
+    /// <param name="country">
+    /// The client's country (ISO code), <see cref="UnknownCountry"/> or <see cref="LocalCountry"/>: every request is
+    /// counted by it (<see cref="TrafficTake.CountryTraffic"/>), bad requests with a code also as a source country.
+    /// Null: the request is not counted by country.
+    /// </param>
     public bool Add(DateTimeOffset timestamp, TrafficKind kind, string name, string? route, string? source, string? destination = null, string? country = null)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -359,10 +374,16 @@ public sealed class TrafficCounter
                 AddTop(_networks, new SourceKey(minute, network, kind), ref _networkCells);
             }
 
-            if (country is not null)
+            if (IsCountryCode(country))
             {
-                AddTop(_countries, new SourceKey(minute, country, kind), ref _countryCells);
+                AddTop(_countries, new SourceKey(minute, country!, kind), ref _countryCells);
             }
+        }
+
+        if (country is not null)
+        {
+            var minute = second - (second % 60);
+            AddTop(_countryTraffic, new SourceKey(minute, country, kind), ref _countryTrafficCells);
         }
 
         if (destination is not null && TrafficClassifier.OutcomeOf(kind) == TrafficOutcome.Bad)
@@ -437,6 +458,7 @@ public sealed class TrafficCounter
         {
             Networks = LimitSources(TakeTop(_networks, ref _networkCells, all, sourceCutoff), TopSources),
             Countries = LimitSources(TakeTop(_countries, ref _countryCells, all, sourceCutoff), TopSources),
+            CountryTraffic = LimitSources(TakeTop(_countryTraffic, ref _countryTrafficCells, all, sourceCutoff), TopSources),
         };
     }
 

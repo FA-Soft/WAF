@@ -334,7 +334,7 @@ public sealed partial class SqliteMetricsStore
     {
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         long deleted = 0;
-        foreach (var table in new[] { "TrafficCounts", "SourceCounts", "DestinationCounts", "NetworkCounts", "CountryCounts", "LatencyCounts", "BackendCounts", "TrafficPeaks" })
+        foreach (var table in new[] { "TrafficCounts", "SourceCounts", "DestinationCounts", "NetworkCounts", "CountryCounts", "CountryTraffic", "LatencyCounts", "BackendCounts", "TrafficPeaks" })
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;

@@ -1,0 +1,148 @@
+@page "/locations"
+@using System.ComponentModel.DataAnnotations
+@inject IClientLocationAdmin Locations
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Client locations") · @ProductInfo.Name</PageTitle>
+
+<h1>
+    @T("Client locations")
+    <HelpTip Title="@T("Client locations")">
+        <p>@T("Where requests come from: country, region, city and network of each client address, looked up at ip2location.io and kept for a month.")</p>
+        <p>@T("Used on the request log, the Performance page and in rules on the country or region.")</p>
+    </HelpTip>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+<section class="card section" aria-labelledby="locations-status-heading">
+    <h2 id="locations-status-heading">@T("Status")</h2>
+    @if (!_settings.Enabled)
+    {
+        <p><span class="badge badge-muted">@T("Off")</span> @T("No client address is sent anywhere. Locations already looked up are still shown.")</p>
+    }
+    else
+    {
+        <p>
+            <span class="badge badge-ok">@T("On")</span>
+            @T("{0} of {1} lookups used today (UTC).", _status.LookupsToday.ToString("N0", CultureInfo.CurrentCulture), _status.DailyBudget.ToString("N0", CultureInfo.CurrentCulture))
+            @(" ")@(_settings.HasKey ? T("With API key ending in {0}.", _settings.KeyHint.Length > 0 ? "…" + _settings.KeyHint : "…") : T("Without an API key."))
+        </p>
+        @if (_status.PausedUntil is { } paused)
+        {
+            <div class="alert alert-warning" role="status">@T("Lookups pause until {0}.", LogFormat.Time(paused.ToUnixTimeMilliseconds()))</div>
+        }
+    }
+    <dl class="details">
+        <dt>@T("Addresses known")</dt>
+        <dd>@_status.Known.ToString("N0", CultureInfo.CurrentCulture)</dd>
+        <dt>@T("Waiting for a lookup")</dt>
+        <dd>@_status.Queued.ToString("N0", CultureInfo.CurrentCulture)</dd>
+        <dt>@T("Last lookup")</dt>
+        <dd>@(_status.LastLookupAt is { } last ? LogFormat.Time(last.ToUnixTimeMilliseconds()) : T("none yet"))</dd>
+        @if (_status.LastError is { } lastError)
+        {
+            <dt>@T("Last problem")</dt>
+            <dd>@lastError</dd>
+        }
+    </dl>
+</section>
+
+<section class="card section" aria-labelledby="locations-settings-heading">
+    <h2 id="locations-settings-heading">@T("Settings")</h2>
+    <div class="alert alert-warning" role="note">
+        <strong>@T("Privacy:")</strong>
+        @T("When this is on, the IP address of every new client is sent to ip2location.io, a third party, and its answer is stored on this machine. Check that your privacy statement covers this. Local network addresses are never sent.")
+    </div>
+    @if (Model is not null)
+    {
+        <EditForm Model="Model" FormName="client-locations" OnValidSubmit="SaveAsync" Enhance class="form">
+            <DataAnnotationsValidator />
+            <ValidationList Class="alert alert-danger validation-summary" />
+            <div class="field field-check">
+                <label><InputCheckbox @bind-Value="Model.Enabled" /> @T("Look up the location of new client addresses at ip2location.io")</label>
+            </div>
+            <FormField Id="locations-budget" Label="@T("Lookups per day")" Help="@T("At most this many lookups per day (UTC). Without an API key ip2location.io allows 1,000 a day; its free plan with a key 50,000 a month (about 1,600 a day).")" For="() => Model.DailyBudget">
+                <InputNumber id="locations-budget" @bind-Value="Model.DailyBudget" min="1" max="@LocationSettings.MaxDailyBudget" aria-describedby="locations-budget-help" />
+            </FormField>
+            <FormField Id="locations-key" Label="@T("API key (optional)")" Help="@(_settings.HasKey ? T("A key is stored; leave this empty to keep it. Stored encrypted on this machine; never shown again, never exported or included in backups.") : T("Optional: a key from ip2location.io allows more lookups. Stored encrypted on this machine; never shown again, never exported or included in backups."))" For="() => Model.ApiKey">
+                <input id="locations-key" type="password" name="Model.ApiKey" autocomplete="off" aria-describedby="locations-key-help" />
+            </FormField>
+            @if (_settings.HasKey)
+            {
+                <div class="field field-check">
+                    <label><InputCheckbox @bind-Value="Model.RemoveKey" /> @T("Remove the stored API key")</label>
+                </div>
+            }
+            <button type="submit" class="button">@T("Save")</button>
+        </EditForm>
+    }
+</section>
+
+@code {
+    private LocationSettingsInfo _settings = LocationSettingsInfo.Off;
+    private ClientLocationStatus _status = new(0, 0, LocationSettings.FreeDailyLimit, 0, null, null, null);
+    private IReadOnlyList<string> _errors = [];
+
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    [SupplyParameterFromForm(FormName = "client-locations")]
+    private ClientLocationsFormModel? Model { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        Model ??= new ClientLocationsFormModel { Enabled = _settings.Enabled, DailyBudget = _settings.DailyBudget };
+    }
+
+    private async Task LoadAsync()
+    {
+        _settings = await Locations.GetSettingsAsync(CancellationToken.None);
+        _status = Locations.Status;
+    }
+
+    private async Task SaveAsync()
+    {
+        _errors = await Locations.SaveSettingsAsync(Model!.Enabled, Model.DailyBudget, Model.ApiKey, Model.RemoveKey, AdminActor.From(HttpContext), CancellationToken.None);
+        Model.ApiKey = null; // never echoed back
+        if (_errors.Count == 0)
+        {
+            Navigation.NavigateTo($"locations?saved={Uri.EscapeDataString("The client location settings are saved.")}");
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private sealed class ClientLocationsFormModel
+    {
+        public bool Enabled { get; set; }
+
+        [Range(1, LocationSettings.MaxDailyBudget, ErrorMessage = "The daily number of lookups must be between 1 and 10000000.")]
+        public int DailyBudget { get; set; } = LocationSettings.FreeDailyLimit;
+
+        [StringLength(200, ErrorMessage = "The API key is too long.")]
+        public string? ApiKey { get; set; }
+
+        public bool RemoveKey { get; set; }
+    }
+}

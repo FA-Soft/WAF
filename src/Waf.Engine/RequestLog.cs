@@ -47,6 +47,7 @@ public enum RequestAction
 /// <param name="LatencyMs">Time from arrival until the response was complete, in milliseconds.</param>
 /// <param name="BackendMs">Of that, the time spent forwarding to the backend (connecting, its answer, sending it on);
 /// null when the request was not forwarded. Not stored in the request log; used for the response times.</param>
+/// <param name="Country">The client's country (ISO 3166-1 alpha-2) when its location was known at the time; null otherwise.</param>
 public sealed record RequestLogEntry(
     DateTimeOffset Timestamp,
     string ClientIp,
@@ -61,7 +62,8 @@ public sealed record RequestLogEntry(
     string? Destination,
     int StatusCode,
     double LatencyMs,
-    double? BackendMs = null);
+    double? BackendMs = null,
+    string? Country = null);
 
 /// <summary>
 /// Receives request log entries. <see cref="Write"/> must never block or throw: it is called on the request path.

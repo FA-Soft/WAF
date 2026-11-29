@@ -54,6 +54,9 @@ public sealed record RequestLogFilter
 
     public int? Status { get; init; }
 
+    /// <summary>Country of the client (ISO 3166-1 alpha-2), as stored with the request.</summary>
+    public string? Country { get; init; }
+
     /// <summary>Free text, found anywhere in the path, host, client IP, route, rule, detail or destination (case-insensitive).</summary>
     public string? Search { get; init; }
 }
@@ -83,7 +86,7 @@ public sealed class RequestLogReader(StoragePaths paths)
     public const int MaxPageSize = 500;
 
     private const string Columns =
-        "Id, TimestampMs, ClientIp, Method, Host, Path, RouteName, Action, Event, RuleName, Detail, Destination, StatusCode, LatencyMs";
+        "Id, TimestampMs, ClientIp, Method, Host, Path, RouteName, Action, Event, RuleName, Detail, Destination, StatusCode, LatencyMs, Country";
 
     private string DatabasePath => Path.Combine(paths.DataDirectory, SqliteRequestLogStore.FileName);
 
@@ -301,6 +304,7 @@ public sealed class RequestLogReader(StoragePaths paths)
         AddExact(command, where, "Host", "$host", filter.Host, ignoreCase: true);
         AddExact(command, where, "RouteName", "$route", filter.Route, ignoreCase: true);
         AddExact(command, where, "RuleName", "$rule", filter.Rule, ignoreCase: true);
+        AddExact(command, where, "Country", "$country", filter.Country?.ToUpperInvariant());
 
         if (filter.Status is { } status)
         {
@@ -348,5 +352,6 @@ public sealed class RequestLogReader(StoragePaths paths)
         Destination = reader.IsDBNull(11) ? null : reader.GetString(11),
         StatusCode = reader.GetInt32(12),
         LatencyMs = reader.GetDouble(13),
+        Country = reader.IsDBNull(14) ? null : reader.GetString(14),
     };
 }

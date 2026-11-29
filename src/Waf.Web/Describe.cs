@@ -81,6 +81,12 @@ internal static class Describe
     {
         ArgumentNullException.ThrowIfNull(condition);
 
+        if (condition.Field == ConditionField.IsProxy)
+        {
+            var proxy = condition.Values.Any(v => v.Equals("true", StringComparison.OrdinalIgnoreCase)) != condition.Negate;
+            return WithUnknown(condition, proxy ? Text.T("the client is a known proxy") : Text.T("the client is not a known proxy"));
+        }
+
         var field = condition.Field switch
         {
             ConditionField.ClientIp => Text.T("the client IP"),
@@ -90,6 +96,9 @@ internal static class Describe
             ConditionField.Method => Text.T("the method"),
             ConditionField.Header => Text.T("the {0} header", condition.HeaderName),
             ConditionField.UserAgent => Text.T("the user agent"),
+            ConditionField.Country => Text.T("the country"),
+            ConditionField.Region => Text.T("the region"),
+            ConditionField.Asn => Text.T("the network (ASN)"),
             _ => condition.Field.ToString(),
         };
 
@@ -105,8 +114,13 @@ internal static class Describe
             _ => condition.Operator.ToString(),
         };
 
-        return Text.T("{0} {1} {2}", field, verb, Join(condition.Values.Select(Shorten), Text.T("or")));
+        var values = condition.Field == ConditionField.Country ? condition.Values.Select(Countries.Name) : condition.Values.Select(Shorten);
+        return WithUnknown(condition, Text.T("{0} {1} {2}", field, verb, Join(values, Text.T("or"))));
     }
+
+    /// <summary>A location condition that also matches while the location is not known says so.</summary>
+    private static string WithUnknown(RuleCondition condition, string text) =>
+        condition.Field.IsLocation() && condition.MatchUnknownLocation ? Text.T("{0} (or not known yet)", text) : text;
 
     /// <summary>All conditions of a rule, e.g. "the path starts with /admin and the client IP is not in …".</summary>
     public static string Conditions(IEnumerable<RuleCondition> conditions)

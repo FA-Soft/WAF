@@ -28,9 +28,9 @@ public sealed class SqliteRequestLogStore(StoragePaths paths) : IRequestLogStore
 
     private const string InsertSql = """
         INSERT INTO RequestEvents
-            (TimestampMs, ClientIp, Method, Host, Path, RouteName, Action, Event, RuleName, Detail, Destination, StatusCode, LatencyMs)
+            (TimestampMs, ClientIp, Method, Host, Path, RouteName, Action, Event, RuleName, Detail, Destination, StatusCode, LatencyMs, Country)
         VALUES
-            ($timestamp, $clientIp, $method, $host, $path, $route, $action, $event, $rule, $detail, $destination, $status, $latency)
+            ($timestamp, $clientIp, $method, $host, $path, $route, $action, $event, $rule, $detail, $destination, $status, $latency, $country)
         """;
 
     /// <summary>Full path of <c>events.db</c>.</summary>
@@ -110,6 +110,7 @@ public sealed class SqliteRequestLogStore(StoragePaths paths) : IRequestLogStore
         var destination = command.Parameters.Add("$destination", SqliteType.Text);
         var status = command.Parameters.Add("$status", SqliteType.Integer);
         var latency = command.Parameters.Add("$latency", SqliteType.Real);
+        var country = command.Parameters.Add("$country", SqliteType.Text);
         await command.PrepareAsync(cancellationToken).ConfigureAwait(false);
 
         foreach (var entry in entries)
@@ -127,6 +128,7 @@ public sealed class SqliteRequestLogStore(StoragePaths paths) : IRequestLogStore
             destination.Value = (object?)entry.Destination ?? DBNull.Value;
             status.Value = entry.StatusCode;
             latency.Value = entry.LatencyMs;
+            country.Value = (object?)entry.Country ?? DBNull.Value;
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 

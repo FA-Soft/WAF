@@ -1,6 +1,7 @@
 @page "/logs/{Id:long}"
 @inject RequestLogReader Reader
 @inject IGatewayConfigurationService Configurations
+@inject IClientLocations Locations
 
 <PageTitle>@T("Request {0}", Id) · @ProductInfo.Name</PageTitle>
 
@@ -30,6 +31,25 @@ else
         <dd>@LogFormat.Time(_entry.TimestampMs)</dd>
         <dt>@T("Client IP")</dt>
         <dd>@_entry.ClientIp <a href="@($"logs?range=all&ip={Uri.EscapeDataString(_entry.ClientIp)}")">@T("all requests from this client")</a></dd>
+        @{ var location = System.Net.IPAddress.TryParse(_entry.ClientIp, out var clientAddress) ? Locations.Find(clientAddress) : null;
+           if (location is null && _entry.Country is { } storedCountry) { location = new ClientLocation(storedCountry); } }
+        <dt>@T("Location")</dt>
+        <dd>
+            @Countries.Summary(location)
+            @if (location?.IsProxy == true)
+            {
+                @(" ")<span class="badge badge-warning">@T("Proxy")</span>
+            }
+            @if (location?.LookedUpAt is { } lookedUp)
+            {
+                <span class="muted">· @T("looked up {0}", LogFormat.Time(lookedUp.ToUnixTimeMilliseconds()))</span>
+            }
+        </dd>
+        @if (Countries.Network(location) is { } network)
+        {
+            <dt>@T("Network")</dt>
+            <dd>@network</dd>
+        }
         <dt>@T("Host")</dt>
         <dd>@_entry.Host</dd>
         <dt>@T("Path")</dt>
@@ -75,6 +95,13 @@ else
                     <li>
                         <a class="button @(action == LogAction.Allow || action == LogAction.Route ? null : "button-secondary")" href="@LogActions.Url(_entry, action, _configuration)">@actionLabel</a>
                         <span class="muted">@help</span>
+                    </li>
+                }
+                @if ((_entry.Country ?? (System.Net.IPAddress.TryParse(_entry.ClientIp, out var address) ? Locations.Find(address)?.CountryCode : null)) is { } country)
+                {
+                    <li>
+                        <a class="button button-secondary" href="@LogActions.BlockCountryUrl(country)">@T("Block this country")</a>
+                        <span class="muted">@T("A new rule that blocks every request from {0}.", Countries.Name(country))</span>
                     </li>
                 }
             </ul>

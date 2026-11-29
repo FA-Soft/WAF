@@ -550,7 +550,7 @@
                 return;
             }
 
-            const heading = section.querySelector('h2');
+            const heading = section.querySelector('h2, h3');
             const block = document.createElement('div');
             block.className = 'pie-block';
             const canvas = document.createElement('canvas');
