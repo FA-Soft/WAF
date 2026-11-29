@@ -5,7 +5,6 @@
 
 <PageTitle>@T("Client locations") · @ProductInfo.Name</PageTitle>
 
-<p><a href="performance">← @T("Performance")</a></p>
 <h1>
     @T("Client locations")
     <HelpTip Title="@T("Client locations")">
@@ -42,14 +41,7 @@
         <p>
             <span class="badge badge-ok">@T("On")</span>
             @T("{0} of {1} lookups used today (UTC).", _status.LookupsToday.ToString("N0", CultureInfo.CurrentCulture), _status.DailyBudget.ToString("N0", CultureInfo.CurrentCulture))
-            @if (_settings.HasKey)
-            {
-                @T("With API key ending in {0}.", _settings.KeyHint.Length > 0 ? "…" + _settings.KeyHint : "…")
-            }
-            else
-            {
-                @T("Without an API key.")
-            }
+            @(" ")@(_settings.HasKey ? T("With API key ending in {0}.", _settings.KeyHint.Length > 0 ? "…" + _settings.KeyHint : "…") : T("Without an API key."))
         </p>
         @if (_status.PausedUntil is { } paused)
         {

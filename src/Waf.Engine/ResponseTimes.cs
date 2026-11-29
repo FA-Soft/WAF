@@ -127,9 +127,15 @@ public sealed record TrafficTake(
     /// <summary>Bad requests per minute by country of their source (with a country database).</summary>
     public List<SourceCount> Countries { get; init; } = [];
 
+    /// <summary>
+    /// All requests per minute by country of their client, good, bad and failed: a country code, or
+    /// <see cref="TrafficCounter.UnknownCountry"/> / <see cref="TrafficCounter.LocalCountry"/>.
+    /// </summary>
+    public List<SourceCount> CountryTraffic { get; init; } = [];
+
     public bool IsEmpty =>
         Counts.Count == 0 && Sources.Count == 0 && Destinations.Count == 0 && Networks.Count == 0 && Countries.Count == 0
-        && Latencies.Count == 0 && Backends.Count == 0;
+        && CountryTraffic.Count == 0 && Latencies.Count == 0 && Backends.Count == 0;
 
     /// <summary>The first three parts, for callers that need only those.</summary>
     public void Deconstruct(out List<TrafficCount> counts, out List<SourceCount> sources, out List<SourceCount> destinations)

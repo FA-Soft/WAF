@@ -88,10 +88,12 @@
   <data name="A target is a machine behind the gateway, with a name and labelled ports: for example &lt;em&gt;nas&lt;/em&gt; at 192.168.1.20, with &lt;em&gt;web&lt;/em&gt; on port 5000 and &lt;em&gt;admin&lt;/em&gt; on port 5001. Routes can forward to &quot;nas · web&quot; instead of an address." xml:space="preserve"><value>A target is a machine behind the gateway, with a name and labelled ports: for example &lt;em&gt;nas&lt;/em&gt; at 192.168.1.20, with &lt;em&gt;web&lt;/em&gt; on port 5000 and &lt;em&gt;admin&lt;/em&gt; on port 5001. Routes can forward to "nas · web" instead of an address.</value></data>
   <data name="A target named '{0}' already exists. Choose another name." xml:space="preserve"><value>A target named '{0}' already exists. Choose another name.</value></data>
   <data name="Addresses known" xml:space="preserve"><value>Addresses known</value></data>
-  <data name="Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (Performance → Client locations) switched on; addresses that are not looked up yet pass." xml:space="preserve"><value>Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (Performance → Client locations) switched on; addresses that are not looked up yet pass.</value></data>
-  <data name="Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (Performance → Client locations) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick &quot;Also refuse unknown locations&quot; to block those too." xml:space="preserve"><value>Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (Performance → Client locations) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick "Also refuse unknown locations" to block those too.</value></data>
+  <data name="Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (the Client locations page) switched on; addresses that are not looked up yet pass." xml:space="preserve"><value>Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (the Client locations page) switched on; addresses that are not looked up yet pass.</value></data>
+  <data name="Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (the Client locations page) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick &quot;Also refuse unknown locations&quot; to block those too." xml:space="preserve"><value>Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (the Client locations page) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick "Also refuse unknown locations" to block those too.</value></data>
   <data name="AI assistant" xml:space="preserve"><value>AI assistant</value></data>
   <data name="AI assistant settings" xml:space="preserve"><value>AI assistant settings</value></data>
+  <data name="All requests of the period by the country of their client: all traffic, the good traffic, and the traffic the gateway blocked (rules, attack detection, rate limits, IP block lists). Countries come from client locations or the offline country file; &quot;Unknown&quot; are clients whose location was not known at the time, &quot;Local network&quot; those from local addresses. Counted per minute and coarser, without the route." xml:space="preserve"><value>All requests of the period by the country of their client: all traffic, the good traffic, and the traffic the gateway blocked (rules, attack detection, rate limits, IP block lists). Countries come from client locations or the offline country file; "Unknown" are clients whose location was not known at the time, "Local network" those from local addresses. Counted per minute and coarser, without the route.</value></data>
+  <data name="All traffic" xml:space="preserve"><value>All traffic</value></data>
   <data name="Allow only some countries" xml:space="preserve"><value>Allow only some countries</value></data>
   <data name="Also refuse unknown locations" xml:space="preserve"><value>Also refuse unknown locations</value></data>
   <data name="API key (optional)" xml:space="preserve"><value>API key (optional)</value></data>
@@ -246,6 +248,7 @@
   <data name="Blocked (403, 429, 503)" xml:space="preserve"><value>Blocked (403, 429, 503)</value></data>
   <data name="Blocked by a rule" xml:space="preserve"><value>Blocked by a rule</value></data>
   <data name="Blocked by attack detection" xml:space="preserve"><value>Blocked by attack detection</value></data>
+  <data name="Blocked traffic" xml:space="preserve"><value>Blocked traffic</value></data>
   <data name="Blocks are enforced." xml:space="preserve"><value>Blocks are enforced.</value></data>
   <data name="Blocks are logged, not enforced." xml:space="preserve"><value>Blocks are logged, not enforced.</value></data>
   <data name="Body" xml:space="preserve"><value>Body</value></data>
@@ -504,6 +507,7 @@
   <data name="Give the rule a name, e.g. block-admin." xml:space="preserve"><value>Give the rule a name, e.g. block-admin.</value></data>
   <data name="Give the target a name, e.g. nas." xml:space="preserve"><value>Give the target a name, e.g. nas.</value></data>
   <data name="Good" xml:space="preserve"><value>Good</value></data>
+  <data name="Good traffic" xml:space="preserve"><value>Good traffic</value></data>
   <data name="HSTS" xml:space="preserve"><value>HSTS</value></data>
   <data name="HSTS on HTTPS" xml:space="preserve"><value>HSTS on HTTPS</value></data>
   <data name="HSTS settings changed." xml:space="preserve"><value>HSTS settings changed.</value></data>
@@ -698,6 +702,7 @@
   <data name="No unusual traffic noticed." xml:space="preserve"><value>No unusual traffic noticed.</value></data>
   <data name="No versions stored yet." xml:space="preserve"><value>No versions stored yet.</value></data>
   <data name="None" xml:space="preserve"><value>None</value></data>
+  <data name="None in this period." xml:space="preserve"><value>None in this period.</value></data>
   <data name="None ticked: all attack checks. Tick only what caused the false positive." xml:space="preserve"><value>None ticked: all attack checks. Tick only what caused the false positive.</value></data>
   <data name="None ticked: every request, also requests that match no route." xml:space="preserve"><value>None ticked: every request, also requests that match no route.</value></data>
   <data name="none yet" xml:space="preserve"><value>none yet</value></data>
@@ -771,6 +776,7 @@
   <data name="Optional: with an API key from Anthropic, a Claude model can help you change the configuration. It only proposes changes; nothing is applied without your review." xml:space="preserve"><value>Optional: with an API key from Anthropic, a Claude model can help you change the configuration. It only proposes changes; nothing is applied without your review.</value></data>
   <data name="Or paste the JSON" xml:space="preserve"><value>Or paste the JSON</value></data>
   <data name="Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Other countries" xml:space="preserve"><value>Other countries</value></data>
   <data name="Other sessions signed out" xml:space="preserve"><value>Other sessions signed out</value></data>
   <data name="Other templates" xml:space="preserve"><value>Other templates</value></data>
   <data name="Outcome" xml:space="preserve"><value>Outcome</value></data>
@@ -885,6 +891,7 @@
   <data name="Requested destinations of bad traffic" xml:space="preserve"><value>Requested destinations of bad traffic</value></data>
   <data name="Requested from Let's Encrypt; this usually takes less than a minute." xml:space="preserve"><value>Requested from Let's Encrypt; this usually takes less than a minute.</value></data>
   <data name="Requests" xml:space="preserve"><value>Requests</value></data>
+  <data name="Requests by country (CSV)" xml:space="preserve"><value>Requests by country (CSV)</value></data>
   <data name="Requests for {0}" xml:space="preserve"><value>Requests for {0}</value></data>
   <data name="Requests for {0} under {1}" xml:space="preserve"><value>Requests for {0} under {1}</value></data>
   <data name="Requests from {0} to {1} UTC (from the Performance page)." xml:space="preserve"><value>Requests from {0} to {1} UTC (from the Performance page).</value></data>
@@ -1037,6 +1044,7 @@
   <data name="The client is a known proxy, VPN or anonymizer" xml:space="preserve"><value>The client is a known proxy, VPN or anonymizer</value></data>
   <data name="the client is not a known proxy" xml:space="preserve"><value>the client is not a known proxy</value></data>
   <data name="The client location settings are saved." xml:space="preserve"><value>The client location settings are saved.</value></data>
+  <data name="The countries of the clients are not known. Switch on &lt;a href=&quot;locations&quot;&gt;client locations&lt;/a&gt;, or set an offline country file (&lt;code&gt;Gateway:Metrics:GeoIpFile&lt;/code&gt;)." xml:space="preserve"><value>The countries of the clients are not known. Switch on &lt;a href="locations"&gt;client locations&lt;/a&gt;, or set an offline country file (&lt;code&gt;Gateway:Metrics:GeoIpFile&lt;/code&gt;).</value></data>
   <data name="the country" xml:space="preserve"><value>the country</value></data>
   <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>The daily number of lookups must be between 1 and 10000000.</value></data>
   <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>The daily number of lookups must be between 1 and {0}.</value></data>
@@ -1324,6 +1332,7 @@
   <data name="Where requests come from: country, region, city and network of each client address, looked up at ip2location.io and kept for a month." xml:space="preserve"><value>Where requests come from: country, region, city and network of each client address, looked up at ip2location.io and kept for a month.</value></data>
   <data name="Where the login form posts to, e.g. /login or /account/signin. Paths below it count too." xml:space="preserve"><value>Where the login form posts to, e.g. /login or /account/signin. Paths below it count too.</value></data>
   <data name="Where the request comes from, e.g. 203.0.113.10." xml:space="preserve"><value>Where the request comes from, e.g. 203.0.113.10.</value></data>
+  <data name="Where the traffic comes from" xml:space="preserve"><value>Where the traffic comes from</value></data>
   <data name="Where to" xml:space="preserve"><value>Where to</value></data>
   <data name="Which checks to switch off" xml:space="preserve"><value>Which checks to switch off</value></data>
   <data name="Which requests" xml:space="preserve"><value>Which requests</value></data>

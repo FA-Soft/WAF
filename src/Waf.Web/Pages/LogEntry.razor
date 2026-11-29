@@ -38,7 +38,7 @@ else
             @Countries.Summary(location)
             @if (location?.IsProxy == true)
             {
-                <span class="badge badge-warning">@T("Proxy")</span>
+                @(" ")<span class="badge badge-warning">@T("Proxy")</span>
             }
             @if (location?.LookedUpAt is { } lookedUp)
             {

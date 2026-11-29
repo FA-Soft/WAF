@@ -76,7 +76,7 @@ public sealed class PerformancePageTests
         Assert.Contains("type=RuleBlocked%3Ano-secret", html, StringComparison.Ordinal); // "only this"
         Assert.Contains("performance/export.csv?period=1h", html, StringComparison.Ordinal);
         Assert.Contains("\"buckets\":[[", html, StringComparison.Ordinal); // the chart's data
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Count(html, "<table [^>]*data-pie")); // kinds, sources, destinations: also as pie charts
+        Assert.Equal(6, System.Text.RegularExpressions.Regex.Count(html, "<table [^>]*data-pie")); // kinds, sources, destinations and the three by country: also as pie charts
         Assert.Contains("data-count=\"2\"", html, StringComparison.Ordinal);
 
         // A request log link opens the same requests.
@@ -166,10 +166,10 @@ public sealed class PerformancePageTests
         await context.AddCookiesAsync(gateway.AdminCookies.GetAllCookies()
             .Select(c => new Microsoft.Playwright.Cookie { Name = c.Name, Value = c.Value, Domain = "127.0.0.1", Path = "/", HttpOnly = c.HttpOnly }));
         var page = await context.NewPageAsync();
-        const string threePies = "document.querySelectorAll('.pie-block:not([hidden]) canvas').length === 3";
+        const string threePies = "document.querySelectorAll('table[data-pie]').length >= 3 && document.querySelectorAll('.pie-block:not([hidden]) canvas').length === document.querySelectorAll('table[data-pie]').length"; // a pie chart for every breakdown
 
         await page.GotoAsync($"http://127.0.0.1:{gateway.AdminPort}/performance?period=1h");
-        await page.WaitForFunctionAsync(threePies, null, new() { Timeout = BrowserWait });
+        await WaitUntilAsync(page, threePies, TimeSpan.FromMilliseconds(BrowserWait));
 
         // A period tab and a source level: Blazor's enhanced navigation updates the page in place (and removes what
         // the script added), so the pie charts must be drawn again, for the new data. The old ones are marked, so
@@ -180,14 +180,14 @@ public sealed class PerformancePageTests
         await page.EvaluateAsync(markOld);
         await page.ClickAsync("nav.period-tabs a[href='performance?period=24h']");
         await page.WaitForSelectorAsync("nav.period-tabs a[aria-current='page'][href='performance?period=24h']", new() { Timeout = BrowserWait });
-        await page.WaitForFunctionAsync(newPiesForEveryTable, null, new() { Timeout = BrowserWait });
+        await WaitUntilAsync(page, newPiesForEveryTable, TimeSpan.FromMilliseconds(BrowserWait));
         await page.WaitForTimeoutAsync(500);
         Assert.True(await page.EvaluateAsync<bool>(newPiesForEveryTable), "the pie charts stay after switching the period");
 
         await page.EvaluateAsync(markOld);
         await page.ClickAsync("nav.source-levels a:has-text('Networks')");
         await page.WaitForSelectorAsync("nav.source-levels a[aria-current='page']:has-text('Networks')", new() { Timeout = BrowserWait });
-        await page.WaitForFunctionAsync(newPiesForEveryTable, null, new() { Timeout = BrowserWait });
+        await WaitUntilAsync(page, newPiesForEveryTable, TimeSpan.FromMilliseconds(BrowserWait));
         await page.WaitForTimeoutAsync(500);
         Assert.True(await page.EvaluateAsync<bool>(newPiesForEveryTable), "the pie charts stay after switching to networks");
         await page.ClickAsync("nav.source-levels a:has-text('Addresses')");
@@ -200,7 +200,7 @@ public sealed class PerformancePageTests
         await page.WaitForURLAsync(url => url.Contains("period=24h&route=website", StringComparison.Ordinal), new() { Timeout = BrowserWait });
         await page.FillAsync("#perf-source", "127.0.0.1");
         await page.WaitForURLAsync(url => url.Contains("source=127.0.0.1", StringComparison.Ordinal), new() { Timeout = BrowserWait });
-        await page.WaitForFunctionAsync("document.activeElement && document.activeElement.id === 'perf-source'", null, new() { Timeout = BrowserWait });
+        await WaitUntilAsync(page, "document.activeElement && document.activeElement.id === 'perf-source'", TimeSpan.FromMilliseconds(BrowserWait));
 
         // Another period keeps the filters as the form holds them now, also a change not applied yet (the source
         // field emptied).

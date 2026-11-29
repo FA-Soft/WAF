@@ -88,10 +88,12 @@
   <data name="A target is a machine behind the gateway, with a name and labelled ports: for example &lt;em&gt;nas&lt;/em&gt; at 192.168.1.20, with &lt;em&gt;web&lt;/em&gt; on port 5000 and &lt;em&gt;admin&lt;/em&gt; on port 5001. Routes can forward to &quot;nas · web&quot; instead of an address." xml:space="preserve"><value>Ein Ziel ist ein Rechner hinter dem Gateway, mit einem Namen und bezeichneten Ports: zum Beispiel &lt;em&gt;nas&lt;/em&gt; unter 192.168.1.20, mit &lt;em&gt;web&lt;/em&gt; auf Port 5000 und &lt;em&gt;admin&lt;/em&gt; auf Port 5001. Routen können an „nas · web“ statt an eine Adresse weiterleiten.</value></data>
   <data name="A target named '{0}' already exists. Choose another name." xml:space="preserve"><value>Ein Ziel namens „{0}“ existiert bereits. Wählen Sie einen anderen Namen.</value></data>
   <data name="Addresses known" xml:space="preserve"><value>Bekannte Adressen</value></data>
-  <data name="Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (Performance → Client locations) switched on; addresses that are not looked up yet pass." xml:space="preserve"><value>Fügt eine Regel hinzu, die Clients blockiert, deren Standort sie als Proxy, VPN oder Anonymisierer ausweist. Dafür müssen die Standorte der Clients eingeschaltet sein (Leistung → Standorte der Clients); noch nicht nachgeschlagene Adressen werden durchgelassen.</value></data>
-  <data name="Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (Performance → Client locations) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick &quot;Also refuse unknown locations&quot; to block those too." xml:space="preserve"><value>Fügt eine Regel hinzu, die Anfragen aus allen anderen Ländern an den Pfad blockiert (/ für die ganze Website). Sie braucht die Standorte der Clients (Leistung → Standorte der Clients) oder die Offline-Länderdatei. Adressen des lokalen Netzwerks blockiert sie nie. Die ersten Anfragen einer neuen Adresse kommen an, bevor ihr Standort bekannt ist: Aktivieren Sie „Auch unbekannte Standorte ablehnen“, um diese ebenfalls zu blockieren.</value></data>
+  <data name="Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (the Client locations page) switched on; addresses that are not looked up yet pass." xml:space="preserve"><value>Fügt eine Regel hinzu, die Clients blockiert, deren Standort sie als Proxy, VPN oder Anonymisierer ausweist. Dafür müssen die Standorte der Clients eingeschaltet sein (die Seite Standorte der Clients); noch nicht nachgeschlagene Adressen werden durchgelassen.</value></data>
+  <data name="Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (the Client locations page) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick &quot;Also refuse unknown locations&quot; to block those too." xml:space="preserve"><value>Fügt eine Regel hinzu, die Anfragen aus allen anderen Ländern an den Pfad blockiert (/ für die ganze Website). Sie braucht die Standorte der Clients (die Seite Standorte der Clients) oder die Offline-Länderdatei. Adressen des lokalen Netzwerks blockiert sie nie. Die ersten Anfragen einer neuen Adresse kommen an, bevor ihr Standort bekannt ist: Aktivieren Sie „Auch unbekannte Standorte ablehnen“, um diese ebenfalls zu blockieren.</value></data>
   <data name="AI assistant" xml:space="preserve"><value>KI-Assistent</value></data>
   <data name="AI assistant settings" xml:space="preserve"><value>Einstellungen des KI-Assistenten</value></data>
+  <data name="All requests of the period by the country of their client: all traffic, the good traffic, and the traffic the gateway blocked (rules, attack detection, rate limits, IP block lists). Countries come from client locations or the offline country file; &quot;Unknown&quot; are clients whose location was not known at the time, &quot;Local network&quot; those from local addresses. Counted per minute and coarser, without the route." xml:space="preserve"><value>Alle Anfragen des Zeitraums nach dem Land ihres Clients: der gesamte Verkehr, der gute Verkehr und der vom Gateway blockierte Verkehr (Regeln, Angriffserkennung, Ratenbegrenzungen, IP-Sperrlisten). Die Länder stammen aus den Standorten der Clients oder der Offline-Länderdatei; „Unbekannt“ sind Clients, deren Standort damals noch nicht bekannt war, „Lokales Netzwerk“ die von lokalen Adressen. Pro Minute und gröber gezählt, ohne die Route.</value></data>
+  <data name="All traffic" xml:space="preserve"><value>Gesamter Verkehr</value></data>
   <data name="Allow only some countries" xml:space="preserve"><value>Nur bestimmte Länder zulassen</value></data>
   <data name="Also refuse unknown locations" xml:space="preserve"><value>Auch unbekannte Standorte ablehnen</value></data>
   <data name="API key (optional)" xml:space="preserve"><value>API-Schlüssel (optional)</value></data>
@@ -246,6 +248,7 @@
   <data name="Blocked (403, 429, 503)" xml:space="preserve"><value>Blockiert (403, 429, 503)</value></data>
   <data name="Blocked by a rule" xml:space="preserve"><value>Durch eine Regel blockiert</value></data>
   <data name="Blocked by attack detection" xml:space="preserve"><value>Durch Angriffserkennung blockiert</value></data>
+  <data name="Blocked traffic" xml:space="preserve"><value>Blockierter Verkehr</value></data>
   <data name="Blocks are enforced." xml:space="preserve"><value>Blockierungen werden durchgesetzt.</value></data>
   <data name="Blocks are logged, not enforced." xml:space="preserve"><value>Blockierungen werden protokolliert, nicht durchgesetzt.</value></data>
   <data name="Body" xml:space="preserve"><value>Inhalt</value></data>
@@ -504,6 +507,7 @@
   <data name="Give the rule a name, e.g. block-admin." xml:space="preserve"><value>Geben Sie der Regel einen Namen, z. B. block-admin.</value></data>
   <data name="Give the target a name, e.g. nas." xml:space="preserve"><value>Geben Sie dem Ziel einen Namen, z. B. nas.</value></data>
   <data name="Good" xml:space="preserve"><value>Gut</value></data>
+  <data name="Good traffic" xml:space="preserve"><value>Guter Verkehr</value></data>
   <data name="HSTS" xml:space="preserve"><value>HSTS</value></data>
   <data name="HSTS on HTTPS" xml:space="preserve"><value>HSTS bei HTTPS</value></data>
   <data name="HSTS settings changed." xml:space="preserve"><value>HSTS-Einstellungen geändert.</value></data>
@@ -698,6 +702,7 @@
   <data name="No unusual traffic noticed." xml:space="preserve"><value>Kein ungewöhnlicher Verkehr bemerkt.</value></data>
   <data name="No versions stored yet." xml:space="preserve"><value>Noch keine Versionen gespeichert.</value></data>
   <data name="None" xml:space="preserve"><value>Keine</value></data>
+  <data name="None in this period." xml:space="preserve"><value>Keine in diesem Zeitraum.</value></data>
   <data name="None ticked: all attack checks. Tick only what caused the false positive." xml:space="preserve"><value>Nichts angekreuzt: alle Angriffsprüfungen. Kreuzen Sie nur an, was den Fehlalarm ausgelöst hat.</value></data>
   <data name="None ticked: every request, also requests that match no route." xml:space="preserve"><value>Nichts angekreuzt: jede Anfrage, auch Anfragen, die zu keiner Route passen.</value></data>
   <data name="none yet" xml:space="preserve"><value>noch keine</value></data>
@@ -771,6 +776,7 @@
   <data name="Optional: with an API key from Anthropic, a Claude model can help you change the configuration. It only proposes changes; nothing is applied without your review." xml:space="preserve"><value>Optional: Mit einem API-Schlüssel von Anthropic kann ein Claude-Modell Ihnen helfen, die Konfiguration zu ändern. Es schlägt nur Änderungen vor; nichts wird ohne Ihre Prüfung angewendet.</value></data>
   <data name="Or paste the JSON" xml:space="preserve"><value>Oder fügen Sie das JSON ein</value></data>
   <data name="Other" xml:space="preserve"><value>Sonstige</value></data>
+  <data name="Other countries" xml:space="preserve"><value>Andere Länder</value></data>
   <data name="Other sessions signed out" xml:space="preserve"><value>Andere Sitzungen abgemeldet</value></data>
   <data name="Other templates" xml:space="preserve"><value>Andere Vorlagen</value></data>
   <data name="Outcome" xml:space="preserve"><value>Ergebnis</value></data>
@@ -885,6 +891,7 @@
   <data name="Requested destinations of bad traffic" xml:space="preserve"><value>Angefragte Ziele schlechten Verkehrs</value></data>
   <data name="Requested from Let's Encrypt; this usually takes less than a minute." xml:space="preserve"><value>Bei Let's Encrypt angefordert; das dauert meist weniger als eine Minute.</value></data>
   <data name="Requests" xml:space="preserve"><value>Anfragen</value></data>
+  <data name="Requests by country (CSV)" xml:space="preserve"><value>Anfragen nach Land (CSV)</value></data>
   <data name="Requests for {0}" xml:space="preserve"><value>Anfragen für {0}</value></data>
   <data name="Requests for {0} under {1}" xml:space="preserve"><value>Anfragen für {0} unter {1}</value></data>
   <data name="Requests from {0} to {1} UTC (from the Performance page)." xml:space="preserve"><value>Anfragen von {0} bis {1} UTC (von der Seite Leistung).</value></data>
@@ -1037,6 +1044,7 @@
   <data name="The client is a known proxy, VPN or anonymizer" xml:space="preserve"><value>Der Client ist ein bekannter Proxy, VPN oder Anonymisierer</value></data>
   <data name="the client is not a known proxy" xml:space="preserve"><value>der Client ist kein bekannter Proxy</value></data>
   <data name="The client location settings are saved." xml:space="preserve"><value>Die Einstellungen für Client-Standorte sind gespeichert.</value></data>
+  <data name="The countries of the clients are not known. Switch on &lt;a href=&quot;locations&quot;&gt;client locations&lt;/a&gt;, or set an offline country file (&lt;code&gt;Gateway:Metrics:GeoIpFile&lt;/code&gt;)." xml:space="preserve"><value>Die Länder der Clients sind nicht bekannt. Schalten Sie die &lt;a href="locations"&gt;Standorte der Clients&lt;/a&gt; ein oder legen Sie eine Offline-Länderdatei fest (&lt;code&gt;Gateway:Metrics:GeoIpFile&lt;/code&gt;).</value></data>
   <data name="the country" xml:space="preserve"><value>das Land</value></data>
   <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>Die Anzahl der Abfragen pro Tag muss zwischen 1 und 10000000 liegen.</value></data>
   <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>Die Anzahl der Abfragen pro Tag muss zwischen 1 und {0} liegen.</value></data>
@@ -1324,6 +1332,7 @@
   <data name="Where requests come from: country, region, city and network of each client address, looked up at ip2location.io and kept for a month." xml:space="preserve"><value>Woher Anfragen kommen: Land, Region, Stadt und Netzwerk jeder Client-Adresse, bei ip2location.io nachgeschlagen und einen Monat gespeichert.</value></data>
   <data name="Where the login form posts to, e.g. /login or /account/signin. Paths below it count too." xml:space="preserve"><value>Wohin das Anmeldeformular sendet, z. B. /login oder /account/signin. Pfade darunter zählen mit.</value></data>
   <data name="Where the request comes from, e.g. 203.0.113.10." xml:space="preserve"><value>Woher die Anfrage kommt, z. B. 203.0.113.10.</value></data>
+  <data name="Where the traffic comes from" xml:space="preserve"><value>Woher der Verkehr kommt</value></data>
   <data name="Where to" xml:space="preserve"><value>Wohin</value></data>
   <data name="Which checks to switch off" xml:space="preserve"><value>Welche Prüfungen ausschalten</value></data>
   <data name="Which requests" xml:space="preserve"><value>Welche Anfragen</value></data>

@@ -172,22 +172,20 @@ internal static class RequestTester
 
         public string? GetHeader(string name) => _headers.TryGetValue(name, out var value) ? value : null;
 
-        /// <summary>The location entered on the page; local network for a local address; null (not known) when nothing was entered.</summary>
+        /// <summary>
+        /// The location entered on the page (also for an example address such as 203.0.113.10); without one, a local
+        /// network address is local and any other address not known.
+        /// </summary>
         public ClientLocation? Location { get; } = SimulatedLocation(model);
 
         private static ClientLocation? SimulatedLocation(TestRequestModel model)
         {
-            if (StrictIpAddress.TryParse(model.ClientIp.Trim(), out var ip) && FASoft.Waf.Core.Net.LocalAddress.IsLocal(ip))
-            {
-                return ClientLocation.Local;
-            }
-
             var country = string.IsNullOrWhiteSpace(model.Country) ? null : model.Country.Trim().ToUpperInvariant();
             var region = string.IsNullOrWhiteSpace(model.Region) ? null : model.Region.Trim();
             long? asn = long.TryParse(model.Asn?.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : null;
             if (country is null && region is null && asn is null && !model.IsProxy)
             {
-                return null;
+                return StrictIpAddress.TryParse(model.ClientIp.Trim(), out var ip) && FASoft.Waf.Core.Net.LocalAddress.IsLocal(ip) ? ClientLocation.Local : null;
             }
 
             // As if looked up, so "is a proxy" is known.

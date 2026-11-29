@@ -133,9 +133,7 @@ public sealed partial class RequestMetricsWriter : BackgroundService, IRequestMe
         ArgumentNullException.ThrowIfNull(entry);
 
         var (kind, name) = TrafficClassifier.Classify(entry, failed);
-        // The country only for bad requests: a lookup costs a little, and only bad traffic is counted by source.
-        var country = TrafficClassifier.OutcomeOf(kind) == TrafficOutcome.Bad ? _countries?.Invoke()?.Find(entry.ClientIp) : null;
-        if (_counter.Add(entry.Timestamp, kind, name, entry.RouteName, entry.ClientIp, TrafficClassifier.Destination(entry), country))
+        if (_counter.Add(entry.Timestamp, kind, name, entry.RouteName, entry.ClientIp, TrafficClassifier.Destination(entry), CountryOf(entry)))
         {
             Interlocked.Increment(ref _counted);
         }
@@ -156,6 +154,31 @@ public sealed partial class RequestMetricsWriter : BackgroundService, IRequestMe
                 _counter.AddBackend(entry.Timestamp, entry.RouteName, entry.Destination, (BackendMetric)(int)kind);
                 break;
         }
+    }
+
+    /// <summary>
+    /// The client's country for the counts by country: the one the request log entry carries (its location was known),
+    /// else from the offline country file; "local" for a local network address, "unknown" otherwise.
+    /// </summary>
+    private string CountryOf(RequestLogEntry entry)
+    {
+        if (entry.Country is { } known)
+        {
+            return known;
+        }
+
+        if (!System.Net.IPAddress.TryParse(entry.ClientIp, out var address))
+        {
+            return TrafficCounter.UnknownCountry;
+        }
+
+        // A country file that knows the address wins (it may cover addresses of one's own network on purpose).
+        if (_countries?.Invoke()?.Find(address) is { } country)
+        {
+            return country;
+        }
+
+        return FASoft.Waf.Core.Net.LocalAddress.IsLocal(address) ? TrafficCounter.LocalCountry : TrafficCounter.UnknownCountry;
     }
 
     /// <summary>Writes the completed buckets now (all of them when <paramref name="all"/>). Used by the loop and by tests.</summary>

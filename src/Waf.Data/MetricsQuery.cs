@@ -253,6 +253,47 @@ public sealed partial class SqliteMetricsStore
     public Task<List<LiveSourceCount>> ReadTopCountriesAsync(TrafficQuery query, int limit, CancellationToken cancellationToken) =>
         ReadTopAsync(query, TopTables[3], limit, cancellationToken);
 
+    /// <summary>
+    /// All requests over the period by the country of their client, good, bad and failed, most first: country codes,
+    /// <see cref="TrafficCounter.UnknownCountry"/>, <see cref="TrafficCounter.LocalCountry"/> and
+    /// <see cref="TrafficCounter.OtherSource"/> (countries outside a minute's top, rare). With the kind filter; kept per
+    /// minute and coarser, without the route.
+    /// </summary>
+    public async Task<List<CountryTraffic>> ReadCountryTrafficAsync(TrafficQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var result = new List<CountryTraffic>();
+        if (!File.Exists(DatabasePath))
+        {
+            return result;
+        }
+
+        var tier = query.Tier == MetricsTier.Second ? MetricsTier.Minute : query.Tier;
+        await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        var where = new StringBuilder("Tier = $tier AND BucketStart >= $from AND BucketStart < $to");
+        command.Parameters.AddWithValue("$tier", (int)tier);
+        command.Parameters.AddWithValue("$from", MetricsBuckets.Start(tier, query.From.ToUnixTimeSeconds()));
+        command.Parameters.AddWithValue("$to", EndSeconds(query.To));
+        AddKinds(command, where, query.TypeFilter);
+        command.CommandText = $"""
+            SELECT Country,
+                SUM(CASE WHEN Outcome = {(int)TrafficOutcome.Good} THEN Count ELSE 0 END),
+                SUM(CASE WHEN Outcome = {(int)TrafficOutcome.Bad} THEN Count ELSE 0 END),
+                SUM(CASE WHEN Outcome = {(int)TrafficOutcome.Failed} THEN Count ELSE 0 END)
+            FROM CountryTraffic WHERE {where}
+            GROUP BY Country ORDER BY SUM(Count) DESC, Country
+            """;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            result.Add(new CountryTraffic(reader.GetString(0), reader.GetInt64(1), reader.GetInt64(2), reader.GetInt64(3)));
+        }
+
+        return result;
+    }
+
     /// <summary>All bad requests counted in the networks (with "other").</summary>
     public Task<long> ReadNetworkTotalAsync(TrafficQuery query, CancellationToken cancellationToken) =>
         ReadTopTotalAsync(query, TopTables[2], cancellationToken);
@@ -396,4 +437,10 @@ public sealed partial class SqliteMetricsStore
 
         where.Append(')');
     }
+}
+
+/// <summary>The requests of a period from one country (or "unknown", "local", "other"), by outcome.</summary>
+public sealed record CountryTraffic(string Country, long Good, long Bad, long Failed)
+{
+    public long Total => Good + Bad + Failed;
 }

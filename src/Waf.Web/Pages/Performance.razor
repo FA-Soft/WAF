@@ -333,6 +333,59 @@ else if (_report is { } report)
         }
     </section>
 
+    @if (!_query.IsLive)
+    {
+        <section aria-labelledby="origins-heading">
+            <h2 id="origins-heading">
+                @T("Where the traffic comes from")
+                <HelpTip Title="@T("Where the traffic comes from")"><p>@T("All requests of the period by the country of their client: all traffic, the good traffic, and the traffic the gateway blocked (rules, attack detection, rate limits, IP block lists). Countries come from client locations or the offline country file; \"Unknown\" are clients whose location was not known at the time, \"Local network\" those from local addresses. Counted per minute and coarser, without the route.")</p></HelpTip>
+            </h2>
+            @if (report.CountryTraffic.Count == 0)
+            {
+                <p class="muted">@T("No requests in this period.")</p>
+            }
+            else
+            {
+                @if (!report.CountryTraffic.Any(c => TrafficCounter.IsCountryCode(c.Country)))
+                {
+                    <div class="alert alert-info" role="status">@TM("The countries of the clients are not known. Switch on <a href=\"locations\">client locations</a>, or set an offline country file (<code>Gateway:Metrics:GeoIpFile</code>).")</div>
+                }
+                <div class="three-columns">
+                    @foreach (var (id, title, select) in OriginCharts)
+                    {
+                        var originRows = report.CountryTraffic.Select(c => (c.Country, Count: select(c))).Where(r => r.Count > 0).OrderByDescending(r => r.Count).ThenBy(r => r.Country, StringComparer.Ordinal).ToList();
+                        var chartTotal = originRows.Sum(r => r.Count);
+                        <div class="origin-chart" id="@id">
+                            <h3>@T(title)</h3>
+                            @if (originRows.Count == 0)
+                            {
+                                <p class="muted">@T("None in this period.")</p>
+                            }
+                            else
+                            {
+                                <div class="table-scroll">
+                                    <table data-pie data-total="@chartTotal">
+                                        <thead><tr><th scope="col">@T("Country")</th><th scope="col">@T("Requests")</th><th scope="col">@T("Share")</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var origin in originRows)
+                                            {
+                                                <tr data-count="@origin.Count">
+                                                    <th scope="row">@OriginName(origin.Country)</th>
+                                                    <td>@Number(origin.Count, TrafficCounter.IsCountryCode(origin.Country) ? PerformanceText.LogUrl(report.From, report.To, _oldestLogged, null, country: origin.Country) : null)</td>
+                                                    <td>@(((double)origin.Count / chartTotal).ToString("P1", CultureInfo.CurrentCulture))</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    }
+
     <div class="two-columns">
         <section aria-labelledby="kinds-heading">
             <h2 id="kinds-heading">@T("Bad traffic by kind")</h2>
@@ -364,7 +417,7 @@ else if (_report is { } report)
         </section>
 
         <section aria-labelledby="sources-heading">
-            <h2 id="sources-heading">@T("Sources of bad traffic") <a class="heading-link" href="locations">@T("Client locations")</a></h2>
+            <h2 id="sources-heading">@T("Sources of bad traffic")</h2>
             <nav class="source-levels" aria-label="@T("List the sources by")">
                 <a href="@((_query with { SourcesBy = SourceLevel.Address }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Address ? "page" : null)">@T("Addresses")</a>
                 <a href="@((_query with { SourcesBy = SourceLevel.Network }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Network ? "page" : null)">@T("Networks")</a>
@@ -504,6 +557,10 @@ else if (_report is { } report)
 
     <p>
         <a href="@_query.Url("performance/export.csv")" download>@T("Download as CSV")</a>
+        @if (!_query.IsLive)
+        {
+            <span> · <a href="@_query.Url("performance/countries.csv")" download>@T("Requests by country (CSV)")</a></span>
+        }
         @if (_oldestLogged is null)
         {
             <span class="muted"> · @T("The request log has no entries, so the numbers do not link to it.")</span>
@@ -566,6 +623,23 @@ else if (_report is { } report)
 
     /// <summary>The country's name in the admin's language, with its code: "Netherlands (NL)".</summary>
     private static string CountryName(string code) => Countries.Name(code);
+
+    /// <summary>The three charts of "Where the traffic comes from": id, title and the count each takes.</summary>
+    private static readonly (string Id, string Title, Func<CountryTraffic, long> Select)[] OriginCharts =
+    [
+        ("origins-all", Text.N("All traffic"), c => c.Total),
+        ("origins-good", Text.N("Good traffic"), c => c.Good),
+        ("origins-blocked", Text.N("Blocked traffic"), c => c.Bad),
+    ];
+
+    /// <summary>A country's name, or the label of "unknown", "local" and "other".</summary>
+    private static string OriginName(string country) => country switch
+    {
+        TrafficCounter.UnknownCountry => Text.T("Unknown"),
+        TrafficCounter.LocalCountry => Text.T("Local network"),
+        TrafficCounter.OtherSource => Text.T("Other countries"),
+        _ => Countries.Name(country),
+    };
 
     protected override async Task OnInitializedAsync()
     {

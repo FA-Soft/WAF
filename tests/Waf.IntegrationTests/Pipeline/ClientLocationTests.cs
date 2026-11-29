@@ -52,6 +52,13 @@ public sealed class FakeIp2Location : IAsyncDisposable
                      "asn":"15169","as":"Google LLC","is_proxy":false}
                     """, "application/json"),
                 "4.4.4.4" => Results.Text("""{"error":{"error_code":10002,"error_message":"Daily query limit exceeded."}}""", "application/json"),
+                // A few more countries, for the documentation screenshots.
+                "81.82.83.84" => Location(ip, "BE", "Belgium", "Flanders", "Antwerpen", 6848, "Telenet BV", false),
+                "5.6.7.8" => Location(ip, "NL", "Netherlands", "Noord-Holland", "Amsterdam", 1136, "KPN B.V.", false),
+                "31.13.64.1" => Location(ip, "DE", "Germany", "Hessen", "Frankfurt am Main", 3320, "Deutsche Telekom AG", false),
+                "45.80.1.1" => Location(ip, "FR", "France", "Ile-de-France", "Paris", 3215, "Orange S.A.", false),
+                "103.2.3.4" => Location(ip, "CN", "China", "Guangdong", "Shenzhen", 4134, "Chinanet", true),
+                "185.220.101.1" => Location(ip, "RU", "Russian Federation", "Moskva", "Moscow", 12389, "Rostelecom", true),
                 _ => Results.Text($$"""{"ip":"{{ip}}","country_code":"BE","country_name":"Belgium","region_name":"Flanders","city_name":"Antwerp","asn":"5432","as":"Proximus","is_proxy":true}""", "application/json"),
             };
         });
@@ -61,11 +68,16 @@ public sealed class FakeIp2Location : IAsyncDisposable
         return fake;
     }
 
+    private static IResult Location(string ip, string code, string country, string region, string city, int asn, string network, bool proxy) =>
+        Results.Text(
+            $$"""{"ip":"{{ip}}","country_code":"{{code}}","country_name":"{{country}}","region_name":"{{region}}","city_name":"{{city}}","asn":"{{asn}}","as":"{{network}}","is_proxy":{{(proxy ? "true" : "false")}}}""",
+            "application/json");
+
     public async ValueTask DisposeAsync() => await _app.DisposeAsync();
 }
 
 /// <summary>A gateway behind a trusted proxy (127.0.0.1), so tests can send requests from any client address.</summary>
-public sealed class ClientLocationGateway : AdminGateway
+public sealed class ClientLocationGateway(params string[] extra) : AdminGateway
 {
     public FakeIp2Location Service { get; private set; } = null!;
 
@@ -81,6 +93,7 @@ public sealed class ClientLocationGateway : AdminGateway
         $"--Gateway:Locations:BaseUrl=http://127.0.0.1:{Service.Port}/",
         "--Gateway:Locations:LookupsPerSecond=100",
         .. new RouteArgs().Add("website", [("http", A.Port)], hosts: ["www.example.com"]).ToArray(),
+        .. extra,
     ];
 
     protected override async ValueTask AfterStopAsync()
@@ -283,5 +296,66 @@ public sealed class ClientLocationTests
         // "Block this country" on a request opens a pre-filled rule.
         var editor = WebUtility.HtmlDecode(await gateway.GetPageAsync("/rules/new?action=Block&country=CN"));
         Assert.Contains("block-country-cn", editor, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_performance_page_shows_all_good_and_blocked_traffic_by_country()
+    {
+        await using var gateway = new ClientLocationGateway();
+        await gateway.InitializeAsync();
+        var locations = gateway.App.Services.GetRequiredService<IClientLocations>();
+        await SaveSettingsAsync(gateway, enabled: true);
+        await AddRuleAsync(gateway, "block-de", new RuleCondition { Field = ConditionField.Country, Operator = ConditionOperator.Equals, Values = { "DE" } });
+
+        // First requests: the locations are not known yet ("unknown"); then known.
+        await StatusFromAsync(gateway, "8.8.8.8");
+        await StatusFromAsync(gateway, "31.13.64.1");
+        await WaitUntilAsync(() => locations.Find(IPAddress.Parse("8.8.8.8"))?.CountryCode == "US" && locations.Find(IPAddress.Parse("31.13.64.1"))?.CountryCode == "DE", "both are located");
+        for (var i = 0; i < 4; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, await StatusFromAsync(gateway, "8.8.8.8"));
+        }
+
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, await StatusFromAsync(gateway, "31.13.64.1"));
+        }
+
+        Assert.Equal(HttpStatusCode.OK, await StatusFromAsync(gateway, "192.168.1.7")); // local network
+        await gateway.App.Services.GetRequiredService<FASoft.Waf.Host.Hosting.RequestMetricsWriter>().FlushAsync(all: true, Ct);
+
+        var page = WebUtility.HtmlDecode(await gateway.GetPageAsync("/performance?period=1h"));
+        static string Chart(string page, string id)
+        {
+            var start = page.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
+            Assert.True(start > 0, id);
+            var end = page.IndexOf("</table>", start, StringComparison.Ordinal);
+            return end < 0 ? page[start..] : page[start..end];
+        }
+
+        static int CountOf(string chart, string label)
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(chart, $"<tr data-count=\"(?<n>[0-9]+)\">\\s*<th scope=\"row\">{System.Text.RegularExpressions.Regex.Escape(label)}</th>");
+            return match.Success ? int.Parse(match.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+        }
+
+        var all = Chart(page, "origins-all");
+        var good = Chart(page, "origins-good");
+        var blocked = Chart(page, "origins-blocked");
+        Assert.Equal((4, 3, 2, 1), (CountOf(all, "United States (US)"), CountOf(all, "Germany (DE)"), CountOf(all, "Unknown"), CountOf(all, "Local network")));
+        Assert.Equal((4, 0, 2, 1), (CountOf(good, "United States (US)"), CountOf(good, "Germany (DE)"), CountOf(good, "Unknown"), CountOf(good, "Local network")));
+        Assert.Equal((0, 3), (CountOf(blocked, "United States (US)"), CountOf(blocked, "Germany (DE)")));
+        Assert.Contains("country=DE", blocked, StringComparison.Ordinal); // the count links to the request log of that country
+
+        using var csv = await gateway.Admin.GetAsync(new Uri($"http://127.0.0.1:{gateway.AdminPort}/performance/countries.csv?period=1h"), Ct);
+        Assert.Equal(HttpStatusCode.OK, csv.StatusCode);
+        var lines = (await csv.Content.ReadAsStringAsync(Ct)).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal("country,good,blocked,failed,total", lines[0]);
+        Assert.Contains("US,4,0,0,4", lines);
+        Assert.Contains("DE,0,3,0,3", lines);
+        Assert.Contains("local,1,0,0,1", lines);
+
+        // Live has no history by country.
+        Assert.DoesNotContain("origins-heading", await gateway.GetPageAsync("/performance"), StringComparison.Ordinal);
     }
 }

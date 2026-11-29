@@ -189,7 +189,7 @@ internal static class Presets
             "allow-countries",
             Text.N("Allow only some countries"),
             Text.N("Only visitors from the countries you choose may open a path or the whole site; everyone else gets 403."),
-            Text.N("Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (Performance → Client locations) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick \"Also refuse unknown locations\" to block those too."),
+            Text.N("Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (the Client locations page) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick \"Also refuse unknown locations\" to block those too."),
             PresetInputs.PathPrefix | PresetInputs.Countries | PresetInputs.RefuseUnknown | PresetInputs.DetectionOnly | PresetInputs.Routes,
             m =>
             {
@@ -245,7 +245,7 @@ internal static class Presets
             "block-proxies",
             Text.N("Block anonymous proxies"),
             Text.N("Refuse requests from addresses known as proxies, VPNs or anonymizers."),
-            Text.N("Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (Performance → Client locations) switched on; addresses that are not looked up yet pass."),
+            Text.N("Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (the Client locations page) switched on; addresses that are not looked up yet pass."),
             PresetInputs.DetectionOnly | PresetInputs.Routes,
             _ => { },
             (m, configuration) =>
