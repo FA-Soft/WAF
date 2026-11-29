@@ -97,7 +97,7 @@ public sealed class LayoutTests
             "/rules", "/rules/new", $"/rules/{active.Rules[0].Name}/edit", $"/rules/{active.Rules[0].Name}/delete",
             "/rate-limits", "/rate-limits/new", $"/rate-limits/{active.RateLimits[0].Name}/edit",
             "/detection/exclusions/new", "/certificates", "/certificates/upload", "/library", "/test-request",
-            "/history", $"/history/{version}", "/audit", "/backup", "/import", "/remote-access",
+            "/history", $"/history/{version}", "/audit", "/backup", "/import", "/remote-access", "/locations",
             "/ai", "/ai/settings", "/account", "/account/history", "/account/two-factor",
         ];
 

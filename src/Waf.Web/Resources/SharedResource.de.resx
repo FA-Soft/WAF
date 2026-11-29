@@ -65,6 +65,7 @@
   <data name="A disabled limit is kept but not applied." xml:space="preserve"><value>Ein deaktiviertes Limit bleibt erhalten, wird aber nicht angewendet.</value></data>
   <data name="A disabled route is kept but not used: its requests get 404." xml:space="preserve"><value>Eine deaktivierte Route bleibt erhalten, wird aber nicht verwendet: Ihre Anfragen erhalten 404.</value></data>
   <data name="A disabled rule is kept but never evaluated." xml:space="preserve"><value>Eine deaktivierte Regel bleibt erhalten, wird aber nie ausgewertet.</value></data>
+  <data name="A key is stored; leave this empty to keep it. Stored encrypted on this machine; never shown again, never exported or included in backups." xml:space="preserve"><value>Ein Schlüssel ist gespeichert; lassen Sie dies leer, um ihn zu behalten. Verschlüsselt auf diesem Rechner gespeichert; nie wieder angezeigt, nie exportiert oder in Sicherungen aufgenommen.</value></data>
   <data name="A note for yourself, e.g. where the machine is." xml:space="preserve"><value>Eine Notiz für Sie selbst, z. B. wo der Rechner steht.</value></data>
   <data name="A notice starts when traffic reaches this many times its usual level for that hour of the week (2 to 100). Lower notices more; higher only big spikes." xml:space="preserve"><value>Ein Hinweis beginnt, wenn der Verkehr so viele Male sein übliches Niveau für diese Stunde der Woche erreicht (2 bis 100). Niedriger meldet mehr; höher nur große Spitzen.</value></data>
   <data name="A permanent redirect (308) to the same address over HTTPS." xml:space="preserve"><value>Eine dauerhafte Umleitung (308) an dieselbe Adresse über HTTPS.</value></data>
@@ -82,8 +83,10 @@
   <data name="A short, unique name, e.g. website or api. Rules can refer to it; it cannot be changed later." xml:space="preserve"><value>Ein kurzer, eindeutiger Name, z. B. website oder api. Regeln können sich darauf beziehen; er kann später nicht geändert werden.</value></data>
   <data name="A target is a machine behind the gateway, with a name and labelled ports: for example &lt;em&gt;nas&lt;/em&gt; at 192.168.1.20, with &lt;em&gt;web&lt;/em&gt; on port 5000 and &lt;em&gt;admin&lt;/em&gt; on port 5001. Routes can forward to &quot;nas · web&quot; instead of an address." xml:space="preserve"><value>Ein Ziel ist ein Rechner hinter dem Gateway, mit einem Namen und bezeichneten Ports: zum Beispiel &lt;em&gt;nas&lt;/em&gt; unter 192.168.1.20, mit &lt;em&gt;web&lt;/em&gt; auf Port 5000 und &lt;em&gt;admin&lt;/em&gt; auf Port 5001. Routen können an „nas · web“ statt an eine Adresse weiterleiten.</value></data>
   <data name="A target named '{0}' already exists. Choose another name." xml:space="preserve"><value>Ein Ziel namens „{0}“ existiert bereits. Wählen Sie einen anderen Namen.</value></data>
+  <data name="Addresses known" xml:space="preserve"><value>Bekannte Adressen</value></data>
   <data name="AI assistant" xml:space="preserve"><value>KI-Assistent</value></data>
   <data name="AI assistant settings" xml:space="preserve"><value>Einstellungen des KI-Assistenten</value></data>
+  <data name="API key (optional)" xml:space="preserve"><value>API-Schlüssel (optional)</value></data>
   <data name="API under a path" xml:space="preserve"><value>API unter einem Pfad</value></data>
   <data name="Accept a self-signed certificate from https:// backends" xml:space="preserve"><value>Ein selbstsigniertes Zertifikat von https://-Backends akzeptieren</value></data>
   <data name="Account" xml:space="preserve"><value>Konto</value></data>
@@ -176,6 +179,7 @@
   <data name="At most 10 login attempts per minute per client IP, against password guessing." xml:space="preserve"><value>Höchstens 10 Anmeldeversuche pro Minute und Client-IP, gegen Passwort-Raten.</value></data>
   <data name="At most 1000 requests per minute to a route for all clients together, so a small server is never overloaded. Tick the route to protect." xml:space="preserve"><value>Höchstens 1000 Anfragen pro Minute an eine Route für alle Clients zusammen, damit ein kleiner Server nie überlastet wird. Kreuzen Sie die zu schützende Route an.</value></data>
   <data name="At most 300 requests per minute per client IP: plenty for people, too little for aggressive bots." xml:space="preserve"><value>Höchstens 300 Anfragen pro Minute und Client-IP: reichlich für Menschen, zu wenig für aggressive Bots.</value></data>
+  <data name="At most this many lookups per day (UTC). Without an API key ip2location.io allows 1,000 a day; its free plan with a key 50,000 a month (about 1,600 a day)." xml:space="preserve"><value>Höchstens so viele Abfragen pro Tag (UTC). Ohne API-Schlüssel erlaubt ip2location.io 1.000 pro Tag; sein kostenloser Tarif mit Schlüssel 50.000 pro Monat (etwa 1.600 pro Tag).</value></data>
   <data name="At most {0} KB." xml:space="preserve"><value>Höchstens {0} KB.</value></data>
   <data name="At most {0} failover backends." xml:space="preserve"><value>Höchstens {0} Ausweich-Backends.</value></data>
   <data name="Attack detection" xml:space="preserve"><value>Angriffserkennung</value></data>
@@ -295,6 +299,7 @@
   <data name="Client IP" xml:space="preserve"><value>Client-IP</value></data>
   <data name="Client IP address" xml:space="preserve"><value>IP-Adresse des Clients</value></data>
   <data name="Client IP addresses, separated by commas. Shows only their bad requests." xml:space="preserve"><value>Client-IP-Adressen, durch Kommas getrennt. Zeigt nur ihre schlechten Anfragen.</value></data>
+  <data name="Client locations" xml:space="preserve"><value>Standorte der Clients</value></data>
   <data name="Clients must send a valid X-Api-Key header." xml:space="preserve"><value>Clients müssen einen gültigen X-Api-Key-Header senden.</value></data>
   <data name="Code" xml:space="preserve"><value>Code</value></data>
   <data name="Color theme" xml:space="preserve"><value>Farbschema</value></data>
@@ -549,6 +554,8 @@
   <data name="Last 7 days" xml:space="preserve"><value>Letzte 7 Tage</value></data>
   <data name="Last cleanup" xml:space="preserve"><value>Letzte Bereinigung</value></data>
   <data name="Last hour" xml:space="preserve"><value>Letzte Stunde</value></data>
+  <data name="Last lookup" xml:space="preserve"><value>Letzte Abfrage</value></data>
+  <data name="Last problem" xml:space="preserve"><value>Letztes Problem</value></data>
   <data name="Last rollup" xml:space="preserve"><value>Letzte Verdichtung</value></data>
   <data name="Last year" xml:space="preserve"><value>Letztes Jahr</value></data>
   <data name="Latency" xml:space="preserve"><value>Latenz</value></data>
@@ -571,6 +578,8 @@
   <data name="Live, updated every second" xml:space="preserve"><value>Live, jede Sekunde aktualisiert</value></data>
   <data name="Load a JSON file exported from this or another gateway. You see exactly what will change before anything is applied, and the import becomes a new version you can roll back." xml:space="preserve"><value>Laden Sie eine JSON-Datei, die aus diesem oder einem anderen Gateway exportiert wurde. Sie sehen genau, was sich ändert, bevor etwas angewendet wird, und der Import wird eine neue Version, die Sie zurücksetzen können.</value></data>
   <data name="Load-balanced servers" xml:space="preserve"><value>Server mit Lastverteilung</value></data>
+  <data name="Local network" xml:space="preserve"><value>Lokales Netzwerk</value></data>
+  <data name="Location" xml:space="preserve"><value>Standort</value></data>
   <data name="Lock a path to your IP addresses" xml:space="preserve"><value>Einen Pfad auf Ihre IP-Adressen beschränken</value></data>
   <data name="Log only" xml:space="preserve"><value>Nur protokollieren</value></data>
   <data name="Log requests to a path" xml:space="preserve"><value>Anfragen an einen Pfad protokollieren</value></data>
@@ -583,6 +592,10 @@
   <data name="Look it up every (seconds)" xml:space="preserve"><value>Ermitteln alle (Sekunden)</value></data>
   <data name="Look it up every {0} to {1} seconds." xml:space="preserve"><value>Ermitteln Sie sie alle {0} bis {1} Sekunden.</value></data>
   <data name="Look up MAC address" xml:space="preserve"><value>MAC-Adresse ermitteln</value></data>
+  <data name="Look up the location of new client addresses at ip2location.io" xml:space="preserve"><value>Den Standort neuer Client-Adressen bei ip2location.io nachschlagen</value></data>
+  <data name="looked up {0}" xml:space="preserve"><value>nachgeschlagen {0}</value></data>
+  <data name="Lookups pause until {0}." xml:space="preserve"><value>Abfragen pausieren bis {0}.</value></data>
+  <data name="Lookups per day" xml:space="preserve"><value>Abfragen pro Tag</value></data>
   <data name="Lower numbers run first. The first matching Allow or Block decides." xml:space="preserve"><value>Niedrigere Nummern laufen zuerst. Das erste passende Erlauben oder Blockieren entscheidet.</value></data>
   <data name="MAC address" xml:space="preserve"><value>MAC-Adresse</value></data>
   <data name="Main navigation" xml:space="preserve"><value>Hauptnavigation</value></data>
@@ -629,6 +642,7 @@
   <data name="No certificate yet for {0}: add one on the &lt;a href=&quot;certificates&quot;&gt;Certificates&lt;/a&gt; page before redirecting to HTTPS." xml:space="preserve"><value>Noch kein Zertifikat für {0}: Fügen Sie auf der Seite &lt;a href="certificates"&gt;Zertifikate&lt;/a&gt; eines hinzu, bevor Sie zu HTTPS umleiten.</value></data>
   <data name="No certificates uploaded." xml:space="preserve"><value>Keine Zertifikate hochgeladen.</value></data>
   <data name="No change proposed" xml:space="preserve"><value>Keine Änderung vorgeschlagen</value></data>
+  <data name="No client address is sent anywhere. Locations already looked up are still shown." xml:space="preserve"><value>Es wird keine Client-Adresse gesendet. Bereits nachgeschlagene Standorte werden weiter angezeigt.</value></data>
   <data name="No configuration has been activated yet." xml:space="preserve"><value>Es wurde noch keine Konfiguration aktiviert.</value></data>
   <data name="No configuration is active yet, so there is nothing to apply the preset to." xml:space="preserve"><value>Es ist noch keine Konfiguration aktiv, daher gibt es nichts, worauf die Voreinstellung angewendet werden kann.</value></data>
   <data name="No configuration is active yet." xml:space="preserve"><value>Es ist noch keine Konfiguration aktiv.</value></data>
@@ -661,6 +675,7 @@
   <data name="None" xml:space="preserve"><value>Keine</value></data>
   <data name="None ticked: all attack checks. Tick only what caused the false positive." xml:space="preserve"><value>Nichts angekreuzt: alle Angriffsprüfungen. Kreuzen Sie nur an, was den Fehlalarm ausgelöst hat.</value></data>
   <data name="None ticked: every request, also requests that match no route." xml:space="preserve"><value>Nichts angekreuzt: jede Anfrage, auch Anfragen, die zu keiner Route passen.</value></data>
+  <data name="none yet" xml:space="preserve"><value>noch keine</value></data>
   <data name="None: attack detection checks every path." xml:space="preserve"><value>Keine: Die Angriffserkennung prüft jeden Pfad.</value></data>
   <data name="Not a valid IP address or range: {0}" xml:space="preserve"><value>Keine gültige IP-Adresse und kein gültiger Bereich: {0}</value></data>
   <data name="Not found" xml:space="preserve"><value>Nicht gefunden</value></data>
@@ -723,6 +738,7 @@
   <data name="Open your authenticator app, add an account and scan this QR code." xml:space="preserve"><value>Öffnen Sie Ihre Authenticator-App, fügen Sie ein Konto hinzu und scannen Sie diesen QR-Code.</value></data>
   <data name="Opens a new rate limit for this source; nothing changes until you save." xml:space="preserve"><value>Öffnet ein neues Ratenlimit für diese Quelle; nichts ändert sich, bevor Sie speichern.</value></data>
   <data name="Opens the IP block list with this source added; nothing changes until you save." xml:space="preserve"><value>Öffnet die IP-Sperrliste mit dieser Quelle; nichts ändert sich, bevor Sie speichern.</value></data>
+  <data name="Optional: a key from ip2location.io allows more lookups. Stored encrypted on this machine; never shown again, never exported or included in backups." xml:space="preserve"><value>Optional: Ein Schlüssel von ip2location.io erlaubt mehr Abfragen. Verschlüsselt auf diesem Rechner gespeichert; nie wieder angezeigt, nie exportiert oder in Sicherungen aufgenommen.</value></data>
   <data name="Optional: with an API key from Anthropic, a Claude model can help you change the configuration. It only proposes changes; nothing is applied without your review." xml:space="preserve"><value>Optional: Mit einem API-Schlüssel von Anthropic kann ein Claude-Modell Ihnen helfen, die Konfiguration zu ändern. Es schlägt nur Änderungen vor; nichts wird ohne Ihre Prüfung angewendet.</value></data>
   <data name="Or paste the JSON" xml:space="preserve"><value>Oder fügen Sie das JSON ein</value></data>
   <data name="Other" xml:space="preserve"><value>Sonstige</value></data>
@@ -765,11 +781,13 @@
   <data name="Previous period" xml:space="preserve"><value>Vorheriger Zeitraum</value></data>
   <data name="Previous sign-in" xml:space="preserve"><value>Vorherige Anmeldung</value></data>
   <data name="Priority" xml:space="preserve"><value>Priorität</value></data>
+  <data name="Privacy:" xml:space="preserve"><value>Datenschutz:</value></data>
   <data name="Private key (PEM only)" xml:space="preserve"><value>Privater Schlüssel (nur PEM)</value></data>
   <data name="Proposals" xml:space="preserve"><value>Vorschläge</value></data>
   <data name="Protect a backend" xml:space="preserve"><value>Ein Backend schützen</value></data>
   <data name="Protect a login page" xml:space="preserve"><value>Eine Anmeldeseite schützen</value></data>
   <data name="Protecting" xml:space="preserve"><value>Schützt</value></data>
+  <data name="Proxy" xml:space="preserve"><value>Proxy</value></data>
   <data name="Public requests completed in the last second, pushed by the gateway every second while this page is open. Good: forwarded, redirected or answered. Bad: blocked, rate limited, refused (fail-closed) or without a route. Failed: no backend answered. The addresses are the sources of the most bad requests in the last minute." xml:space="preserve"><value>Öffentliche Anfragen, die in der letzten Sekunde abgeschlossen wurden, jede Sekunde vom Gateway gesendet, solange diese Seite offen ist. Gut: weitergeleitet, umgeleitet oder beantwortet. Schlecht: blockiert, begrenzt, abgewiesen (fail-closed) oder ohne Route. Fehlgeschlagen: kein Backend hat geantwortet. Die Adressen sind die Quellen der meisten schlechten Anfragen in der letzten Minute.</value></data>
   <data name="QR code to add {0} to an authenticator app" xml:space="preserve"><value>QR-Code, um {0} zu einer Authenticator-App hinzuzufügen</value></data>
   <data name="Query string" xml:space="preserve"><value>Query-String</value></data>
@@ -818,6 +836,7 @@
   <data name="Remove target '{0}'" xml:space="preserve"><value>Ziel „{0}“ entfernen</value></data>
   <data name="Remove the key" xml:space="preserve"><value>Den Schlüssel entfernen</value></data>
   <data name="Remove the route from these first, or disable the route instead." xml:space="preserve"><value>Entfernen Sie die Route zuerst daraus oder deaktivieren Sie die Route stattdessen.</value></data>
+  <data name="Remove the stored API key" xml:space="preserve"><value>Den gespeicherten API-Schlüssel entfernen</value></data>
   <data name="Removed" xml:space="preserve"><value>Entfernt</value></data>
   <data name="Replace the API key" xml:space="preserve"><value>Den API-Schlüssel ersetzen</value></data>
   <data name="Replace the current configuration and its history" xml:space="preserve"><value>Die aktuelle Konfiguration und ihren Verlauf ersetzen</value></data>
@@ -979,6 +998,11 @@
   <data name="Switched off with the traffic counts." xml:space="preserve"><value>Mit der Verkehrszählung ausgeschaltet.</value></data>
   <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Schaltet die Erkennung von SQL-Injection, Cross-Site-Scripting, Path Traversal, Befehlsinjektion und Angriffswerkzeugen ein und fügt zwei Regeln hinzu: Eine blockiert Anfragen nach versteckten Dateien und Überbleibseln, die nie öffentlich sein dürfen (.git, .env, Sicherungskopien wie index.php.bak, Dumps wie backup.zip), die andere blockiert die Methoden TRACE und TRACK, die nur zum Abtasten von Servern dienen.</value></data>
   <data name="System" xml:space="preserve"><value>System</value></data>
+  <data name="The API key does not look like an ip2location.io key." xml:space="preserve"><value>Der API-Schlüssel sieht nicht wie ein Schlüssel von ip2location.io aus.</value></data>
+  <data name="The API key is too long." xml:space="preserve"><value>Der API-Schlüssel ist zu lang.</value></data>
+  <data name="The client location settings are saved." xml:space="preserve"><value>Die Einstellungen für Client-Standorte sind gespeichert.</value></data>
+  <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>Die Anzahl der Abfragen pro Tag muss zwischen 1 und 10000000 liegen.</value></data>
+  <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>Die Anzahl der Abfragen pro Tag muss zwischen 1 und {0} liegen.</value></data>
   <data name="The standard colors" xml:space="preserve"><value>Die Standardfarben</value></data>
   <data name="TRACE and TRACK are only used to probe servers." xml:space="preserve"><value>TRACE und TRACK dienen nur zum Abtasten von Servern.</value></data>
   <data name="Table" xml:space="preserve"><value>Tabelle</value></data>
@@ -1183,6 +1207,7 @@
   <data name="Undone" xml:space="preserve"><value>Rückgängig gemacht</value></data>
   <data name="Undone: version {0} restored the configuration of version {1}." xml:space="preserve"><value>Rückgängig gemacht: Version {0} hat die Konfiguration von Version {1} wiederhergestellt.</value></data>
   <data name="Unit" xml:space="preserve"><value>Einheit</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Unbekannt</value></data>
   <data name="Unknown user name" xml:space="preserve"><value>Unbekannter Benutzername</value></data>
   <data name="Update preview" xml:space="preserve"><value>Vorschau aktualisieren</value></data>
   <data name="Upload" xml:space="preserve"><value>Hochladen</value></data>
@@ -1214,6 +1239,7 @@
   <data name="Used by" xml:space="preserve"><value>Verwendet von</value></data>
   <data name="Used by: {0}. Saving changes where these routes forward to, at once." xml:space="preserve"><value>Verwendet von: {0}. Speichern ändert sofort, wohin diese Routen weiterleiten.</value></data>
   <data name="Used for" xml:space="preserve"><value>Verwendet für</value></data>
+  <data name="Used on the request log, the Performance page and in rules on the country or region." xml:space="preserve"><value>Verwendet im Anfrageprotokoll, auf der Seite Leistung und in Regeln zu Land oder Region.</value></data>
   <data name="User name" xml:space="preserve"><value>Benutzername</value></data>
   <data name="Username '{0}' is invalid, can only contain letters or digits." xml:space="preserve"><value>Benutzername „{0}“ ist ungültig; er darf nur Buchstaben oder Ziffern enthalten.</value></data>
   <data name="Usual" xml:space="preserve"><value>Üblich</value></data>
@@ -1233,6 +1259,7 @@
   <data name="View the history" xml:space="preserve"><value>Den Verlauf ansehen</value></data>
   <data name="Visitors whose browser prefers Dutch, French or German get the message in their language; empty: the message above." xml:space="preserve"><value>Besucher, deren Browser Niederländisch, Französisch oder Deutsch bevorzugt, erhalten die Nachricht in ihrer Sprache; leer: die Nachricht oben.</value></data>
   <data name="WAF event" xml:space="preserve"><value>WAF-Ereignis</value></data>
+  <data name="Waiting for a lookup" xml:space="preserve"><value>Warten auf Abfrage</value></data>
   <data name="Waiting for review" xml:space="preserve"><value>Wartet auf Prüfung</value></data>
   <data name="Website" xml:space="preserve"><value>Website</value></data>
   <data name="What" xml:space="preserve"><value>Was</value></data>
@@ -1250,8 +1277,10 @@
   <data name="When on, nothing is blocked: requests that rules, attack detection or rate limits would block are only logged. Use it to try out a new configuration without risk, then switch it off." xml:space="preserve"><value>Wenn an, wird nichts blockiert: Anfragen, die Regeln, Angriffserkennung oder Ratenlimits blockieren würden, werden nur protokolliert. Nutzen Sie es, um eine neue Konfiguration ohne Risiko auszuprobieren, und schalten Sie es danach aus.</value></data>
   <data name="When the log reaches {0} of this, the oldest entries are removed until it is at {1}. At least {2} MB. Rough guide: 1 MB holds about {3} requests." xml:space="preserve"><value>Erreicht das Protokoll {0} davon, werden die ältesten Einträge entfernt, bis es bei {1} ist. Mindestens {2} MB. Faustregel: 1 MB fasst etwa {3} Anfragen.</value></data>
   <data name="When the machine gets another address, change it here once: every route that uses the target follows at once." xml:space="preserve"><value>Erhält der Rechner eine andere Adresse, ändern Sie sie hier einmal: Jede Route, die das Ziel verwendet, folgt sofort.</value></data>
+  <data name="When this is on, the IP address of every new client is sent to ip2location.io, a third party, and its answer is stored on this machine. Check that your privacy statement covers this. Local network addresses are never sent." xml:space="preserve"><value>Wenn dies eingeschaltet ist, wird die IP-Adresse jedes neuen Clients an ip2location.io gesendet, einen Dritten, und die Antwort auf diesem Rechner gespeichert. Prüfen Sie, ob Ihre Datenschutzerklärung dies abdeckt. Adressen des lokalen Netzwerks werden nie gesendet.</value></data>
   <data name="When total, bad or failed traffic is far above the usual level for that hour of the week, a notice shows on the dashboard and the Performance page, and goes to the service log." xml:space="preserve"><value>Liegt der gesamte, schlechte oder fehlgeschlagene Verkehr weit über dem üblichen Niveau für diese Stunde der Woche, erscheint ein Hinweis auf dem Dashboard und der Seite Leistung und im Dienstprotokoll.</value></data>
   <data name="Where" xml:space="preserve"><value>Wo</value></data>
+  <data name="Where requests come from: country, region, city and network of each client address, looked up at ip2location.io and kept for a month." xml:space="preserve"><value>Woher Anfragen kommen: Land, Region, Stadt und Netzwerk jeder Client-Adresse, bei ip2location.io nachgeschlagen und einen Monat gespeichert.</value></data>
   <data name="Where the login form posts to, e.g. /login or /account/signin. Paths below it count too." xml:space="preserve"><value>Wohin das Anmeldeformular sendet, z. B. /login oder /account/signin. Pfade darunter zählen mit.</value></data>
   <data name="Where the request comes from, e.g. 203.0.113.10." xml:space="preserve"><value>Woher die Anfrage kommt, z. B. 203.0.113.10.</value></data>
   <data name="Where to" xml:space="preserve"><value>Wohin</value></data>
@@ -1266,9 +1295,11 @@
   <data name="Why this rule exists; shown in the list and the logs." xml:space="preserve"><value>Warum diese Regel existiert; wird in der Liste und den Protokollen angezeigt.</value></data>
   <data name="WindowSeconds must be between 1 and {0} (one day; was {1})." xml:space="preserve"><value>WindowSeconds muss zwischen 1 und {0} liegen (ein Tag; war {1}).</value></data>
   <data name="With a path, the gateway regularly requests it on each backend and stops sending traffic to a backend that does not answer. Backends that fail real requests are always skipped for a while." xml:space="preserve"><value>Mit einem Pfad fragt das Gateway ihn regelmäßig bei jedem Backend ab und sendet keinen Verkehr mehr an ein Backend, das nicht antwortet. Backends, bei denen echte Anfragen scheitern, werden immer eine Weile übersprungen.</value></data>
+  <data name="With API key ending in {0}." xml:space="preserve"><value>Mit API-Schlüssel, der auf {0} endet.</value></data>
   <data name="With both off, the route also works over plain http://." xml:space="preserve"><value>Mit beiden aus funktioniert die Route auch über einfaches http://.</value></data>
   <data name="With two-factor sign-in, signing in needs your password and a 6-digit code from an authenticator app on your phone (for example Microsoft Authenticator, Google Authenticator or 1Password). Someone who learns your password still cannot sign in. Remote access to the admin UI requires it." xml:space="preserve"><value>Mit der Zwei-Faktor-Anmeldung brauchen Sie zum Anmelden Ihr Passwort und einen 6-stelligen Code aus einer Authenticator-App auf Ihrem Telefon (zum Beispiel Microsoft Authenticator, Google Authenticator oder 1Password). Wer Ihr Passwort kennt, kann sich trotzdem nicht anmelden. Der Fernzugriff auf die Verwaltungsoberfläche setzt sie voraus.</value></data>
   <data name="Without a key, everything AI-related is off and the gateway sends nothing anywhere." xml:space="preserve"><value>Ohne Schlüssel ist alles mit KI aus, und das Gateway sendet nichts irgendwohin.</value></data>
+  <data name="Without an API key." xml:space="preserve"><value>Ohne API-Schlüssel.</value></data>
   <data name="Without this option they are replaced by &quot;{0}&quot;; importing the file here keeps the current values. Only include them when you store the file safely." xml:space="preserve"><value>Ohne diese Option werden sie durch „{0}“ ersetzt; beim Import der Datei hier bleiben die aktuellen Werte erhalten. Schließen Sie sie nur ein, wenn Sie die Datei sicher aufbewahren.</value></data>
   <data name="Would be blocked" xml:space="preserve"><value>Würde blockiert</value></data>
   <data name="Would be blocked (detection only)" xml:space="preserve"><value>Würden blockiert (nur erkennen)</value></data>
@@ -1438,6 +1469,7 @@
   <data name="{0} (not found: no traffic)" xml:space="preserve"><value>{0} (nicht gefunden: kein Verkehr)</value></data>
   <data name="{0} (version {1})" xml:space="preserve"><value>{0} (Version {1})</value></data>
   <data name="{0} (version {1})." xml:space="preserve"><value>{0} (Version {1}).</value></data>
+  <data name="{0} of {1} lookups used today (UTC)." xml:space="preserve"><value>{0} von {1} Abfragen heute verbraucht (UTC).</value></data>
   <data name="{0} UTC by {1}, for &lt;a href=&quot;history/{2}&quot;&gt;version {2}&lt;/a&gt;" xml:space="preserve"><value>{0} UTC von {1}, für &lt;a href="history/{2}"&gt;Version {2}&lt;/a&gt;</value></data>
   <data name="{0} UTC: {1} by age, {2} by size" xml:space="preserve"><value>{0} UTC: {1} nach Alter, {2} nach Größe</value></data>
   <data name="{0} UTC: {1} rows added up" xml:space="preserve"><value>{0} UTC: {1} Zeilen verdichtet</value></data>

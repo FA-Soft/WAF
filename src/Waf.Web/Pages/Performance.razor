@@ -364,7 +364,7 @@ else if (_report is { } report)
         </section>
 
         <section aria-labelledby="sources-heading">
-            <h2 id="sources-heading">@T("Sources of bad traffic")</h2>
+            <h2 id="sources-heading">@T("Sources of bad traffic") <a class="heading-link" href="locations">@T("Client locations")</a></h2>
             <nav class="source-levels" aria-label="@T("List the sources by")">
                 <a href="@((_query with { SourcesBy = SourceLevel.Address }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Address ? "page" : null)">@T("Addresses")</a>
                 <a href="@((_query with { SourcesBy = SourceLevel.Network }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Network ? "page" : null)">@T("Networks")</a>

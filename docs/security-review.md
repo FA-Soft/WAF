@@ -144,8 +144,13 @@ event, or at shutdown. The request log (`events.db`) still records every request
   - The traffic counts (`metrics.db`) store only counts per kind, rule name and route, and for bad requests the
     client IP and the requested host and path (as the request log does): no query strings, headers or bodies.
     Client IPs are removed when the request log's age limit removes the request log's entries; networks (/24, /48)
-    and countries stay. Countries come from a file on the gateway (`Gateway:Metrics:GeoIpFile`); no address is sent to
-    an outside service. "Block" and "Rate limit" on the Performance page only open the editors pre-filled: nothing
+    and countries stay. Countries come from a file on the gateway (`Gateway:Metrics:GeoIpFile`); with that alone no
+    address is sent to an outside service.
+  - Client locations (ip2location.io) are off by default. Switched on by an admin (audited), the IP address of each
+    new public client is sent to `api.ip2location.io` from a background job (never on the request path); local,
+    private and reserved ranges are never sent. Answers are kept in `locations.db` (a cache, not in backups) and
+    deleted with the request log's age limit. The optional API key is encrypted at rest like the AI key and never
+    shown again or exported. "Block" and "Rate limit" on the Performance page only open the editors pre-filled: nothing
     changes until the admin saves, which creates an audited configuration version.
     Response times are kept as counts per histogram bin, route and minute; backends by the address the request log
     shows; nothing per request.

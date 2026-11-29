@@ -3,6 +3,7 @@
 @inject RequestLogReader Reader
 @inject IRequestLogMonitor Monitor
 @inject TimeProvider Time
+@inject IClientLocations Locations
 
 <PageTitle>@T("Request log") · @ProductInfo.Name</PageTitle>
 
@@ -147,7 +148,13 @@ else if (_page.Items.Count == 0)
                 var note = LogFormat.Note(entry);
                 <tr>
                     <td class="nowrap"><a href="@($"logs/{entry.Id}")">@LogFormat.Time(entry.TimestampMs)</a></td>
-                    <td><a href="@_query.UrlWith("ip", entry.ClientIp)" title="@T("Only this client")">@entry.ClientIp</a></td>
+                    <td>
+                        <a href="@_query.UrlWith("ip", entry.ClientIp)" title="@T("Only this client")">@entry.ClientIp</a>
+                        @if (IPAddress.TryParse(entry.ClientIp, out var clientAddress) && Locations.Find(clientAddress)?.CountryCode is { } country)
+                        {
+                            <abbr class="country-code" title="@Countries.Name(country)">@country</abbr>
+                        }
+                    </td>
                     <td class="log-request"><span class="method">@entry.Method</span> @entry.Host<span class="path">@entry.Path</span></td>
                     <td>@entry.RouteName</td>
                     <td>

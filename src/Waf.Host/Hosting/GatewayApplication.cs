@@ -117,6 +117,7 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<IWafEventSink, LoggingWafEventSink>();
         AddRequestLog(builder, storagePaths);
         AddRequestMetrics(builder, storagePaths);
+        AddClientLocations(builder, storagePaths);
         builder.Services.AddSingleton<InMemoryAcmeChallengeStore>();
         builder.Services.AddSingleton<IAcmeChallengeStore>(sp => sp.GetRequiredService<InMemoryAcmeChallengeStore>());
         builder.Services.AddSingleton(builder.Configuration.GetSection(FailoverOptions.SectionName).Get<FailoverOptions>() ?? new FailoverOptions());
@@ -321,6 +322,40 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<TrafficAlertService>();
         builder.Services.AddSingleton<FASoft.Waf.Web.ITrafficAlerts>(sp => sp.GetRequiredService<TrafficAlertService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<TrafficAlertService>());
+    }
+
+    /// <summary>
+    /// The locations of client addresses (ip2location.io, <c>locations.db</c>): always registered, so rules and pages
+    /// can ask; lookups only run when the admin switched them on.
+    /// </summary>
+    private static void AddClientLocations(WebApplicationBuilder builder, StoragePaths paths)
+    {
+        var options = builder.Configuration.GetSection(LocationOptions.SectionName).Get<LocationOptions>() ?? new LocationOptions();
+        var errors = options.Validate();
+        if (errors.Count > 0)
+        {
+            throw new OptionsValidationException(LocationOptions.SectionName, typeof(LocationOptions), errors);
+        }
+
+        builder.Services.AddSingleton(options);
+        builder.Services.AddSingleton(LocationStore.Create(paths));
+        builder.Services.AddSingleton(sp => LocationSettingsStore.Create(paths, sp.GetRequiredService<IApiKeyProtector>(), TimeProvider.System));
+        builder.Services.AddSingleton(sp =>
+        {
+            var countries = sp.GetService<CountryDatabase>();
+            return new IpLocationService(
+                sp.GetRequiredService<LocationStore>(),
+                sp.GetRequiredService<LocationSettingsStore>(),
+                sp.GetRequiredService<AuditLogStore>(),
+                sp.GetRequiredService<ConfigurationStore>(),
+                options,
+                sp.GetRequiredService<TimeProvider>(),
+                sp.GetRequiredService<ILogger<IpLocationService>>(),
+                countries is null ? null : () => countries.Lookup);
+        });
+        builder.Services.AddSingleton<IClientLocations>(sp => sp.GetRequiredService<IpLocationService>());
+        builder.Services.AddSingleton<IClientLocationAdmin>(sp => sp.GetRequiredService<IpLocationService>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<IpLocationService>());
     }
 
     /// <summary>

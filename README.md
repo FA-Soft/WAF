@@ -432,6 +432,28 @@ Counting never slows requests down: a request only increments a counter in memor
 
 **Countries.** Set `Gateway:Metrics:GeoIpFile` to an IP range file with countries that you download yourself: a CSV with one range per line (start, end, two-letter country code), as [DB-IP "IP to Country Lite"](https://db-ip.com/db/download/ip-to-country-lite) (CC BY 4.0, which asks for a link to DB-IP) and IP2Location LITE DB1 (CSV) publish them; IPv4 and IPv6 are read, addresses as text or as numbers. The file is read in the background at start (a restart reads a new one); the lookup happens on this machine only, so no address is sent anywhere. Without a file, the page does not offer countries.
 
+**Client locations (ip2location.io).** Optionally the gateway looks up where each client address is: country, region, city, network (ASN and name) and whether it is a known proxy. Switch it on in the admin UI (**Performance → Client locations**, page `/locations`); it is **off until you switch it on**, because then the IP address of every new client is sent to [ip2location.io](https://www.ip2location.io), a third party: check that your privacy statement covers this. How it works:
+
+- A request is never held up: the address is queued, and a background job asks `https://api.ip2location.io/?ip=<address>` (a few lookups per second at most).
+- The answer is stored in `locations.db` in the data folder and kept in memory; an address is looked up again only when its answer is **more than a month old** (a failed lookup after an hour). The locations of addresses that sent nothing for longer than the request log keeps entries (its age limit) are deleted.
+- Local and special addresses are **never sent** and show as "Local network": private (10/8, 172.16/12, 192.168/16), loopback, link-local (169.254/16, fe80::/10), unique local (fc00::/7), carrier-grade NAT (100.64/10), multicast, documentation and other reserved ranges.
+- **Limits:** without an API key ip2location.io allows 1,000 lookups a day; its free plan with a key 50,000 a month. The page sets a daily budget (default 1,000); when it is used, or the service reports its limit, lookups pause until 00:00 UTC. The API key is optional, stored encrypted on the machine and never shown again, exported or included in backups (like the AI key). Changes are in the audit log.
+- Where it shows: the request log (country code next to the client IP, the full location on a request's page). Without a looked-up location the country comes from the `GeoIpFile` above, when you set one.
+
+Host settings (rarely needed):
+
+```json
+"Gateway": {
+  "Locations": {
+    "LookupsPerSecond": 5,         // 1 to 100
+    "RefreshAfterDays": 30,        // an answer older than this is looked up again
+    "RetryFailedAfterMinutes": 60, // a failed lookup is tried again after this
+    "MaxCached": 100000,           // addresses kept in memory (the most recently seen)
+    "QueueLength": 10000           // addresses waiting for a lookup
+  }
+}
+```
+
 **Live numbers.** While a dashboard is open, the gateway pushes the numbers of the last second to it every second over SignalR (`/hubs/traffic` on the admin listener only): requests in total, good, bad and failed, per kind, and the addresses with the most bad requests in the last minute. A view can be narrowed to one route. The hub uses WebSockets, falling back to Server-Sent Events and long polling. It is only for signed-in admins (also through remote access) and refuses requests from other sites. A connection is closed as soon as its session ends: idle timeout, the 8-hour maximum, or "sign out other sessions" or a password change. The browser client (`@microsoft/signalr`) is served by the gateway itself, so the Content-Security-Policy stays `script-src 'self'; connect-src 'self'`. The page reconnects by itself after a network break or a restart. With no dashboard open, nothing is counted for it and no snapshots are built. With dashboards open, one snapshot a second is built per view, not per viewer.
 
 **Performance page.** The **Performance** page shows the counts: live (the last five minutes, updated every second) or for a period (the last hour up to the last 3 years, or a custom range), as a stacked chart of good, bad and failed requests per second, with the peak and, if you like, the previous period as a dashed line. The resolution follows the period and the tiers below; dragging across the chart zooms in and loads the finer data. Bad traffic is broken down by kind (rule, attack category, rate limit, fail-closed, no route), by source (client IP) and by requested destination (host and path), each as a pie chart that switches to a table; filters for kinds, sources, destinations and route are in the address, so a view can be bookmarked. Every number links to the same requests in the request log, as long as the log still has them (the request log can now also show a fixed period: `logs?from=…&to=…`, Unix seconds). **Response times** (median, 95th and 99th percentile, and what the gateway itself adds apart from the backend's time) are kept as a histogram per minute and coarser (bins 25 % apart, so accurate to about 12 %), per route; **backends** per route show their status classes (2xx to 5xx) and the 502/503/504 the gateway answered for them; the periods in which a route ran on its failover are kept (as long as the month tier) and shaded on the charts. The series can be downloaded as CSV, the chart has a table view, and times are shown in the browser's time zone. The charts are drawn with [uPlot](https://github.com/leeoniya/uPlot) (MIT), served by the gateway itself, so the Content-Security-Policy stays strict. Three years load in milliseconds: a long period reads the coarse tiers only (at most 3,600 points).
