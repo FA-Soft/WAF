@@ -379,7 +379,11 @@
                     "QueryString",
                     "Method",
                     "Header",
-                    "UserAgent"
+                    "UserAgent",
+                    "Country",
+                    "Region",
+                    "Asn",
+                    "IsProxy"
                   ]
                 },
                 "HeaderName": {
@@ -408,6 +412,9 @@
                   "type": "boolean"
                 },
                 "Negate": {
+                  "type": "boolean"
+                },
+                "MatchUnknownLocation": {
                   "type": "boolean"
                 }
               },

@@ -8,14 +8,17 @@
   <data name="'Failover' must be between 1 and {0} (was {1}); leave it out for a primary destination." xml:space="preserve"><value>'Failover' moet tussen 1 en {0} liggen (was {1}); laat het weg voor een primaire bestemming.</value></data>
   <data name="'Match' is missing." xml:space="preserve"><value>'Match' ontbreekt.</value></data>
   <data name="'ResolveIntervalSeconds' only applies with a MAC address." xml:space="preserve"><value>'ResolveIntervalSeconds' geldt alleen met een MAC-adres.</value></data>
+  <data name="'{0}' is not a country code (use the two letters of ISO 3166, e.g. BE, NL)." xml:space="preserve"><value>'{0}' is geen landcode (gebruik de twee letters van ISO 3166, bijv. BE, NL).</value></data>
   <data name="'{0}' is not a MAC address. Use e.g. aa:bb:cc:dd:ee:ff." xml:space="preserve"><value>'{0}' is geen MAC-adres. Gebruik bijv. aa:bb:cc:dd:ee:ff.</value></data>
   <data name="'{0}' is not a language for the message for visitors (use nl, fr or de)." xml:space="preserve"><value>'{0}' is geen taal voor het bericht voor bezoekers (gebruik nl, fr of de).</value></data>
+  <data name="'{0}' is not a network number (ASN, e.g. 15169)." xml:space="preserve"><value>'{0}' is geen netwerknummer (ASN, bijv. 15169).</value></data>
   <data name="'{0}' is not a supported regular expression: {1}" xml:space="preserve"><value>'{0}' is geen ondersteunde reguliere expressie: {1}</value></data>
   <data name="'{0}' is not a valid HTTP method (use e.g. GET, POST)." xml:space="preserve"><value>'{0}' is geen geldige HTTP-methode (gebruik bijv. GET, POST).</value></data>
   <data name="'{0}' is not a valid IP address or host name." xml:space="preserve"><value>'{0}' is geen geldig IP-adres of geldige hostnaam.</value></data>
   <data name="'{0}' is not a valid MAC address (use e.g. aa:bb:cc:dd:ee:ff)." xml:space="preserve"><value>'{0}' is geen geldig MAC-adres (gebruik bijv. aa:bb:cc:dd:ee:ff).</value></data>
   <data name="'{0}' is not a valid host name (use e.g. 'api.example.com' or '*.example.com')." xml:space="preserve"><value>'{0}' is geen geldige hostnaam (gebruik bijv. 'api.example.com' of '*.example.com').</value></data>
   <data name="'{0}' is not a valid host name. Use e.g. www.example.com or *.example.com." xml:space="preserve"><value>'{0}' is geen geldige hostnaam. Gebruik bijv. www.example.com of *.example.com.</value></data>
+  <data name="'{0}' must be true or false." xml:space="preserve"><value>'{0}' moet true of false zijn.</value></data>
   <data name="'{0}': {1}." xml:space="preserve"><value>'{0}': {1}.</value></data>
   <data name="(no route)" xml:space="preserve"><value>(geen route)</value></data>
   <data name="(none available)" xml:space="preserve"><value>(geen beschikbaar)</value></data>
@@ -66,6 +69,7 @@
   <data name="A disabled route is kept but not used: its requests get 404." xml:space="preserve"><value>Een uitgeschakelde route blijft bewaard maar wordt niet gebruikt: de verzoeken ervan krijgen 404.</value></data>
   <data name="A disabled rule is kept but never evaluated." xml:space="preserve"><value>Een uitgeschakelde regel blijft bewaard maar wordt nooit uitgevoerd.</value></data>
   <data name="A key is stored; leave this empty to keep it. Stored encrypted on this machine; never shown again, never exported or included in backups." xml:space="preserve"><value>Er is een sleutel opgeslagen; laat dit leeg om hem te behouden. Versleuteld opgeslagen op deze machine; nooit meer getoond, nooit geëxporteerd of in back-ups opgenomen.</value></data>
+  <data name="A new rule that blocks every request from {0}." xml:space="preserve"><value>Een nieuwe regel die elk verzoek uit {0} blokkeert.</value></data>
   <data name="A note for yourself, e.g. where the machine is." xml:space="preserve"><value>Een notitie voor uzelf, bijv. waar de machine staat.</value></data>
   <data name="A notice starts when traffic reaches this many times its usual level for that hour of the week (2 to 100). Lower notices more; higher only big spikes." xml:space="preserve"><value>Een melding begint wanneer het verkeer zoveel keer zijn gewone niveau voor dat uur van de week bereikt (2 tot 100). Lager meldt meer; hoger alleen grote pieken.</value></data>
   <data name="A permanent redirect (308) to the same address over HTTPS." xml:space="preserve"><value>Een permanente doorverwijzing (308) naar hetzelfde adres via HTTPS.</value></data>
@@ -84,8 +88,12 @@
   <data name="A target is a machine behind the gateway, with a name and labelled ports: for example &lt;em&gt;nas&lt;/em&gt; at 192.168.1.20, with &lt;em&gt;web&lt;/em&gt; on port 5000 and &lt;em&gt;admin&lt;/em&gt; on port 5001. Routes can forward to &quot;nas · web&quot; instead of an address." xml:space="preserve"><value>Een doel is een machine achter de gateway, met een naam en poorten met labels: bijvoorbeeld &lt;em&gt;nas&lt;/em&gt; op 192.168.1.20, met &lt;em&gt;web&lt;/em&gt; op poort 5000 en &lt;em&gt;admin&lt;/em&gt; op poort 5001. Routes kunnen doorsturen naar "nas · web" in plaats van naar een adres.</value></data>
   <data name="A target named '{0}' already exists. Choose another name." xml:space="preserve"><value>Er bestaat al een doel met de naam '{0}'. Kies een andere naam.</value></data>
   <data name="Addresses known" xml:space="preserve"><value>Bekende adressen</value></data>
+  <data name="Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (Performance → Client locations) switched on; addresses that are not looked up yet pass." xml:space="preserve"><value>Voegt een regel toe die clients blokkeert waarvan de locatie zegt dat ze een proxy, VPN of anonimiseerder zijn. Daarvoor moeten de locaties van clients aan staan (Prestaties → Locaties van clients); adressen die nog niet zijn opgezocht, worden doorgelaten.</value></data>
+  <data name="Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (Performance → Client locations) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick &quot;Also refuse unknown locations&quot; to block those too." xml:space="preserve"><value>Voegt een regel toe die verzoeken uit elk ander land naar het pad blokkeert (/ voor de hele site). Daarvoor zijn locaties van clients nodig (Prestaties → Locaties van clients) of het offline landenbestand. Adressen van het lokale netwerk blokkeert hij nooit. De eerste verzoeken van een nieuw adres komen aan voordat de locatie bekend is: vink "Ook onbekende locaties weigeren" aan om die ook te blokkeren.</value></data>
   <data name="AI assistant" xml:space="preserve"><value>AI-assistent</value></data>
   <data name="AI assistant settings" xml:space="preserve"><value>Instellingen van de AI-assistent</value></data>
+  <data name="Allow only some countries" xml:space="preserve"><value>Alleen bepaalde landen toelaten</value></data>
+  <data name="Also refuse unknown locations" xml:space="preserve"><value>Ook onbekende locaties weigeren</value></data>
   <data name="API key (optional)" xml:space="preserve"><value>API-sleutel (optioneel)</value></data>
   <data name="API under a path" xml:space="preserve"><value>API onder een pad</value></data>
   <data name="Accept a self-signed certificate from https:// backends" xml:space="preserve"><value>Een zelfondertekend certificaat van https://-backends aanvaarden</value></data>
@@ -219,7 +227,10 @@
   <data name="Before an address can be registered:" xml:space="preserve"><value>Voordat een adres kan worden geregistreerd:</value></data>
   <data name="Block" xml:space="preserve"><value>Blokkeren</value></data>
   <data name="Block (detection only: logged, not enforced)" xml:space="preserve"><value>Blokkeren (alleen detectie: gelogd, niet uitgevoerd)</value></data>
+  <data name="Block anonymous proxies" xml:space="preserve"><value>Anonieme proxy's blokkeren</value></data>
+  <data name="Block requests from {0}. {1}" xml:space="preserve"><value>Verzoeken uit {0} blokkeren. {1}</value></data>
   <data name="Block SEO crawlers" xml:space="preserve"><value>SEO-crawlers blokkeren</value></data>
+  <data name="Block this country" xml:space="preserve"><value>Dit land blokkeren</value></data>
   <data name="Block WordPress probes" xml:space="preserve"><value>WordPress-verkenningen blokkeren</value></data>
   <data name="Block a path such as /admin for everyone except the IP addresses you list." xml:space="preserve"><value>Een pad zoals /admin blokkeren voor iedereen behalve de IP-adressen die u opgeeft.</value></data>
   <data name="Block common attacks" xml:space="preserve"><value>Veelvoorkomende aanvallen blokkeren</value></data>
@@ -390,6 +401,9 @@
   <data name="Downloads the {0} configuration version and which one is active, as a .zip file." xml:space="preserve"><value>Downloadt de {0} configuratieversie en welke actief is, als .zip-bestand.</value></data>
   <data name="Downloads version {0} (the active configuration) as a JSON file. Older versions can be exported from the &lt;a href=&quot;history&quot;&gt;history&lt;/a&gt;." xml:space="preserve"><value>Downloadt versie {0} (de actieve configuratie) als JSON-bestand. Oudere versies kunt u exporteren vanuit de &lt;a href="history"&gt;geschiedenis&lt;/a&gt;.</value></data>
   <data name="Drag across the chart to zoom in." xml:space="preserve"><value>Sleep over de grafiek om in te zoomen.</value></data>
+  <data name="e.g. 15169." xml:space="preserve"><value>bijv. 15169.</value></data>
+  <data name="e.g. BE" xml:space="preserve"><value>bijv. BE</value></data>
+  <data name="e.g. Flanders." xml:space="preserve"><value>bijv. Vlaanderen.</value></data>
   <data name="E.g. www.example.com. A host name that has another certificate switches to Let's Encrypt." xml:space="preserve"><value>Bijv. www.example.com. Een hostnaam die een ander certificaat heeft, schakelt over naar Let's Encrypt.</value></data>
   <data name="Each action opens a pre-filled form; nothing changes until you check it and save." xml:space="preserve"><value>Elke actie opent een vooraf ingevuld formulier; er verandert niets tot u het controleert en opslaat.</value></data>
   <data name="Each port gets a label, unique for this machine, such as &lt;em&gt;web&lt;/em&gt; or &lt;em&gt;admin&lt;/em&gt;. Routes use the label (nas · web), so a changed port number is changed here once." xml:space="preserve"><value>Elke poort krijgt een label, uniek voor deze machine, zoals &lt;em&gt;web&lt;/em&gt; of &lt;em&gt;admin&lt;/em&gt;. Routes gebruiken het label (nas · web), dus een gewijzigd poortnummer past u hier één keer aan.</value></data>
@@ -411,7 +425,9 @@
   <data name="Enter a path prefix; use / for all paths." xml:space="preserve"><value>Voer een padvoorvoegsel in; gebruik / voor alle paden.</value></data>
   <data name="Enter a path, e.g. /cms/editor; use / for every path." xml:space="preserve"><value>Voer een pad in, bijv. /cms/editor; gebruik / voor elk pad.</value></data>
   <data name="Enter a path; it starts with /, e.g. /admin." xml:space="preserve"><value>Voer een pad in; het begint met /, bijv. /admin.</value></data>
+  <data name="Enter a two-letter country code, e.g. BE, or leave it empty." xml:space="preserve"><value>Geef een landcode van twee letters op, bijv. BE, of laat het leeg.</value></data>
   <data name="Enter a valid e-mail address." xml:space="preserve"><value>Voer een geldig e-mailadres in.</value></data>
+  <data name="Enter at least one country code, e.g. BE." xml:space="preserve"><value>Geef ten minste één landcode op, bijv. BE.</value></data>
   <data name="Enter at least one IP address or range that may still open the path, e.g. 203.0.113.0/24." xml:space="preserve"><value>Voer minstens één IP-adres of -bereik in dat het pad nog mag openen, bijv. 203.0.113.0/24.</value></data>
   <data name="Enter at least one backend, e.g. http://10.0.0.5:8080 or a target such as nas/web." xml:space="preserve"><value>Voer minstens één backend in, bijv. http://10.0.0.5:8080 of een doel zoals nas/web.</value></data>
   <data name="Enter one of the recovery codes you saved when you turned on two-factor sign-in. Each code works once." xml:space="preserve"><value>Voer een van de herstelcodes in die u bewaarde toen u aanmelden in twee stappen aanzette. Elke code werkt één keer.</value></data>
@@ -425,6 +441,7 @@
   <data name="Enter the code." xml:space="preserve"><value>Voer de code in.</value></data>
   <data name="Enter the device's current IP address above first (not a host name), then look up its MAC address." xml:space="preserve"><value>Voer eerst hierboven het huidige IP-adres van het apparaat in (geen hostnaam) en zoek dan het MAC-adres op.</value></data>
   <data name="Enter the machine's IP address or host name (e.g. 192.168.1.20), or its MAC address." xml:space="preserve"><value>Voer het IP-adres of de hostnaam van de machine in (bijv. 192.168.1.20), of het MAC-adres.</value></data>
+  <data name="Enter the network number (ASN) as digits, e.g. 15169, or leave it empty." xml:space="preserve"><value>Geef het netwerknummer (ASN) in cijfers op, bijv. 15169, of laat het leeg.</value></data>
   <data name="Enter your current password." xml:space="preserve"><value>Voer uw huidige wachtwoord in.</value></data>
   <data name="Enter your password." xml:space="preserve"><value>Voer uw wachtwoord in.</value></data>
   <data name="Enter your user name and password first." xml:space="preserve"><value>Voer eerst uw gebruikersnaam en wachtwoord in.</value></data>
@@ -465,6 +482,8 @@
   <data name="Follow the system setting" xml:space="preserve"><value>Volg de systeeminstelling</value></data>
   <data name="For" xml:space="preserve"><value>Voor</value></data>
   <data name="For a device that gets its IP address from DHCP, which can change: enter its MAC address, and the gateway looks up its current IP address at the interval below. Its routes follow it, without a new configuration version." xml:space="preserve"><value>Voor een apparaat dat zijn IP-adres via DHCP krijgt, dat kan veranderen: voer het MAC-adres in, en de gateway zoekt het huidige IP-adres op met de interval hieronder. De routes volgen het, zonder nieuwe configuratieversie.</value></data>
+  <data name="For rules on the country, region, network or proxy. Leave everything empty for a client whose location is not known yet." xml:space="preserve"><value>Voor regels op land, regio, netwerk of proxy. Laat alles leeg voor een client waarvan de locatie nog niet bekend is.</value></data>
+  <data name="For the country: two-letter codes such as BE, NL (comparison 'is'); for the network: numbers such as 15169; for 'is a proxy': true or false." xml:space="preserve"><value>Voor het land: codes van twee letters zoals BE, NL (vergelijking 'is'); voor het netwerk: nummers zoals 15169; voor 'is een proxy': true of false.</value></data>
   <data name="For trying things out: staging certificates are not trusted by browsers." xml:space="preserve"><value>Om uit te proberen: browsers vertrouwen staging-certificaten niet.</value></data>
   <data name="Forward to a server that only speaks HTTPS with a self-signed certificate, such as a default IIS or a NAS." xml:space="preserve"><value>Doorsturen naar een server die alleen HTTPS spreekt met een zelfondertekend certificaat, zoals een standaard-IIS of een NAS.</value></data>
   <data name="Forwarded" xml:space="preserve"><value>Doorgestuurd</value></data>
@@ -475,6 +494,7 @@
   <data name="From" xml:space="preserve"><value>Vanaf</value></data>
   <data name="From the Performance page." xml:space="preserve"><value>Vanaf de pagina Prestaties.</value></data>
   <data name="From the request log (request {0})." xml:space="preserve"><value>Uit het verzoekenlogboek (verzoek {0}).</value></data>
+  <data name="From the request log." xml:space="preserve"><value>Uit het verzoekenlogboek.</value></data>
   <data name="From the service log of the gateway." xml:space="preserve"><value>Uit het servicelogboek van de gateway.</value></data>
   <data name="Full backup" xml:space="preserve"><value>Volledige back-up</value></data>
   <data name="GET to read a page, POST to send a form." xml:space="preserve"><value>GET om een pagina te lezen, POST om een formulier te versturen.</value></data>
@@ -529,6 +549,7 @@
   <data name="Incorrect password." xml:space="preserve"><value>Onjuist wachtwoord.</value></data>
   <data name="Inspect request bodies" xml:space="preserve"><value>Inhoud van verzoeken controleren</value></data>
   <data name="Invert (matches when the comparison is &lt;em&gt;not&lt;/em&gt; true)" xml:space="preserve"><value>Omkeren (klopt als de vergelijking &lt;em&gt;niet&lt;/em&gt; waar is)</value></data>
+  <data name="is a proxy" xml:space="preserve"><value>is een proxy</value></data>
   <data name="Issuer" xml:space="preserve"><value>Uitgever</value></data>
   <data name="It cannot be imported because it has problems:" xml:space="preserve"><value>Ze kan niet worden geïmporteerd omdat er problemen zijn:</value></data>
   <data name="It is HTTPS only, always needs two-factor sign-in, and before signing in every address except the sign-in page answers &quot;not found&quot;. An allowlist can limit it to your own networks. Turn it off here, or on the gateway's machine with &lt;code&gt;wafctl admin unregister-url&lt;/code&gt;." xml:space="preserve"><value>Ze werkt alleen via HTTPS, vereist altijd aanmelden in twee stappen, en vóór het aanmelden antwoordt elk adres behalve de aanmeldpagina "niet gevonden". Een toestaanlijst kan ze beperken tot uw eigen netwerken. Zet ze hier uit, of op de machine van de gateway met &lt;code&gt;wafctl admin unregister-url&lt;/code&gt;.</value></data>
@@ -580,6 +601,8 @@
   <data name="Load-balanced servers" xml:space="preserve"><value>Servers met gespreide belasting</value></data>
   <data name="Local network" xml:space="preserve"><value>Lokaal netwerk</value></data>
   <data name="Location" xml:space="preserve"><value>Locatie</value></data>
+  <data name="Location of the client" xml:space="preserve"><value>Locatie van de client</value></data>
+  <data name="Location: also match while it is not known yet" xml:space="preserve"><value>Locatie: ook overeenkomen zolang ze nog niet bekend is</value></data>
   <data name="Lock a path to your IP addresses" xml:space="preserve"><value>Een pad afschermen voor uw IP-adressen</value></data>
   <data name="Log only" xml:space="preserve"><value>Alleen loggen</value></data>
   <data name="Log requests to a path" xml:space="preserve"><value>Verzoeken naar een pad loggen</value></data>
@@ -606,6 +629,7 @@
   <data name="Manage routes" xml:space="preserve"><value>Routes beheren</value></data>
   <data name="Manage rules" xml:space="preserve"><value>Regels beheren</value></data>
   <data name="Matched a log-only rule" xml:space="preserve"><value>Kwam overeen met een regel om alleen te loggen</value></data>
+  <data name="MatchUnknownLocation is only used with the location fields (Country, Region, Asn, IsProxy)." xml:space="preserve"><value>MatchUnknownLocation wordt alleen gebruikt bij de locatievelden (Country, Region, Asn, IsProxy).</value></data>
   <data name="Maximum size (MB)" xml:space="preserve"><value>Maximale grootte (MB)</value></data>
   <data name="Median" xml:space="preserve"><value>Mediaan</value></data>
   <data name="Message for visitors" xml:space="preserve"><value>Bericht voor bezoekers</value></data>
@@ -622,6 +646,7 @@
   <data name="Needs JavaScript to update." xml:space="preserve"><value>Heeft JavaScript nodig om bij te werken.</value></data>
   <data name="Needs subdomains and at least 365 days." xml:space="preserve"><value>Vereist subdomeinen en minstens 365 dagen.</value></data>
   <data name="Network" xml:space="preserve"><value>Netwerk</value></data>
+  <data name="Network (ASN)" xml:space="preserve"><value>Netwerk (ASN)</value></data>
   <data name="Networks" xml:space="preserve"><value>Netwerken</value></data>
   <data name="New password" xml:space="preserve"><value>Nieuw wachtwoord</value></data>
   <data name="New password again" xml:space="preserve"><value>Nieuw wachtwoord nogmaals</value></data>
@@ -717,6 +742,7 @@
   <data name="Only count requests where (optional)" xml:space="preserve"><value>Alleen verzoeken tellen waarbij (optioneel)</value></data>
   <data name="Only for backends you control on a trusted network, e.g. a local IIS with a self-signed certificate." xml:space="preserve"><value>Alleen voor backends die u beheert op een vertrouwd netwerk, bijv. een lokale IIS met een zelfondertekend certificaat.</value></data>
   <data name="Only for devices on the gateway's own network (not behind a router or VPN). Devices with a private (random) Wi-Fi address need that turned off for this network. When the device is not found for 10 minutes, its routes get no traffic until it is back." xml:space="preserve"><value>Alleen voor apparaten op het eigen netwerk van de gateway (niet achter een router of VPN). Bij apparaten met een privé (willekeurig) wifi-adres moet dat voor dit netwerk uitgezet worden. Als het apparaat 10 minuten niet gevonden wordt, krijgen de routes ervan geen verkeer tot het terug is.</value></data>
+  <data name="Only for the country, region, network and proxy: a new address is looked up in the background, and its first requests arrive before its location is known." xml:space="preserve"><value>Alleen voor land, regio, netwerk en proxy: een nieuw adres wordt op de achtergrond opgezocht, en de eerste verzoeken komen aan voordat de locatie bekend is.</value></data>
   <data name="Only for these routes" xml:space="preserve"><value>Alleen voor deze routes</value></data>
   <data name="Only from these addresses (optional)" xml:space="preserve"><value>Alleen vanaf deze adressen (optioneel)</value></data>
   <data name="Only inspected when body inspection is switched on in the settings." xml:space="preserve"><value>Alleen gecontroleerd als controle van de inhoud aanstaat in de instellingen.</value></data>
@@ -732,9 +758,12 @@
   <data name="Only this" xml:space="preserve"><value>Alleen dit</value></data>
   <data name="Only this client" xml:space="preserve"><value>Alleen deze client</value></data>
   <data name="Only used when 'When' is 'a header'" xml:space="preserve"><value>Alleen gebruikt als 'Als' op 'een header' staat</value></data>
+  <data name="Only visitors from the countries you choose may open a path or the whole site; everyone else gets 403." xml:space="preserve"><value>Alleen bezoekers uit de landen die u kiest mogen een pad of de hele site openen; alle anderen krijgen 403.</value></data>
+  <data name="Only visitors from {0} may open {1}." xml:space="preserve"><value>Alleen bezoekers uit {0} mogen {1} openen.</value></data>
   <data name="Only your own IP addresses may open a path such as /admin; everyone else gets 403." xml:space="preserve"><value>Alleen uw eigen IP-adressen mogen een pad zoals /admin openen; alle anderen krijgen 403.</value></data>
   <data name="Only your request and a summary of the configuration without secrets are sent." xml:space="preserve"><value>Alleen uw verzoek en een samenvatting van de configuratie zonder geheimen worden verzonden.</value></data>
   <data name="Only your request and this summary of the configuration. Secret values (such as API keys in header conditions) are replaced, and the Let's Encrypt e-mail, certificate files, the request log, accounts and remote access settings are left out. Request bodies, cookies and log content are never sent." xml:space="preserve"><value>Alleen uw verzoek en deze samenvatting van de configuratie. Geheime waarden (zoals API-sleutels in headervoorwaarden) worden vervangen, en het Let's Encrypt-e-mailadres, certificaatbestanden, het verzoekenlogboek, accounts en de instellingen voor toegang op afstand worden weggelaten. Inhoud van verzoeken, cookies en loginhoud worden nooit verzonden.</value></data>
+  <data name="Only {0}" xml:space="preserve"><value>Alleen {0}</value></data>
   <data name="Open your authenticator app, add an account and scan this QR code." xml:space="preserve"><value>Open uw authenticator-app, voeg een account toe en scan deze QR-code.</value></data>
   <data name="Opens a new rate limit for this source; nothing changes until you save." xml:space="preserve"><value>Opent een nieuwe limiet voor deze bron; er verandert niets tot je opslaat.</value></data>
   <data name="Opens the IP block list with this source added; nothing changes until you save." xml:space="preserve"><value>Opent de IP-blokkeerlijst met deze bron toegevoegd; er verandert niets tot je opslaat.</value></data>
@@ -816,10 +845,13 @@
   <data name="Redirect http:// to https://" xml:space="preserve"><value>http:// doorverwijzen naar https://</value></data>
   <data name="Redirected to HTTPS" xml:space="preserve"><value>Doorverwezen naar HTTPS</value></data>
   <data name="Refresh" xml:space="preserve"><value>Vernieuwen</value></data>
+  <data name="Refuse known proxies, VPNs and anonymizers." xml:space="preserve"><value>Bekende proxy's, VPN's en anonimiseerders weigeren.</value></data>
+  <data name="Refuse requests from addresses known as proxies, VPNs or anonymizers." xml:space="preserve"><value>Verzoeken weigeren van adressen die bekendstaan als proxy, VPN of anonimiseerder.</value></data>
   <data name="Refused (WAF unavailable)" xml:space="preserve"><value>Geweigerd (WAF niet beschikbaar)</value></data>
   <data name="Refused: account locked" xml:space="preserve"><value>Geweigerd: account vergrendeld</value></data>
   <data name="Refused: remote sign-in needs two-factor sign-in" xml:space="preserve"><value>Geweigerd: aanmelden op afstand vereist aanmelden in twee stappen</value></data>
   <data name="Refused: too many attempts from this address" xml:space="preserve"><value>Geweigerd: te veel pogingen vanaf dit adres</value></data>
+  <data name="Region" xml:space="preserve"><value>Regio</value></data>
   <data name="Rejected by the checks" xml:space="preserve"><value>Afgewezen door de controles</value></data>
   <data name="Remember HTTPS for (days)" xml:space="preserve"><value>HTTPS onthouden gedurende (dagen)</value></data>
   <data name="Remote access" xml:space="preserve"><value>Toegang op afstand</value></data>
@@ -987,6 +1019,7 @@
   <data name="Stored (UTC)" xml:space="preserve"><value>Opgeslagen (UTC)</value></data>
   <data name="Stored encrypted on this machine; never shown again, never exported or included in backups." xml:space="preserve"><value>Versleuteld opgeslagen op deze machine; wordt nooit meer getoond, nooit geëxporteerd en nooit in back-ups opgenomen.</value></data>
   <data name="Stored per" xml:space="preserve"><value>Opgeslagen per</value></data>
+  <data name="Strict: also refuse addresses whose location is not known yet (their first requests, or when lookups are off)." xml:space="preserve"><value>Strikt: ook adressen weigeren waarvan de locatie nog niet bekend is (hun eerste verzoeken, of als het opzoeken uit staat).</value></data>
   <data name="Subject" xml:space="preserve"><value>Onderwerp</value></data>
   <data name="Summary" xml:space="preserve"><value>Overzicht</value></data>
   <data name="Switch off {0} detection for {1} and below." xml:space="preserve"><value>Detectie van {0} uitzetten voor {1} en alles daaronder.</value></data>
@@ -1000,9 +1033,15 @@
   <data name="System" xml:space="preserve"><value>Systeem</value></data>
   <data name="The API key does not look like an ip2location.io key." xml:space="preserve"><value>De API-sleutel lijkt niet op een sleutel van ip2location.io.</value></data>
   <data name="The API key is too long." xml:space="preserve"><value>De API-sleutel is te lang.</value></data>
+  <data name="the client is a known proxy" xml:space="preserve"><value>de client is een bekende proxy</value></data>
+  <data name="The client is a known proxy, VPN or anonymizer" xml:space="preserve"><value>De client is een bekende proxy, VPN of anonimiseerder</value></data>
+  <data name="the client is not a known proxy" xml:space="preserve"><value>de client is geen bekende proxy</value></data>
   <data name="The client location settings are saved." xml:space="preserve"><value>De instellingen voor locaties van clients zijn opgeslagen.</value></data>
+  <data name="the country" xml:space="preserve"><value>het land</value></data>
   <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>Het aantal opzoekingen per dag moet tussen 1 en 10000000 liggen.</value></data>
   <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>Het aantal opzoekingen per dag moet tussen 1 en {0} liggen.</value></data>
+  <data name="the network (ASN)" xml:space="preserve"><value>het netwerk (ASN)</value></data>
+  <data name="the region" xml:space="preserve"><value>de regio</value></data>
   <data name="The standard colors" xml:space="preserve"><value>De standaardkleuren</value></data>
   <data name="TRACE and TRACK are only used to probe servers." xml:space="preserve"><value>TRACE en TRACK worden alleen gebruikt om servers af te tasten.</value></data>
   <data name="Table" xml:space="preserve"><value>Tabel</value></data>
@@ -1195,6 +1234,7 @@
   <data name="Turn remote access on" xml:space="preserve"><value>Toegang op afstand aanzetten</value></data>
   <data name="Turn the AI assistant on" xml:space="preserve"><value>De AI-assistent aanzetten</value></data>
   <data name="Turn this into configuration" xml:space="preserve"><value>Hier configuratie van maken</value></data>
+  <data name="Two letters, e.g. BE." xml:space="preserve"><value>Twee letters, bijv. BE.</value></data>
   <data name="Two-factor sign-in" xml:space="preserve"><value>Aanmelden in twee stappen</value></data>
   <data name="Two-factor sign-in cannot be turned off over remote access, which requires it. Use the gateway's own machine." xml:space="preserve"><value>Aanmelden in twee stappen kan niet worden uitgezet via toegang op afstand, die het vereist. Gebruik de eigen machine van de gateway.</value></data>
   <data name="Two-factor sign-in is off." xml:space="preserve"><value>Aanmelden in twee stappen staat uit.</value></data>
@@ -1202,6 +1242,7 @@
   <data name="Two-factor sign-in is on." xml:space="preserve"><value>Aanmelden in twee stappen staat aan.</value></data>
   <data name="Two-factor sign-in turned off." xml:space="preserve"><value>Aanmelden in twee stappen uitgezet.</value></data>
   <data name="Two-factor sign-in turned on; new recovery codes made." xml:space="preserve"><value>Aanmelden in twee stappen aangezet; nieuwe herstelcodes gemaakt.</value></data>
+  <data name="Two-letter codes, one per line or separated by commas, e.g. BE, NL. Only visitors from these countries may open the path." xml:space="preserve"><value>Codes van twee letters, één per regel of gescheiden door komma's, bijv. BE, NL. Alleen bezoekers uit deze landen mogen het pad openen.</value></data>
   <data name="Unavailable: public traffic is refused" xml:space="preserve"><value>Niet beschikbaar: publiek verkeer wordt geweigerd</value></data>
   <data name="Undo (restore version {0})" xml:space="preserve"><value>Ongedaan maken (versie {0} terugzetten)</value></data>
   <data name="Undone" xml:space="preserve"><value>Ongedaan gemaakt</value></data>
@@ -1467,6 +1508,7 @@
   <data name="written since start, {0} waiting" xml:space="preserve"><value>geschreven sinds de start, {0} wachtend</value></data>
   <data name="{0} (detection only: logged, not enforced)" xml:space="preserve"><value>{0} (alleen detectie: gelogd, niet uitgevoerd)</value></data>
   <data name="{0} (not found: no traffic)" xml:space="preserve"><value>{0} (niet gevonden: geen verkeer)</value></data>
+  <data name="{0} (or not known yet)" xml:space="preserve"><value>{0} (of nog niet bekend)</value></data>
   <data name="{0} (version {1})" xml:space="preserve"><value>{0} (versie {1})</value></data>
   <data name="{0} (version {1})." xml:space="preserve"><value>{0} (versie {1}).</value></data>
   <data name="{0} of {1} lookups used today (UTC)." xml:space="preserve"><value>{0} van {1} opzoekingen vandaag gebruikt (UTC).</value></data>

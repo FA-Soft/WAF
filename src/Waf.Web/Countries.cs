@@ -6,13 +6,19 @@ namespace FASoft.Waf.Web;
 /// <summary>Country names in the language of the admin UI, and how a client location is shown.</summary>
 public static class Countries
 {
-    /// <summary>"Belgium (BE)" in the UI language; the code itself when .NET does not know it.</summary>
+    /// <summary>
+    /// "Belgium (BE)"; the code itself when .NET does not know it. In English for an English UI; otherwise in the
+    /// language .NET gives on this machine (<see cref="RegionInfo.DisplayName"/> follows the system, not the UI
+    /// language), which is the UI's language whenever the server's is.
+    /// </summary>
     public static string Name(string code)
     {
         ArgumentNullException.ThrowIfNull(code);
         try
         {
-            return $"{new RegionInfo(code).DisplayName} ({code})";
+            var region = new RegionInfo(code);
+            var name = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? region.EnglishName : region.DisplayName;
+            return $"{name} ({code.ToUpperInvariant()})";
         }
         catch (ArgumentException)
         {

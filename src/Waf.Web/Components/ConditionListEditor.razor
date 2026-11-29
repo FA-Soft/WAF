@@ -56,13 +56,14 @@
 
             <div class="field">
                 <label for="@($"{id}-values")">@T("Values")</label>
-                <p class="field-help" id="@($"{id}-values-help")">@T("One per line. For the client IP: addresses or ranges such as 203.0.113.0/24 or 2001:db8::/32. Patterns use .NET regular expressions.")</p>
+                <p class="field-help" id="@($"{id}-values-help")">@T("One per line. For the client IP: addresses or ranges such as 203.0.113.0/24 or 2001:db8::/32. Patterns use .NET regular expressions.") @T("For the country: two-letter codes such as BE, NL (comparison 'is'); for the network: numbers such as 15169; for 'is a proxy': true or false.")</p>
                 <textarea id="@($"{id}-values")" name="@($"{name}.Values")" rows="3" aria-describedby="@($"{id}-values-help")">@condition.Values</textarea>
             </div>
 
             <div class="checkbox-row">
                 <label><input type="checkbox" name="@($"{name}.Negate")" value="true" checked="@condition.Negate" /> @TM("Invert (matches when the comparison is <em>not</em> true)")</label>
                 <label><input type="checkbox" name="@($"{name}.CaseSensitive")" value="true" checked="@condition.CaseSensitive" /> @T("Case-sensitive")</label>
+                <label title="@T("Only for the country, region, network and proxy: a new address is looked up in the background, and its first requests arrive before its location is known.")"><input type="checkbox" name="@($"{name}.MatchUnknownLocation")" value="true" checked="@condition.MatchUnknownLocation" /> @T("Location: also match while it is not known yet")</label>
             </div>
         </div>
     }

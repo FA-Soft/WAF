@@ -565,17 +565,7 @@ else if (_report is { } report)
     };
 
     /// <summary>The country's name in the admin's language, with its code: "Netherlands (NL)".</summary>
-    private static string CountryName(string code)
-    {
-        try
-        {
-            return $"{new RegionInfo(code).DisplayName} ({code})";
-        }
-        catch (ArgumentException)
-        {
-            return code;
-        }
-    }
+    private static string CountryName(string code) => Countries.Name(code);
 
     protected override async Task OnInitializedAsync()
     {

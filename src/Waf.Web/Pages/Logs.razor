@@ -61,7 +61,7 @@
             <input type="search" id="q" name="q" value="@_query.Search" placeholder="@T("path, host, IP, rule or detail")" autocomplete="off" />
         </div>
     </div>
-    <details class="advanced" open="@(_query.Ip is not null || _query.Host is not null || _query.Route is not null || _query.Rule is not null || _query.Status is not null)">
+    <details class="advanced" open="@(_query.Ip is not null || _query.Host is not null || _query.Route is not null || _query.Rule is not null || _query.Country is not null || _query.Status is not null)">
         <summary>@T("More filters")</summary>
         <div class="field-row">
             <div class="field">
@@ -79,6 +79,10 @@
             <div class="field">
                 <label for="rule">@T("Rule")</label>
                 <input type="text" id="rule" name="rule" value="@_query.Rule" autocomplete="off" />
+            </div>
+            <div class="field">
+                <label for="country">@T("Country")</label>
+                <input type="text" id="country" name="country" value="@_query.Country" placeholder="@T("e.g. BE")" maxlength="2" autocomplete="off" />
             </div>
             <div class="field">
                 <label for="status">@T("Status")</label>
@@ -150,9 +154,9 @@ else if (_page.Items.Count == 0)
                     <td class="nowrap"><a href="@($"logs/{entry.Id}")">@LogFormat.Time(entry.TimestampMs)</a></td>
                     <td>
                         <a href="@_query.UrlWith("ip", entry.ClientIp)" title="@T("Only this client")">@entry.ClientIp</a>
-                        @if (IPAddress.TryParse(entry.ClientIp, out var clientAddress) && Locations.Find(clientAddress)?.CountryCode is { } country)
+                        @if ((entry.Country ?? (IPAddress.TryParse(entry.ClientIp, out var clientAddress) ? Locations.Find(clientAddress)?.CountryCode : null)) is { } country)
                         {
-                            <abbr class="country-code" title="@Countries.Name(country)">@country</abbr>
+                            <a class="country-code" href="@_query.UrlWith("country", country)" title="@T("Only {0}", Countries.Name(country))">@country</a>
                         }
                     </td>
                     <td class="log-request"><span class="method">@entry.Method</span> @entry.Host<span class="path">@entry.Path</span></td>

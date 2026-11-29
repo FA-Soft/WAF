@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using FASoft.Waf.Core.Configuration;
 using FASoft.Waf.Data;
 using FASoft.Waf.Engine;
 using FASoft.Waf.IntegrationTests.Proxy;
@@ -170,7 +171,7 @@ public sealed class ClientLocationTests
 
         // The request log shows the country next to the client, and the request its location.
         var log = WebUtility.HtmlDecode(await gateway.GetPageAsync("/logs?range=all"));
-        Assert.Contains(">US</abbr>", log, StringComparison.Ordinal);
+        Assert.Contains(">US</a>", log, StringComparison.Ordinal);
         var entry = System.Text.RegularExpressions.Regex.Match(log, "href=\"logs/(?<id>[0-9]+)\"[^>]*>[^<]*</a></td>\\s*<td>\\s*<a [^>]*>2\\.2\\.2\\.2</a>");
         Assert.True(entry.Success, "the request from 2.2.2.2 is in the log");
         var detail = WebUtility.HtmlDecode(await gateway.GetPageAsync("/logs/" + entry.Groups["id"].Value));
@@ -219,5 +220,68 @@ public sealed class ClientLocationTests
         await WaitUntilAsync(() => admin.Status.PausedUntil is not null, "the budget is used");
         Assert.Equal(2, gateway.Service.Lookups.Count);
         Assert.Equal(2, admin.Status.LookupsToday);
+    }
+
+    private static async Task<HttpStatusCode> StatusFromAsync(ClientLocationGateway gateway, string clientIp)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"http://127.0.0.1:{gateway.HttpPort}/"));
+        request.Headers.Host = "www.example.com";
+        request.Headers.Add("X-Forwarded-For", clientIp);
+        using var response = await gateway.Public.SendAsync(request, Ct);
+        return response.StatusCode;
+    }
+
+    private static async Task AddRuleAsync(ClientLocationGateway gateway, string name, RuleCondition condition)
+    {
+        var configuration = (await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration;
+        configuration.Rules.Add(new WafRule { Name = name, Priority = 10, Action = RuleAction.Block, Conditions = { condition } });
+        var result = await gateway.App.Services.GetRequiredService<IGatewayConfigurationService>().ActivateAsync(configuration, AuditActor.System("test"), null, Ct);
+        Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+    }
+
+    [Fact]
+    public async Task A_country_rule_blocks_once_the_location_is_known_and_strict_rules_also_before()
+    {
+        await using var gateway = new ClientLocationGateway();
+        await gateway.InitializeAsync();
+        var locations = gateway.App.Services.GetRequiredService<IClientLocations>();
+        await SaveSettingsAsync(gateway, enabled: true);
+        await AddRuleAsync(gateway, "block-us", new RuleCondition { Field = ConditionField.Country, Operator = ConditionOperator.Equals, Values = { "US" } });
+
+        // The first request of a new address passes (its location is not known yet); once it is, the rule blocks.
+        Assert.Equal(HttpStatusCode.OK, await StatusFromAsync(gateway, "8.8.8.8"));
+        await WaitUntilAsync(() => locations.Find(IPAddress.Parse("8.8.8.8"))?.CountryCode == "US", "8.8.8.8 is located");
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusFromAsync(gateway, "8.8.8.8"));
+        Assert.Equal(HttpStatusCode.OK, await StatusFromAsync(gateway, "192.168.1.20")); // local network: never by location
+
+        // "Only Belgium", strict: an unknown address is refused at once, a Belgian one passes once it is known.
+        await AddRuleAsync(gateway, "only-be", new RuleCondition
+        {
+            Field = ConditionField.Country,
+            Operator = ConditionOperator.Equals,
+            Negate = true,
+            MatchUnknownLocation = true,
+            Values = { "BE" },
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusFromAsync(gateway, "3.3.3.3"));
+        await WaitUntilAsync(() => locations.Find(IPAddress.Parse("3.3.3.3"))?.CountryCode == "BE", "3.3.3.3 is located");
+        Assert.Equal(HttpStatusCode.OK, await StatusFromAsync(gateway, "3.3.3.3"));
+        Assert.Equal(HttpStatusCode.OK, await StatusFromAsync(gateway, "192.168.1.20"));
+
+        // The request log knows the country of the requests made after the lookup, and filters on it.
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        string log;
+        do
+        {
+            await Task.Delay(200, Ct);
+            log = WebUtility.HtmlDecode(await gateway.GetPageAsync("/logs?range=all&country=BE"));
+        }
+        while (!log.Contains(">3.3.3.3</a>", StringComparison.Ordinal) && DateTime.UtcNow < deadline);
+        Assert.Contains(">3.3.3.3</a>", log, StringComparison.Ordinal);
+        Assert.DoesNotContain(">8.8.8.8</a>", log, StringComparison.Ordinal);
+
+        // "Block this country" on a request opens a pre-filled rule.
+        var editor = WebUtility.HtmlDecode(await gateway.GetPageAsync("/rules/new?action=Block&country=CN"));
+        Assert.Contains("block-country-cn", editor, StringComparison.Ordinal);
     }
 }

@@ -109,6 +109,10 @@ public sealed class RequestLoggingMiddleware(
             if (IPAddress.TryParse(entry.ClientIp, out var client))
             {
                 locations.Observe(client); // queues a lookup when the address is new; returns at once
+                if (locations.Find(client)?.CountryCode is { } country)
+                {
+                    entry = entry with { Country = country }; // for the request log's country filter
+                }
             }
 
             metrics.Record(entry, failed);

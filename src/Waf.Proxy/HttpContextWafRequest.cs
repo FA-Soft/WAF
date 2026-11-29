@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using FASoft.Waf.Engine;
 using Yarp.ReverseProxy.Model;
 
@@ -12,6 +13,8 @@ namespace FASoft.Waf.Proxy;
 public sealed class HttpContextWafRequest(HttpContext context) : IWafRequest
 {
     private readonly HttpContext _context = context ?? throw new ArgumentNullException(nameof(context));
+    private ClientLocation? _location;
+    private bool _locationRead;
 
     /// <summary>The underlying request context.</summary>
     public HttpContext Context => _context;
@@ -27,6 +30,21 @@ public sealed class HttpContextWafRequest(HttpContext context) : IWafRequest
     public string Method => _context.Request.Method;
 
     public string? RouteName => GetRouteName(_context);
+
+    /// <summary>The client's location from the location service (memory only), read once per request.</summary>
+    public ClientLocation? Location
+    {
+        get
+        {
+            if (!_locationRead)
+            {
+                _location = _context.RequestServices?.GetService<IClientLocations>()?.Find(ClientIp);
+                _locationRead = true;
+            }
+
+            return _location;
+        }
+    }
 
     public string? GetHeader(string name)
     {

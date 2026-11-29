@@ -28,4 +28,10 @@ public interface IWafRequest
 
     /// <summary>Header value (multiple values joined by ", "), or null when the header is absent.</summary>
     string? GetHeader(string name);
+
+    /// <summary>
+    /// Where the client is (country, region, network), when known; null when not known (yet). For the location
+    /// conditions; read from memory, never waiting for a lookup.
+    /// </summary>
+    ClientLocation? Location => null;
 }

@@ -16,6 +16,8 @@ internal enum PresetInputs
     PermitLimit = 4,
     DetectionOnly = 8,
     Routes = 16,
+    Countries = 32,
+    RefuseUnknown = 64,
 }
 
 /// <summary>Form model of the preset page: the preset's inputs plus the preview the user saw.</summary>
@@ -41,6 +43,16 @@ internal sealed class PresetFormModel
     public List<RouteChoice> RouteChoices { get => field; set => field = value ?? []; } = [];
 
     public IReadOnlyList<string> SelectedRoutes => [.. RouteChoices.Where(r => r.Selected).Select(r => r.Name)];
+
+    /// <summary>Two-letter country codes, one per line (or separated by commas or spaces).</summary>
+    public string? Countries { get; set; }
+
+    // Checkbox: an unticked box is not posted, so the default must be false.
+    public bool RefuseUnknown { get; set; }
+
+    public IReadOnlyList<string> CountryList =>
+        [.. (Countries ?? string.Empty).Split(['\n', '\r', ',', ' ', '\t', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(c => c.ToUpperInvariant()).Distinct(StringComparer.Ordinal)];
 
     public IReadOnlyList<string> IpList =>
         (AllowedIps ?? string.Empty).Split(['\n', '\r', ',', ' ', '\t', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -174,6 +186,80 @@ internal static class Presets
             }),
 
         new(
+            "allow-countries",
+            Text.N("Allow only some countries"),
+            Text.N("Only visitors from the countries you choose may open a path or the whole site; everyone else gets 403."),
+            Text.N("Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (Performance → Client locations) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick \"Also refuse unknown locations\" to block those too."),
+            PresetInputs.PathPrefix | PresetInputs.Countries | PresetInputs.RefuseUnknown | PresetInputs.DetectionOnly | PresetInputs.Routes,
+            m =>
+            {
+                m.PathPrefix = "/";
+                m.Countries = "BE" + Environment.NewLine + "NL";
+            },
+            (m, configuration) =>
+            {
+                var problems = new List<string>();
+                var path = CheckPath(m.PathPrefix, problems);
+                var countries = m.CountryList;
+                if (countries.Count == 0)
+                {
+                    problems.Add(Text.T("Enter at least one country code, e.g. BE."));
+                }
+
+                foreach (var code in countries)
+                {
+                    if (!CountryCodes.IsValid(code))
+                    {
+                        problems.Add(Text.T("'{0}' is not a country code (use the two letters of ISO 3166, e.g. BE, NL).", code));
+                    }
+                }
+
+                if (problems.Count > 0)
+                {
+                    return problems;
+                }
+
+                var countryCondition = new RuleCondition
+                {
+                    Field = ConditionField.Country,
+                    Operator = ConditionOperator.Equals,
+                    Negate = true,
+                    MatchUnknownLocation = m.RefuseUnknown,
+                };
+                foreach (var code in countries)
+                {
+                    countryCondition.Values.Add(code);
+                }
+
+                var rule = Rule(
+                    CountryRuleName(path), Text.T("Only visitors from {0} may open {1}.", string.Join(", ", countries), path), 10,
+                    new RuleCondition { Field = ConditionField.Path, Operator = ConditionOperator.StartsWith, Values = { path } },
+                    countryCondition);
+                rule.DetectionOnly = m.DetectionOnly;
+                AddRoutes(rule.Routes, m);
+                Upsert(configuration.Rules, rule);
+                return [];
+            }),
+
+        new(
+            "block-proxies",
+            Text.N("Block anonymous proxies"),
+            Text.N("Refuse requests from addresses known as proxies, VPNs or anonymizers."),
+            Text.N("Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (Performance → Client locations) switched on; addresses that are not looked up yet pass."),
+            PresetInputs.DetectionOnly | PresetInputs.Routes,
+            _ => { },
+            (m, configuration) =>
+            {
+                var rule = Rule(
+                    "block-proxies", Text.T("Refuse known proxies, VPNs and anonymizers."), 20,
+                    new RuleCondition { Field = ConditionField.IsProxy, Operator = ConditionOperator.Equals, Values = { "true" } });
+                rule.DetectionOnly = m.DetectionOnly;
+                AddRoutes(rule.Routes, m);
+                Upsert(configuration.Rules, rule);
+                return [];
+            }),
+
+        new(
             "protect-login",
             Text.N("Protect a login page"),
             Text.N("Slow down password guessing: limit login attempts per client IP."),
@@ -267,6 +353,13 @@ internal static class Presets
 
         var text = string.Join('-', slug.ToString().Split('-', StringSplitOptions.RemoveEmptyEntries));
         return text.Length == 0 ? "lock-site" : "lock-" + (text.Length > 50 ? text[..50].TrimEnd('-') : text);
+    }
+
+    /// <summary>"countries-site" for /, "countries-admin" for /admin.</summary>
+    public static string CountryRuleName(string path)
+    {
+        var name = LockRuleName(path);
+        return "countries-" + (name == "lock-site" ? "site" : name["lock-".Length..]);
     }
 
     private static string CheckPath(string? path, List<string> problems)

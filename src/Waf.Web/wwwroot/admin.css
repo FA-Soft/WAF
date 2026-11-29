@@ -436,7 +436,7 @@ textarea.code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
 .table-scroll { overflow-x: auto; position: relative; max-width: 100%; }
 .log-table { font-size: 0.9rem; }
 .log-table td { vertical-align: top; }
-.country-code { margin-left: 0.35rem; font-size: 0.8rem; color: var(--muted); text-decoration: none; cursor: help; }
+.country-code { margin-left: 0.35rem; font-size: 0.8rem; color: var(--muted); }
 .nowrap { white-space: nowrap; }
 .method { font-weight: 700; margin-right: 0.25rem; }
 .path { display: block; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.85rem; word-break: break-all; color: var(--muted); }

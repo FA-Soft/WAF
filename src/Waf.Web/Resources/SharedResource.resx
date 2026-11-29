@@ -8,14 +8,17 @@
   <data name="'Failover' must be between 1 and {0} (was {1}); leave it out for a primary destination." xml:space="preserve"><value>'Failover' must be between 1 and {0} (was {1}); leave it out for a primary destination.</value></data>
   <data name="'Match' is missing." xml:space="preserve"><value>'Match' is missing.</value></data>
   <data name="'ResolveIntervalSeconds' only applies with a MAC address." xml:space="preserve"><value>'ResolveIntervalSeconds' only applies with a MAC address.</value></data>
+  <data name="'{0}' is not a country code (use the two letters of ISO 3166, e.g. BE, NL)." xml:space="preserve"><value>'{0}' is not a country code (use the two letters of ISO 3166, e.g. BE, NL).</value></data>
   <data name="'{0}' is not a MAC address. Use e.g. aa:bb:cc:dd:ee:ff." xml:space="preserve"><value>'{0}' is not a MAC address. Use e.g. aa:bb:cc:dd:ee:ff.</value></data>
   <data name="'{0}' is not a language for the message for visitors (use nl, fr or de)." xml:space="preserve"><value>'{0}' is not a language for the message for visitors (use nl, fr or de).</value></data>
+  <data name="'{0}' is not a network number (ASN, e.g. 15169)." xml:space="preserve"><value>'{0}' is not a network number (ASN, e.g. 15169).</value></data>
   <data name="'{0}' is not a supported regular expression: {1}" xml:space="preserve"><value>'{0}' is not a supported regular expression: {1}</value></data>
   <data name="'{0}' is not a valid HTTP method (use e.g. GET, POST)." xml:space="preserve"><value>'{0}' is not a valid HTTP method (use e.g. GET, POST).</value></data>
   <data name="'{0}' is not a valid IP address or host name." xml:space="preserve"><value>'{0}' is not a valid IP address or host name.</value></data>
   <data name="'{0}' is not a valid MAC address (use e.g. aa:bb:cc:dd:ee:ff)." xml:space="preserve"><value>'{0}' is not a valid MAC address (use e.g. aa:bb:cc:dd:ee:ff).</value></data>
   <data name="'{0}' is not a valid host name (use e.g. 'api.example.com' or '*.example.com')." xml:space="preserve"><value>'{0}' is not a valid host name (use e.g. 'api.example.com' or '*.example.com').</value></data>
   <data name="'{0}' is not a valid host name. Use e.g. www.example.com or *.example.com." xml:space="preserve"><value>'{0}' is not a valid host name. Use e.g. www.example.com or *.example.com.</value></data>
+  <data name="'{0}' must be true or false." xml:space="preserve"><value>'{0}' must be true or false.</value></data>
   <data name="'{0}': {1}." xml:space="preserve"><value>'{0}': {1}.</value></data>
   <data name="(no route)" xml:space="preserve"><value>(no route)</value></data>
   <data name="(none available)" xml:space="preserve"><value>(none available)</value></data>
@@ -66,6 +69,7 @@
   <data name="A disabled route is kept but not used: its requests get 404." xml:space="preserve"><value>A disabled route is kept but not used: its requests get 404.</value></data>
   <data name="A disabled rule is kept but never evaluated." xml:space="preserve"><value>A disabled rule is kept but never evaluated.</value></data>
   <data name="A key is stored; leave this empty to keep it. Stored encrypted on this machine; never shown again, never exported or included in backups." xml:space="preserve"><value>A key is stored; leave this empty to keep it. Stored encrypted on this machine; never shown again, never exported or included in backups.</value></data>
+  <data name="A new rule that blocks every request from {0}." xml:space="preserve"><value>A new rule that blocks every request from {0}.</value></data>
   <data name="A note for yourself, e.g. where the machine is." xml:space="preserve"><value>A note for yourself, e.g. where the machine is.</value></data>
   <data name="A notice starts when traffic reaches this many times its usual level for that hour of the week (2 to 100). Lower notices more; higher only big spikes." xml:space="preserve"><value>A notice starts when traffic reaches this many times its usual level for that hour of the week (2 to 100). Lower notices more; higher only big spikes.</value></data>
   <data name="A permanent redirect (308) to the same address over HTTPS." xml:space="preserve"><value>A permanent redirect (308) to the same address over HTTPS.</value></data>
@@ -84,8 +88,12 @@
   <data name="A target is a machine behind the gateway, with a name and labelled ports: for example &lt;em&gt;nas&lt;/em&gt; at 192.168.1.20, with &lt;em&gt;web&lt;/em&gt; on port 5000 and &lt;em&gt;admin&lt;/em&gt; on port 5001. Routes can forward to &quot;nas · web&quot; instead of an address." xml:space="preserve"><value>A target is a machine behind the gateway, with a name and labelled ports: for example &lt;em&gt;nas&lt;/em&gt; at 192.168.1.20, with &lt;em&gt;web&lt;/em&gt; on port 5000 and &lt;em&gt;admin&lt;/em&gt; on port 5001. Routes can forward to "nas · web" instead of an address.</value></data>
   <data name="A target named '{0}' already exists. Choose another name." xml:space="preserve"><value>A target named '{0}' already exists. Choose another name.</value></data>
   <data name="Addresses known" xml:space="preserve"><value>Addresses known</value></data>
+  <data name="Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (Performance → Client locations) switched on; addresses that are not looked up yet pass." xml:space="preserve"><value>Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (Performance → Client locations) switched on; addresses that are not looked up yet pass.</value></data>
+  <data name="Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (Performance → Client locations) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick &quot;Also refuse unknown locations&quot; to block those too." xml:space="preserve"><value>Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (Performance → Client locations) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick "Also refuse unknown locations" to block those too.</value></data>
   <data name="AI assistant" xml:space="preserve"><value>AI assistant</value></data>
   <data name="AI assistant settings" xml:space="preserve"><value>AI assistant settings</value></data>
+  <data name="Allow only some countries" xml:space="preserve"><value>Allow only some countries</value></data>
+  <data name="Also refuse unknown locations" xml:space="preserve"><value>Also refuse unknown locations</value></data>
   <data name="API key (optional)" xml:space="preserve"><value>API key (optional)</value></data>
   <data name="API under a path" xml:space="preserve"><value>API under a path</value></data>
   <data name="Accept a self-signed certificate from https:// backends" xml:space="preserve"><value>Accept a self-signed certificate from https:// backends</value></data>
@@ -219,7 +227,10 @@
   <data name="Before an address can be registered:" xml:space="preserve"><value>Before an address can be registered:</value></data>
   <data name="Block" xml:space="preserve"><value>Block</value></data>
   <data name="Block (detection only: logged, not enforced)" xml:space="preserve"><value>Block (detection only: logged, not enforced)</value></data>
+  <data name="Block anonymous proxies" xml:space="preserve"><value>Block anonymous proxies</value></data>
+  <data name="Block requests from {0}. {1}" xml:space="preserve"><value>Block requests from {0}. {1}</value></data>
   <data name="Block SEO crawlers" xml:space="preserve"><value>Block SEO crawlers</value></data>
+  <data name="Block this country" xml:space="preserve"><value>Block this country</value></data>
   <data name="Block WordPress probes" xml:space="preserve"><value>Block WordPress probes</value></data>
   <data name="Block a path such as /admin for everyone except the IP addresses you list." xml:space="preserve"><value>Block a path such as /admin for everyone except the IP addresses you list.</value></data>
   <data name="Block common attacks" xml:space="preserve"><value>Block common attacks</value></data>
@@ -390,6 +401,9 @@
   <data name="Downloads the {0} configuration version and which one is active, as a .zip file." xml:space="preserve"><value>Downloads the {0} configuration version and which one is active, as a .zip file.</value></data>
   <data name="Downloads version {0} (the active configuration) as a JSON file. Older versions can be exported from the &lt;a href=&quot;history&quot;&gt;history&lt;/a&gt;." xml:space="preserve"><value>Downloads version {0} (the active configuration) as a JSON file. Older versions can be exported from the &lt;a href="history"&gt;history&lt;/a&gt;.</value></data>
   <data name="Drag across the chart to zoom in." xml:space="preserve"><value>Drag across the chart to zoom in.</value></data>
+  <data name="e.g. 15169." xml:space="preserve"><value>e.g. 15169.</value></data>
+  <data name="e.g. BE" xml:space="preserve"><value>e.g. BE</value></data>
+  <data name="e.g. Flanders." xml:space="preserve"><value>e.g. Flanders.</value></data>
   <data name="E.g. www.example.com. A host name that has another certificate switches to Let's Encrypt." xml:space="preserve"><value>E.g. www.example.com. A host name that has another certificate switches to Let's Encrypt.</value></data>
   <data name="Each action opens a pre-filled form; nothing changes until you check it and save." xml:space="preserve"><value>Each action opens a pre-filled form; nothing changes until you check it and save.</value></data>
   <data name="Each port gets a label, unique for this machine, such as &lt;em&gt;web&lt;/em&gt; or &lt;em&gt;admin&lt;/em&gt;. Routes use the label (nas · web), so a changed port number is changed here once." xml:space="preserve"><value>Each port gets a label, unique for this machine, such as &lt;em&gt;web&lt;/em&gt; or &lt;em&gt;admin&lt;/em&gt;. Routes use the label (nas · web), so a changed port number is changed here once.</value></data>
@@ -411,7 +425,9 @@
   <data name="Enter a path prefix; use / for all paths." xml:space="preserve"><value>Enter a path prefix; use / for all paths.</value></data>
   <data name="Enter a path, e.g. /cms/editor; use / for every path." xml:space="preserve"><value>Enter a path, e.g. /cms/editor; use / for every path.</value></data>
   <data name="Enter a path; it starts with /, e.g. /admin." xml:space="preserve"><value>Enter a path; it starts with /, e.g. /admin.</value></data>
+  <data name="Enter a two-letter country code, e.g. BE, or leave it empty." xml:space="preserve"><value>Enter a two-letter country code, e.g. BE, or leave it empty.</value></data>
   <data name="Enter a valid e-mail address." xml:space="preserve"><value>Enter a valid e-mail address.</value></data>
+  <data name="Enter at least one country code, e.g. BE." xml:space="preserve"><value>Enter at least one country code, e.g. BE.</value></data>
   <data name="Enter at least one IP address or range that may still open the path, e.g. 203.0.113.0/24." xml:space="preserve"><value>Enter at least one IP address or range that may still open the path, e.g. 203.0.113.0/24.</value></data>
   <data name="Enter at least one backend, e.g. http://10.0.0.5:8080 or a target such as nas/web." xml:space="preserve"><value>Enter at least one backend, e.g. http://10.0.0.5:8080 or a target such as nas/web.</value></data>
   <data name="Enter one of the recovery codes you saved when you turned on two-factor sign-in. Each code works once." xml:space="preserve"><value>Enter one of the recovery codes you saved when you turned on two-factor sign-in. Each code works once.</value></data>
@@ -425,6 +441,7 @@
   <data name="Enter the code." xml:space="preserve"><value>Enter the code.</value></data>
   <data name="Enter the device's current IP address above first (not a host name), then look up its MAC address." xml:space="preserve"><value>Enter the device's current IP address above first (not a host name), then look up its MAC address.</value></data>
   <data name="Enter the machine's IP address or host name (e.g. 192.168.1.20), or its MAC address." xml:space="preserve"><value>Enter the machine's IP address or host name (e.g. 192.168.1.20), or its MAC address.</value></data>
+  <data name="Enter the network number (ASN) as digits, e.g. 15169, or leave it empty." xml:space="preserve"><value>Enter the network number (ASN) as digits, e.g. 15169, or leave it empty.</value></data>
   <data name="Enter your current password." xml:space="preserve"><value>Enter your current password.</value></data>
   <data name="Enter your password." xml:space="preserve"><value>Enter your password.</value></data>
   <data name="Enter your user name and password first." xml:space="preserve"><value>Enter your user name and password first.</value></data>
@@ -465,6 +482,8 @@
   <data name="Follow the system setting" xml:space="preserve"><value>Follow the system setting</value></data>
   <data name="For" xml:space="preserve"><value>For</value></data>
   <data name="For a device that gets its IP address from DHCP, which can change: enter its MAC address, and the gateway looks up its current IP address at the interval below. Its routes follow it, without a new configuration version." xml:space="preserve"><value>For a device that gets its IP address from DHCP, which can change: enter its MAC address, and the gateway looks up its current IP address at the interval below. Its routes follow it, without a new configuration version.</value></data>
+  <data name="For rules on the country, region, network or proxy. Leave everything empty for a client whose location is not known yet." xml:space="preserve"><value>For rules on the country, region, network or proxy. Leave everything empty for a client whose location is not known yet.</value></data>
+  <data name="For the country: two-letter codes such as BE, NL (comparison 'is'); for the network: numbers such as 15169; for 'is a proxy': true or false." xml:space="preserve"><value>For the country: two-letter codes such as BE, NL (comparison 'is'); for the network: numbers such as 15169; for 'is a proxy': true or false.</value></data>
   <data name="For trying things out: staging certificates are not trusted by browsers." xml:space="preserve"><value>For trying things out: staging certificates are not trusted by browsers.</value></data>
   <data name="Forward to a server that only speaks HTTPS with a self-signed certificate, such as a default IIS or a NAS." xml:space="preserve"><value>Forward to a server that only speaks HTTPS with a self-signed certificate, such as a default IIS or a NAS.</value></data>
   <data name="Forwarded" xml:space="preserve"><value>Forwarded</value></data>
@@ -475,6 +494,7 @@
   <data name="From" xml:space="preserve"><value>From</value></data>
   <data name="From the Performance page." xml:space="preserve"><value>From the Performance page.</value></data>
   <data name="From the request log (request {0})." xml:space="preserve"><value>From the request log (request {0}).</value></data>
+  <data name="From the request log." xml:space="preserve"><value>From the request log.</value></data>
   <data name="From the service log of the gateway." xml:space="preserve"><value>From the service log of the gateway.</value></data>
   <data name="Full backup" xml:space="preserve"><value>Full backup</value></data>
   <data name="GET to read a page, POST to send a form." xml:space="preserve"><value>GET to read a page, POST to send a form.</value></data>
@@ -529,6 +549,7 @@
   <data name="Incorrect password." xml:space="preserve"><value>Incorrect password.</value></data>
   <data name="Inspect request bodies" xml:space="preserve"><value>Inspect request bodies</value></data>
   <data name="Invert (matches when the comparison is &lt;em&gt;not&lt;/em&gt; true)" xml:space="preserve"><value>Invert (matches when the comparison is &lt;em&gt;not&lt;/em&gt; true)</value></data>
+  <data name="is a proxy" xml:space="preserve"><value>is a proxy</value></data>
   <data name="Issuer" xml:space="preserve"><value>Issuer</value></data>
   <data name="It cannot be imported because it has problems:" xml:space="preserve"><value>It cannot be imported because it has problems:</value></data>
   <data name="It is HTTPS only, always needs two-factor sign-in, and before signing in every address except the sign-in page answers &quot;not found&quot;. An allowlist can limit it to your own networks. Turn it off here, or on the gateway's machine with &lt;code&gt;wafctl admin unregister-url&lt;/code&gt;." xml:space="preserve"><value>It is HTTPS only, always needs two-factor sign-in, and before signing in every address except the sign-in page answers "not found". An allowlist can limit it to your own networks. Turn it off here, or on the gateway's machine with &lt;code&gt;wafctl admin unregister-url&lt;/code&gt;.</value></data>
@@ -580,6 +601,8 @@
   <data name="Load-balanced servers" xml:space="preserve"><value>Load-balanced servers</value></data>
   <data name="Local network" xml:space="preserve"><value>Local network</value></data>
   <data name="Location" xml:space="preserve"><value>Location</value></data>
+  <data name="Location of the client" xml:space="preserve"><value>Location of the client</value></data>
+  <data name="Location: also match while it is not known yet" xml:space="preserve"><value>Location: also match while it is not known yet</value></data>
   <data name="Lock a path to your IP addresses" xml:space="preserve"><value>Lock a path to your IP addresses</value></data>
   <data name="Log only" xml:space="preserve"><value>Log only</value></data>
   <data name="Log requests to a path" xml:space="preserve"><value>Log requests to a path</value></data>
@@ -606,6 +629,7 @@
   <data name="Manage routes" xml:space="preserve"><value>Manage routes</value></data>
   <data name="Manage rules" xml:space="preserve"><value>Manage rules</value></data>
   <data name="Matched a log-only rule" xml:space="preserve"><value>Matched a log-only rule</value></data>
+  <data name="MatchUnknownLocation is only used with the location fields (Country, Region, Asn, IsProxy)." xml:space="preserve"><value>MatchUnknownLocation is only used with the location fields (Country, Region, Asn, IsProxy).</value></data>
   <data name="Maximum size (MB)" xml:space="preserve"><value>Maximum size (MB)</value></data>
   <data name="Median" xml:space="preserve"><value>Median</value></data>
   <data name="Message for visitors" xml:space="preserve"><value>Message for visitors</value></data>
@@ -622,6 +646,7 @@
   <data name="Needs JavaScript to update." xml:space="preserve"><value>Needs JavaScript to update.</value></data>
   <data name="Needs subdomains and at least 365 days." xml:space="preserve"><value>Needs subdomains and at least 365 days.</value></data>
   <data name="Network" xml:space="preserve"><value>Network</value></data>
+  <data name="Network (ASN)" xml:space="preserve"><value>Network (ASN)</value></data>
   <data name="Networks" xml:space="preserve"><value>Networks</value></data>
   <data name="New password" xml:space="preserve"><value>New password</value></data>
   <data name="New password again" xml:space="preserve"><value>New password again</value></data>
@@ -717,6 +742,7 @@
   <data name="Only count requests where (optional)" xml:space="preserve"><value>Only count requests where (optional)</value></data>
   <data name="Only for backends you control on a trusted network, e.g. a local IIS with a self-signed certificate." xml:space="preserve"><value>Only for backends you control on a trusted network, e.g. a local IIS with a self-signed certificate.</value></data>
   <data name="Only for devices on the gateway's own network (not behind a router or VPN). Devices with a private (random) Wi-Fi address need that turned off for this network. When the device is not found for 10 minutes, its routes get no traffic until it is back." xml:space="preserve"><value>Only for devices on the gateway's own network (not behind a router or VPN). Devices with a private (random) Wi-Fi address need that turned off for this network. When the device is not found for 10 minutes, its routes get no traffic until it is back.</value></data>
+  <data name="Only for the country, region, network and proxy: a new address is looked up in the background, and its first requests arrive before its location is known." xml:space="preserve"><value>Only for the country, region, network and proxy: a new address is looked up in the background, and its first requests arrive before its location is known.</value></data>
   <data name="Only for these routes" xml:space="preserve"><value>Only for these routes</value></data>
   <data name="Only from these addresses (optional)" xml:space="preserve"><value>Only from these addresses (optional)</value></data>
   <data name="Only inspected when body inspection is switched on in the settings." xml:space="preserve"><value>Only inspected when body inspection is switched on in the settings.</value></data>
@@ -732,9 +758,12 @@
   <data name="Only this" xml:space="preserve"><value>Only this</value></data>
   <data name="Only this client" xml:space="preserve"><value>Only this client</value></data>
   <data name="Only used when 'When' is 'a header'" xml:space="preserve"><value>Only used when 'When' is 'a header'</value></data>
+  <data name="Only visitors from the countries you choose may open a path or the whole site; everyone else gets 403." xml:space="preserve"><value>Only visitors from the countries you choose may open a path or the whole site; everyone else gets 403.</value></data>
+  <data name="Only visitors from {0} may open {1}." xml:space="preserve"><value>Only visitors from {0} may open {1}.</value></data>
   <data name="Only your own IP addresses may open a path such as /admin; everyone else gets 403." xml:space="preserve"><value>Only your own IP addresses may open a path such as /admin; everyone else gets 403.</value></data>
   <data name="Only your request and a summary of the configuration without secrets are sent." xml:space="preserve"><value>Only your request and a summary of the configuration without secrets are sent.</value></data>
   <data name="Only your request and this summary of the configuration. Secret values (such as API keys in header conditions) are replaced, and the Let's Encrypt e-mail, certificate files, the request log, accounts and remote access settings are left out. Request bodies, cookies and log content are never sent." xml:space="preserve"><value>Only your request and this summary of the configuration. Secret values (such as API keys in header conditions) are replaced, and the Let's Encrypt e-mail, certificate files, the request log, accounts and remote access settings are left out. Request bodies, cookies and log content are never sent.</value></data>
+  <data name="Only {0}" xml:space="preserve"><value>Only {0}</value></data>
   <data name="Open your authenticator app, add an account and scan this QR code." xml:space="preserve"><value>Open your authenticator app, add an account and scan this QR code.</value></data>
   <data name="Opens a new rate limit for this source; nothing changes until you save." xml:space="preserve"><value>Opens a new rate limit for this source; nothing changes until you save.</value></data>
   <data name="Opens the IP block list with this source added; nothing changes until you save." xml:space="preserve"><value>Opens the IP block list with this source added; nothing changes until you save.</value></data>
@@ -816,10 +845,13 @@
   <data name="Redirect http:// to https://" xml:space="preserve"><value>Redirect http:// to https://</value></data>
   <data name="Redirected to HTTPS" xml:space="preserve"><value>Redirected to HTTPS</value></data>
   <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Refuse known proxies, VPNs and anonymizers." xml:space="preserve"><value>Refuse known proxies, VPNs and anonymizers.</value></data>
+  <data name="Refuse requests from addresses known as proxies, VPNs or anonymizers." xml:space="preserve"><value>Refuse requests from addresses known as proxies, VPNs or anonymizers.</value></data>
   <data name="Refused (WAF unavailable)" xml:space="preserve"><value>Refused (WAF unavailable)</value></data>
   <data name="Refused: account locked" xml:space="preserve"><value>Refused: account locked</value></data>
   <data name="Refused: remote sign-in needs two-factor sign-in" xml:space="preserve"><value>Refused: remote sign-in needs two-factor sign-in</value></data>
   <data name="Refused: too many attempts from this address" xml:space="preserve"><value>Refused: too many attempts from this address</value></data>
+  <data name="Region" xml:space="preserve"><value>Region</value></data>
   <data name="Rejected by the checks" xml:space="preserve"><value>Rejected by the checks</value></data>
   <data name="Remember HTTPS for (days)" xml:space="preserve"><value>Remember HTTPS for (days)</value></data>
   <data name="Remote access" xml:space="preserve"><value>Remote access</value></data>
@@ -987,6 +1019,7 @@
   <data name="Stored (UTC)" xml:space="preserve"><value>Stored (UTC)</value></data>
   <data name="Stored encrypted on this machine; never shown again, never exported or included in backups." xml:space="preserve"><value>Stored encrypted on this machine; never shown again, never exported or included in backups.</value></data>
   <data name="Stored per" xml:space="preserve"><value>Stored per</value></data>
+  <data name="Strict: also refuse addresses whose location is not known yet (their first requests, or when lookups are off)." xml:space="preserve"><value>Strict: also refuse addresses whose location is not known yet (their first requests, or when lookups are off).</value></data>
   <data name="Subject" xml:space="preserve"><value>Subject</value></data>
   <data name="Summary" xml:space="preserve"><value>Summary</value></data>
   <data name="Switch off {0} detection for {1} and below." xml:space="preserve"><value>Switch off {0} detection for {1} and below.</value></data>
@@ -1000,9 +1033,15 @@
   <data name="System" xml:space="preserve"><value>System</value></data>
   <data name="The API key does not look like an ip2location.io key." xml:space="preserve"><value>The API key does not look like an ip2location.io key.</value></data>
   <data name="The API key is too long." xml:space="preserve"><value>The API key is too long.</value></data>
+  <data name="the client is a known proxy" xml:space="preserve"><value>the client is a known proxy</value></data>
+  <data name="The client is a known proxy, VPN or anonymizer" xml:space="preserve"><value>The client is a known proxy, VPN or anonymizer</value></data>
+  <data name="the client is not a known proxy" xml:space="preserve"><value>the client is not a known proxy</value></data>
   <data name="The client location settings are saved." xml:space="preserve"><value>The client location settings are saved.</value></data>
+  <data name="the country" xml:space="preserve"><value>the country</value></data>
   <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>The daily number of lookups must be between 1 and 10000000.</value></data>
   <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>The daily number of lookups must be between 1 and {0}.</value></data>
+  <data name="the network (ASN)" xml:space="preserve"><value>the network (ASN)</value></data>
+  <data name="the region" xml:space="preserve"><value>the region</value></data>
   <data name="The standard colors" xml:space="preserve"><value>The standard colors</value></data>
   <data name="TRACE and TRACK are only used to probe servers." xml:space="preserve"><value>TRACE and TRACK are only used to probe servers.</value></data>
   <data name="Table" xml:space="preserve"><value>Table</value></data>
@@ -1195,6 +1234,7 @@
   <data name="Turn remote access on" xml:space="preserve"><value>Turn remote access on</value></data>
   <data name="Turn the AI assistant on" xml:space="preserve"><value>Turn the AI assistant on</value></data>
   <data name="Turn this into configuration" xml:space="preserve"><value>Turn this into configuration</value></data>
+  <data name="Two letters, e.g. BE." xml:space="preserve"><value>Two letters, e.g. BE.</value></data>
   <data name="Two-factor sign-in" xml:space="preserve"><value>Two-factor sign-in</value></data>
   <data name="Two-factor sign-in cannot be turned off over remote access, which requires it. Use the gateway's own machine." xml:space="preserve"><value>Two-factor sign-in cannot be turned off over remote access, which requires it. Use the gateway's own machine.</value></data>
   <data name="Two-factor sign-in is off." xml:space="preserve"><value>Two-factor sign-in is off.</value></data>
@@ -1202,6 +1242,7 @@
   <data name="Two-factor sign-in is on." xml:space="preserve"><value>Two-factor sign-in is on.</value></data>
   <data name="Two-factor sign-in turned off." xml:space="preserve"><value>Two-factor sign-in turned off.</value></data>
   <data name="Two-factor sign-in turned on; new recovery codes made." xml:space="preserve"><value>Two-factor sign-in turned on; new recovery codes made.</value></data>
+  <data name="Two-letter codes, one per line or separated by commas, e.g. BE, NL. Only visitors from these countries may open the path." xml:space="preserve"><value>Two-letter codes, one per line or separated by commas, e.g. BE, NL. Only visitors from these countries may open the path.</value></data>
   <data name="Unavailable: public traffic is refused" xml:space="preserve"><value>Unavailable: public traffic is refused</value></data>
   <data name="Undo (restore version {0})" xml:space="preserve"><value>Undo (restore version {0})</value></data>
   <data name="Undone" xml:space="preserve"><value>Undone</value></data>
@@ -1467,6 +1508,7 @@
   <data name="written since start, {0} waiting" xml:space="preserve"><value>written since start, {0} waiting</value></data>
   <data name="{0} (detection only: logged, not enforced)" xml:space="preserve"><value>{0} (detection only: logged, not enforced)</value></data>
   <data name="{0} (not found: no traffic)" xml:space="preserve"><value>{0} (not found: no traffic)</value></data>
+  <data name="{0} (or not known yet)" xml:space="preserve"><value>{0} (or not known yet)</value></data>
   <data name="{0} (version {1})" xml:space="preserve"><value>{0} (version {1})</value></data>
   <data name="{0} (version {1})." xml:space="preserve"><value>{0} (version {1}).</value></data>
   <data name="{0} of {1} lookups used today (UTC)." xml:space="preserve"><value>{0} of {1} lookups used today (UTC).</value></data>

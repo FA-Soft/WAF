@@ -121,6 +121,9 @@ else if (Model is not null)
     [SupplyParameterFromQuery(Name = LogActions.SourceParameter)]
     public string? Source { get; set; }
 
+    [SupplyParameterFromQuery(Name = LogActions.CountryParameter)]
+    public string? Country { get; set; }
+
     private RequestEvent? _logEntry;
     private bool _logMissing;
     private string? _logMessage;
@@ -144,6 +147,13 @@ else if (Model is not null)
         {
             _logEntry = await LogReader.GetAsync(id, CancellationToken.None);
             _logMissing = _logEntry is null;
+        }
+
+        var country = action == LogAction.Block ? LogActions.ParseCountry(Country) : null;
+        if (RuleName is null && country is not null && active is not null)
+        {
+            Model = LogActions.NewCountryBlock(country, active.Configuration, version);
+            return;
         }
 
         var source = action == LogAction.Block ? LogActions.ParseSource(Source) : null;
