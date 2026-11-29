@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-@* data-theme: the theme the admin chose (stored with the account); without it the stylesheet follows the system setting. *@
+@* data-theme: the admin's theme (AdminTheme: FA-Soft by default); without it ("System") the stylesheet follows the system setting. *@
 @* lang: the language of the UI for this request (AdminLanguage). *@
 <html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" data-theme="@AdminTheme.DataAttribute(HttpContext?.User)">
 <head>
@@ -17,6 +17,8 @@
     <Routes />
     @* Enhanced navigation and forms; no inline scripts, so a strict Content-Security-Policy applies. *@
     <script src="@Assets["_framework/blazor.web.js"]"></script>
+    @* Filter forms (data-auto-apply) apply as soon as a field changes; does nothing on other pages. *@
+    <script src="@Assets["_content/Waf.Web/auto-apply.js"]"></script>
     @* Live view of the request log; does nothing on other pages. *@
     <script src="@Assets["_content/Waf.Web/logs.js"]"></script>
     @* Live traffic on the dashboard (SignalR client served from the gateway itself); does nothing on other pages. *@

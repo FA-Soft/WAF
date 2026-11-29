@@ -30,7 +30,7 @@ public sealed class LayoutTests
     /// Playwright's own Chromium when it is installed, else the Chrome or Edge installed on the machine (GitHub's
     /// runners have Chrome); null when there is none.
     /// </summary>
-    private static async Task<IBrowser?> LaunchAsync(IPlaywright playwright)
+    internal static async Task<IBrowser?> LaunchAsync(IPlaywright playwright)
     {
         foreach (var channel in new string?[] { null, "chrome", "msedge" })
         {

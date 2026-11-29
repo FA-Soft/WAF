@@ -69,6 +69,12 @@ jobs:
 
       - name: Test
         id: test
+        # The tests' databases and files go to the runner's own temp folder: on the self-hosted runner that is inside
+        # C:\actions-runner (excluded from virus scanning), not the service account's profile.
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          TMPDIR: ${{ runner.temp }}
         run: >
           dotnet test --solution WafGateway.sln -c "$CONFIGURATION" --no-build
           --results-directory "${{ github.workspace }}/TestResults"

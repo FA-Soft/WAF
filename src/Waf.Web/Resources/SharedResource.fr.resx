@@ -958,6 +958,7 @@
   <data name="Sources of bad requests, last minute" xml:space="preserve"><value>Sources des mauvaises requêtes, dernière minute</value></data>
   <data name="Sources of bad traffic" xml:space="preserve"><value>Sources du mauvais trafic</value></data>
   <data name="Spread requests over two servers; a server that fails its health check gets no traffic until it recovers." xml:space="preserve"><value>Répartir les requêtes sur deux serveurs ; un serveur qui échoue à son contrôle de santé ne reçoit plus de trafic jusqu'à son rétablissement.</value></data>
+  <data name="Standard" xml:space="preserve"><value>Standard</value></data>
   <data name="Start an IP block list with this address." xml:space="preserve"><value>Commencer une liste de blocage d'IP avec cette adresse.</value></data>
   <data name="Start short (a day) and raise it to a year once everything works over HTTPS. 0 tells browsers to forget it. &lt;strong&gt;Subdomains&lt;/strong&gt; extends it to every subdomain; &lt;strong&gt;preload&lt;/strong&gt; asks to be built into browsers (hstspreload.org) and is very hard to undo." xml:space="preserve"><value>Commencez court (un jour) et passez à un an quand tout fonctionne en HTTPS. 0 demande aux navigateurs de l'oublier. &lt;strong&gt;Sous-domaines&lt;/strong&gt; l'étend à tous les sous-domaines ; &lt;strong&gt;preload&lt;/strong&gt; demande l'intégration dans les navigateurs (hstspreload.org) et est très difficile à annuler.</value></data>
   <data name="Started from the template &quot;{0}&quot;." xml:space="preserve"><value>Créé à partir du modèle « {0} ».</value></data>
@@ -978,6 +979,7 @@
   <data name="Switched off with the traffic counts." xml:space="preserve"><value>Désactivé avec le comptage du trafic.</value></data>
   <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Active la détection des injections SQL, du cross-site scripting, des traversées de chemin, des injections de commandes et des outils d'attaque, et ajoute deux règles : l'une bloque les requêtes vers des fichiers cachés et des restes qui ne doivent jamais être publics (.git, .env, copies de sauvegarde comme index.php.bak, dumps comme backup.zip), l'autre bloque les méthodes TRACE et TRACK, qui ne servent qu'à sonder les serveurs.</value></data>
   <data name="System" xml:space="preserve"><value>Système</value></data>
+  <data name="The standard colors" xml:space="preserve"><value>Les couleurs standard</value></data>
   <data name="TRACE and TRACK are only used to probe servers." xml:space="preserve"><value>TRACE et TRACK ne servent qu'à sonder les serveurs.</value></data>
   <data name="Table" xml:space="preserve"><value>Tableau</value></data>
   <data name="Target #{0}" xml:space="preserve"><value>Cible n° {0}</value></data>

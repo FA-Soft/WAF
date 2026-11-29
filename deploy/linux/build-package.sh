@@ -36,7 +36,7 @@ done
 # Not used by the service: debug symbols, Development settings and IIS hosting files.
 rm -f "$PACKAGE"/*.pdb "$PACKAGE/appsettings.Development.json" "$PACKAGE/web.config" "$PACKAGE/aspnetcorev2_inprocess.dll"
 
-cp "$REPOSITORY/deploy/linux/install.sh" "$REPOSITORY/deploy/linux/wafgateway.service" "$PACKAGE/"
+cp "$REPOSITORY/deploy/linux/install.sh" "$REPOSITORY/deploy/linux/wafgateway.service" "$REPOSITORY/deploy/linux/wafgateway.socket" "$PACKAGE/"
 # The license and the notices of the third-party components the programs include.
 cp "$REPOSITORY/LICENSE" "$REPOSITORY/THIRD-PARTY-NOTICES.md" "$PACKAGE/"
 printf 'runtime=%s\nversion=%s\n' "$RUNTIME" "${VERSION:-dev}" > "$PACKAGE/PACKAGE"

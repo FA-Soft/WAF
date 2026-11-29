@@ -62,8 +62,9 @@ ssh -L 8900:127.0.0.1:8900 pi@raspberrypi     # then open http://localhost:8900 
 
    ![Two-factor setup](images/admin-two-factor-setup.png)
 
-3. **Choose the theme** if you like: **System**, **Light** or **Dark** at the top right. Light and Dark are stored with
-   your account and apply on every device you sign in from.
+3. **Choose the theme** if you like, in the theme menu at the top right: **Standard** (the FA-Soft company colors, the default),
+   **System** (the device's light or dark setting), **Light** or **Dark**. Your choice is stored with your account and
+   applies on every device you sign in from.
 4. **Choose the language** if you like. The admin UI follows your browser's language (English, Dutch, French or
    German; English for any other language). The language menu at the top right sets one for your account, on every
    device; **Browser** goes back to following the browser.
@@ -387,8 +388,10 @@ history` lists the versions. The [README](../README.md#recovery-tool) has every 
 ## 11. Maintenance
 
 - **Upgrades:** download the new package and run its installer again (`Install.ps1` or `sudo bash install.sh`). The
-  service stops, the program is replaced and the service starts again. Configuration, accounts, logs and your own
-  settings are kept. Make a backup first.
+  new version is copied next to the running one first; then the gateway restarts, after finishing the requests in
+  progress. On Linux the public ports stay open during the restart, so visitors only notice a short delay; on Windows
+  the restart is a gap of a few seconds. Configuration, accounts, logs and your own settings are kept. Make a backup
+  first.
 - **Backups:** download a backup regularly and keep it somewhere else. With **Include secrets** the backup contains
   your certificates' private keys, so store it encrypted.
 - **Certificates:** Let's Encrypt renews automatically. Uploaded certificates must be replaced before they expire; the

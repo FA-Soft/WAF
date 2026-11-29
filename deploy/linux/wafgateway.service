@@ -5,8 +5,11 @@
 [Unit]
 Description=WAF Gateway (reverse proxy with a web application firewall)
 Documentation=https://github.com/FA-Soft/WAF#installation
-After=network-online.target
+After=network-online.target wafgateway.socket
 Wants=network-online.target
+# The public ports, kept open by systemd across restarts (wafgateway.socket). Wants, not Requires: without the socket
+# unit the gateway opens its ports itself.
+Wants=wafgateway.socket
 
 [Service]
 # The gateway tells systemd when its listeners are up (and when it stops).
@@ -19,6 +22,7 @@ Environment=DOTNET_ENVIRONMENT=Production ASPNETCORE_ENVIRONMENT=Production DOTN
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=120
+# A stop or restart first finishes the requests in progress (at most 15 s, see GatewayApplication.ShutdownTimeout).
 TimeoutStopSec=30
 LimitNOFILE=65536
 UMask=0027
@@ -30,7 +34,8 @@ StateDirectoryMode=0750
 ConfigurationDirectory=wafgateway
 ConfigurationDirectoryMode=0750
 
-# Ports 80 and 443 without root: this one capability, and nothing else.
+# Ports 80 and 443 without root: this one capability, and nothing else. Normally systemd opens them
+# (wafgateway.socket); the gateway needs it when it opens a port itself (no socket unit, a remote admin port below 1024).
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 NoNewPrivileges=true

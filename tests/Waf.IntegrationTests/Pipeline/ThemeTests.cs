@@ -5,8 +5,8 @@ using FASoft.Waf.Web;
 namespace FASoft.Waf.IntegrationTests.Pipeline;
 
 /// <summary>
-/// The light/dark switch of the admin UI: the system setting by default; a choice is stored with the account, so it
-/// applies on every device and at the next sign-in.
+/// The color theme of the admin UI: Standard (the FA-Soft company colors) by default, also before signing in; another choice
+/// (system setting, light, dark) is stored with the account, so it applies on every device and at the next sign-in.
 /// </summary>
 public sealed partial class ThemeTests(AdminUiFixture gateway) : IClassFixture<AdminUiFixture>
 {
@@ -46,19 +46,24 @@ public sealed partial class ThemeTests(AdminUiFixture gateway) : IClassFixture<A
     }
 
     [Fact]
-    public async Task The_choice_is_kept_with_the_account_on_every_device_and_system_is_the_default()
+    public async Task The_choice_is_kept_with_the_account_on_every_device_and_standard_is_the_default()
     {
+        // Before signing in (the sign-in page): the default theme.
+        using var anonymous = Browser();
+        Assert.Equal(AdminTheme.Standard, DataTheme(await PageAsync(anonymous, AdminIdentity.LoginPath)));
+
         using var laptop = Browser();
         await gateway.SignInAsync(laptop);
-        using (var reset = await ChooseAsync(laptop, AdminTheme.System))
+        using (var reset = await ChooseAsync(laptop, AdminTheme.Standard))
         {
             Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
         }
 
-        // Default: no data-theme, so the stylesheet follows the system setting.
+        // Default: the Standard theme (FA-Soft colors), shown as the current choice of the drop-down.
         var page = await PageAsync(laptop);
-        Assert.Null(DataTheme(page));
-        Assert.Equal(AdminTheme.System, Pressed(page));
+        Assert.Equal(AdminTheme.Standard, DataTheme(page));
+        Assert.Equal(AdminTheme.Standard, Pressed(page));
+        Assert.Contains("class=\"menu-switch theme-switch\"", page, StringComparison.Ordinal);
 
         // Dark: back on the same page (with its query), now dark.
         using (var dark = await ChooseAsync(laptop, AdminTheme.Dark))
@@ -83,13 +88,23 @@ public sealed partial class ThemeTests(AdminUiFixture gateway) : IClassFixture<A
 
         Assert.Equal(AdminTheme.Light, DataTheme(await PageAsync(laptop)));
 
-        // Back to the system setting.
+        // The system setting: no data-theme, so the stylesheet follows it; stored like any other choice.
         using (var system = await ChooseAsync(laptop, AdminTheme.System))
         {
-            Assert.Null(DataTheme(await system.Content.ReadAsStringAsync(Ct)));
+            var html = await system.Content.ReadAsStringAsync(Ct);
+            Assert.Null(DataTheme(html));
+            Assert.Equal(AdminTheme.System, Pressed(html));
         }
 
         Assert.Null(DataTheme(await PageAsync(phone)));
+
+        // Back to the default.
+        using (var standard = await ChooseAsync(phone, AdminTheme.Standard))
+        {
+            Assert.Equal(AdminTheme.Standard, DataTheme(await standard.Content.ReadAsStringAsync(Ct)));
+        }
+
+        Assert.Equal(AdminTheme.Standard, DataTheme(await PageAsync(laptop)));
     }
 
     [Fact]

@@ -8,8 +8,9 @@ using Microsoft.AspNetCore.Routing;
 namespace FASoft.Waf.Web;
 
 /// <summary>
-/// The admin UI's color theme: the system setting (default), light or dark. A choice other than the system setting is
-/// stored with the account (a user claim in identity.db), so it applies at the next sign-in, on any device.
+/// The admin UI's color theme: Standard (the FA-Soft company colors, the default), the system setting, light or dark.
+/// A choice other than the default is stored with the account (a user claim in identity.db), so it applies at the next sign-in,
+/// on any device.
 /// </summary>
 /// <remarks>
 /// The sign-in cookie's principal is rebuilt from the database on every request (the security stamp is checked each
@@ -17,9 +18,11 @@ namespace FASoft.Waf.Web;
 /// </remarks>
 public static class AdminTheme
 {
-    /// <summary>Claim type of the stored theme; absent means "follow the system setting".</summary>
+    /// <summary>Claim type of the stored theme; absent means the default, <see cref="Standard"/>.</summary>
     public const string ClaimType = "waf:theme";
 
+    /// <summary>Standard: the FA-Soft company colors (navy and light blue of the logo); the default, also before signing in.</summary>
+    public const string Standard = "standard";
     public const string System = "system";
     public const string Light = "light";
     public const string Dark = "dark";
@@ -27,21 +30,31 @@ public static class AdminTheme
     /// <summary>Path of the form that changes it.</summary>
     public const string Path = "/account/theme";
 
-    /// <summary>The choices, in the order the switch shows them.</summary>
-    public static readonly IReadOnlyList<(string Value, string Label)> Choices = [(System, Text.N("System")), (Light, Text.N("Light")), (Dark, Text.N("Dark"))];
+    /// <summary>The theme when none is stored.</summary>
+    public const string Default = Standard;
 
-    /// <summary>The user's theme: <see cref="Light"/>, <see cref="Dark"/> or <see cref="System"/>.</summary>
+    /// <summary>The choices, in the order the switch shows them, with the text of their tooltip.</summary>
+    public static readonly IReadOnlyList<(string Value, string Label, string Title)> Choices =
+    [
+        (Standard, Text.N("Standard"), Text.N("The standard colors")),
+        (System, Text.N("System"), Text.N("Follow the system setting")),
+        (Light, Text.N("Light"), Text.N("Always light")),
+        (Dark, Text.N("Dark"), Text.N("Always dark")),
+    ];
+
+    /// <summary>The user's theme: <see cref="Standard"/>, <see cref="System"/>, <see cref="Light"/> or <see cref="Dark"/>.</summary>
     public static string Of(ClaimsPrincipal? user) =>
         user?.FindFirst(ClaimType)?.Value switch
         {
+            System => System,
             Light => Light,
             Dark => Dark,
-            _ => System,
+            _ => Default,
         };
 
     /// <summary>
-    /// The <c>data-theme</c> attribute of the page: only for an explicit choice. Without it the stylesheet follows the
-    /// system setting.
+    /// The <c>data-theme</c> attribute of the page; none for <see cref="System"/>, so the stylesheet follows the system
+    /// setting.
     /// </summary>
     public static string? DataAttribute(ClaimsPrincipal? user)
     {
@@ -49,9 +62,9 @@ public static class AdminTheme
         return theme == System ? null : theme;
     }
 
-    public static bool IsValid(string? theme) => theme is System or Light or Dark;
+    public static bool IsValid(string? theme) => theme is Standard or System or Light or Dark;
 
-    /// <summary>Stores <paramref name="theme"/> for <paramref name="user"/>; <see cref="System"/> removes the stored choice.</summary>
+    /// <summary>Stores <paramref name="theme"/> for <paramref name="user"/>; <see cref="Default"/> removes the stored choice.</summary>
     public static async Task<IdentityResult> SaveAsync(UserManager<IdentityUser> users, IdentityUser user, string theme)
     {
         ArgumentNullException.ThrowIfNull(users);
@@ -70,7 +83,7 @@ public static class AdminTheme
             }
         }
 
-        return theme == System
+        return theme == Default
             ? IdentityResult.Success
             : await users.AddClaimAsync(user, new Claim(ClaimType, theme)).ConfigureAwait(false);
     }

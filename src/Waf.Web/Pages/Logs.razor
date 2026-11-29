@@ -27,7 +27,7 @@
     </div>
 }
 
-<form method="get" action="logs" class="log-filter" role="search" aria-label="@T("Filter the request log")">
+<form method="get" action="logs" class="log-filter" data-auto-apply role="search" aria-label="@T("Filter the request log")">
     @if (_query.From is { } periodFrom)
     {
         <input type="hidden" name="from" value="@periodFrom.ToUnixTimeSeconds()" />

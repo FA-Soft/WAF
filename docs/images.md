@@ -279,7 +279,7 @@ The login history: sign-ins, failed attempts (highlighted), lockouts and sign-ou
 
 ## Light and dark theme
 
-The switch at the top right: **System** (the default) follows the device's setting; **Light** or **Dark** is stored with the account, so it applies at the next sign-in on any device. The dashboard and the request log with **Dark** chosen:
+The theme menu at the top right: **Standard** (the FA-Soft company colors) is the default; **System** follows the device's setting; **Light** or **Dark** is stored with the account, so it applies at the next sign-in on any device. The dashboard and the request log with **Dark** chosen:
 
 ![Dashboard in the dark theme](images/admin-dashboard-dark.png)
 

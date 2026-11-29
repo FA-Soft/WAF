@@ -24,6 +24,12 @@ internal static partial class GatewayApplication
     /// <summary>The Windows service name and systemd identifier.</summary>
     public const string ServiceName = "WafGateway";
 
+    /// <summary>
+    /// How long a stop or restart waits for requests in progress. Below the service manager's own limit
+    /// (TimeoutStopSec=30 in wafgateway.service, 30 s for a Windows service).
+    /// </summary>
+    public static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(15);
+
     /// <summary>Process exit code used when the gateway cannot start.</summary>
     public const int StartupFailureExitCode = 1;
 
@@ -135,7 +141,13 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<IRemoteAdminAccess>(sp => sp.GetRequiredService<RemoteAdminAccess>());
         builder.Services.AddHostedService<RemoteAdminRefresher>();
 
-        builder.WebHost.ConfigureKestrel(kestrel => KestrelListeners.Configure(kestrel, endpoints, dedicatedPort));
+        // Ports systemd keeps open across restarts (socket activation, wafgateway.socket); the others are opened here.
+        var inherited = SystemdSocketActivation.TakeListeners();
+        builder.WebHost.ConfigureKestrel(kestrel => KestrelListeners.Configure(kestrel, endpoints, dedicatedPort, inherited));
+
+        // A restart (an upgrade) first finishes the requests in progress; new connections wait meanwhile (with socket
+        // activation in the kernel's queue). Connections that stay open (WebSockets, long downloads) end after this.
+        builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = ShutdownTimeout);
 
         configureServices?.Invoke(builder.Services);
         var app = builder.Build();
