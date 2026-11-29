@@ -99,13 +99,14 @@ public sealed class LayoutTests
             "/detection/exclusions/new", "/certificates", "/certificates/upload", "/library", "/test-request",
             "/history", $"/history/{version}", "/audit", "/backup", "/import", "/remote-access", "/locations",
             "/ai", "/ai/settings", "/account", "/account/history", "/account/two-factor",
+            "/users", "/users/new", "/teams", "/email",
         ];
 
         var cookies = gateway.AdminCookies.GetAllCookies()
             .Select(c => new Microsoft.Playwright.Cookie { Name = c.Name, Value = c.Value, Domain = "127.0.0.1", Path = "/", HttpOnly = c.HttpOnly })
             .ToList();
         var problems = new List<string>();
-        foreach (var (width, height, mobile) in new[] { (320, 640, true), (360, 780, true), (390, 844, true), (1280, 720, false) })
+        foreach (var (width, height, mobile) in new[] { (320, 640, true), (360, 780, true), (390, 844, true), (1280, 720, false), (2560, 1440, false) })
         {
             foreach (var locale in new[] { "en-US", "de-DE" })
             {
@@ -150,5 +151,62 @@ public sealed class LayoutTests
         }
 
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public async Task On_a_wide_screen_the_page_is_centred_and_the_content_uses_the_width()
+    {
+        var playwright = await Playwright.CreateAsync();
+        var browser = await LaunchAsync(playwright);
+        if (browser is null)
+        {
+            playwright.Dispose();
+            Assert.Skip("No browser for Playwright on this machine.");
+            return;
+        }
+
+        using var _ = playwright;
+        await using var __ = browser;
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+        var cookies = gateway.AdminCookies.GetAllCookies()
+            .Select(c => new Microsoft.Playwright.Cookie { Name = c.Name, Value = c.Value, Domain = "127.0.0.1", Path = "/", HttpOnly = c.HttpOnly })
+            .ToList();
+
+        async Task<(double ShellLeft, double ShellWidth, double ContentWidth, int TilesInFirstRow)> MeasureAsync(int width, string path)
+        {
+            await using var context = await browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = 1200 } });
+            await context.AddCookiesAsync(cookies);
+            var page = await context.NewPageAsync();
+            await page.GotoAsync($"http://127.0.0.1:{gateway.AdminPort}{path}", new() { WaitUntil = WaitUntilState.Load });
+            await page.WaitForTimeoutAsync(300);
+            var shell = await page.EvaluateAsync<double[]>("(() => { const r = document.querySelector('.shell').getBoundingClientRect(); return [r.left, r.width]; })()");
+            var content = await page.EvaluateAsync<double>("document.querySelector('.content').getBoundingClientRect().width");
+            var tiles = await page.EvaluateAsync<int>("(() => { const cards = [...document.querySelectorAll('.cards > .card')]; if (cards.length === 0) return 0; const top = cards[0].getBoundingClientRect().top; return cards.filter(c => Math.abs(c.getBoundingClientRect().top - top) < 2).length; })()");
+            return (shell[0], shell[1], content, tiles);
+        }
+
+        // Wider than 1920 px: the page is 1920 px wide, in the middle.
+        var wide = await MeasureAsync(2560, "/");
+        Assert.Equal(1920, wide.ShellWidth, 1);
+        Assert.Equal(320, wide.ShellLeft, 1);
+
+        // The content uses the width next to the menu, and the tiles float over it (all seven in one row).
+        Assert.True(wide.ContentWidth > 1650, $"content {wide.ContentWidth} px");
+        Assert.Equal(7, wide.TilesInFirstRow);
+
+        // Up to 1920 px the page fills the screen.
+        var full = await MeasureAsync(1920, "/");
+        Assert.Equal(0, full.ShellLeft, 1);
+        Assert.Equal(1920, full.ShellWidth, 1);
+
+        // The traffic chart uses the whole width of the content.
+        await using var context = await browser.NewContextAsync(new() { ViewportSize = new() { Width = 2560, Height = 1200 } });
+        await context.AddCookiesAsync(cookies);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync($"http://127.0.0.1:{gateway.AdminPort}/performance", new() { WaitUntil = WaitUntilState.Load });
+        await page.WaitForSelectorAsync("#perf-chart canvas", new() { Timeout = 30_000 });
+        var chart = await page.EvaluateAsync<double>("document.querySelector('#perf-chart canvas').getBoundingClientRect().width");
+        Assert.True(chart > 1500, $"chart {chart} px");
     }
 }
