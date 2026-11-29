@@ -3,6 +3,7 @@
 @using System.Text
 @inject IGatewayConfigurationService Configurations
 @inject NavigationManager Navigation
+@inject AdminDirectory Directory
 
 <PageTitle>@T("Import a configuration") · @ProductInfo.Name</PageTitle>
 
@@ -80,6 +81,19 @@ else
                         <p class="muted">@Plural(_preview.KeptSecrets, "The file was exported without secrets: {0} secret value is kept from the running configuration.", "The file was exported without secrets: {0} secret values are kept from the running configuration.")</p>
                     }
 
+                    @if (_unknownAccess.Count > 0)
+                    {
+                        <div class="alert alert-warning" role="note" id="unknown-access">
+                            <p>@T("The sign-in of these routes names users or teams that do not exist on this gateway. They give nobody access until you make them (the names are kept):")</p>
+                            <ul>
+                                @foreach (var (route, names) in _unknownAccess)
+                                {
+                                    <li>@route: @string.Join(", ", names)</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+
                     <ChangeList Changes="_preview.Changes" Before="_active.Configuration" After="_preview.Candidate!" />
                     <p class="muted">@TM("Importing creates version {0} and takes effect immediately, without a restart. You can roll it back on the <a href=\"history\">history page</a>.", _active.Version + 1)</p>
                 }
@@ -101,6 +115,7 @@ else
     private ImportPreview? _preview;
     private IReadOnlyList<string> _errors = [];
     private string? _notice;
+    private IReadOnlyList<(string Route, IReadOnlyList<string> Names)> _unknownAccess = [];
 
     [CascadingParameter]
     public HttpContext? HttpContext { get; set; }
@@ -112,6 +127,21 @@ else
     {
         Model ??= new ImportFormModel();
         _active = await Configurations.GetActiveAsync(CancellationToken.None);
+    }
+
+    private async Task FindUnknownAccessAsync()
+    {
+        _unknownAccess = [];
+        if (_preview?.Candidate is not { } candidate)
+        {
+            return;
+        }
+
+        var users = (await Directory.UsersAsync()).Select(u => u.UserName).ToList();
+        var teams = (await Directory.TeamsAsync()).Select(t => t.Name).ToList();
+        _unknownAccess = [.. candidate.Routes.Where(r => r.Access.Enabled)
+            .Select(r => (r.Name, Names: RouteAccessNames.Unknown(r.Access, users, teams)))
+            .Where(x => x.Names.Count > 0)];
     }
 
     private async Task HandleAsync()
@@ -132,6 +162,7 @@ else
 
         var active = _active!;
         _preview = ConfigurationImport.Preview(model.Json, active.Configuration);
+        await FindUnknownAccessAsync();
 
         if (model.Command == "apply" && _preview.CanApply)
         {

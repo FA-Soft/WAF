@@ -5,6 +5,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name=" or " xml:space="preserve"><value> of </value></data>
   <data name="'Failover' must be between 1 and {0} (was {1}); leave it out for a primary destination." xml:space="preserve"><value>'Failover' moet tussen 1 en {0} liggen (was {1}); laat het weg voor een primaire bestemming.</value></data>
   <data name="'Match' is missing." xml:space="preserve"><value>'Match' ontbreekt.</value></data>
   <data name="'ResolveIntervalSeconds' only applies with a MAC address." xml:space="preserve"><value>'ResolveIntervalSeconds' geldt alleen met een MAC-adres.</value></data>
@@ -22,6 +23,7 @@
   <data name="'{0}': {1}." xml:space="preserve"><value>'{0}': {1}.</value></data>
   <data name="(no route)" xml:space="preserve"><value>(geen route)</value></data>
   <data name="(none available)" xml:space="preserve"><value>(geen beschikbaar)</value></data>
+  <data name="(not enforced yet)" xml:space="preserve"><value>(nog niet afgedwongen)</value></data>
   <data name="(not set)" xml:space="preserve"><value>(niet ingesteld)</value></data>
   <data name="(optional)" xml:space="preserve"><value>(optioneel)</value></data>
   <data name="(the name cannot be changed because rules may refer to it)" xml:space="preserve"><value>(de naam kan niet worden gewijzigd omdat regels ernaar kunnen verwijzen)</value></data>
@@ -96,6 +98,7 @@
   <data name="Add to the team" xml:space="preserve"><value>Aan het team toevoegen</value></data>
   <data name="Address: {0}" xml:space="preserve"><value>Adres: {0}</value></data>
   <data name="Addresses known" xml:space="preserve"><value>Bekende adressen</value></data>
+  <data name="Adds a route for the path in front of an existing route, with the same host names and backends. Visitors of the path must sign in as one of the users, or a member of one of the teams, you enter; the access ends after the idle time (no requests) or the maximum open time since signing in, whichever comes first. The rest of the site stays as it is. Names that do not exist yet (Users and Teams pages) give nobody access." xml:space="preserve"><value>Voegt een route toe voor het pad, vóór een bestaande route, met dezelfde hostnamen en backends. Bezoekers van het pad moeten zich aanmelden als een van de gebruikers, of als lid van een van de teams, die u invoert; de toegang eindigt na de inactiviteitstijd (geen verzoeken) of de maximale open tijd sinds het aanmelden, wat het eerst komt. De rest van de site blijft zoals die is. Namen die nog niet bestaan (pagina's Gebruikers en Teams) geven niemand toegang.</value></data>
   <data name="Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (the Client locations page) switched on; addresses that are not looked up yet pass." xml:space="preserve"><value>Voegt een regel toe die clients blokkeert waarvan de locatie zegt dat ze een proxy, VPN of anonimiseerder zijn. Daarvoor moeten de locaties van clients aan staan (de pagina Locaties van clients); adressen die nog niet zijn opgezocht, worden doorgelaten.</value></data>
   <data name="Adds a rule that blocks requests from every other country to the path (/ for the whole site). It needs client locations (the Client locations page) or the offline country file. Local network addresses are never blocked by it. The first requests of a new address arrive before its location is known: tick &quot;Also refuse unknown locations&quot; to block those too." xml:space="preserve"><value>Voegt een regel toe die verzoeken uit elk ander land naar het pad blokkeert (/ voor de hele site). Daarvoor zijn locaties van clients nodig (de pagina Locaties van clients) of het offline landenbestand. Adressen van het lokale netwerk blokkeert hij nooit. De eerste verzoeken van een nieuw adres komen aan voordat de locatie bekend is: vink "Ook onbekende locaties weigeren" aan om die ook te blokkeren.</value></data>
   <data name="Administrator" xml:space="preserve"><value>Beheerder</value></data>
@@ -106,6 +109,7 @@
   <data name="All requests of the period by the country of their client: all traffic, the good traffic, and the traffic the gateway blocked (rules, attack detection, rate limits, IP block lists). Countries come from client locations or the offline country file; &quot;Unknown&quot; are clients whose location was not known at the time, &quot;Local network&quot; those from local addresses. Counted per minute and coarser, without the route." xml:space="preserve"><value>Alle verzoeken van de periode naar het land van hun client: al het verkeer, het goede verkeer en het verkeer dat de gateway blokkeerde (regels, aanvalsdetectie, snelheidslimieten, IP-blokkeerlijsten). Landen komen uit de locaties van clients of het offline landenbestand; "Onbekend" zijn clients waarvan de locatie toen nog niet bekend was, "Lokaal netwerk" die van lokale adressen. Geteld per minuut en grover, zonder de route.</value></data>
   <data name="All traffic" xml:space="preserve"><value>Al het verkeer</value></data>
   <data name="Allow only some countries" xml:space="preserve"><value>Alleen bepaalde landen toelaten</value></data>
+  <data name="Allowed by the firewall, but this route needs a sign-in: the visitor must sign in as one of the chosen users first." xml:space="preserve"><value>Toegestaan door de firewall, maar deze route vraagt een aanmelding: de bezoeker moet zich eerst aanmelden als een van de gekozen gebruikers.</value></data>
   <data name="Also an administrator through the team {0}." xml:space="preserve"><value>Ook beheerder via het team {0}.</value></data>
   <data name="Also refuse unknown locations" xml:space="preserve"><value>Ook onbekende locaties weigeren</value></data>
   <data name="API key (optional)" xml:space="preserve"><value>API-sleutel (optioneel)</value></data>
@@ -317,9 +321,13 @@
   <data name="Choose a new password." xml:space="preserve"><value>Kies een nieuw wachtwoord.</value></data>
   <data name="Choose a password that is different from the one-time password." xml:space="preserve"><value>Kies een wachtwoord dat anders is dan het eenmalige wachtwoord.</value></data>
   <data name="Choose a password." xml:space="preserve"><value>Kies een wachtwoord.</value></data>
+  <data name="Choose a route" xml:space="preserve"><value>Kies een route</value></data>
   <data name="Choose a user name." xml:space="preserve"><value>Kies een gebruikersnaam.</value></data>
+  <data name="Choose at least one user or team below." xml:space="preserve"><value>Kies hieronder minstens één gebruiker of team.</value></data>
+  <data name="Choose at least one user or team, or nobody could ever open the route." xml:space="preserve"><value>Kies minstens één gebruiker of team, anders kan niemand de route ooit openen.</value></data>
   <data name="Choose host names" xml:space="preserve"><value>Hostnamen kiezen</value></data>
   <data name="Choose seconds, minutes, hours or days." xml:space="preserve"><value>Kies seconden, minuten, uren of dagen.</value></data>
+  <data name="Choose the route whose backends the protected path should use." xml:space="preserve"><value>Kies de route waarvan de backends het beveiligde pad moet gebruiken.</value></data>
   <data name="Clean up now" xml:space="preserve"><value>Nu opschonen</value></data>
   <data name="Cleanup failed: {0}" xml:space="preserve"><value>Opschonen mislukt: {0}</value></data>
   <data name="Cleanup finished: {0} entries removed." xml:space="preserve"><value>Opschonen klaar: {0} regels verwijderd.</value></data>
@@ -461,6 +469,7 @@
   <data name="Enter at least one country code, e.g. BE." xml:space="preserve"><value>Geef ten minste één landcode op, bijv. BE.</value></data>
   <data name="Enter at least one IP address or range that may still open the path, e.g. 203.0.113.0/24." xml:space="preserve"><value>Voer minstens één IP-adres of -bereik in dat het pad nog mag openen, bijv. 203.0.113.0/24.</value></data>
   <data name="Enter at least one backend, e.g. http://10.0.0.5:8080 or a target such as nas/web." xml:space="preserve"><value>Voer minstens één backend in, bijv. http://10.0.0.5:8080 of een doel zoals nas/web.</value></data>
+  <data name="Enter at least one user or team, or nobody could ever open the path." xml:space="preserve"><value>Voer minstens één gebruiker of team in, anders kan niemand het pad ooit openen.</value></data>
   <data name="Enter one of the recovery codes you saved when you turned on two-factor sign-in. Each code works once." xml:space="preserve"><value>Voer een van de herstelcodes in die u bewaarde toen u aanmelden in twee stappen aanzette. Elke code werkt één keer.</value></data>
   <data name="Enter the 6-digit code that your authenticator app shows for {0}." xml:space="preserve"><value>Voer de 6-cijferige code in die uw authenticator-app toont voor {0}.</value></data>
   <data name="Enter the 6-digit code the app now shows." xml:space="preserve"><value>Voer de 6-cijferige code in die de app nu toont.</value></data>
@@ -569,6 +578,8 @@
   <data name="How many public requests the gateway handles, and how many of them are good, bad or failed. Good: forwarded, redirected or answered. Bad: blocked, rate limited, refused (fail-closed) or without a route. Failed: no backend answered. Live shows the last minutes, updated every second; the other periods come from the traffic history, which keeps older data coarser (per second for 3 days, up to per month for 3 years)." xml:space="preserve"><value>Hoeveel openbare aanvragen de gateway afhandelt, en hoeveel daarvan goed, slecht of mislukt zijn. Goed: doorgestuurd, omgeleid of beantwoord. Slecht: geblokkeerd, begrensd, geweigerd (fail-closed) of zonder route. Mislukt: geen backend antwoordde. Live toont de laatste minuten, elke seconde bijgewerkt; de andere perioden komen uit de verkeersgeschiedenis, die oudere gegevens grover bewaart (per seconde voor 3 dagen, tot per maand voor 3 jaar).</value></data>
   <data name="I accept the &lt;a href=&quot;https://letsencrypt.org/repository/&quot; rel=&quot;noopener noreferrer&quot; target=&quot;_blank&quot;&gt;Let's Encrypt subscriber agreement&lt;/a&gt;" xml:space="preserve"><value>Ik aanvaard de &lt;a href="https://letsencrypt.org/repository/" rel="noopener noreferrer" target="_blank"&gt;abonneeovereenkomst van Let's Encrypt&lt;/a&gt;</value></data>
   <data name="I have saved the recovery codes" xml:space="preserve"><value>Ik heb de herstelcodes bewaard</value></data>
+  <data name="I understand: delete it anyway" xml:space="preserve"><value>Ik begrijp het: toch verwijderen</value></data>
+  <data name="Idle time (minutes)" xml:space="preserve"><value>Inactiviteitstijd (minuten)</value></data>
   <data name="If you did not expect this e-mail, ignore it: nobody can use the account without the one-time password." xml:space="preserve"><value>Verwachtte u deze e-mail niet, negeer hem dan: niemand kan het account gebruiken zonder het eenmalige wachtwoord.</value></data>
   <data name="Invitation" xml:space="preserve"><value>Uitnodiging</value></data>
   <data name="Invitation expired" xml:space="preserve"><value>Uitnodiging verlopen</value></data>
@@ -674,6 +685,7 @@
   <data name="Manage rules" xml:space="preserve"><value>Regels beheren</value></data>
   <data name="Matched a log-only rule" xml:space="preserve"><value>Kwam overeen met een regel om alleen te loggen</value></data>
   <data name="MatchUnknownLocation is only used with the location fields (Country, Region, Asn, IsProxy)." xml:space="preserve"><value>MatchUnknownLocation wordt alleen gebruikt bij de locatievelden (Country, Region, Asn, IsProxy).</value></data>
+  <data name="Maximum open time (hours)" xml:space="preserve"><value>Maximale open tijd (uren)</value></data>
   <data name="Maximum size (MB)" xml:space="preserve"><value>Maximale grootte (MB)</value></data>
   <data name="May use the whole admin UI." xml:space="preserve"><value>Mag de hele beheeromgeving gebruiken.</value></data>
   <data name="Median" xml:space="preserve"><value>Mediaan</value></data>
@@ -750,7 +762,9 @@
   <data name="No sources in this period (sources are kept per minute and coarser)." xml:space="preserve"><value>Geen bronnen in deze periode (bronnen worden per minuut en grover bewaard).</value></data>
   <data name="No targets yet. Routes forward to addresses such as http://10.0.0.5:8080. Add a target to give a machine and its ports a name that routes can use." xml:space="preserve"><value>Nog geen doelen. Routes sturen door naar adressen zoals http://10.0.0.5:8080. Voeg een doel toe om een machine en haar poorten een naam te geven die routes kunnen gebruiken.</value></data>
   <data name="No teams yet." xml:space="preserve"><value>Nog geen teams.</value></data>
+  <data name="No teams yet. Make them on the &lt;a href=&quot;teams&quot;&gt;Teams&lt;/a&gt; page." xml:space="preserve"><value>Nog geen teams. Maak ze op de pagina &lt;a href="teams"&gt;Teams&lt;/a&gt;.</value></data>
   <data name="No unusual traffic noticed." xml:space="preserve"><value>Geen ongewoon verkeer opgemerkt.</value></data>
+  <data name="No users yet. Invite them on the &lt;a href=&quot;users&quot;&gt;Users&lt;/a&gt; page." xml:space="preserve"><value>Nog geen gebruikers. Nodig ze uit op de pagina &lt;a href="users"&gt;Gebruikers&lt;/a&gt;.</value></data>
   <data name="No versions stored yet." xml:space="preserve"><value>Nog geen versies opgeslagen.</value></data>
   <data name="None" xml:space="preserve"><value>Geen</value></data>
   <data name="None in this period." xml:space="preserve"><value>Geen in deze periode.</value></data>
@@ -759,6 +773,7 @@
   <data name="none yet" xml:space="preserve"><value>nog geen</value></data>
   <data name="None: attack detection checks every path." xml:space="preserve"><value>Geen: aanvalsdetectie controleert elk pad.</value></data>
   <data name="Not a valid IP address or range: {0}" xml:space="preserve"><value>Geen geldig IP-adres of -bereik: {0}</value></data>
+  <data name="Not enforced yet: the gateway does not ask visitors to sign in until a later version, so the route is still public. The settings are stored already." xml:space="preserve"><value>Nog niet afgedwongen: de gateway vraagt bezoekers pas in een latere versie zich aan te melden, dus de route is nog openbaar. De instellingen worden al bewaard.</value></data>
   <data name="Not found" xml:space="preserve"><value>Niet gevonden</value></data>
   <data name="Not found: no traffic" xml:space="preserve"><value>Niet gevonden: geen verkeer</value></data>
   <data name="Not in a team. Add users to a team on the Teams page." xml:space="preserve"><value>Niet in een team. Voeg gebruikers toe aan een team op de pagina Teams.</value></data>
@@ -778,6 +793,7 @@
   <data name="Notices of unusual traffic" xml:space="preserve"><value>Meldingen van ongewoon verkeer</value></data>
   <data name="Of the PFX file or the encrypted private key." xml:space="preserve"><value>Van het PFX-bestand of de versleutelde privésleutel.</value></data>
   <data name="Off" xml:space="preserve"><value>Uit</value></data>
+  <data name="Off: the route is public." xml:space="preserve"><value>Uit: de route is openbaar.</value></data>
   <data name="Often simpler: a fixed address (DHCP reservation) in your router, or the device's host name." xml:space="preserve"><value>Vaak eenvoudiger: een vast adres (DHCP-reservering) in uw router, of de hostnaam van het apparaat.</value></data>
   <data name="Older" xml:space="preserve"><value>Ouder</value></data>
   <data name="Older entries are removed. 0 keeps entries regardless of age; the size limit still applies." xml:space="preserve"><value>Oudere regels worden verwijderd. 0 bewaart regels ongeacht hun leeftijd; de groottegrens geldt nog steeds.</value></data>
@@ -797,6 +813,7 @@
   <data name="Only a proposal that was not applied can be discarded." xml:space="preserve"><value>Alleen een voorstel dat niet is toegepast, kan worden verworpen.</value></data>
   <data name="Only bad requests from {0}." xml:space="preserve"><value>Alleen slechte aanvragen van {0}.</value></data>
   <data name="Only bad requests to {0}." xml:space="preserve"><value>Alleen slechte aanvragen naar {0}.</value></data>
+  <data name="Only chosen users and teams may open a path such as /admin, after signing in; the access ends after a time." xml:space="preserve"><value>Alleen gekozen gebruikers en teams mogen een pad zoals /admin openen, na aanmelden; de toegang eindigt na een tijd.</value></data>
   <data name="Only count requests where (optional)" xml:space="preserve"><value>Alleen verzoeken tellen waarbij (optioneel)</value></data>
   <data name="Only for backends you control on a trusted network, e.g. a local IIS with a self-signed certificate." xml:space="preserve"><value>Alleen voor backends die u beheert op een vertrouwd netwerk, bijv. een lokale IIS met een zelfondertekend certificaat.</value></data>
   <data name="Only for devices on the gateway's own network (not behind a router or VPN). Devices with a private (random) Wi-Fi address need that turned off for this network. When the device is not found for 10 minutes, its routes get no traffic until it is back." xml:space="preserve"><value>Alleen voor apparaten op het eigen netwerk van de gateway (niet achter een router of VPN). Bij apparaten met een privé (willekeurig) wifi-adres moet dat voor dit netwerk uitgezet worden. Als het apparaat 10 minuten niet gevonden wordt, krijgen de routes ervan geen verkeer tot het terug is.</value></data>
@@ -874,6 +891,7 @@
   <data name="Proposals" xml:space="preserve"><value>Voorstellen</value></data>
   <data name="Protect a backend" xml:space="preserve"><value>Een backend beschermen</value></data>
   <data name="Protect a login page" xml:space="preserve"><value>Een aanmeldpagina beschermen</value></data>
+  <data name="Protect a path with a sign-in" xml:space="preserve"><value>Een pad beveiligen met een aanmelding</value></data>
   <data name="Protecting" xml:space="preserve"><value>Beschermt</value></data>
   <data name="Proxy" xml:space="preserve"><value>Proxy</value></data>
   <data name="Public requests completed in the last second, pushed by the gateway every second while this page is open. Good: forwarded, redirected or answered. Bad: blocked, rate limited, refused (fail-closed) or without a route. Failed: no backend answered. The addresses are the sources of the most bad requests in the last minute." xml:space="preserve"><value>Openbare aanvragen die in de laatste seconde zijn afgehandeld, elke seconde doorgestuurd door de gateway zolang deze pagina open is. Goed: doorgestuurd, omgeleid of beantwoord. Slecht: geblokkeerd, begrensd, geweigerd (fail-closed) of zonder route. Mislukt: geen backend antwoordde. De adressen zijn de bronnen van de meeste slechte aanvragen in de laatste minuut.</value></data>
@@ -960,6 +978,7 @@
   <data name="Requests that would be blocked are logged but let through." xml:space="preserve"><value>Verzoeken die geblokkeerd zouden worden, worden gelogd maar doorgelaten.</value></data>
   <data name="Requests under /api go to a separate API server; the rest of the site is unaffected." xml:space="preserve"><value>Verzoeken onder /api gaan naar een aparte API-server; de rest van de site verandert niet.</value></data>
   <data name="Requests under {0}" xml:space="preserve"><value>Verzoeken onder {0}</value></data>
+  <data name="Require a sign-in" xml:space="preserve"><value>Aanmelding vereisen</value></data>
   <data name="Require an API key header" xml:space="preserve"><value>Een API-sleutelheader vereisen</value></data>
   <data name="Reset the password" xml:space="preserve"><value>Het wachtwoord opnieuw instellen</value></data>
   <data name="Response time in milliseconds ({0}, logarithmic scale)" xml:space="preserve"><value>Responstijd in milliseconden ({0}, logaritmische schaal)</value></data>
@@ -982,6 +1001,7 @@
   <data name="Route '{0}' {1} (version {2})." xml:space="preserve"><value>Route '{0}' {1} (versie {2}).</value></data>
   <data name="Route '{0}' {1}." xml:space="preserve"><value>Route '{0}' {1}.</value></data>
   <data name="Route templates" xml:space="preserve"><value>Sjablonen voor routes</value></data>
+  <data name="Route to copy" xml:space="preserve"><value>Te kopiëren route</value></data>
   <data name="Routes" xml:space="preserve"><value>Routes</value></data>
   <data name="Routes with &quot;Tell browsers to use HTTPS only&quot; send this header on HTTPS responses. Browsers then use HTTPS for the host name for the time below, even when someone types http://. Which routes send it is chosen per route." xml:space="preserve"><value>Routes met "Browsers alleen HTTPS laten gebruiken" sturen deze header mee op HTTPS-antwoorden. Browsers gebruiken dan HTTPS voor de hostnaam gedurende de tijd hieronder, ook als iemand http:// typt. Welke routes hem sturen, kiest u per route.</value></data>
   <data name="Rule" xml:space="preserve"><value>Regel</value></data>
@@ -1004,9 +1024,12 @@
   <data name="Send the invitation again" xml:space="preserve"><value>De uitnodiging opnieuw versturen</value></data>
   <data name="Sends a new one-time password by e-mail. The old one stops working." xml:space="preserve"><value>Stuurt een nieuw eenmalig wachtwoord per e-mail. Het oude werkt niet meer.</value></data>
   <data name="Sends a one-time password by e-mail, like an invitation: the user chooses a new password and sets up two-factor sign-in again. All their sessions end." xml:space="preserve"><value>Stuurt een eenmalig wachtwoord per e-mail, zoals een uitnodiging: de gebruiker kiest een nieuw wachtwoord en stelt tweestapsaanmelding opnieuw in. Al hun sessies eindigen.</value></data>
+  <data name="Set the idle time, the maximum open time or both." xml:space="preserve"><value>Stel de inactiviteitstijd, de maximale open tijd of beide in.</value></data>
   <data name="SHA-256 thumbprint" xml:space="preserve"><value>SHA-256-vingerafdruk</value></data>
   <data name="Sign in first." xml:space="preserve"><value>Meld u eerst aan.</value></data>
   <data name="Sign in with these, then choose your own password and set up two-factor sign-in with an authenticator app on your phone. The one-time password works for {0} hours and only until you have chosen your own." xml:space="preserve"><value>Meld u hiermee aan, kies daarna uw eigen wachtwoord en stel tweestapsaanmelding in met een authenticator-app op uw telefoon. Het eenmalige wachtwoord werkt {0} uur en alleen totdat u uw eigen wachtwoord hebt gekozen.</value></data>
+  <data name="Sign-in" xml:space="preserve"><value>Aanmelding</value></data>
+  <data name="Sign-in: {0}; ends after {1}" xml:space="preserve"><value>Aanmelding: {0}; eindigt na {1}</value></data>
   <data name="Signing in needs your password and a 6-digit code from an authenticator app on your phone (for example Microsoft Authenticator, Google Authenticator or 1Password)." xml:space="preserve"><value>Aanmelden vraagt uw wachtwoord en een code van 6 cijfers uit een authenticator-app op uw telefoon (bijvoorbeeld Microsoft Authenticator, Google Authenticator of 1Password).</value></data>
   <data name="SQL injection" xml:space="preserve"><value>SQL-injectie</value></data>
   <data name="SQL injection detection" xml:space="preserve"><value>Detectie van SQL-injectie</value></data>
@@ -1105,6 +1128,7 @@
   <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Zet de detectie aan van SQL-injectie, cross-site scripting, path traversal, commando-injectie en aanvalstools, en voegt twee regels toe: één blokkeert verzoeken naar verborgen bestanden en restanten die nooit openbaar mogen zijn (.git, .env, back-upkopieën zoals index.php.bak, dumps zoals backup.zip), de andere blokkeert de methoden TRACE en TRACK, die alleen worden gebruikt om servers af te tasten.</value></data>
   <data name="System" xml:space="preserve"><value>Systeem</value></data>
   <data name="Team" xml:space="preserve"><value>Team</value></data>
+  <data name="Team names, one per line (see the Teams page). All their members may open the path." xml:space="preserve"><value>Teamnamen, één per regel (zie de pagina Teams). Alle leden mogen het pad openen.</value></data>
   <data name="Team {0}" xml:space="preserve"><value>Team {0}</value></data>
   <data name="Teams" xml:space="preserve"><value>Teams</value></data>
   <data name="That is too long for an e-mail address." xml:space="preserve"><value>Dat is te lang voor een e-mailadres.</value></data>
@@ -1115,6 +1139,9 @@
   <data name="That user does not exist." xml:space="preserve"><value>Die gebruiker bestaat niet.</value></data>
   <data name="That user has no e-mail address." xml:space="preserve"><value>Die gebruiker heeft geen e-mailadres.</value></data>
   <data name="That would leave nobody who can administer the WAF. Make another user, or a team with at least one member, a WAF Administrator first." xml:space="preserve"><value>Dan zou niemand meer de WAF kunnen beheren. Maak eerst een andere gebruiker, of een team met minstens één lid, WAF-beheerder.</value></data>
+  <data name="The access ends after the idle time (no requests through this route) or after the maximum open time since signing in, whichever comes first. Then the visitor signs in again." xml:space="preserve"><value>De toegang eindigt na de inactiviteitstijd (geen verzoeken via deze route) of na de maximale open tijd sinds het aanmelden, wat het eerst komt. Daarna meldt de bezoeker zich opnieuw aan.</value></data>
+  <data name="The access ends after this long without requests. 1 to 60; empty: no idle limit." xml:space="preserve"><value>De toegang eindigt na zo lang zonder verzoeken. 1 tot 60; leeg: geen limiet.</value></data>
+  <data name="The access ends this long after signing in, however active the user is. 1 to 12; empty: no fixed period." xml:space="preserve"><value>De toegang eindigt zo lang na het aanmelden, hoe actief de gebruiker ook is. 1 tot 12; leeg: geen vaste periode.</value></data>
   <data name="The account made at the first sign-in. It has no extra rights; like every administrator it can only be removed when another administrator remains." xml:space="preserve"><value>Het account dat bij de eerste aanmelding is gemaakt. Het heeft geen extra rechten; net als elke beheerder kan het alleen worden verwijderd als er nog een andere beheerder overblijft.</value></data>
   <data name="The API key does not look like an ip2location.io key." xml:space="preserve"><value>De API-sleutel lijkt niet op een sleutel van ip2location.io.</value></data>
   <data name="The API key is too long." xml:space="preserve"><value>De API-sleutel is te lang.</value></data>
@@ -1126,17 +1153,29 @@
   <data name="the country" xml:space="preserve"><value>het land</value></data>
   <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>Het aantal opzoekingen per dag moet tussen 1 en 10000000 liggen.</value></data>
   <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>Het aantal opzoekingen per dag moet tussen 1 en {0} liggen.</value></data>
+  <data name="The idle time is between 1 and 60 minutes." xml:space="preserve"><value>De inactiviteitstijd ligt tussen 1 en 60 minuten.</value></data>
   <data name="The invitation could not be sent: {0}" xml:space="preserve"><value>De uitnodiging kon niet worden verstuurd: {0}</value></data>
+  <data name="The maximum open time is between 1 and 12 hours." xml:space="preserve"><value>De maximale open tijd ligt tussen 1 en 12 uur.</value></data>
   <data name="The name may not contain control characters." xml:space="preserve"><value>De naam mag geen stuurtekens bevatten.</value></data>
   <data name="the network (ASN)" xml:space="preserve"><value>het netwerk (ASN)</value></data>
+  <data name="The new route for the path gets the host names and backends of this route." xml:space="preserve"><value>De nieuwe route voor het pad krijgt de hostnamen en backends van deze route.</value></data>
   <data name="The one-time password is sent here." xml:space="preserve"><value>Het eenmalige wachtwoord wordt hierheen gestuurd.</value></data>
   <data name="The people who can sign in. A WAF Administrator can use this whole admin UI; the role is held by a user directly or through a team. A new user gets an e-mail with a one-time password, and must then choose a password and set up two-factor sign-in. Other users cannot open this admin UI." xml:space="preserve"><value>De mensen die kunnen aanmelden. Een WAF-beheerder kan deze hele beheeromgeving gebruiken; de rol heeft een gebruiker rechtstreeks of via een team. Een nieuwe gebruiker krijgt een e-mail met een eenmalig wachtwoord en moet daarna een wachtwoord kiezen en tweestapsaanmelding instellen. Andere gebruikers kunnen deze beheeromgeving niet openen.</value></data>
   <data name="the region" xml:space="preserve"><value>de regio</value></data>
+  <data name="The sign-in of these routes names users or teams that do not exist on this gateway. They give nobody access until you make them (the names are kept):" xml:space="preserve"><value>De aanmelding van deze routes noemt gebruikers of teams die op deze gateway niet bestaan. Ze geven niemand toegang totdat u ze maakt (de namen blijven bewaard):</value></data>
   <data name="The standard colors" xml:space="preserve"><value>De standaardkleuren</value></data>
   <data name="The team was not made." xml:space="preserve"><value>Het team is niet gemaakt.</value></data>
   <data name="The user gets an e-mail with a one-time password that nobody else sees, not even you. With it they sign in once, then choose their own password and set up two-factor sign-in." xml:space="preserve"><value>De gebruiker krijgt een e-mail met een eenmalig wachtwoord dat niemand anders ziet, ook u niet. Daarmee meldt hij of zij zich één keer aan, kiest daarna een eigen wachtwoord en stelt tweestapsaanmelding in.</value></data>
   <data name="The user was not invited." xml:space="preserve"><value>De gebruiker is niet uitgenodigd.</value></data>
+  <data name="These names do not exist here (any more), so they give nobody access: {0}." xml:space="preserve"><value>Deze namen bestaan hier niet (meer), dus ze geven niemand toegang: {0}.</value></data>
+  <data name="This team is named on the sign-in of route {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back." xml:space="preserve"><value>Dit team staat bij de aanmelding van route {1}. Niemand komt er nog door binnen zodra het is verwijderd, en een nieuw team met dezelfde naam zou de toegang terugkrijgen.</value></data>
+  <data name="This team is named on the sign-in of routes {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back." xml:space="preserve"><value>Dit team staat bij de aanmelding van routes {1}. Niemand komt er nog door binnen zodra het is verwijderd, en een nieuw team met dezelfde naam zou de toegang terugkrijgen.</value></data>
   <data name="This team is the only administrator access: it cannot be emptied." xml:space="preserve"><value>Dit team is de enige beheerderstoegang: het kan niet worden leeggemaakt.</value></data>
+  <data name="This user is named on the sign-in of route {1}. Nobody gets in through the name any more once the user is deleted, and a new user with the same name would get the access back." xml:space="preserve"><value>Deze gebruiker staat bij de aanmelding van route {1}. Niemand komt er nog door de naam binnen zodra de gebruiker is verwijderd, en een nieuwe gebruiker met dezelfde naam zou de toegang terugkrijgen.</value></data>
+  <data name="This user is named on the sign-in of routes {1}. Nobody gets in through the name any more once the user is deleted, and a new user with the same name would get the access back." xml:space="preserve"><value>Deze gebruiker staat bij de aanmelding van routes {1}. Niemand komt er nog door de naam binnen zodra de gebruiker is verwijderd, en een nieuwe gebruiker met dezelfde naam zou de toegang terugkrijgen.</value></data>
+  <data name="Tick the box to confirm: the team is named on the sign-in of a route." xml:space="preserve"><value>Vink het vakje aan om te bevestigen: het team staat bij de aanmelding van een route.</value></data>
+  <data name="Tick the box to confirm: the user is named on the sign-in of a route." xml:space="preserve"><value>Vink het vakje aan om te bevestigen: de gebruiker staat bij de aanmelding van een route.</value></data>
+  <data name="To protect only a part of a site, for example /admin, make a separate route for that path in front of the public one, with the same backends." xml:space="preserve"><value>Om slechts een deel van een site te beveiligen, bijvoorbeeld /admin, maakt u een aparte route voor dat pad vóór de openbare, met dezelfde backends.</value></data>
   <data name="Too many wrong passwords: the account is locked for a while." xml:space="preserve"><value>Te veel foute wachtwoorden: het account is een tijdje vergrendeld.</value></data>
   <data name="TRACE and TRACK are only used to probe servers." xml:space="preserve"><value>TRACE en TRACK worden alleen gebruikt om servers af te tasten.</value></data>
   <data name="Table" xml:space="preserve"><value>Tabel</value></data>
@@ -1358,6 +1397,8 @@
   <data name="Uploaded certificates and their private keys are only in a full backup with &quot;Include secrets&quot;; restoring it adds them to this gateway's certificate store." xml:space="preserve"><value>Geüploade certificaten en hun privésleutels zitten alleen in een volledige back-up met "Geheimen meenemen"; terugzetten voegt ze toe aan de certificaatopslag van deze gateway.</value></data>
   <data name="Use 0 (no age limit) up to 3650 days." xml:space="preserve"><value>Gebruik 0 (geen leeftijdsgrens) tot 3650 dagen.</value></data>
   <data name="Use 2 to 100 times the usual level." xml:space="preserve"><value>Gebruik 2 tot 100 keer het gewone niveau.</value></data>
+  <data name="Use a value between 1 and 12 hours, or leave it empty." xml:space="preserve"><value>Gebruik een waarde tussen 1 en 12 uur, of laat het leeg.</value></data>
+  <data name="Use a value between 1 and 60 minutes, or leave it empty." xml:space="preserve"><value>Gebruik een waarde tussen 1 en 60 minuten, of laat het leeg.</value></data>
   <data name="Use at most 300 characters." xml:space="preserve"><value>Gebruik maximaal 300 tekens.</value></data>
   <data name="Use at most 64 characters for the name." xml:space="preserve"><value>Gebruik maximaal 64 tekens voor de naam.</value></data>
   <data name="Use Let's Encrypt" xml:space="preserve"><value>Let's Encrypt gebruiken</value></data>
@@ -1385,6 +1426,7 @@
   <data name="User" xml:space="preserve"><value>Gebruiker</value></data>
   <data name="User name" xml:space="preserve"><value>Gebruikersnaam</value></data>
   <data name="User name: {0}" xml:space="preserve"><value>Gebruikersnaam: {0}</value></data>
+  <data name="User names, one per line (see the Users page)." xml:space="preserve"><value>Gebruikersnamen, één per regel (zie de pagina Gebruikers).</value></data>
   <data name="User {0}" xml:space="preserve"><value>Gebruiker {0}</value></data>
   <data name="Username '{0}' is invalid, can only contain letters or digits." xml:space="preserve"><value>Gebruikersnaam '{0}' is ongeldig; alleen letters of cijfers zijn toegestaan.</value></data>
   <data name="Users" xml:space="preserve"><value>Gebruikers</value></data>
@@ -1443,6 +1485,7 @@
   <data name="Why this rule exists; shown in the list and the logs." xml:space="preserve"><value>Waarom deze regel bestaat; getoond in de lijst en de logboeken.</value></data>
   <data name="WindowSeconds must be between 1 and {0} (one day; was {1})." xml:space="preserve"><value>WindowSeconds moet tussen 1 en {0} liggen (één dag; was {1}).</value></data>
   <data name="With a path, the gateway regularly requests it on each backend and stops sending traffic to a backend that does not answer. Backends that fail real requests are always skipped for a while." xml:space="preserve"><value>Met een pad vraagt de gateway het regelmatig op bij elke backend en stuurt hij geen verkeer meer naar een backend die niet antwoordt. Backends waarbij echte verzoeken mislukken, worden altijd een tijdje overgeslagen.</value></data>
+  <data name="With a sign-in, visitors of this route must sign in as one of the chosen users, or a member of one of the chosen teams, before anything is passed on. Administrators get no automatic access: they must be chosen too." xml:space="preserve"><value>Met een aanmelding moeten bezoekers van deze route zich aanmelden als een van de gekozen gebruikers, of als lid van een van de gekozen teams, voordat iets wordt doorgegeven. Beheerders krijgen geen automatische toegang: ze moeten ook gekozen worden.</value></data>
   <data name="With API key ending in {0}." xml:space="preserve"><value>Met API-sleutel eindigend op {0}.</value></data>
   <data name="With both off, the route also works over plain http://." xml:space="preserve"><value>Met beide uit werkt de route ook via gewoon http://.</value></data>
   <data name="With two-factor sign-in, signing in needs your password and a 6-digit code from an authenticator app on your phone (for example Microsoft Authenticator, Google Authenticator or 1Password). Someone who learns your password still cannot sign in. Remote access to the admin UI requires it." xml:space="preserve"><value>Met aanmelden in twee stappen hebt u bij het aanmelden uw wachtwoord en een 6-cijferige code nodig van een authenticator-app op uw telefoon (bijvoorbeeld Microsoft Authenticator, Google Authenticator of 1Password). Iemand die uw wachtwoord kent, kan zich dan toch niet aanmelden. Toegang op afstand tot de beheeromgeving vereist het.</value></data>
@@ -1620,9 +1663,14 @@
   <data name="{0} (detection only: logged, not enforced)" xml:space="preserve"><value>{0} (alleen detectie: gelogd, niet uitgevoerd)</value></data>
   <data name="{0} (not found: no traffic)" xml:space="preserve"><value>{0} (niet gevonden: geen verkeer)</value></data>
   <data name="{0} (or not known yet)" xml:space="preserve"><value>{0} (of nog niet bekend)</value></data>
+  <data name="{0} (team)" xml:space="preserve"><value>{0} (team)</value></data>
   <data name="{0} (version {1})" xml:space="preserve"><value>{0} (versie {1})</value></data>
   <data name="{0} (version {1})." xml:space="preserve"><value>{0} (versie {1}).</value></data>
+  <data name="{0} hour after signing in" xml:space="preserve"><value>{0} uur na het aanmelden</value></data>
+  <data name="{0} hours after signing in" xml:space="preserve"><value>{0} uur na het aanmelden</value></data>
   <data name="{0} invited you to {1}." xml:space="preserve"><value>{0} heeft u uitgenodigd voor {1}.</value></data>
+  <data name="{0} minute without requests" xml:space="preserve"><value>{0} minuut zonder verzoeken</value></data>
+  <data name="{0} minutes without requests" xml:space="preserve"><value>{0} minuten zonder verzoeken</value></data>
   <data name="{0} of {1} lookups used today (UTC)." xml:space="preserve"><value>{0} van {1} opzoekingen vandaag gebruikt (UTC).</value></data>
   <data name="{0} UTC by {1}, for &lt;a href=&quot;history/{2}&quot;&gt;version {2}&lt;/a&gt;" xml:space="preserve"><value>{0} UTC door {1}, voor &lt;a href="history/{2}"&gt;versie {2}&lt;/a&gt;</value></data>
   <data name="{0} UTC: {1} by age, {2} by size" xml:space="preserve"><value>{0} UTC: {1} op leeftijd, {2} op grootte</value></data>

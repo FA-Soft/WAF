@@ -282,6 +282,16 @@ lookups, the optional API key and the status.
 
 ![Client locations](images/admin-client-locations.png)
 
+## Protect a path with a sign-in
+
+The preset: the route to copy, the users and teams, the idle time and the maximum open time, with its preview.
+
+![The preset](images/admin-preset-protect-path.png)
+
+The sign-in section of a route.
+
+![The sign-in of a route](images/admin-route-sign-in.png)
+
 ## Users and teams
 
 The users with their status (invited, active, locked), role, teams and two-factor sign-in, and the line of who can

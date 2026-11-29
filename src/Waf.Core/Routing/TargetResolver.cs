@@ -61,6 +61,7 @@ public static class TargetResolver
                 Https = route.Https,
                 ErrorMessage = route.ErrorMessage,
                 ErrorMessageTranslations = route.ErrorMessageTranslations,
+                Access = route.Access,
             };
             foreach (var destination in route.Destinations)
             {

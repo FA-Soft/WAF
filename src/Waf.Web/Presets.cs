@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using FASoft.Waf.Core.Configuration;
 using FASoft.Waf.Core.Net;
+using FASoft.Waf.Core.Routing;
 
 namespace FASoft.Waf.Web;
 
@@ -18,6 +19,9 @@ internal enum PresetInputs
     Routes = 16,
     Countries = 32,
     RefuseUnknown = 64,
+
+    /// <summary>The route to copy, the users and teams, the idle time and the maximum open time of a sign-in.</summary>
+    AccessSettings = 128,
 }
 
 /// <summary>Form model of the preset page: the preset's inputs plus the preview the user saw.</summary>
@@ -49,6 +53,26 @@ internal sealed class PresetFormModel
 
     // Checkbox: an unticked box is not posted, so the default must be false.
     public bool RefuseUnknown { get; set; }
+
+    /// <summary>The route whose host and backends the protected path gets.</summary>
+    public string? SourceRoute { get; set; }
+
+    /// <summary>User names, one per line.</summary>
+    public string? AccessUsers { get; set; }
+
+    /// <summary>Team names, one per line.</summary>
+    public string? AccessTeams { get; set; }
+
+    public int? AccessIdleMinutes { get; set; } = RouteAccessOptions.DefaultIdleMinutes;
+
+    public int? AccessMaxHours { get; set; }
+
+    private static IReadOnlyList<string> Names(string? text) =>
+        [.. (text ?? string.Empty).Split(['\n', '\r', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    public IReadOnlyList<string> AccessUserList => Names(AccessUsers);
+
+    public IReadOnlyList<string> AccessTeamList => Names(AccessTeams);
 
     public IReadOnlyList<string> CountryList =>
         [.. (Countries ?? string.Empty).Split(['\n', '\r', ',', ' ', '\t', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -182,6 +206,53 @@ internal static class Presets
                 rule.DetectionOnly = m.DetectionOnly;
                 AddRoutes(rule.Routes, m);
                 Upsert(configuration.Rules, rule);
+                return [];
+            }),
+
+        new(
+            "protect-path",
+            Text.N("Protect a path with a sign-in"),
+            Text.N("Only chosen users and teams may open a path such as /admin, after signing in; the access ends after a time."),
+            Text.N("Adds a route for the path in front of an existing route, with the same host names and backends. Visitors of the path must sign in as one of the users, or a member of one of the teams, you enter; the access ends after the idle time (no requests) or the maximum open time since signing in, whichever comes first. The rest of the site stays as it is. Names that do not exist yet (Users and Teams pages) give nobody access."),
+            PresetInputs.PathPrefix | PresetInputs.AccessSettings,
+            m => m.PathPrefix = "/admin",
+            (m, configuration) =>
+            {
+                var problems = new List<string>();
+                var path = CheckPath(m.PathPrefix, problems);
+                var source = configuration.Routes.FirstOrDefault(r => string.Equals(r.Name, m.SourceRoute, StringComparison.OrdinalIgnoreCase));
+                if (source is null)
+                {
+                    problems.Add(Text.T("Choose the route whose backends the protected path should use."));
+                }
+
+                if (m.AccessUserList.Count == 0 && m.AccessTeamList.Count == 0)
+                {
+                    problems.Add(Text.T("Enter at least one user or team, or nobody could ever open the path."));
+                }
+
+                if (m.AccessIdleMinutes is null or 0 && m.AccessMaxHours is null or 0)
+                {
+                    problems.Add(Text.T("Set the idle time, the maximum open time or both."));
+                }
+
+                if (m.AccessIdleMinutes is < RouteAccessOptions.MinIdleMinutes or > RouteAccessOptions.MaxIdleMinutes)
+                {
+                    problems.Add(Text.T("The idle time is between 1 and 60 minutes."));
+                }
+
+                if (m.AccessMaxHours is < RouteAccessOptions.MinMaxHours or > RouteAccessOptions.MaxMaxHours)
+                {
+                    problems.Add(Text.T("The maximum open time is between 1 and 12 hours."));
+                }
+
+                if (problems.Count > 0)
+                {
+                    return problems;
+                }
+
+                var route = ProtectedRoute(source!, path, m);
+                Upsert(configuration.Routes, route, r => r.Name);
                 return [];
             }),
 
@@ -360,6 +431,65 @@ internal static class Presets
     {
         var name = LockRuleName(path);
         return "countries-" + (name == "lock-site" ? "site" : name["lock-".Length..]);
+    }
+
+    /// <summary>"website-admin" for route website and /admin; "website-protected" for /.</summary>
+    public static string ProtectedRouteName(string source, string path)
+    {
+        var name = LockRuleName(path);
+        var suffix = name == "lock-site" ? "protected" : name["lock-".Length..];
+        var full = source + "-" + suffix;
+        return full.Length > 100 ? full[..100].TrimEnd('-') : full;
+    }
+
+    /// <summary>A copy of <paramref name="source"/> for <paramref name="path"/>, with the sign-in of the preset.</summary>
+    private static ProxyRouteOptions ProtectedRoute(ProxyRouteOptions source, string path, PresetFormModel m)
+    {
+        var route = new ProxyRouteOptions
+        {
+            Name = ProtectedRouteName(source.Name, path),
+            Enabled = source.Enabled,
+            PreserveHost = source.PreserveHost,
+            AllowInvalidBackendCertificate = source.AllowInvalidBackendCertificate,
+            Https = new RouteHttpsOptions { RedirectHttp = source.Https.RedirectHttp, Hsts = source.Https.Hsts },
+            HealthCheck = new RouteHealthCheckOptions { Path = source.HealthCheck.Path, IntervalSeconds = source.HealthCheck.IntervalSeconds, TimeoutSeconds = source.HealthCheck.TimeoutSeconds },
+            ErrorMessage = source.ErrorMessage,
+            ErrorMessageTranslations = source.ErrorMessageTranslations is null ? null : new Dictionary<string, string>(source.ErrorMessageTranslations, StringComparer.Ordinal),
+        };
+        route.Match.PathPrefix = path;
+        foreach (var host in source.Match.Hosts)
+        {
+            route.Match.Hosts.Add(host);
+        }
+
+        foreach (var method in source.Match.Methods)
+        {
+            route.Match.Methods.Add(method);
+        }
+
+        foreach (var destination in source.Destinations)
+        {
+            route.Destinations.Add(new ProxyDestinationOptions
+            {
+                Scheme = destination.Scheme, Address = destination.Address, Port = destination.Port,
+                Target = destination.Target, TargetPort = destination.TargetPort, Failover = destination.Failover,
+            });
+        }
+
+        route.Access.Enabled = true;
+        foreach (var user in m.AccessUserList)
+        {
+            route.Access.Users.Add(user);
+        }
+
+        foreach (var team in m.AccessTeamList)
+        {
+            route.Access.Teams.Add(team);
+        }
+
+        route.Access.IdleMinutes = m.AccessIdleMinutes ?? 0;
+        route.Access.MaxHours = m.AccessMaxHours ?? 0;
+        return route;
     }
 
     private static string CheckPath(string? path, List<string> problems)

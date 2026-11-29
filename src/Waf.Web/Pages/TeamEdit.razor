@@ -1,6 +1,7 @@
 @page "/teams/{TeamIdText}"
 @inject AdminDirectory Directory
 @inject AuditLogStore Audit
+@inject IGatewayConfigurationService Configurations
 @inject NavigationManager Navigation
 
 <PageTitle>@T("Team {0}", _team?.Name ?? string.Empty) · @ProductInfo.Name</PageTitle>
@@ -115,12 +116,22 @@ else
     <section class="form">
         <h2>@T("Delete")</h2>
         <p class="muted">@T("Deletes the team. Its members stay users.")</p>
+        @if (_usedOn.Count > 0)
+        {
+            <div class="alert alert-warning" role="note" id="used-on-routes">
+                @Plural(_usedOn.Count, "This team is named on the sign-in of route {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back.", "This team is named on the sign-in of routes {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back.", string.Join(", ", _usedOn))
+            </div>
+        }
         @if (_whyNotDelete is not null)
         {
             <p class="muted" id="delete-why">@Message(_whyNotDelete)</p>
         }
         <form method="post" @formname="delete-team" @onsubmit="DeleteAsync" data-enhance class="actions">
             <AntiforgeryToken />
+            @if (_usedOn.Count > 0)
+            {
+                <label class="check-item"><input type="checkbox" name="ConfirmUsage" value="true" /> @T("I understand: delete it anyway")</label>
+            }
             <button type="submit" class="button button-danger" disabled="@(_whyNotDelete is not null)" title="@(_whyNotDelete is null ? null : Message(_whyNotDelete))">@T("Delete team")</button>
         </form>
     </section>
@@ -133,6 +144,7 @@ else
     private string? _whyNotEmpty;
     private string? _whyNotUntick;
     private string? _whyNotDelete;
+    private IReadOnlyList<string> _usedOn = [];
     private readonly Dictionary<string, string?> _whyNotRemove = [];
 
     [CascadingParameter]
@@ -173,6 +185,8 @@ else
         _others = [.. (await Directory.UsersAsync()).Where(u => !members.Contains(u.Id))];
         _whyNotUntick = _team.IsAdministrator ? await Directory.WhyRefusedAsync(d => d.SetTeamAdministratorAsync(TeamId, false)) : null;
         _whyNotDelete = await Directory.WhyRefusedAsync(d => d.DeleteTeamAsync(TeamId));
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        _usedOn = active is null ? [] : RouteAccessNames.RoutesUsing(active.Configuration, team: true, _team.Name);
         _whyNotRemove.Clear();
         foreach (var member in _team.Members)
         {
@@ -184,8 +198,21 @@ else
 
     private async Task DetailsAsync()
     {
+        var oldName = _team!.Name;
         var result = await DirectoryAudit.RecordAsync(Audit, HttpContext, await Directory.UpdateTeamAsync(TeamId, Details!.Name, Details.Description),
-            AuditActions.TeamChanged, $"Team '{_team!.Name}' changed (name '{Details.Name.Trim()}').");
+            AuditActions.TeamChanged, $"Team '{oldName}' changed (name '{Details.Name.Trim()}').");
+        if (result.Succeeded)
+        {
+            // The routes that name the team follow its new name: the access stays.
+            var (_, errors) = await RouteAccessNames.RenameInRoutesAsync(Configurations, HttpContext, team: true, oldName, Details.Name.Trim());
+            if (errors.Count > 0)
+            {
+                _errors = errors;
+                await LoadAsync();
+                return;
+            }
+        }
+
         await Finish(result, "Saved.");
     }
 
@@ -215,6 +242,12 @@ else
     private async Task DeleteAsync()
     {
         var name = _team!.Name;
+        if (_usedOn.Count > 0 && HttpContext.Request.Form["ConfirmUsage"] != "true")
+        {
+            _errors = [Text.N("Tick the box to confirm: the team is named on the sign-in of a route.")];
+            return;
+        }
+
         var result = await DirectoryAudit.RecordAsync(Audit, HttpContext, await Directory.DeleteTeamAsync(TeamId), AuditActions.TeamDeleted, $"Team '{name}' deleted.");
         if (!result.Succeeded)
         {

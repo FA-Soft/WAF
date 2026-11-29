@@ -55,6 +55,10 @@ else if (_active is not null)
                         {
                             <div class="muted">@(route.Https.RedirectHttp && route.Https.Hsts ? Text.T("HTTPS only, with HSTS") : route.Https.RedirectHttp ? Text.T("HTTPS only") : Text.T("HSTS on HTTPS"))</div>
                         }
+                        @if (route.Access.Enabled)
+                        {
+                            <div class="muted route-lock"><span aria-hidden="true">🔒</span> @Describe.Access(route.Access) <strong>@T("(not enforced yet)")</strong></div>
+                        }
                     </td>
                     <td>@Describe.Destinations(route.Destinations, _active.Configuration.Targets, Addresses)</td>
                     <td>

@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using FASoft.Waf.Core.Configuration;
 using FASoft.Waf.Core.Net;
+using FASoft.Waf.Core.Routing;
 using FASoft.Waf.Engine;
 using FASoft.Waf.Engine.Detection;
 
@@ -93,7 +94,8 @@ internal sealed record TestRequestResult(bool Blocked, string Summary, IReadOnly
 /// </summary>
 internal static class RequestTester
 {
-    public static TestRequestResult Run(WafEngine engine, TestRequestModel model)
+    /// <param name="access">The sign-in settings of the route the request is assumed to match, if it has any.</param>
+    public static TestRequestResult Run(WafEngine engine, TestRequestModel model, RouteAccessOptions? access = null)
     {
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(model);
@@ -141,6 +143,12 @@ internal static class RequestTester
         }
 
         details.Add(Text.T("Rate limits are not counted in a test; a real client could still get 429 when sending too many requests."));
+        if (access is { Enabled: true } && !string.IsNullOrEmpty(model.Route))
+        {
+            details.Add(Describe.Access(access));
+            return new TestRequestResult(false, Text.T("Allowed by the firewall, but this route needs a sign-in: the visitor must sign in as one of the chosen users first."), details);
+        }
+
         return new TestRequestResult(false, model.Route is null or "" ? Text.T("Allowed by the firewall. No route matches, so the gateway would answer 404.") : Text.T("Allowed: the request would be forwarded."), details);
     }
 

@@ -98,6 +98,22 @@ internal sealed class RouteFormModel : IValidatableObject
 
     public bool Hsts { get; set; }
 
+    /// <summary>The route needs a sign-in (see <see cref="RouteAccessOptions"/>).</summary>
+    public bool AccessEnabled { get; set; }
+
+    /// <summary>The users ticked for the sign-in. The page fills it from the posted checkboxes (repeated fields).</summary>
+    // The form binder sets lists to null when nothing was posted for them.
+    public List<string> AccessUsers { get => field; set => field = value ?? []; } = [];
+
+    /// <summary>The teams ticked for the sign-in.</summary>
+    public List<string> AccessTeams { get => field; set => field = value ?? []; } = [];
+
+    [Range(RouteAccessOptions.MinIdleMinutes, RouteAccessOptions.MaxIdleMinutes, ErrorMessage = "Use a value between 1 and 60 minutes, or leave it empty.")]
+    public int? AccessIdleMinutes { get; set; } = RouteAccessOptions.DefaultIdleMinutes;
+
+    [Range(RouteAccessOptions.MinMaxHours, RouteAccessOptions.MaxMaxHours, ErrorMessage = "Use a value between 1 and 12 hours, or leave it empty.")]
+    public int? AccessMaxHours { get; set; }
+
     public string? HealthCheckPath { get; set; }
 
     /// <summary>Optional text for visitors when no backend answers, e.g. "Planned maintenance until 14:00".</summary>
@@ -202,6 +218,19 @@ internal sealed class RouteFormModel : IValidatableObject
             }
         }
 
+        if (AccessEnabled)
+        {
+            if (AccessUsers.Count == 0 && AccessTeams.Count == 0)
+            {
+                yield return new ValidationResult("Choose at least one user or team, or nobody could ever open the route.", [nameof(AccessEnabled)]);
+            }
+
+            if (AccessIdleMinutes is null or 0 && AccessMaxHours is null or 0)
+            {
+                yield return new ValidationResult("Set the idle time, the maximum open time or both.", [nameof(AccessIdleMinutes)]);
+            }
+        }
+
         if (!string.IsNullOrWhiteSpace(HealthCheckPath) && HealthCheckPath.Trim()[0] != '/')
         {
             yield return new ValidationResult("The health check path must start with /, e.g. /health.", [nameof(HealthCheckPath)]);
@@ -243,6 +272,11 @@ internal sealed class RouteFormModel : IValidatableObject
             AllowInvalidBackendCertificate = route.AllowInvalidBackendCertificate,
             RedirectHttp = route.Https.RedirectHttp,
             Hsts = route.Https.Hsts,
+            AccessEnabled = route.Access.Enabled,
+            AccessUsers = [.. route.Access.Users],
+            AccessTeams = [.. route.Access.Teams],
+            AccessIdleMinutes = route.Access.IdleMinutes == 0 ? null : route.Access.IdleMinutes,
+            AccessMaxHours = route.Access.MaxHours == 0 ? null : route.Access.MaxHours,
             HealthCheckPath = route.HealthCheck.Path,
             HealthCheckIntervalSeconds = route.HealthCheck.IntervalSeconds,
             HealthCheckTimeoutSeconds = route.HealthCheck.TimeoutSeconds,
@@ -275,6 +309,20 @@ internal sealed class RouteFormModel : IValidatableObject
                 TimeoutSeconds = HealthCheckTimeoutSeconds,
             },
         };
+
+        route.Access.Enabled = AccessEnabled;
+        foreach (var user in AccessUsers.Select(u => u.Trim()).Where(u => u.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            route.Access.Users.Add(user);
+        }
+
+        foreach (var team in AccessTeams.Select(t => t.Trim()).Where(t => t.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            route.Access.Teams.Add(team);
+        }
+
+        route.Access.IdleMinutes = AccessIdleMinutes ?? 0;
+        route.Access.MaxHours = AccessMaxHours ?? 0;
 
         route.Match.PathPrefix = PathPrefix.Trim();
         foreach (var host in SplitList(Hosts))

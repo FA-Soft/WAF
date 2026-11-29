@@ -116,6 +116,7 @@ else if (_unavailable)
 
     private IReadOnlyList<string> _routes = [];
     private TestRequestResult? _result;
+    private Dictionary<string, RouteAccessOptions> _access = [];
     private bool _unavailable;
 
     [SupplyParameterFromForm(FormName = "test-request")]
@@ -126,6 +127,7 @@ else if (_unavailable)
         Model ??= new TestRequestModel();
         var active = await Store.GetLastKnownGoodAsync(CancellationToken.None);
         _routes = active is null ? [] : [.. active.Configuration.Routes.Select(r => r.Name)];
+        _access = active is null ? [] : active.Configuration.Routes.ToDictionary(r => r.Name, r => r.Access, StringComparer.OrdinalIgnoreCase);
     }
 
     private void Run()
@@ -137,6 +139,6 @@ else if (_unavailable)
             return;
         }
 
-        _result = RequestTester.Run(engine, Model!);
+        _result = RequestTester.Run(engine, Model!, Model!.Route is { Length: > 0 } route && _access.TryGetValue(route, out var access) ? access : null);
     }
 }

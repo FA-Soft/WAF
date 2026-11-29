@@ -104,6 +104,10 @@ event, or at shutdown. The request log (`events.db`) still records every request
     two-factor sign-in and an optional address allowlist. Before sign-in everything except the sign-in pages is an
     empty 404, the same as an unknown address.
   - Sign-in: failed attempts are throttled, accounts lock out, sessions end after an idle timeout.
+  - Route sign-in (settings only so far): users and teams are named on a route (`Access`), validated (ranges, at least
+    one name, at least one limit). Unknown names grant nothing, are warned about and kept; renaming follows on the
+    routes; deleting one that a route names needs a confirmation. The route stays public until the sign-in is
+    enforced on the request path (a later step), and the editor and list say so.
   - Users and teams: the admin UI needs the WAF Administrator role (directly or through a team), checked against
     `identity.db` on every request, so removing access is immediate. Other users reach only their own account page
     and a "no access" page. The set of administrators can never become empty: every change that could do it runs in one

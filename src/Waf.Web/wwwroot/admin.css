@@ -603,3 +603,7 @@ select { max-width: 100%; }
 .traffic-alerts li.running { border-color: var(--warn); background: var(--warn-bg); }
 .traffic-alerts li > * + * { margin-left: 0.35rem; }
 .traffic-alert a { margin-left: 0.35rem; }
+
+.check-list { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; margin: 0 0 1rem; }
+.check-list legend { font-weight: 600; padding: 0 0.25rem; }
+.check-item { display: inline-block; margin: 0.15rem 1rem 0.15rem 0; }

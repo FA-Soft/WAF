@@ -93,6 +93,33 @@ else if (Model is not null)
                     </div>
                 }
 
+                @if (_preset.Asks(PresetInputs.AccessSettings))
+                {
+                    <FormField Id="source-route" Label="@T("Route to copy")" Help="@T("The new route for the path gets the host names and backends of this route.")" For="() => Model.SourceRoute">
+                        <InputSelect id="source-route" aria-describedby="source-route-help" @bind-Value="Model.SourceRoute">
+                            <option value="">@T("Choose a route")</option>
+                            @foreach (var choice in Model.RouteChoices)
+                            {
+                                <option value="@choice.Name">@choice.Name</option>
+                            }
+                        </InputSelect>
+                    </FormField>
+                    <FormField Id="access-users" Label="@T("Users")" Optional Help="@T("User names, one per line (see the Users page).")" For="() => Model.AccessUsers">
+                        <InputTextArea id="access-users" aria-describedby="access-users-help" @bind-Value="Model.AccessUsers" rows="3" />
+                    </FormField>
+                    <FormField Id="access-teams" Label="@T("Teams")" Optional Help="@T("Team names, one per line (see the Teams page). All their members may open the path.")" For="() => Model.AccessTeams">
+                        <InputTextArea id="access-teams" aria-describedby="access-teams-help" @bind-Value="Model.AccessTeams" rows="2" />
+                    </FormField>
+                    <div class="field-row">
+                        <FormField Id="access-idle" Label="@T("Idle time (minutes)")" Optional Help="@T("The access ends after this long without requests. 1 to 60; empty: no idle limit.")" For="() => Model.AccessIdleMinutes">
+                            <InputNumber id="access-idle" aria-describedby="access-idle-help" @bind-Value="Model.AccessIdleMinutes" min="1" max="60" />
+                        </FormField>
+                        <FormField Id="access-max" Label="@T("Maximum open time (hours)")" Optional Help="@T("The access ends this long after signing in, however active the user is. 1 to 12; empty: no fixed period.")" For="() => Model.AccessMaxHours">
+                            <InputNumber id="access-max" aria-describedby="access-max-help" @bind-Value="Model.AccessMaxHours" min="1" max="12" />
+                        </FormField>
+                    </div>
+                }
+
                 @if (_preset.Asks(PresetInputs.Routes))
                 {
                     <RouteScopeEditor Prefix="Model" Choices="Model.RouteChoices" />

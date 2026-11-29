@@ -228,6 +228,23 @@ When a route matches but no backend gives an answer, the client gets a short err
 
 ![The error page a browser gets when no backend answers](docs/images/error-page.png)
 
+### Protecting a route with a sign-in
+
+A route can require a sign-in of chosen **users and teams** (see [Users and teams](#users-and-teams)), for example an admin page or the settings of a web application. The settings of a route, in the route editor (section **Sign-in**), in the configuration JSON as `Access`, or with the preset **Protect a path with a sign-in**:
+
+```json
+"Access": { "Enabled": true, "Users": ["anna"], "Teams": ["Operations"], "IdleMinutes": 5, "MaxHours": 4 }
+```
+
+- **Users and teams** are named, not numbered: they live in `identity.db`, not in the configuration. A name that does not exist gives nobody access (fail closed), and the editor and the import preview warn about it. Renaming a user or team in the admin UI renames it on the routes too (one new configuration version); deleting one that a route names asks for a confirmation, and the name stays on the route.
+- **How long the access lasts**, whichever comes first: **`IdleMinutes`** (1 to 60, default 5) ends it after that long without requests through the route, **`MaxHours`** (1 to 12) ends it that long after signing in. Idle only, a fixed period only (idle 0 = no limit) or both; at least one must be set. `Enabled` needs at least one user or team.
+- **Administrators get no automatic access**; they must be named like everyone else.
+- **Only a part of a site:** make a separate route for the path (path prefix `/admin`) in front of the public one, with the same host names and backends. The preset does exactly that.
+- Changes are normal configuration versions: audited, in the history, exported and imported with the rest.
+- **Not enforced yet.** This version stores and shows the settings; visitors are asked to sign in only from the next version. Until then the route stays public (the editor and the list say so).
+
+![The sign-in of a route](docs/images/admin-route-sign-in.png)
+
 ### Targets
 
 ![Targets page with a machine and its labelled ports](docs/images/admin-targets.png)

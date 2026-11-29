@@ -762,6 +762,29 @@ public sealed partial class DocumentationScreenshots
             await ShotAsync(page, $"/users/{maria}", "admin-user-edit.png");
             await ShotAsync(page, "/teams", "admin-teams.png");
             await ShotAsync(page, $"/teams/{operations.Id}", "admin-team-edit.png");
+
+            // Protect a path with a sign-in: the preset (filled in, with its preview), and the route it made.
+            await ShotAsync(page, "/presets/protect-path", "admin-preset-protect-path.png", null, async () =>
+            {
+                await page.SelectOptionAsync("#source-route", "website");
+                await page.FillAsync("#access-users", "peter.devries");
+                await page.FillAsync("#access-teams", "Operations");
+                await page.FillAsync("#access-max", "4");
+                await page.ClickAsync("button[value='preview']");
+                await page.WaitForTimeoutAsync(800);
+            });
+            var tagPage = await gateway.PostAsync("/presets/protect-path", "preset-apply", new()
+            {
+                ["Model.Command"] = "preview", ["Model.PathPrefix"] = "/admin", ["Model.SourceRoute"] = "website",
+                ["Model.AccessUsers"] = "peter.devries", ["Model.AccessTeams"] = "Operations", ["Model.AccessIdleMinutes"] = "5", ["Model.AccessMaxHours"] = "4",
+            });
+            var tag = Regex.Match(tagPage, "name=\"Model.PreviewTag\" value=\"(?<tag>[^\"]*)\"").Groups["tag"].Value;
+            await gateway.PostAsync("/presets/protect-path", "preset-apply", new()
+            {
+                ["Model.Command"] = "apply", ["Model.PreviewTag"] = tag, ["Model.PathPrefix"] = "/admin", ["Model.SourceRoute"] = "website",
+                ["Model.AccessUsers"] = "peter.devries", ["Model.AccessTeams"] = "Operations", ["Model.AccessIdleMinutes"] = "5", ["Model.AccessMaxHours"] = "4",
+            });
+            await ShotAsync(page, "/routes/website-admin/edit", "admin-route-sign-in.png", "#sign-in");
         }
 
         private async Task LanguagePagesAsync()

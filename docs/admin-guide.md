@@ -184,6 +184,26 @@ Once the certificate works, edit the route and switch on, under **HTTPS**:
 
 ![HTTPS options](images/admin-route-https.png)
 
+### Protect a path with a sign-in
+
+To let only chosen people open a path, for example `/admin` of a web application, use the preset **Protect a path with a
+sign-in** (Templates and presets), or the **Sign-in** section of a route:
+
+1. Choose the route whose host names and backends the path should use, and the path (`/admin`).
+2. Enter the users and teams that may open it (see [Users and teams](#11-users-and-teams)).
+3. Set how long the access lasts, whichever comes first: **idle time** (1 to 60 minutes without requests, default 5)
+   and/or **maximum open time** (1 to 12 hours after signing in). Set at least one.
+
+The preset adds a route for the path in front of the existing one; the rest of the site stays as it is.
+
+![The preset](images/admin-preset-protect-path.png)
+![The sign-in of a route](images/admin-route-sign-in.png)
+
+Administrators get no automatic access: they must be named too. Names that do not exist (yet) give nobody access, and
+the editor warns about them. Renaming a user or team renames it on the routes; deleting one that a route names asks for
+a confirmation. **This version does not ask visitors to sign in yet**: the settings are stored and shown, and the route
+stays public until the next version (the editor and the route list say so).
+
 ### Check it
 
 **Test a request** describes a request (method, host, path, client address, headers) and shows what the gateway would
