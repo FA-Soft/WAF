@@ -177,6 +177,16 @@ if systemctl is-enabled "$SERVICE" >/dev/null 2>&1 || [ -f "$UNIT_FILE" ]; then
 else
     step "Installing WAF Gateway in $PREFIX"
 fi
+# A version that does not start (it crashes and systemd keeps restarting it, or gave up: failed) serves nothing. Stop
+# it and its socket unit first, so systemd does not start the old files again while they are swapped; the new version
+# then starts as on a new installation.
+service_state="$(systemctl show -p ActiveState --value "$SERVICE" 2>/dev/null || true)"
+service_restarts="$(systemctl show -p NRestarts --value "$SERVICE" 2>/dev/null || true)"
+if [ "$service_state" = failed ] || { [ "$service_state" = activating ] && [ "${service_restarts:-0}" -gt 0 ] 2>/dev/null; }; then
+    note "The installed version does not start (it crashed ${service_restarts:-0} times); it is stopped before the upgrade."
+    systemctl stop "$SERVICE.socket" "$SERVICE" 2>/dev/null || true
+    systemctl reset-failed "$SERVICE" 2>/dev/null || true
+fi
 service_was_active=0
 socket_was_active=0
 ! is_active "$SERVICE" || service_was_active=1
