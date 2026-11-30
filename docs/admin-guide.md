@@ -269,7 +269,9 @@ only, and watch the request log for "would be blocked" entries for a while. Then
 The **Performance** page shows how much traffic the gateway handles, and how much of it is good, bad or failed:
 
 - **Live** (the default): requests per second for the last five minutes, updated every second, with the current
-  figures (requests per second, the busiest second, % bad, % failed). Choose a route to watch only that route.
+  figures (requests per second, the busiest second, % bad, % failed). Every pie chart on the page (where the traffic
+  comes from, bad traffic by kind, sources, destinations) also shows the last five minutes and is updated every
+  second. Choose a route to watch only that route.
 - **History**: the last hour, 24 hours, 7 days, 30 days, 3 months, year or 3 years, or a custom period. The chart says
   which resolution it shows ("average per minute"): the longer the period, the coarser, as the traffic history keeps
   older data (per second for 3 days, up to per month for 3 years). **Drag across the chart** to zoom in on a range;
@@ -294,11 +296,12 @@ The **Performance** page shows how much traffic the gateway handles, and how muc
   what most of it is and where it comes from, and links to the filtered view and the request log. Past notices are
   listed under the charts; the chart shows the usual level as a dashed line. **Notice settings** sets how many times
   the usual level counts (default 5), the minimum volume (default 60 requests a minute), or switches notices off.
-- **Where the traffic comes from** (history periods): three pie charts of all requests by the country of their
-  client: **all traffic**, **good traffic** and **blocked traffic**. "Unknown" are clients whose location was not
-  known yet, "Local network" those from local addresses. The count links to the request log of that country.
-  **Requests by country (CSV)** downloads the numbers. Needs [client locations](#10-client-locations) or a country
-  file; without them the section says so.
+- **Where the traffic comes from**: three pie charts of all requests by the country of their client: **all
+  traffic**, **good traffic** and **blocked traffic**. "Unknown" are clients whose location was not known yet,
+  "Local network" those from local addresses. Requests logged before their client's location was known get their
+  country afterwards, a few minutes after the lookup, in the history and in the request log. The count links to the
+  request log of that country. **Requests by country (CSV)** downloads the numbers. Needs
+  [client locations](#10-client-locations) or a country file; without them the section says so.
 
   ![Where the traffic comes from](images/admin-performance-origins.png)
 - **Response times**: the median, the 95th and the 99th percentile over the period and over time, and what the
@@ -425,7 +428,16 @@ fe80::… and the like) are never sent; they show as "Local network".
 - **Lookups per day**: without an API key ip2location.io allows 1,000 a day; its free plan with a key 50,000 a
   month (about 1,600 a day). When the number is used, lookups pause until midnight (UTC); requests are never held up.
 - **API key** (optional): stored encrypted on the machine, never shown again, never exported or put in a backup.
-- **Status**: how many lookups are used today, how many addresses are known and waiting, and the last problem.
+  Saving a new key switches the lookups on.
+- **Status**: how many lookups are used today, how many addresses are known and waiting, how many older addresses
+  wait, how many requests got their country afterwards, and the last problem.
+
+**Requests from before the lookup.** The first requests of a new address are logged before its location is known.
+A few minutes after the lookup, they get the country too: in the request log and in the traffic history (the
+Performance page moves them from "Unknown" to the country). Addresses in the request log that were never looked up,
+for example from before you switched this on, are looked up as well, but only when there is time: only while no new
+address waits, at most one a second, and only up to 80 % of the lookups per day, so the rest stays free for new
+visitors. The request log is searched for them every 15 minutes.
 
 ![Client locations](images/admin-client-locations.png)
 

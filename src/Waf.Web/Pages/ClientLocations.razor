@@ -53,6 +53,13 @@
         <dd>@_status.Known.ToString("N0", CultureInfo.CurrentCulture)</dd>
         <dt>@T("Waiting for a lookup")</dt>
         <dd>@_status.Queued.ToString("N0", CultureInfo.CurrentCulture)</dd>
+        <dt>@T("Older addresses waiting")</dt>
+        <dd>
+            @_status.Backlog.ToString("N0", CultureInfo.CurrentCulture)
+            <span class="muted">@T("Addresses in the request log without a location. They are looked up only when no new address waits, more slowly, and part of the daily lookups stays free for new addresses.")</span>
+        </dd>
+        <dt>@T("Countries added later")</dt>
+        <dd>@_status.Corrected.ToString("N0", CultureInfo.CurrentCulture)</dd>
         <dt>@T("Last lookup")</dt>
         <dd>@(_status.LastLookupAt is { } last ? LogFormat.Time(last.ToUnixTimeMilliseconds()) : T("none yet"))</dd>
         @if (_status.LastError is { } lastError)

@@ -362,7 +362,10 @@ internal static partial class GatewayApplication
                 options,
                 sp.GetRequiredService<TimeProvider>(),
                 sp.GetRequiredService<ILogger<IpLocationService>>(),
-                countries is null ? null : () => countries.Lookup);
+                countries is null ? null : () => countries.Lookup,
+                handler: null,
+                logCountries: new RequestLogCountries(paths),
+                metrics: sp.GetService<SqliteMetricsStore>());
         });
         builder.Services.AddSingleton<IClientLocations>(sp => sp.GetRequiredService<IpLocationService>());
         builder.Services.AddSingleton<IClientLocationAdmin>(sp => sp.GetRequiredService<IpLocationService>());

@@ -99,6 +99,7 @@
   <data name="Add to the team" xml:space="preserve"><value>Add to the team</value></data>
   <data name="Address of the admin UI in e-mails" xml:space="preserve"><value>Address of the admin UI in e-mails</value></data>
   <data name="Address: {0}" xml:space="preserve"><value>Address: {0}</value></data>
+  <data name="Addresses in the request log without a location. They are looked up only when no new address waits, more slowly, and part of the daily lookups stays free for new addresses." xml:space="preserve"><value>Addresses in the request log without a location. They are looked up only when no new address waits, more slowly, and part of the daily lookups stays free for new addresses.</value></data>
   <data name="Addresses known" xml:space="preserve"><value>Addresses known</value></data>
   <data name="Adds a route for the path in front of an existing route, with the same host names and backends. Visitors of the path must sign in as one of the users, or a member of one of the teams, you enter; the access ends after the idle time (no requests) or the maximum open time since signing in, whichever comes first. The rest of the site stays as it is. Names that do not exist yet (Users and Teams pages) give nobody access." xml:space="preserve"><value>Adds a route for the path in front of an existing route, with the same host names and backends. Visitors of the path must sign in as one of the users, or a member of one of the teams, you enter; the access ends after the idle time (no requests) or the maximum open time since signing in, whichever comes first. The rest of the site stays as it is. Names that do not exist yet (Users and Teams pages) give nobody access.</value></data>
   <data name="Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (the Client locations page) switched on; addresses that are not looked up yet pass." xml:space="preserve"><value>Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (the Client locations page) switched on; addresses that are not looked up yet pass.</value></data>
@@ -368,6 +369,7 @@
   <data name="Continue" xml:space="preserve"><value>Continue</value></data>
   <data name="Counted" xml:space="preserve"><value>Counted</value></data>
   <data name="Countries" xml:space="preserve"><value>Countries</value></data>
+  <data name="Countries added later" xml:space="preserve"><value>Countries added later</value></data>
   <data name="Countries from {0}, on this machine: no address is sent anywhere. Check that file's license for the attribution it asks for." xml:space="preserve"><value>Countries from {0}, on this machine: no address is sent anywhere. Check that file's license for the attribution it asks for.</value></data>
   <data name="Country" xml:space="preserve"><value>Country</value></data>
   <data name="Create a route for {0}" xml:space="preserve"><value>Create a route for {0}</value></data>
@@ -811,6 +813,7 @@
   <data name="Off: the route is public." xml:space="preserve"><value>Off: the route is public.</value></data>
   <data name="Often simpler: a fixed address (DHCP reservation) in your router, or the device's host name." xml:space="preserve"><value>Often simpler: a fixed address (DHCP reservation) in your router, or the device's host name.</value></data>
   <data name="Older" xml:space="preserve"><value>Older</value></data>
+  <data name="Older addresses waiting" xml:space="preserve"><value>Older addresses waiting</value></data>
   <data name="Older entries are removed. 0 keeps entries regardless of age; the size limit still applies." xml:space="preserve"><value>Older entries are removed. 0 keeps entries regardless of age; the size limit still applies.</value></data>
   <data name="Oldest stored" xml:space="preserve"><value>Oldest stored</value></data>
   <data name="On" xml:space="preserve"><value>On</value></data>
@@ -986,6 +989,7 @@
   <data name="Requests from {0} to {1} UTC (from the Performance page)." xml:space="preserve"><value>Requests from {0} to {1} UTC (from the Performance page).</value></data>
   <data name="Requests from {0}, per client. {1}" xml:space="preserve"><value>Requests from {0}, per client. {1}</value></data>
   <data name="Requests it handles will get 404 (or go to another matching route). The deletion is stored as a new configuration version, so it can be undone by restoring the previous version." xml:space="preserve"><value>Requests it handles will get 404 (or go to another matching route). The deletion is stored as a new configuration version, so it can be undone by restoring the previous version.</value></data>
+  <data name="Requests logged before their client's location was known get their country afterwards, a few minutes after the lookup." xml:space="preserve"><value>Requests logged before their client's location was known get their country afterwards, a few minutes after the lookup.</value></data>
   <data name="Requests per client" xml:space="preserve"><value>Requests per client</value></data>
   <data name="Requests per minute" xml:space="preserve"><value>Requests per minute</value></data>
   <data name="Requests per second" xml:space="preserve"><value>Requests per second</value></data>
@@ -1188,6 +1192,7 @@
   <data name="The idle time and the maximum open time here are the defaults on the sign-in page: the visitor chooses there, within the same limits (1 to 60 minutes, 1 to 12 hours)." xml:space="preserve"><value>The idle time and the maximum open time here are the defaults on the sign-in page: the visitor chooses there, within the same limits (1 to 60 minutes, 1 to 12 hours).</value></data>
   <data name="The idle time is between 1 and 60 minutes." xml:space="preserve"><value>The idle time is between 1 and 60 minutes.</value></data>
   <data name="The invitation could not be sent: {0}" xml:space="preserve"><value>The invitation could not be sent: {0}</value></data>
+  <data name="The last 5 minutes, updated every second." xml:space="preserve"><value>The last 5 minutes, updated every second.</value></data>
   <data name="The mail server the gateway sends its e-mails through, for example the invitations of new users. Most providers need an app password or a relay for this, not your normal password." xml:space="preserve"><value>The mail server the gateway sends its e-mails through, for example the invitations of new users. Most providers need an app password or a relay for this, not your normal password.</value></data>
   <data name="The maximum open time is between 1 and 12 hours." xml:space="preserve"><value>The maximum open time is between 1 and 12 hours.</value></data>
   <data name="The name may not contain control characters." xml:space="preserve"><value>The name may not contain control characters.</value></data>
