@@ -18,11 +18,12 @@ public sealed class AdministratorRequirement : IAuthorizationRequirement
 /// </summary>
 public sealed class AdministratorHandler(UserManager<IdentityUser> users, AdminDirectory directory) : AuthorizationHandler<AdministratorRequirement>
 {
-    /// <summary>The pages of one's own account: /account, /account/two-factor, /account/history.</summary>
+    /// <summary>The pages of one's own account: /account, /account/two-factor, /account/history, /account/routes.</summary>
     internal static bool IsAccountPage(PathString path) =>
         path.Equals("/account", StringComparison.OrdinalIgnoreCase)
         || path.Equals(AdminIdentity.TwoFactorPath, StringComparison.OrdinalIgnoreCase)
-        || path.Equals(AdminIdentity.HistoryPath, StringComparison.OrdinalIgnoreCase);
+        || path.Equals(AdminIdentity.HistoryPath, StringComparison.OrdinalIgnoreCase)
+        || path.Equals(AdminIdentity.OpenRoutesPath, StringComparison.OrdinalIgnoreCase);
 
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, AdministratorRequirement requirement)
     {

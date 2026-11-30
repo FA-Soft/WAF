@@ -31,6 +31,9 @@ public static class AdminIdentity
     public const string LoginRecoveryPath = "/account/login/recovery";
     public const string HistoryPath = "/account/history";
 
+    /// <summary>The routes one has open (signed in on), to close them; for everybody who is signed in.</summary>
+    public const string OpenRoutesPath = "/account/routes";
+
     /// <summary>A session ends after this long without a request (the live log's polling does not count).</summary>
     public static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(15);
 

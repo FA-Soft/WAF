@@ -132,6 +132,7 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<IdentityRouteAccess>();
         builder.Services.AddSingleton<IRouteAccessDirectory>(sp => sp.GetRequiredService<IdentityRouteAccess>());
         builder.Services.AddSingleton<IRouteSignIn>(sp => sp.GetRequiredService<IdentityRouteAccess>());
+        builder.Services.AddSingleton<IOpenRoutes>(sp => sp.GetRequiredService<IdentityRouteAccess>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<IdentityRouteAccess>());
 
         var endpoints = builder.Configuration

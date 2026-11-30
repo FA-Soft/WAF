@@ -156,6 +156,49 @@ public sealed class RouteAccessSessionTests
     }
 
     [Fact]
+    public void The_open_sessions_are_listed_with_when_they_end_and_can_be_closed_one_a_users_own_or_all_of_a_route()
+    {
+        var sessions = new RouteAccessSessions(_time);
+        var start = _time.GetUtcNow();
+        var annaAdmin = sessions.Start("admin", "anna", "stamp", 5, 0);
+        sessions.Start("settings", "anna", "stamp", 0, 2);
+        sessions.Start("admin", "carol", "stamp", 30, 1);
+
+        // Used a minute later: the idle time counts from then.
+        _time.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(RouteAccessCheck.Valid, sessions.Touch(annaAdmin, Policy(), _directory));
+
+        var all = sessions.List();
+        Assert.Equal(["admin", "admin", "settings"], all.Select(s => s.Route));
+        var anna = Assert.Single(sessions.List(userId: "anna", route: "admin"));
+        Assert.Equal((start, start.AddMinutes(1), start.AddMinutes(6)), (anna.SignedIn, anna.LastSeen, anna.EndsAt));
+        Assert.Equal(start.AddHours(2), sessions.List(route: "settings").Single().EndsAt); // a fixed period only
+        Assert.Equal(start.AddMinutes(30), sessions.List(userId: "carol").Single().EndsAt); // whichever comes first
+        Assert.Equal(3, all.Select(s => s.Id).Distinct().Count());
+        Assert.All(all, s => Assert.DoesNotContain(s.Id, annaAdmin, StringComparison.Ordinal));
+
+        // A session past its idle time is not listed any more, even before a request finds it expired.
+        _time.Advance(TimeSpan.FromMinutes(6));
+        Assert.Equal(["admin", "settings"], sessions.List().Select(s => s.Route));
+        Assert.DoesNotContain(sessions.List(), s => s.UserId == "anna" && s.Route == "admin");
+
+        // A user closes only her own; an administrator any, or all of a route.
+        var carol = sessions.List(userId: "carol").Single();
+        Assert.Null(sessions.Close(carol.Id, userId: "anna"));
+        Assert.Equal(carol, sessions.Close(carol.Id));
+        Assert.Null(sessions.Close(carol.Id)); // already closed
+        Assert.Equal("anna", sessions.Close(sessions.List(route: "settings").Single().Id, userId: "anna")!.UserId);
+        Assert.Empty(sessions.List());
+
+        var a = sessions.Start("admin", "anna", "stamp", 5, 0);
+        sessions.Start("admin", "carol", "stamp", 5, 0);
+        sessions.Start("settings", "anna", "stamp", 5, 0);
+        Assert.Equal(2, sessions.CloseRoute("admin").Count);
+        Assert.Equal(RouteAccessCheck.Unknown, sessions.Touch(a, Policy(), _directory)); // the next request needs a sign-in
+        Assert.Equal(["settings"], sessions.List().Select(s => s.Route));
+    }
+
+    [Fact]
     public void Tokens_are_random_and_a_made_up_token_opens_nothing()
     {
         var sessions = new RouteAccessSessions(_time);

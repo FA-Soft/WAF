@@ -147,6 +147,15 @@ public enum RouteAccessCheck
     Refused,
 }
 
+/// <summary>An open session of a protected route, as the admin UI shows it.</summary>
+/// <param name="Id">Names the session to close it.</param>
+/// <param name="Route">The route.</param>
+/// <param name="UserId">The user who signed in.</param>
+/// <param name="SignedIn">When.</param>
+/// <param name="LastSeen">The last request through it.</param>
+/// <param name="EndsAt">When it ends unless used again (the idle time) or at the latest (the maximum open time).</param>
+public sealed record RouteAccessSessionInfo(string Id, string Route, string UserId, DateTimeOffset SignedIn, DateTimeOffset LastSeen, DateTimeOffset? EndsAt);
+
 /// <summary>
 /// The sessions of visitors of protected routes, in memory (a restart ends them). A cookie holds only a random token;
 /// everything else, including when the session was last used, is here, so a copy of an old cookie cannot extend a
@@ -159,6 +168,9 @@ public sealed class RouteAccessSessions(TimeProvider time)
 
     private sealed class Session(string route, string userId, string stamp, DateTimeOffset signedIn, TimeSpan? idle, TimeSpan? maxOpen)
     {
+        /// <summary>Names the session in the admin UI (to close it); not the token, and nothing a cookie can be made from.</summary>
+        public string Id { get; } = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12));
+
         public TimeSpan? Idle { get; } = idle;
 
         public TimeSpan? MaxOpen { get; } = maxOpen;
@@ -242,6 +254,72 @@ public sealed class RouteAccessSessions(TimeProvider time)
 
     /// <summary>Ends a session (sign-out).</summary>
     public void End(string token) => _sessions.TryRemove(Key(token), out _);
+
+    /// <summary>
+    /// The open sessions: those whose idle time and maximum open time are not over, by route and then by when they were
+    /// signed in. Narrowed to <paramref name="userId"/> and <paramref name="route"/> when given.
+    /// </summary>
+    public IReadOnlyList<RouteAccessSessionInfo> List(string? userId = null, string? route = null)
+    {
+        var now = time.GetUtcNow();
+        return [.. _sessions.Values
+            .Where(s => (userId is null || s.UserId == userId) && (route is null || string.Equals(s.Route, route, StringComparison.Ordinal)))
+            .Select(s => Info(s))
+            .Where(s => s.EndsAt is not { } end || end > now)
+            .OrderBy(s => s.Route, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(s => s.SignedIn)];
+    }
+
+    /// <summary>
+    /// Closes the session <paramref name="id"/> (only when it is one of <paramref name="userId"/>'s, when given): its
+    /// next request needs a new sign-in. Returns the closed session; null when there is none (any more).
+    /// </summary>
+    public RouteAccessSessionInfo? Close(string id, string? userId = null)
+    {
+        foreach (var (key, session) in _sessions)
+        {
+            if (string.Equals(session.Id, id, StringComparison.Ordinal) && (userId is null || session.UserId == userId)
+                && _sessions.TryRemove(key, out _))
+            {
+                return Info(session);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Closes every session of <paramref name="route"/>; returns those that were still open (as <see cref="List"/> showed them).</summary>
+    public IReadOnlyList<RouteAccessSessionInfo> CloseRoute(string route)
+    {
+        var now = time.GetUtcNow();
+        var closed = new List<RouteAccessSessionInfo>();
+        foreach (var (key, session) in _sessions)
+        {
+            if (string.Equals(session.Route, route, StringComparison.Ordinal) && _sessions.TryRemove(key, out _)
+                && Info(session) is var info && (info.EndsAt is not { } end || end > now))
+            {
+                closed.Add(info);
+            }
+        }
+
+        return closed;
+    }
+
+    private static RouteAccessSessionInfo Info(Session session)
+    {
+        DateTimeOffset? ends = null;
+        if (session.Idle is { } idle)
+        {
+            ends = session.LastSeen + idle;
+        }
+
+        if (session.MaxOpen is { } max && (ends is null || session.SignedIn + max < ends))
+        {
+            ends = session.SignedIn + max;
+        }
+
+        return new RouteAccessSessionInfo(session.Id, session.Route, session.UserId, session.SignedIn, session.LastSeen, ends);
+    }
 
     /// <summary>Ends every session of a user.</summary>
     public void EndUser(string userId)

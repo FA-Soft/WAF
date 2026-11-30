@@ -112,6 +112,9 @@ public static class AuditActions
     public const string DirectoryRefused = "directory.refused";
     public const string RouteSignedIn = "route.signin";
     public const string RouteNoAccess = "route.no-access";
+
+    /// <summary>Someone's access to a protected route was closed in the admin UI (by themselves or by an administrator).</summary>
+    public const string RouteClosed = "route.closed";
 }
 
 /// <summary>Who did something, for the audit log.</summary>

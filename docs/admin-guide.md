@@ -217,6 +217,16 @@ go on to the page they asked for. When that time is over, they sign in again.
 - Turned-away requests show in the request log as **needs sign-in**; the sign-ins are in the login history and the
   audit log.
 
+**Open routes: who is signed in, and closing it.** A route someone signed in on stays open for them until the idle
+time or the maximum open time is over, they sign out, or it is closed:
+
+- **Users** sign in to the admin UI with the same account. Someone who is not a WAF Administrator sees only **Your
+  open routes**: the routes they opened, when they signed in, their last activity and when the access ends, with a
+  **Close** button for each. Administrators find the same page under **Your account**.
+- **Administrators** see everybody's under **Open routes** in the menu, can narrow it to one route, close one
+  access, or **close all** of a route. A route's page shows the same under **Open now**.
+- Closing takes effect at the next request, in every browser: it needs a new sign-in. Every close is in the audit log.
+
 ### Check it
 
 **Test a request** describes a request (method, host, path, client address, headers) and shows what the gateway would

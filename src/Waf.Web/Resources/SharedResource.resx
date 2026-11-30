@@ -109,6 +109,7 @@
   <data name="AI assistant" xml:space="preserve"><value>AI assistant</value></data>
   <data name="AI assistant settings" xml:space="preserve"><value>AI assistant settings</value></data>
   <data name="All members of a team with this role can use the whole admin UI." xml:space="preserve"><value>All members of a team with this role can use the whole admin UI.</value></data>
+  <data name="All protected routes" xml:space="preserve"><value>All protected routes</value></data>
   <data name="All requests of the period by the country of their client: all traffic, the good traffic, and the traffic the gateway blocked (rules, attack detection, rate limits, IP block lists). Countries come from client locations or the offline country file; &quot;Unknown&quot; are clients whose location was not known at the time, &quot;Local network&quot; those from local addresses. Counted per minute and coarser, without the route." xml:space="preserve"><value>All requests of the period by the country of their client: all traffic, the good traffic, and the traffic the gateway blocked (rules, attack detection, rate limits, IP block lists). Countries come from client locations or the offline country file; "Unknown" are clients whose location was not known at the time, "Local network" those from local addresses. Counted per minute and coarser, without the route.</value></data>
   <data name="All traffic" xml:space="preserve"><value>All traffic</value></data>
   <data name="Allow only some countries" xml:space="preserve"><value>Allow only some countries</value></data>
@@ -342,6 +343,8 @@
   <data name="Client IP addresses, separated by commas. Shows only their bad requests." xml:space="preserve"><value>Client IP addresses, separated by commas. Shows only their bad requests.</value></data>
   <data name="Client locations" xml:space="preserve"><value>Client locations</value></data>
   <data name="Clients must send a valid X-Api-Key header." xml:space="preserve"><value>Clients must send a valid X-Api-Key header.</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Close all {0} on this route" xml:space="preserve"><value>Close all {0} on this route</value></data>
   <data name="Code" xml:space="preserve"><value>Code</value></data>
   <data name="Color theme" xml:space="preserve"><value>Color theme</value></data>
   <data name="Command injection" xml:space="preserve"><value>Command injection</value></data>
@@ -462,6 +465,7 @@
   <data name="Edit target {0}" xml:space="preserve"><value>Edit target {0}</value></data>
   <data name="Enable" xml:space="preserve"><value>Enable</value></data>
   <data name="Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Ends" xml:space="preserve"><value>Ends</value></data>
   <data name="Enter 0 to 730 days." xml:space="preserve"><value>Enter 0 to 730 days.</value></data>
   <data name="Enter a full address, e.g. https://admin.example.com." xml:space="preserve"><value>Enter a full address, e.g. https://admin.example.com.</value></data>
   <data name="Enter a host name, e.g. www.example.com." xml:space="preserve"><value>Enter a host name, e.g. www.example.com.</value></data>
@@ -527,6 +531,7 @@
   <data name="Figures" xml:space="preserve"><value>Figures</value></data>
   <data name="File on disk" xml:space="preserve"><value>File on disk</value></data>
   <data name="Filter the audit log" xml:space="preserve"><value>Filter the audit log</value></data>
+  <data name="Filter the open routes" xml:space="preserve"><value>Filter the open routes</value></data>
   <data name="Filter the request log" xml:space="preserve"><value>Filter the request log</value></data>
   <data name="Filter the traffic" xml:space="preserve"><value>Filter the traffic</value></data>
   <data name="Filter with the form; the address bar keeps the filter, so you can bookmark a view. Times are in UTC. Turn on &quot;Live&quot; to see new requests as they arrive." xml:space="preserve"><value>Filter with the form; the address bar keeps the filter, so you can bookmark a view. Times are in UTC. Turn on "Live" to see new requests as they arrive.</value></data>
@@ -638,6 +643,7 @@
   <data name="Last 3 years" xml:space="preserve"><value>Last 3 years</value></data>
   <data name="Last 30 days" xml:space="preserve"><value>Last 30 days</value></data>
   <data name="Last 7 days" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="Last activity" xml:space="preserve"><value>Last activity</value></data>
   <data name="Last cleanup" xml:space="preserve"><value>Last cleanup</value></data>
   <data name="Last hour" xml:space="preserve"><value>Last hour</value></data>
   <data name="Last lookup" xml:space="preserve"><value>Last lookup</value></data>
@@ -768,6 +774,7 @@
   <data name="No requests reached a backend in this period." xml:space="preserve"><value>No requests reached a backend in this period.</value></data>
   <data name="No route" xml:space="preserve"><value>No route</value></data>
   <data name="No route (404)" xml:space="preserve"><value>No route (404)</value></data>
+  <data name="No route needs a sign-in. Tick &lt;strong&gt;Require a sign-in&lt;/strong&gt; on a route's page to protect it." xml:space="preserve"><value>No route needs a sign-in. Tick &lt;strong&gt;Require a sign-in&lt;/strong&gt; on a route's page to protect it.</value></data>
   <data name="No route uses it. The deletion is stored as a new configuration version, so it can be undone by restoring the previous version." xml:space="preserve"><value>No route uses it. The deletion is stored as a new configuration version, so it can be undone by restoring the previous version.</value></data>
   <data name="No route uses the host name." xml:space="preserve"><value>No route uses the host name.</value></data>
   <data name="No routes" xml:space="preserve"><value>No routes</value></data>
@@ -782,6 +789,8 @@
   <data name="No unusual traffic noticed." xml:space="preserve"><value>No unusual traffic noticed.</value></data>
   <data name="No users yet. Invite them on the &lt;a href=&quot;users&quot;&gt;Users&lt;/a&gt; page." xml:space="preserve"><value>No users yet. Invite them on the &lt;a href="users"&gt;Users&lt;/a&gt; page.</value></data>
   <data name="No versions stored yet." xml:space="preserve"><value>No versions stored yet.</value></data>
+  <data name="Nobody has a protected route open." xml:space="preserve"><value>Nobody has a protected route open.</value></data>
+  <data name="Nobody has this route open." xml:space="preserve"><value>Nobody has this route open.</value></data>
   <data name="None" xml:space="preserve"><value>None</value></data>
   <data name="None in this period." xml:space="preserve"><value>None in this period.</value></data>
   <data name="None ticked: all attack checks. Tick only what caused the false positive." xml:space="preserve"><value>None ticked: all attack checks. Tick only what caused the false positive.</value></data>
@@ -795,6 +804,7 @@
   <data name="Not in a team. Add users to a team on the Teams page." xml:space="preserve"><value>Not in a team. Add users to a team on the Teams page.</value></data>
   <data name="Not issued yet" xml:space="preserve"><value>Not issued yet</value></data>
   <data name="Not needed for a PFX file, or when the key is in the certificate file." xml:space="preserve"><value>Not needed for a PFX file, or when the key is in the certificate file.</value></data>
+  <data name="not set" xml:space="preserve"><value>not set</value></data>
   <data name="Not set up" xml:space="preserve"><value>Not set up</value></data>
   <data name="Not yet" xml:space="preserve"><value>Not yet</value></data>
   <data name="Not yet valid" xml:space="preserve"><value>Not yet valid</value></data>
@@ -857,6 +867,8 @@
   <data name="Only your request and a summary of the configuration without secrets are sent." xml:space="preserve"><value>Only your request and a summary of the configuration without secrets are sent.</value></data>
   <data name="Only your request and this summary of the configuration. Secret values (such as API keys in header conditions) are replaced, and the Let's Encrypt e-mail, certificate files, the request log, accounts and remote access settings are left out. Request bodies, cookies and log content are never sent." xml:space="preserve"><value>Only your request and this summary of the configuration. Secret values (such as API keys in header conditions) are replaced, and the Let's Encrypt e-mail, certificate files, the request log, accounts and remote access settings are left out. Request bodies, cookies and log content are never sent.</value></data>
   <data name="Only {0}" xml:space="preserve"><value>Only {0}</value></data>
+  <data name="Open now" xml:space="preserve"><value>Open now</value></data>
+  <data name="Open routes" xml:space="preserve"><value>Open routes</value></data>
   <data name="Open your authenticator app, add an account and scan this QR code." xml:space="preserve"><value>Open your authenticator app, add an account and scan this QR code.</value></data>
   <data name="Opens a new rate limit for this source; nothing changes until you save." xml:space="preserve"><value>Opens a new rate limit for this source; nothing changes until you save.</value></data>
   <data name="Opens the IP block list with this source added; nothing changes until you save." xml:space="preserve"><value>Opens the IP block list with this source added; nothing changes until you save.</value></data>
@@ -1200,6 +1212,7 @@
   <data name="The new route for the path gets the host names and backends of this route." xml:space="preserve"><value>The new route for the path gets the host names and backends of this route.</value></data>
   <data name="The one-time password is sent here." xml:space="preserve"><value>The one-time password is sent here.</value></data>
   <data name="The people who can sign in. A WAF Administrator can use this whole admin UI; the role is held by a user directly or through a team. A new user gets an e-mail with a one-time password, and must then choose a password and set up two-factor sign-in. Other users cannot open this admin UI." xml:space="preserve"><value>The people who can sign in. A WAF Administrator can use this whole admin UI; the role is held by a user directly or through a team. A new user gets an e-mail with a one-time password, and must then choose a password and set up two-factor sign-in. Other users cannot open this admin UI.</value></data>
+  <data name="The protected routes you signed in on and whose access has not ended yet. Close one when you are done: the next request to it needs a new sign-in, also in another browser." xml:space="preserve"><value>The protected routes you signed in on and whose access has not ended yet. Close one when you are done: the next request to it needs a new sign-in, also in another browser.</value></data>
   <data name="the region" xml:space="preserve"><value>the region</value></data>
   <data name="The settings stay on this machine: they are not part of configuration versions, exports or backups. The password is stored encrypted and never shown again." xml:space="preserve"><value>The settings stay on this machine: they are not part of configuration versions, exports or backups. The password is stored encrypted and never shown again.</value></data>
   <data name="The sign-in of these routes names users or teams that do not exist on this gateway. They give nobody access until you make them (the names are kept):" xml:space="preserve"><value>The sign-in of these routes names users or teams that do not exist on this gateway. They give nobody access until you make them (the names are kept):</value></data>
@@ -1210,6 +1223,7 @@
   <data name="The user gets an e-mail with a one-time password that nobody else sees, not even you. With it they sign in once, then choose their own password and set up two-factor sign-in." xml:space="preserve"><value>The user gets an e-mail with a one-time password that nobody else sees, not even you. With it they sign in once, then choose their own password and set up two-factor sign-in.</value></data>
   <data name="The user was not invited." xml:space="preserve"><value>The user was not invited.</value></data>
   <data name="These names do not exist here (any more), so they give nobody access: {0}." xml:space="preserve"><value>These names do not exist here (any more), so they give nobody access: {0}.</value></data>
+  <data name="This account is not a WAF Administrator: here you see the routes you opened, and you can close them." xml:space="preserve"><value>This account is not a WAF Administrator: here you see the routes you opened, and you can close them.</value></data>
   <data name="This is a test e-mail from {0}. E-mail works." xml:space="preserve"><value>This is a test e-mail from {0}. E-mail works.</value></data>
   <data name="This team is named on the sign-in of route {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back." xml:space="preserve"><value>This team is named on the sign-in of route {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back.</value></data>
   <data name="This team is named on the sign-in of routes {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back." xml:space="preserve"><value>This team is named on the sign-in of routes {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back.</value></data>
@@ -1524,6 +1538,8 @@
   <data name="Which requests" xml:space="preserve"><value>Which requests</value></data>
   <data name="Who" xml:space="preserve"><value>Who</value></data>
   <data name="Who changed what, and when: every configuration version, sign-ins and sign-outs, changes to passwords and two-factor sign-in, backups, downloads and log cleanups. Entries are never changed or removed. Times are in UTC." xml:space="preserve"><value>Who changed what, and when: every configuration version, sign-ins and sign-outs, changes to passwords and two-factor sign-in, backups, downloads and log cleanups. Entries are never changed or removed. Times are in UTC.</value></data>
+  <data name="Who has which protected route open: they signed in on it and their access has not ended yet. Close an access, or all of a route, and the next request needs a new sign-in. Closing is in the audit log. A restart of the gateway closes all of them." xml:space="preserve"><value>Who has which protected route open: they signed in on it and their access has not ended yet. Close an access, or all of a route, and the next request needs a new sign-in. Closing is in the audit log. A restart of the gateway closes all of them.</value></data>
+  <data name="Who signed in on this route and still has access. Close an access and the next request needs a new sign-in." xml:space="preserve"><value>Who signed in on this route and still has access. Close an access and the next request needs a new sign-in.</value></data>
   <data name="Who still uses the old API?" xml:space="preserve"><value>Who still uses the old API?</value></data>
   <data name="Why is it not used?" xml:space="preserve"><value>Why is it not used?</value></data>
   <data name="Why this is safe; shown in the list of exclusions." xml:space="preserve"><value>Why this is safe; shown in the list of exclusions.</value></data>
@@ -1556,8 +1572,10 @@
   <data name="You are not on the gateway's own machine. Enter the one-time setup token: the gateway printed it to its service log at startup (look for &quot;No admin account exists yet&quot;). It is used up once the account exists." xml:space="preserve"><value>You are not on the gateway's own machine. Enter the one-time setup token: the gateway printed it to its service log at startup (look for "No admin account exists yet"). It is used up once the account exists.</value></data>
   <data name="You are signed in, but this account is not a WAF Administrator, so it cannot use this admin UI." xml:space="preserve"><value>You are signed in, but this account is not a WAF Administrator, so it cannot use this admin UI.</value></data>
   <data name="You are signed out." xml:space="preserve"><value>You are signed out.</value></data>
+  <data name="You have no open routes." xml:space="preserve"><value>You have no open routes.</value></data>
   <data name="Your IP addresses" xml:space="preserve"><value>Your IP addresses</value></data>
   <data name="Your account" xml:space="preserve"><value>Your account</value></data>
+  <data name="Your open routes" xml:space="preserve"><value>Your open routes</value></data>
   <data name="Your password was changed. Other sessions were signed out." xml:space="preserve"><value>Your password was changed. Other sessions were signed out.</value></data>
   <data name="Your session ended. Reload the page to sign in again." xml:space="preserve"><value>Your session ended. Reload the page to sign in again.</value></data>
   <data name="a backend address is only scheme, host and port, without a path (the request path is forwarded as is)." xml:space="preserve"><value>a backend address is only scheme, host and port, without a path (the request path is forwarded as is).</value></data>
@@ -1716,6 +1734,8 @@
   <data name="{0} (team)" xml:space="preserve"><value>{0} (team)</value></data>
   <data name="{0} (version {1})" xml:space="preserve"><value>{0} (version {1})</value></data>
   <data name="{0} (version {1})." xml:space="preserve"><value>{0} (version {1}).</value></data>
+  <data name="{0} access was closed: the next request needs a new sign-in." xml:space="preserve"><value>{0} access was closed: the next request needs a new sign-in.</value></data>
+  <data name="{0} accesses were closed: the next request needs a new sign-in." xml:space="preserve"><value>{0} accesses were closed: the next request needs a new sign-in.</value></data>
   <data name="{0} hour after signing in" xml:space="preserve"><value>{0} hour after signing in</value></data>
   <data name="{0} hours after signing in" xml:space="preserve"><value>{0} hours after signing in</value></data>
   <data name="{0} invited you to {1}." xml:space="preserve"><value>{0} invited you to {1}.</value></data>

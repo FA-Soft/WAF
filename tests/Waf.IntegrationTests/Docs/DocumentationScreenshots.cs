@@ -190,6 +190,8 @@ public sealed partial class DocumentationScreenshots
             .Replace("{ \"Scheme\": \"https\", \"Address\": \"10.0.0.6\", \"Port\": 8443 }", $"{{ \"Scheme\": \"http\", \"Address\": \"127.0.0.1\", \"Port\": {ClosedPort()} }}", StringComparison.Ordinal)
             .Replace("{ \"Scheme\": \"https\", \"Address\": \"10.0.1.5\", \"Port\": 8443, \"Failover\": 1 }", $"{{ \"Scheme\": \"http\", \"Address\": \"127.0.0.1\", \"Port\": {gateway.B.Port}, \"Failover\": 1 }}", StringComparison.Ordinal);
         var configuration = GatewayConfigurationJson.Parse(json).Configuration!;
+        // The test sends its requests through 127.0.0.1 with X-Forwarded-For: trusted, so they come from the clients' addresses.
+        configuration.Settings.TrustedProxies.Add("127.0.0.1");
         foreach (var binding in configuration.Certificates.Where(c => c.HostName is "www.example.com" or "example.com"))
         {
             binding.Source = CertificateSource.Uploaded;
@@ -728,6 +730,9 @@ public sealed partial class DocumentationScreenshots
             var page = await context.NewPageAsync();
             await ShotAsync(page, "/", "admin-dashboard.png", wait: 7000);
             await ShotAsync(page, "/performance", "admin-performance-live.png", wait: 7000);
+            await ScrollToAsync(page, "#origins-heading");
+            await page.WaitForTimeoutAsync(1500); // the pies follow the traffic every second
+            await SaveAsync(page, "admin-performance-live-origins.png");
             await stop.CancelAsync();
             await traffic;
         }
@@ -794,12 +799,62 @@ public sealed partial class DocumentationScreenshots
                 ["Model.AccessUsers"] = "peter.devries", ["Model.AccessTeams"] = "Operations", ["Model.AccessIdleMinutes"] = "5", ["Model.AccessMaxHours"] = "4",
             });
             await ShotAsync(page, "/routes/website-admin/edit", "admin-route-sign-in.png", "#sign-in");
+            await OpenRoutesAsync(page);
 
             // What a visitor of the protected path sees: the gateway's own sign-in page (rendered as the gateway sends it).
             await page.GotoAsync("about:blank"); // not under the admin UI's Content-Security-Policy
             await page.SetContentAsync(FASoft.Waf.Proxy.AccessPages.SignInForm("en", "website-admin", "/admin", "token", new FASoft.Waf.Proxy.Limits(5, 4)));
             await page.WaitForTimeoutAsync(200);
             await SaveAsync(page, "public-sign-in.png");
+        }
+
+        /// <summary>
+        /// Who has the protected path open: jan.peeters (named on the route, not an administrator) and two of the
+        /// Operations team, signed in some minutes ago with the times they chose. The administrator's overview, the
+        /// route's page, and what jan sees when he signs in to the admin UI.
+        /// </summary>
+        private async Task OpenRoutesAsync(IPage page)
+        {
+            const string JanPassword = "an unrelated set of words";
+            string jan;
+            await using (var scope = gateway.App.Services.CreateAsyncScope())
+            {
+                var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+                var user = new IdentityUser("jan.peeters") { Email = "jan.peeters@example.com" };
+                await users.CreateAsync(user, JanPassword);
+                jan = user.Id;
+            }
+
+            var configurations = gateway.App.Services.GetRequiredService<IGatewayConfigurationService>();
+            var configuration = (await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration;
+            configuration.Routes.Single(r => r.Name == "website-admin").Access.Users.Add("jan.peeters");
+            Assert.True((await configurations.ActivateAsync(configuration, AuditActor.System(GatewayFixture.AdminUserName), "Access for jan.peeters", Ct)).Succeeded);
+
+            async Task<string> IdAsync(string name)
+            {
+                await using var scope = gateway.App.Services.CreateAsyncScope();
+                return (await scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>().FindByNameAsync(name))!.Id;
+            }
+
+            var sessions = gateway.App.Services.GetRequiredService<FASoft.Waf.Proxy.RouteAccessSessions>();
+            sessions.Start("website-admin", await IdAsync("peter.devries"), "stamp", 15, 4);
+            sessions.Start("website-admin", await IdAsync("sophie.martin"), "stamp", 0, 2);
+            sessions.Start("website-admin", jan, "stamp", 30, 0);
+            await ((IdentityRouteAccess)gateway.App.Services.GetRequiredService<FASoft.Waf.Proxy.IRouteAccessDirectory>()).RebuildAsync(); // knows jan's name now
+
+            await ShotAsync(page, "/open-routes", "admin-open-routes.png");
+            await ShotAsync(page, "/routes/website-admin/edit", "admin-route-open-now.png", "#open-now-heading");
+
+            // jan signs in to the admin UI: not an administrator, so he lands on his own open routes.
+            await using var context = await ContextAsync(signedIn: false);
+            var own = await context.NewPageAsync();
+            await own.GotoAsync(Admin + "/account/login", new() { WaitUntil = WaitUntilState.NetworkIdle });
+            await own.FillAsync("input[name='Model.UserName']", "jan.peeters");
+            await own.FillAsync("input[name='Model.Password']", JanPassword);
+            await own.ClickAsync("form button[type='submit']");
+            await own.WaitForURLAsync(url => url.Contains("/account/routes", StringComparison.Ordinal), new() { Timeout = 15_000 });
+            await own.WaitForTimeoutAsync(300);
+            await SaveAsync(own, "admin-your-open-routes.png");
         }
 
         private async Task LanguagePagesAsync()
