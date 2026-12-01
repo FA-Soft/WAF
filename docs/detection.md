@@ -43,7 +43,17 @@ Unicode compatibility folding (full-width `＜` becomes `<`), control characters
 whitespace and case.
 
 The categories and their signatures are in `src/Waf.Engine/Detection/AttackSignatures.cs`: SQL injection (8
-signatures), cross-site scripting (8), path traversal (3), command injection (4) and attack-tool user agents (1).
+signatures), cross-site scripting (8), path traversal (3), command injection (4) and attack-tool user agents (1), and
+since step 64 JNDI/Log4Shell (2), template injection (3), NoSQL injection (3), XML external entities (2) and
+deserialization (4). Header (CRLF) injection is a check in code: it needs the line breaks that normalizing turns into
+spaces, so it looks at the decoded value, and only in the path, query, headers and cookies (text areas in a body have
+line breaks and lines such as "Location: Antwerp" of their own). Before matching, Log4j lookups that only produce text
+(`${lower:j}`, `${::-j}`, `${env:X:-j}`, `${date:'j'}`) are resolved, so obfuscated JNDI strings read plainly.
+
+All signatures are combined into one non-backtracking pattern, so a clean value is scanned once. Together they need a
+larger automaton than .NET allows by default (about 15,000 nodes against 10,000); the gateway raises the limit
+(`REGEX_NONBACKTRACKING_MAX_AUTOMATA_SIZE`, unless the process sets it) and falls back to splitting the pattern if it
+cannot. Matching stays linear in the input.
 
 ## Corpus run
 
@@ -96,8 +106,8 @@ file is missing.
   IPv6 forms, dangerous schemes), remote file inclusion and PHP stream wrappers, deserialization payloads (Java, .NET,
   PHP, YAML, Node) and attack-tool user agents.
 
-Several categories have no signatures yet (template injection, NoSQL, CRLF, JNDI, SSRF, remote file inclusion,
-deserialization, XXE). They are measured anyway, so the numbers show the gap and later work shows its effect.
+SSRF and remote file inclusion have no signatures yet (planned). They are measured anyway, so the numbers show the
+gap and later work shows its effect.
 
 **Normal traffic** (`benign/`, written for this project): names and prose with quotes and SQL or shell words, CMS
 HTML and Markdown, code snippets, URLs, file names, paths, browser and tool user agents, browser headers, real-world
@@ -166,20 +176,21 @@ From `baseline.json` (December 2026). The full report, with the missed payloads,
 | Cross-site scripting | 94% | 96% | 96% | 96% | 96% | 96% | 96% |
 | Path traversal | 97% | 95% | 95% | 95% | 95% | 95% | 95% |
 | Command injection | 63% | 63% | 63% | 63% | 63% | 63% | 63% |
-| Template injection | 9% | 9% | 9% | 9% | 9% | 9% | 9% |
-| NoSQL injection | – | 31% | 31% | 31% | 31% | 31% | 31% |
-| CRLF injection | 6% | 6% | 6% | 6% | 6% | 6% | 6% |
-| JNDI / Log4Shell | 0% | 0% | 0% | 0% | 0% | 0% | 0% |
+| JNDI / Log4Shell | 97% | 97% | 97% | 97% | 97% | 97% | 97% |
+| Template injection | 75% | 75% | 75% | 75% | 75% | 75% | 75% |
+| NoSQL injection | – | 92% | 92% | 92% | 92% | 92% | 92% |
+| CRLF / header injection | 94% | 88% | 94% | 88% | 6% | 6% | 6% |
+| Deserialization | – | 96% | 96% | 96% | 96% | 96% | 96% |
 | SSRF | – | 6% | 6% | 6% | 6% | 6% | 6% |
 | Remote file inclusion | – | 8% | 8% | 8% | 8% | 8% | 8% |
-| Deserialization | – | 4% | 4% | 4% | 4% | 4% | 4% |
 
-Multipart fields, uploaded text files, JSON sent as `image/png` and gzip-compressed forms (`multipart-file`,
-`json-mislabelled`, `form-gzip`) each catch exactly what a plain form or JSON body catches: 0% for all four before step
-62. XXE in XML bodies: 42%. Attack-tool user agents: 97%. Overall: 9,240 of 14,229 attack values caught (65%; the
-number of places grew with step 62. Before step 61, 45% over the first seven places).
+Header injection is checked in the path, query, headers and cookies, not in bodies (see above), hence the low body
+numbers. Multipart fields, uploaded text files, JSON sent as `image/png` and gzip-compressed forms (`multipart-file`,
+`json-mislabelled`, `form-gzip`) each catch what a plain form or JSON body catches. XXE in XML bodies: 63% (the misses
+are documents without entities in the PayloadsAllTheThings list). Attack-tool user agents: 97%. Overall: 10,649 of
+14,229 attack values caught (75%; 65% before step 64, 45% before step 61).
 
-**False positives:** 54 of 1,607 normal values (3%). Most come from `sqli-comment-terminator`, which flags a quote
+**False positives:** 54 of 1,747 normal values (3%); none from the step 64 signatures, also not for 140 normal values that look like them (template syntax, `$` prices and JSON Schema keys, .NET `$type`, an HTML doctype). Most come from `sqli-comment-terminator`, which flags a quote
 followed by `#` or by `;` at the end: `href="#top"` in HTML, `fill="#c00"` in SVG, and code such as
 `console.log("done");`. The others are prose that mentions an attack-like construct (`sleep(8 hours)`, `$(pwd)`,
 `../ is the parent folder`, `/etc/hosts`), wherever it is sent: since step 61 also in a cookie, since step 62 also in

@@ -248,7 +248,7 @@ The quickest start is **Templates and presets**:
 
 | Preset | What it does |
 |---|---|
-| **Block common attacks** | Switches on every attack detector (SQL injection, cross-site scripting, path traversal, command injection, attack tools) and blocks probes for hidden files and unusual methods. |
+| **Block common attacks** | Switches on every attack detector (SQL injection, cross-site scripting, path traversal, command injection, attack tools), sets the newer checks (Log4Shell/JNDI, template injection, NoSQL injection, header injection, XML external entities, unsafe deserialization) to blocking, and blocks probes for hidden files and unusual methods. |
 | **Lock a path to your IP addresses** | Only your addresses may open a path such as `/admin`; everyone else gets `403`. |
 | **Allow only some countries** | Only visitors from the countries you choose (for example BE, NL) may open a path or the whole site; needs [client locations](#10-client-locations). |
 | **Block anonymous proxies** | Refuses addresses known as proxies, VPNs or anonymizers; needs client locations. |
@@ -277,7 +277,7 @@ addresses and ranges, one per line.
 **Rate limits** allow a number of requests per time window, counted per client address, per client and route, or for a
 whole route. Clients over the limit get `429` until they slow down.
 
-**Attack detection** can be switched off per category. It also checks request bodies (forms, JSON, multipart forms and
+**Attack detection** can be switched off per category. The checks added in step 64 (Log4Shell/JNDI, template injection, NoSQL injection, header injection, XML external entities and unsafe deserialization) can also be set to **log only**. On an installation from before that update they start in log only: they show up in the request log as "would block", the dashboard says "New attack checks are in test mode", and the **Block common attacks** preset switches them to blocking once the log shows no unwanted matches. It also checks request bodies (forms, JSON, multipart forms and
 uploads, up to 64 KB): on by default for new installations. An installation from before step 63 keeps its setting; while
 bodies are not inspected there, the dashboard says so and links to the **Inspect request bodies** preset. Each route has
 its own **Inspection** section in the route editor: body inspection as the global setting, on or off (off for a route

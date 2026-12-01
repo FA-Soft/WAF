@@ -222,9 +222,11 @@ event, or at shutdown. The request log (`events.db`) still records every request
 How well attack detection works is measured since step 60 ([detection.md](detection.md)): an attack corpus and a
 normal-traffic corpus run through the detector in every place of a request, with a committed baseline that CI holds the
 numbers to, and a GoTestWAF scan of the published package. The current numbers show the known gaps that later steps
-address: several attack families (Log4Shell/JNDI, SSRF, template injection, …) have no signatures yet. Every header and
-every cookie are inspected since step 61; multipart bodies, compressed bodies and bodies with a misleading Content-Type
-since step 62.
+address: SSRF and remote file inclusion have no signatures yet. Every header and every cookie are inspected since step
+61; multipart bodies, compressed bodies and bodies with a misleading Content-Type since step 62; Log4Shell/JNDI,
+template injection, NoSQL injection, header (CRLF) injection, XML external entities and unsafe deserialization since
+step 64. Those six start in "log only" on an installation from before step 64 (its configuration is upgraded from
+schema version 1), so an update never blocks traffic that worked before without the administrator choosing it.
 
 Fuzz tests added with it found three normalizer problems, fixed in the same step:
 
