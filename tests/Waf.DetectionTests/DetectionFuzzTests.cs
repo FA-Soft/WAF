@@ -81,6 +81,66 @@ public partial class DetectionFuzzTests
         Assert.True(count > 1_000, $"Only {count} mutated payloads were inspected.");
     }
 
+    /// <summary>
+    /// Random, cut and corrupted bodies, with every kind of declared type and content encoding: the body parsers
+    /// (multipart, decompression, character sets, sniffing) never throw and stay fast.
+    /// </summary>
+    [Fact]
+    public void Random_and_corrupted_bodies_never_throw()
+    {
+        var random = new Random(Seed);
+        const string Boundary = "fuzz-boundary";
+        string?[] types =
+        [
+            null, "application/octet-stream", "image/png", "application/json; charset=utf-16", "text/plain; charset=iso-8859-1",
+            "application/x-www-form-urlencoded", $"multipart/form-data; boundary={Boundary}", $"multipart/form-data; boundary=\"{Boundary}\"",
+            "multipart/form-data", "multipart/mixed; boundary=other",
+        ];
+        string?[] encodings = [null, "gzip", "deflate", "br", "gzip, br", "zstd", "identity"];
+        var multipart = Encoding.UTF8.GetBytes(
+            $"--{Boundary}\r\nContent-Disposition: form-data; name=\"a\"; filename=\"x.txt\"\r\nContent-Type: text/plain\r\n\r\n<script>\r\n" +
+            $"--{Boundary}\r\nContent-Disposition: form-data; name=\"b\"\r\nContent-Type: multipart/mixed; boundary=in\r\n\r\n--in\r\n\r\nx\r\n--in--\r\n--{Boundary}--\r\n");
+        var slowest = TimeSpan.Zero;
+
+        for (var i = 0; i < 2_000; i++)
+        {
+            byte[] content = (i % 3) switch
+            {
+                0 => RandomBytes(random, random.Next(0, 2_000)),
+                1 => multipart[..random.Next(0, multipart.Length + 1)], // cut anywhere
+                _ => Corrupt(random, multipart),
+            };
+
+            var body = new RequestBody(types[random.Next(types.Length)], content, encodings[random.Next(encodings.Length)]);
+            var started = Stopwatch.GetTimestamp();
+            var exception = Record.Exception(() => Detector.Inspect(RequestFactory.Build(Placement.Path, "x")!.Request, body));
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            slowest = elapsed > slowest ? elapsed : slowest;
+
+            Assert.True(exception is null, $"{body.ContentType} / {body.ContentEncoding} (seed {Seed}, round {i}): {exception}");
+        }
+
+        Assert.True(slowest < MaxPerValue, $"Slowest body took {slowest.TotalMilliseconds:0} ms (seed {Seed}).");
+    }
+
+    private static byte[] RandomBytes(Random random, int length)
+    {
+        var bytes = new byte[length];
+        random.NextBytes(bytes);
+        return bytes;
+    }
+
+    private static byte[] Corrupt(Random random, byte[] content)
+    {
+        var copy = (byte[])content.Clone();
+        for (var n = random.Next(1, 10); n > 0; n--)
+        {
+            copy[random.Next(copy.Length)] = (byte)random.Next(256);
+        }
+
+        return copy;
+    }
+
     [Theory]
     [MemberData(nameof(Locations))]
     public void Large_hostile_values_are_inspected_in_linear_time(RequestLocation location)

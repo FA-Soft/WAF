@@ -112,6 +112,17 @@ public static class RequestFactory
                     $"--{Boundary}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nAnna\r\n" +
                     $"--{Boundary}\r\nContent-Disposition: form-data; name=\"comment\"\r\n\r\n{value}\r\n--{Boundary}--\r\n");
                 break;
+            case Placement.MultipartFile:
+                body = Post(request, $"multipart/form-data; boundary={Boundary}",
+                    $"--{Boundary}\r\nContent-Disposition: form-data; name=\"name\"\r\n\r\nAnna\r\n" +
+                    $"--{Boundary}\r\nContent-Disposition: form-data; name=\"attachment\"; filename=\"note.txt\"\r\nContent-Type: text/plain\r\n\r\n{value}\r\n--{Boundary}--\r\n");
+                break;
+            case Placement.JsonMislabelled:
+                body = Post(request, "image/png", JsonSerializer.Serialize(new Dictionary<string, string> { ["name"] = "Anna", ["comment"] = value }));
+                break;
+            case Placement.FormGzip:
+                body = Post(request, "application/x-www-form-urlencoded", Gzip("name=Anna&comment=" + Uri.EscapeDataString(value)), "gzip");
+                break;
             case Placement.Xml:
             case Placement.RawXml:
                 body = Post(request, "application/xml", value);
@@ -123,13 +134,31 @@ public static class RequestFactory
         return new PlacedRequest(new HttpContextWafRequest(context), body);
     }
 
-    private static RequestBody Post(HttpRequest request, string contentType, string content)
+    private static RequestBody Post(HttpRequest request, string contentType, string content) =>
+        Post(request, contentType, Encoding.UTF8.GetBytes(content), null);
+
+    private static RequestBody Post(HttpRequest request, string contentType, byte[] bytes, string? contentEncoding)
     {
-        var bytes = Encoding.UTF8.GetBytes(content);
         request.Method = HttpMethods.Post;
         request.ContentType = contentType;
         request.ContentLength = bytes.Length;
-        return new RequestBody(contentType, bytes);
+        if (contentEncoding is not null)
+        {
+            request.Headers.ContentEncoding = contentEncoding;
+        }
+
+        return new RequestBody(contentType, bytes, contentEncoding);
+    }
+
+    private static byte[] Gzip(string text)
+    {
+        using var output = new MemoryStream();
+        using (var gzip = new System.IO.Compression.GZipStream(output, System.IO.Compression.CompressionLevel.Fastest))
+        {
+            gzip.Write(Encoding.UTF8.GetBytes(text));
+        }
+
+        return output.ToArray();
     }
 
     /// <summary>Visible ASCII and tabs only: what Kestrel accepts in a header value by default.</summary>

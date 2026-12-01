@@ -241,9 +241,10 @@ public class AttackDetectorTests
     }
 
     [Fact]
-    public void Binary_bodies_are_not_inspected()
+    public void Text_with_a_binary_type_is_still_inspected()
     {
-        Assert.Null(Detector(s => s.InspectBody = true).Inspect(Request(), Body("image/png", "<script>alert(1)</script>")));
+        // Before step 62 the declared type decided; a backend may read the body whatever its type says.
+        Assert.NotNull(Detector(s => s.InspectBody = true).Inspect(Request(), Body("image/png", "<script>alert(1)</script>")));
     }
 
     [Fact]

@@ -49,6 +49,15 @@ public class InputNormalizerTests
     }
 
     [Fact]
+    public void A_byte_swapped_byte_order_mark_does_not_throw()
+    {
+        // U+FFFE appears when UTF-16 is read in the wrong byte order; Unicode normalization refuses it.
+        var replacement = ((char)0xFFFD).ToString();
+
+        Assert.Equal("a" + replacement + "<", InputNormalizer.Normalize("a" + (char)0xFFFE + "%3C"));
+    }
+
+    [Fact]
     public void Percent_escapes_need_real_hex_digits()
     {
         // byte.TryParse alone accepts trailing null characters: "%d" + NUL must not become %0D.

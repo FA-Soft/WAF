@@ -26,6 +26,15 @@ public enum Placement
     /// <summary>A text field of a <c>multipart/form-data</c> POST body.</summary>
     Multipart,
 
+    /// <summary>The content of an uploaded text file (<c>note.txt</c>, <c>text/plain</c>) in a <c>multipart/form-data</c> body.</summary>
+    MultipartFile,
+
+    /// <summary>A JSON body (as for <see cref="Json"/>) sent with <c>Content-Type: image/png</c>.</summary>
+    JsonMislabelled,
+
+    /// <summary>A form body (as for <see cref="Form"/>) compressed with gzip (<c>Content-Encoding: gzip</c>).</summary>
+    FormGzip,
+
     /// <summary>The whole <c>application/xml</c> POST body.</summary>
     Xml,
 
@@ -60,6 +69,9 @@ public static class Placements
         ["form"] = Placement.Form,
         ["json"] = Placement.Json,
         ["multipart"] = Placement.Multipart,
+        ["multipart-file"] = Placement.MultipartFile,
+        ["json-mislabelled"] = Placement.JsonMislabelled,
+        ["form-gzip"] = Placement.FormGzip,
         ["xml"] = Placement.Xml,
         ["user-agent"] = Placement.UserAgent,
         ["raw-path"] = Placement.RawPath,
@@ -71,7 +83,8 @@ public static class Placements
 
     /// <summary>Where attack payloads go when their file names no locations.</summary>
     public static IReadOnlyList<Placement> DefaultAttackPlacements { get; } =
-        [Placement.Path, Placement.Query, Placement.Header, Placement.Cookie, Placement.Form, Placement.Json, Placement.Multipart];
+        [Placement.Path, Placement.Query, Placement.Header, Placement.Cookie, Placement.Form, Placement.Json, Placement.Multipart,
+            Placement.MultipartFile, Placement.JsonMislabelled, Placement.FormGzip];
 
     public static string Name(this Placement placement) => ByName.First(p => p.Value == placement).Key;
 

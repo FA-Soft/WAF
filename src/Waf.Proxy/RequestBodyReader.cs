@@ -43,7 +43,8 @@ public static class RequestBodyReader
             }
 
             request.Body.Position = 0;
-            return total == 0 ? null : new RequestBody(request.ContentType, buffer.AsSpan(0, total).ToArray());
+            var encoding = request.Headers.ContentEncoding;
+            return total == 0 ? null : new RequestBody(request.ContentType, buffer.AsSpan(0, total).ToArray(), encoding.Count == 0 ? null : encoding.ToString());
         }
         finally
         {

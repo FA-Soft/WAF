@@ -104,6 +104,18 @@ public static class AttackSignatures
             "User-Agent of a known attack or vulnerability-scanning tool."),
     ];
 
+    /// <summary>
+    /// Checked only on the file names of uploads (multipart file parts), not on other values: <c>/index.php</c> in a URL
+    /// is ordinary, an uploaded <c>shell.php</c> is a web shell. Matches the extensions a web server runs as code, also
+    /// as a double extension (<c>image.php.jpg</c>) or followed by a null byte, <c>;</c> or <c>::$DATA</c> (IIS). Server
+    /// configuration files (<c>.htaccess</c>, <c>web.config</c>) are already caught by <c>traversal-sensitive-file</c>,
+    /// which every file name goes through first. Executables for a computer (<c>.exe</c>, <c>.sh</c>) are not matched:
+    /// a web server does not run them, and file-sharing sites take them.
+    /// </summary>
+    public static AttackSignature UploadScriptFileName { get; } = new("upload-script-filename", AttackCategory.PathTraversal,
+        @"\.(php[3-8]?|phtml|pht|phar|phps|asp|aspx|ascx|ashx|asmx|asa|axd|cer|jsp|jspx|jspf|cfm|cfc|cgi|pl|shtml)(\.|$|[\s;:\x00])",
+        "Upload with a name a web server would run as code (shell.php, image.php.jpg).");
+
     internal static Regex Compile(string pattern) =>
         new(pattern, RegexOptions.NonBacktracking | RegexOptions.CultureInvariant);
 }

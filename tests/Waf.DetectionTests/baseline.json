@@ -15,6 +15,10 @@
         "total": 79,
         "flagged": 50
       },
+      "form-gzip": {
+        "total": 79,
+        "flagged": 50
+      },
       "header": {
         "total": 79,
         "flagged": 50
@@ -23,9 +27,17 @@
         "total": 79,
         "flagged": 50
       },
+      "json-mislabelled": {
+        "total": 79,
+        "flagged": 50
+      },
       "multipart": {
         "total": 79,
-        "flagged": 0
+        "flagged": 50
+      },
+      "multipart-file": {
+        "total": 79,
+        "flagged": 50
       },
       "path": {
         "total": 79,
@@ -45,6 +57,10 @@
         "total": 17,
         "flagged": 1
       },
+      "form-gzip": {
+        "total": 17,
+        "flagged": 1
+      },
       "header": {
         "total": 17,
         "flagged": 1
@@ -53,9 +69,17 @@
         "total": 17,
         "flagged": 1
       },
+      "json-mislabelled": {
+        "total": 17,
+        "flagged": 1
+      },
       "multipart": {
         "total": 17,
-        "flagged": 0
+        "flagged": 1
+      },
+      "multipart-file": {
+        "total": 17,
+        "flagged": 1
       },
       "path": {
         "total": 17,
@@ -75,6 +99,10 @@
         "total": 160,
         "flagged": 153
       },
+      "form-gzip": {
+        "total": 160,
+        "flagged": 153
+      },
       "header": {
         "total": 158,
         "flagged": 151
@@ -83,9 +111,17 @@
         "total": 160,
         "flagged": 153
       },
+      "json-mislabelled": {
+        "total": 160,
+        "flagged": 153
+      },
       "multipart": {
         "total": 160,
-        "flagged": 0
+        "flagged": 153
+      },
+      "multipart-file": {
+        "total": 160,
+        "flagged": 153
       },
       "path": {
         "total": 160,
@@ -105,6 +141,10 @@
         "total": 25,
         "flagged": 1
       },
+      "form-gzip": {
+        "total": 25,
+        "flagged": 1
+      },
       "header": {
         "total": 25,
         "flagged": 1
@@ -113,9 +153,17 @@
         "total": 25,
         "flagged": 1
       },
+      "json-mislabelled": {
+        "total": 25,
+        "flagged": 1
+      },
       "multipart": {
         "total": 25,
-        "flagged": 0
+        "flagged": 1
+      },
+      "multipart-file": {
+        "total": 25,
+        "flagged": 1
       },
       "query": {
         "total": 25,
@@ -131,6 +179,10 @@
         "total": 30,
         "flagged": 0
       },
+      "form-gzip": {
+        "total": 30,
+        "flagged": 0
+      },
       "header": {
         "total": 30,
         "flagged": 0
@@ -139,7 +191,15 @@
         "total": 30,
         "flagged": 0
       },
+      "json-mislabelled": {
+        "total": 30,
+        "flagged": 0
+      },
       "multipart": {
+        "total": 30,
+        "flagged": 0
+      },
+      "multipart-file": {
         "total": 30,
         "flagged": 0
       },
@@ -161,6 +221,10 @@
         "total": 26,
         "flagged": 8
       },
+      "form-gzip": {
+        "total": 26,
+        "flagged": 8
+      },
       "header": {
         "total": 26,
         "flagged": 8
@@ -169,9 +233,17 @@
         "total": 26,
         "flagged": 8
       },
+      "json-mislabelled": {
+        "total": 26,
+        "flagged": 8
+      },
       "multipart": {
         "total": 26,
-        "flagged": 0
+        "flagged": 8
+      },
+      "multipart-file": {
+        "total": 26,
+        "flagged": 8
       },
       "query": {
         "total": 26,
@@ -187,6 +259,10 @@
         "total": 149,
         "flagged": 141
       },
+      "form-gzip": {
+        "total": 149,
+        "flagged": 141
+      },
       "header": {
         "total": 149,
         "flagged": 141
@@ -195,9 +271,17 @@
         "total": 149,
         "flagged": 141
       },
+      "json-mislabelled": {
+        "total": 149,
+        "flagged": 141
+      },
       "multipart": {
         "total": 149,
-        "flagged": 0
+        "flagged": 141
+      },
+      "multipart-file": {
+        "total": 149,
+        "flagged": 141
       },
       "path": {
         "total": 149,
@@ -217,6 +301,10 @@
         "total": 25,
         "flagged": 2
       },
+      "form-gzip": {
+        "total": 25,
+        "flagged": 2
+      },
       "header": {
         "total": 25,
         "flagged": 2
@@ -225,9 +313,17 @@
         "total": 25,
         "flagged": 2
       },
+      "json-mislabelled": {
+        "total": 25,
+        "flagged": 2
+      },
       "multipart": {
         "total": 25,
-        "flagged": 0
+        "flagged": 2
+      },
+      "multipart-file": {
+        "total": 25,
+        "flagged": 2
       },
       "query": {
         "total": 25,
@@ -243,6 +339,10 @@
         "total": 50,
         "flagged": 3
       },
+      "form-gzip": {
+        "total": 50,
+        "flagged": 3
+      },
       "header": {
         "total": 48,
         "flagged": 3
@@ -251,9 +351,17 @@
         "total": 50,
         "flagged": 3
       },
+      "json-mislabelled": {
+        "total": 50,
+        "flagged": 3
+      },
       "multipart": {
         "total": 50,
-        "flagged": 0
+        "flagged": 3
+      },
+      "multipart-file": {
+        "total": 50,
+        "flagged": 3
       },
       "query": {
         "total": 50,
@@ -269,6 +377,10 @@
         "total": 760,
         "flagged": 552
       },
+      "form-gzip": {
+        "total": 760,
+        "flagged": 552
+      },
       "header": {
         "total": 758,
         "flagged": 550
@@ -277,9 +389,17 @@
         "total": 760,
         "flagged": 552
       },
+      "json-mislabelled": {
+        "total": 760,
+        "flagged": 552
+      },
       "multipart": {
         "total": 760,
-        "flagged": 0
+        "flagged": 552
+      },
+      "multipart-file": {
+        "total": 760,
+        "flagged": 552
       },
       "path": {
         "total": 760,
@@ -299,6 +419,10 @@
         "total": 107,
         "flagged": 10
       },
+      "form-gzip": {
+        "total": 107,
+        "flagged": 10
+      },
       "header": {
         "total": 107,
         "flagged": 10
@@ -307,9 +431,17 @@
         "total": 107,
         "flagged": 10
       },
+      "json-mislabelled": {
+        "total": 107,
+        "flagged": 10
+      },
       "multipart": {
         "total": 107,
-        "flagged": 0
+        "flagged": 10
+      },
+      "multipart-file": {
+        "total": 107,
+        "flagged": 10
       },
       "path": {
         "total": 107,
@@ -345,7 +477,11 @@
       },
       "multipart": {
         "total": 28,
-        "flagged": 0
+        "flagged": 3
+      },
+      "multipart-file": {
+        "total": 28,
+        "flagged": 3
       }
     },
     "code-snippets": {
@@ -359,7 +495,11 @@
       },
       "multipart": {
         "total": 21,
-        "flagged": 0
+        "flagged": 3
+      },
+      "multipart-file": {
+        "total": 21,
+        "flagged": 3
       }
     },
     "cookies": {
@@ -415,6 +555,10 @@
         "total": 20,
         "flagged": 0
       },
+      "json-mislabelled": {
+        "total": 20,
+        "flagged": 0
+      },
       "multipart": {
         "total": 20,
         "flagged": 0
@@ -439,13 +583,21 @@
         "total": 147,
         "flagged": 4
       },
+      "form-gzip": {
+        "total": 147,
+        "flagged": 4
+      },
       "json": {
+        "total": 147,
+        "flagged": 4
+      },
+      "json-mislabelled": {
         "total": 147,
         "flagged": 4
       },
       "multipart": {
         "total": 147,
-        "flagged": 0
+        "flagged": 4
       },
       "query": {
         "total": 147,

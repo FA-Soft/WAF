@@ -69,15 +69,19 @@ public static class InputNormalizer
 
         if (!Ascii.IsValid(text))
         {
-            // Unicode normalization refuses lone surrogates (an IIS-style %uD800 decodes to one), so replace them first.
-            text = ReplaceLoneSurrogates(text).Normalize(NormalizationForm.FormKC);
+            // Unicode normalization refuses lone surrogates (an IIS-style %uD800 decodes to one) and U+FFFE (a byte-swapped
+            // byte-order mark, as in UTF-16 read in the wrong byte order), so replace them first.
+            text = ReplaceInvalidCodePoints(text).Normalize(NormalizationForm.FormKC);
         }
 
         return Canonicalize(text);
     }
 
-    /// <summary>Replaces UTF-16 surrogates that are not part of a valid pair with U+FFFD.</summary>
-    internal static string ReplaceLoneSurrogates(string text)
+    /// <summary>
+    /// Replaces what Unicode normalization refuses with U+FFFD: UTF-16 surrogates that are not part of a valid pair, and
+    /// U+FFFE.
+    /// </summary>
+    internal static string ReplaceInvalidCodePoints(string text)
     {
         StringBuilder? builder = null;
         for (var i = 0; i < text.Length; i++)
@@ -89,7 +93,7 @@ public static class InputNormalizer
                 builder?.Append(c).Append(text[i + 1]);
                 i++;
             }
-            else if (char.IsSurrogate(c))
+            else if (char.IsSurrogate(c) || c == (char)0xFFFE)
             {
                 builder ??= new StringBuilder(text.Length).Append(text, 0, i);
                 builder.Append((char)0xFFFD); // U+FFFD REPLACEMENT CHARACTER

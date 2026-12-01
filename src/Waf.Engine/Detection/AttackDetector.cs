@@ -23,8 +23,8 @@ public enum RequestLocation
 /// <param name="Snippet">The matching text (normalized, at most 100 characters), for logs.</param>
 public sealed record AttackFinding(AttackCategory Category, string SignatureId, RequestLocation Location, string? Name, string Snippet);
 
-/// <summary>A request body to inspect: its content type and (already size-limited) bytes.</summary>
-public sealed record RequestBody(string? ContentType, ReadOnlyMemory<byte> Content);
+/// <summary>A request body to inspect: its content type, (already size-limited) bytes and Content-Encoding, if any.</summary>
+public sealed record RequestBody(string? ContentType, ReadOnlyMemory<byte> Content, string? ContentEncoding = null);
 
 /// <summary>
 /// Inspects requests for attack payloads using <see cref="AttackSignatures"/>. Immutable and thread-safe;
@@ -33,9 +33,8 @@ public sealed record RequestBody(string? ContentType, ReadOnlyMemory<byte> Conte
 /// <remarks>
 /// Inspected: the path; every query parameter name and value; every request header (name and value, except the
 /// ones in <see cref="UninspectedHeaders"/>), the Cookie header cookie by cookie; and, when
-/// <see cref="AttackDetectionSettings.InspectBody"/> is on, the body: form fields one by one, JSON string values and
-/// property names one by one, other text as a whole. Every value is normalized first (<see cref="InputNormalizer"/>).
-/// The first finding is returned.
+/// <see cref="AttackDetectionSettings.InspectBody"/> is on, the body (see <see cref="Inspect"/>). Every value is normalized
+/// first (<see cref="InputNormalizer"/>). The first finding is returned.
 /// </remarks>
 public sealed class AttackDetector
 {
@@ -103,6 +102,14 @@ public sealed class AttackDetector
     public bool IsEnabled => _matchers.Count > 0;
 
     /// <summary>Inspects a request (and optionally its body); returns the first finding or null.</summary>
+    /// <remarks>
+    /// The body, when <see cref="AttackDetectionSettings.InspectBody"/> is on, is first decompressed (gzip, deflate,
+    /// Brotli; up to <see cref="AttackDetectionSettings.MaxBodyBytes"/>) and decoded in its character set. Then, by its
+    /// type: form fields one by one; JSON string values and property names one by one; multipart bodies part by part
+    /// (field names, values, file names, and the content of text files); other text and XML as a whole. A body of any
+    /// other type, or without one, is read by what it contains: known binary formats (images, archives, PDF, …) and
+    /// binary data are skipped, text is inspected as JSON, form or text, so a wrong Content-Type does not hide it.
+    /// </remarks>
     public AttackFinding? Inspect(IWafRequest request, RequestBody? body = null)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -251,30 +258,118 @@ public sealed class AttackDetector
 
     private AttackFinding? InspectBody(RequestBody body, HashSet<AttackCategory> active)
     {
-        var content = body.Content.Span;
-        if (content.IsEmpty)
+        var content = BodyContent.Decompress(body.Content, body.ContentEncoding, Settings.MaxBodyBytes);
+        return content.IsEmpty ? null : InspectContent(content, body.ContentType, null, active, depth: 0);
+    }
+
+    /// <summary>
+    /// A body, or a part of a multipart body, by its type: form, JSON, multipart, text and XML as declared; anything
+    /// else by what it contains (see <see cref="Inspect"/>). <paramref name="name"/> is the multipart field it came from.
+    /// </summary>
+    private AttackFinding? InspectContent(ReadOnlyMemory<byte> content, string? contentType, string? name, HashSet<AttackCategory> active, int depth)
+    {
+        var mediaType = BodyContent.MediaType(contentType);
+        var charset = BodyContent.Parameter(contentType, "charset");
+
+        if (mediaType == "application/x-www-form-urlencoded")
+        {
+            return InspectPairs(BodyContent.Decode(content.Span, charset), '&', RequestLocation.Body, active, ContentCategories, plusIsSpace: true);
+        }
+
+        if (mediaType.Contains("json", StringComparison.Ordinal))
+        {
+            return InspectJson(AsUtf8(content, charset), active);
+        }
+
+        if (mediaType.StartsWith("multipart/", StringComparison.Ordinal) && depth < 2)
+        {
+            return InspectMultipart(content, contentType!, active, depth);
+        }
+
+        if (mediaType.StartsWith("text/", StringComparison.Ordinal) || mediaType.Contains("xml", StringComparison.Ordinal))
+        {
+            return InspectValue(BodyContent.Decode(content.Span, charset), RequestLocation.Body, name, active, ContentCategories, plusIsSpace: false);
+        }
+
+        // No type, or one that does not say how to read it (application/octet-stream, image/png, …): read what it is.
+        if (BodyContent.DecodeIfText(content.Span, charset) is not { } text)
+        {
+            return null; // binary: not inspected
+        }
+
+        return BodyContent.Sniff(text) switch
+        {
+            SniffedKind.Json => InspectJson(Encoding.UTF8.GetBytes(text), active),
+            SniffedKind.Form => InspectPairs(text, '&', RequestLocation.Body, active, ContentCategories, plusIsSpace: true),
+            _ => InspectValue(text, RequestLocation.Body, name, active, ContentCategories, plusIsSpace: false),
+        };
+    }
+
+    /// <summary>
+    /// A multipart body part by part: each field name, each file name (also for an upload a web server would run, see
+    /// <see cref="AttackSignatures.UploadScriptFileName"/>), each field value, and the content of each file that is
+    /// text. A body that is not well-formed multipart is inspected as text as a whole.
+    /// </summary>
+    private AttackFinding? InspectMultipart(ReadOnlyMemory<byte> content, string contentType, HashSet<AttackCategory> active, int depth)
+    {
+        var parts = MultipartBody.Parse(content, BodyContent.Parameter(contentType, "boundary"));
+        if (parts is null)
+        {
+            return InspectValue(BodyContent.Decode(content.Span, null), RequestLocation.Body, null, active, ContentCategories, plusIsSpace: false);
+        }
+
+        foreach (var part in parts)
+        {
+            var name = part.Name;
+            var finding = InspectValue(name, RequestLocation.Body, name, active, ContentCategories, plusIsSpace: false);
+            if (finding is null && part.FileName is { } fileName)
+            {
+                finding = InspectValue(fileName, RequestLocation.Body, name, active, ContentCategories, plusIsSpace: false)
+                    ?? InspectUploadFileName(fileName, name, active);
+            }
+
+            finding ??= part switch
+            {
+                { HasHeaders: false } => InspectValue(BodyContent.Decode(part.Content.Span, null), RequestLocation.Body, null, active, ContentCategories, plusIsSpace: false),
+                { FileName: not null } => InspectContent(part.Content, part.ContentType, name, active, depth + 1),
+                _ when BodyContent.MediaType(part.ContentType) is var type && (type.Contains("json", StringComparison.Ordinal) || type.StartsWith("multipart/", StringComparison.Ordinal))
+                    => InspectContent(part.Content, part.ContentType, name, active, depth + 1),
+                _ => InspectValue(BodyContent.Decode(part.Content.Span, BodyContent.Parameter(part.ContentType, "charset")), RequestLocation.Body, name, active, ContentCategories, plusIsSpace: false),
+            };
+
+            if (finding is not null)
+            {
+                return finding;
+            }
+        }
+
+        return null;
+    }
+
+    private static readonly Regex UploadScriptFileName = AttackSignatures.Compile(AttackSignatures.UploadScriptFileName.Pattern);
+
+    private static AttackFinding? InspectUploadFileName(string fileName, string? name, HashSet<AttackCategory> active)
+    {
+        if (!active.Contains(AttackSignatures.UploadScriptFileName.Category))
         {
             return null;
         }
 
-        var contentType = body.ContentType?.ToLowerInvariant() ?? string.Empty;
+        var normalized = InputNormalizer.Normalize(fileName).TrimEnd();
+        var match = UploadScriptFileName.Match(normalized);
+        return match.Success
+            ? new AttackFinding(AttackSignatures.UploadScriptFileName.Category, AttackSignatures.UploadScriptFileName.Id, RequestLocation.Body, name,
+                Snip(normalized, match.Index, match.Length))
+            : null;
+    }
 
-        if (contentType.StartsWith("application/x-www-form-urlencoded", StringComparison.Ordinal))
-        {
-            return InspectPairs(Encoding.UTF8.GetString(content), '&', RequestLocation.Body, active, ContentCategories, plusIsSpace: true);
-        }
-
-        if (contentType.Contains("json", StringComparison.Ordinal))
-        {
-            return InspectJson(body.Content, active);
-        }
-
-        if (contentType.StartsWith("text/", StringComparison.Ordinal) || contentType.Contains("xml", StringComparison.Ordinal) || contentType.Length == 0)
-        {
-            return InspectValue(Encoding.UTF8.GetString(content), RequestLocation.Body, null, active, ContentCategories, plusIsSpace: false);
-        }
-
-        return null; // binary types (images, archives, multipart uploads) are not inspected
+    /// <summary>JSON content as UTF-8, as the JSON reader needs it (transcoded from another character set or a byte-order mark).</summary>
+    private static ReadOnlyMemory<byte> AsUtf8(ReadOnlyMemory<byte> content, string? charset)
+    {
+        var span = content.Span;
+        var plainUtf8 = !span.StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]) && !span.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xFE]) && !span.StartsWith((ReadOnlySpan<byte>)[0xFE, 0xFF])
+            && (charset is null || charset.Trim('"', ' ').Equals("utf-8", StringComparison.OrdinalIgnoreCase));
+        return plainUtf8 ? content : Encoding.UTF8.GetBytes(BodyContent.Decode(span, charset));
     }
 
     /// <summary>Inspects JSON string values and property names one by one, so JSON quoting is not mistaken for SQL.</summary>

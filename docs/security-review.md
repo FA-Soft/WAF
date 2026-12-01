@@ -76,7 +76,9 @@ event, or at shutdown. The request log (`events.db`) still records every request
   - Use disk encryption if the machine can be stolen.
 - **SR-6 Body inspection limits.** Attack detection inspects request bodies only when `InspectBody` is on (off by
   default, because of cost) and only the first `MaxBodyBytes` (64 KB). A payload placed after that is not inspected.
-  Both settings are documented; switch inspection on for routes that take form or JSON input.
+  Both settings are documented; switch inspection on for routes that take form or JSON input. Since step 62 the
+  limit also applies after decompression, so a compression bomb costs no more than a 64 KB body; multipart bodies
+  and bodies with a misleading Content-Type are inspected (see [detection.md](detection.md)).
 - **SR-7 Connections.** The gateway sets no limit on simultaneous connections.
   - Kestrel's defaults limit what one connection can do: 32 KB of headers, 30 MB per body, 30 s to send the headers,
     and a minimum body rate of 240 bytes/s against slow clients.
@@ -214,19 +216,29 @@ event, or at shutdown. The request log (`events.db`) still records every request
 How well attack detection works is measured since step 60 ([detection.md](detection.md)): an attack corpus and a
 normal-traffic corpus run through the detector in every place of a request, with a committed baseline that CI holds the
 numbers to, and a GoTestWAF scan of the published package. The current numbers show the known gaps that later steps
-address: multipart bodies are not inspected (every header and every cookie are, since step 61), and several attack families (Log4Shell/JNDI, SSRF,
-template injection, …) have no signatures yet.
+address: several attack families (Log4Shell/JNDI, SSRF, template injection, …) have no signatures yet. Every header and
+every cookie are inspected since step 61; multipart bodies, compressed bodies and bodies with a misleading Content-Type
+since step 62.
 
 Fuzz tests added with it found three normalizer problems, fixed in the same step:
 
 - **A lone surrogate made detection throw** (low). `?q=%uD800` decoded to a lone UTF-16 surrogate, which Unicode
   normalization refuses. The request was refused with 503 (fail-closed, never forwarded), but each such request also
   wrote an error with a stack trace to the application log, which is not throttled: the same flooding as SR-2. Lone
-  surrogates now become U+FFFD before normalization (`InputNormalizer.ReplaceLoneSurrogates`).
+  surrogates now become U+FFFD before normalization (`InputNormalizer.ReplaceInvalidCodePoints`; since step 62 also U+FFFE, which UTF-16 read in the wrong byte order produces).
 - **`%d` followed by a null character was decoded as `%0D`**, because `byte.TryParse` accepts trailing null characters.
   Hex digits are now checked first.
 - **Comments written with backslashes** (`\* … *\`) were only removed by a second pass. Backslashes now become slashes
   before comments are removed, as documented.
+
+The body fuzz test of step 62 (random, cut and corrupted bodies with every type and content encoding) found two more,
+fixed in that step. Both had the same effect as the lone surrogate above: a 503 and an unthrottled error per request.
+
+- **A corrupt Brotli body made detection throw** (low). `BrotliStream` reports invalid data with
+  `InvalidOperationException`, not `InvalidDataException` as gzip and deflate do. A request with
+  `Content-Encoding: br` and a corrupt body now has its bytes inspected as they are.
+- **U+FFFE made Unicode normalization throw** (low). It appears when UTF-16 is read in the wrong byte order (a body
+  declared `charset=utf-16` without a byte-order mark). It now becomes U+FFFD like a lone surrogate.
 
 ## Scanning (automated)
 

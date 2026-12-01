@@ -23,8 +23,20 @@ Attack detection (`Settings.AttackDetection`, [README](../README.md#full-configu
   checked by Kestrel), and `X-Forwarded-For`, `-Proto`, `-Host`, `-Prefix` and `Forwarded` (always overwritten or
   removed before the request reaches a backend). Header names of only letters, digits and hyphens are not matched,
   because no signature can match them;
-- with `InspectBody` on (off by default), the first `MaxBodyBytes` (64 KB) of the body: form fields and JSON string
-  values one by one, other text and XML as a whole. Multipart bodies and binary types are not inspected.
+- with `InspectBody` on (off by default), the first `MaxBodyBytes` (64 KB) of the body, after undoing gzip, deflate or
+  Brotli compression (`Content-Encoding`; at most 64 KB of output, so a compression bomb costs no more than a normal
+  body) and decoding its character set (`charset`, or a byte-order mark):
+  - form fields and JSON string values one by one, other text and XML as a whole;
+  - multipart bodies part by part (since step 62): field names and values, the file name of each upload, the content
+    of uploaded files that are text, one level of nested `multipart/mixed`. A file name a web server would run as code
+    (`shell.php`, `image.php.jpg`, `shell.asp;.jpg`; signature `upload-script-filename`) is blocked; executables for a
+    computer (`.exe`, `.sh`) are not, because file-sharing sites take them. A body that is not well-formed multipart
+    (no boundary, boundary not found, more than 1,000 parts) is inspected as text as a whole;
+  - a body whose type does not say how to read it (`application/octet-stream`, `image/png`, or none) by what it
+    contains (since step 62): known binary formats (PNG, JPEG, GIF, WebP, PDF, ZIP and Office files, gzip, 7-Zip, RAR,
+    MP4, Ogg, web fonts) and other binary data are skipped; text that parses as JSON is inspected as JSON, text that
+    looks like `a=1&b=2` as a form, other text as a whole. So a wrong Content-Type does not hide a payload from the
+    detector while a backend still reads it.
 
 Every value is normalized first (`InputNormalizer`): percent-decoding up to three times (also `%uXXXX`), HTML entities,
 Unicode compatibility folding (full-width `＜` becomes `<`), control characters and backslashes, SQL block comments,
@@ -38,7 +50,7 @@ signatures), cross-site scripting (8), path traversal (3), command injection (4)
 `tests/Waf.DetectionTests` sends every corpus value through `AttackDetector.Inspect`, built into the request the
 gateway would see (`HttpContextWafRequest` over a real `HttpContext`, with ordinary browser headers around it). Each
 value is encoded once, as a client must send it: percent-encoded in the path, query, cookie and form; escaped in JSON;
-as is in a header, the User-Agent and multipart fields. The path is decoded the way Kestrel decodes it. Values Kestrel
+as is in a header, the User-Agent and multipart fields and files. The path is decoded the way Kestrel decodes it. Values Kestrel
 would refuse (line breaks or non-ASCII in a header, a null byte in the path) are left out of that place.
 
 The detector runs with the default settings plus `InspectBody`, so the numbers show what the product can catch when
@@ -56,6 +68,9 @@ what blocks the request.
 | `form` | `POST`, `application/x-www-form-urlencoded`, field `comment` |
 | `json` | `POST`, `application/json`, `{"name":"Anna","comment":"<value>"}` |
 | `multipart` | `POST`, `multipart/form-data`, text field `comment` |
+| `multipart-file` | `POST`, `multipart/form-data`, the content of an uploaded `note.txt` (`text/plain`) |
+| `json-mislabelled` | as `json`, but sent with `Content-Type: image/png` |
+| `form-gzip` | as `form`, compressed with gzip (`Content-Encoding: gzip`) |
 | `xml` | `POST`, `application/xml`, the value is the whole body |
 | `user-agent` | the `User-Agent` header |
 | `raw-path`, `raw-header`, `raw-cookie`, `raw-json`, `raw-xml` | normal traffic only: the value is the whole path, header line (`Name: value`), Cookie header or body |
@@ -127,7 +142,8 @@ false positives), use `WAF_DETECTION_BASELINE=accept-worse` and explain why in t
 `DetectionFuzzTests` (seeded, so a failure can be repeated) checks that random and mutated input (encodings, case,
 HTML entities, full-width characters, comments, inserted fragments, null bytes, lone surrogates):
 
-- never makes the normalizer or detector throw, in any place;
+- never makes the normalizer or detector throw, in any place; neither do random, cut and corrupted bodies with every
+  declared type and content encoding (`Random_and_corrupted_bodies_never_throw`);
 - never takes more than 250 ms for one value, and large hostile values (64 KB of `%25`, `<`, `' or '`, `../`, …) stay
   well under 2 seconds: linear time;
 - normalizes stably: normalizing a normalized value changes nothing. The exception is a value with more encoding layers
@@ -136,7 +152,9 @@ HTML entities, full-width characters, comments, inserted fragments, null bytes, 
 These tests found three problems in the normalizer, now fixed: a lone surrogate (`%uD800`) made Unicode folding throw,
 so the request got 503 and an error with a stack trace in the application log for each such request; `%d` followed by a
 null character was decoded as `%0D`; and a comment written with backslashes (`\* … *\`) was only removed by a second
-pass.
+pass. The body fuzz test of step 62 found two more, with the same effect as the lone surrogate: a corrupt Brotli body
+(`BrotliStream` throws `InvalidOperationException`), and U+FFFE from UTF-16 read in the wrong byte order (Unicode
+folding refuses it).
 
 ### Current numbers
 
@@ -144,25 +162,29 @@ From `baseline.json` (December 2026). The full report, with the missed payloads,
 
 | Category | path | query | header | cookie | form | json | multipart |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| SQL injection | 72% | 73% | 73% | 73% | 73% | 73% | 0% |
-| Cross-site scripting | 94% | 96% | 96% | 96% | 96% | 96% | 0% |
-| Path traversal | 97% | 95% | 95% | 95% | 95% | 95% | 0% |
-| Command injection | 63% | 63% | 63% | 63% | 63% | 63% | 0% |
-| Template injection | 9% | 9% | 9% | 9% | 9% | 9% | 0% |
-| NoSQL injection | – | 31% | 31% | 31% | 31% | 31% | 0% |
-| CRLF injection | 6% | 6% | 6% | 6% | 6% | 6% | 0% |
+| SQL injection | 72% | 73% | 73% | 73% | 73% | 73% | 73% |
+| Cross-site scripting | 94% | 96% | 96% | 96% | 96% | 96% | 96% |
+| Path traversal | 97% | 95% | 95% | 95% | 95% | 95% | 95% |
+| Command injection | 63% | 63% | 63% | 63% | 63% | 63% | 63% |
+| Template injection | 9% | 9% | 9% | 9% | 9% | 9% | 9% |
+| NoSQL injection | – | 31% | 31% | 31% | 31% | 31% | 31% |
+| CRLF injection | 6% | 6% | 6% | 6% | 6% | 6% | 6% |
 | JNDI / Log4Shell | 0% | 0% | 0% | 0% | 0% | 0% | 0% |
-| SSRF | – | 6% | 6% | 6% | 6% | 6% | 0% |
-| Remote file inclusion | – | 8% | 8% | 8% | 8% | 8% | 0% |
-| Deserialization | – | 4% | 4% | 4% | 4% | 4% | 0% |
+| SSRF | – | 6% | 6% | 6% | 6% | 6% | 6% |
+| Remote file inclusion | – | 8% | 8% | 8% | 8% | 8% | 8% |
+| Deserialization | – | 4% | 4% | 4% | 4% | 4% | 4% |
 
-XXE in XML bodies: 42%. Attack-tool user agents: 97%. Overall: 5,556 of 9,945 attack values caught (56%; 45% before
-step 61, which added every header and every category in cookies).
+Multipart fields, uploaded text files, JSON sent as `image/png` and gzip-compressed forms (`multipart-file`,
+`json-mislabelled`, `form-gzip`) each catch exactly what a plain form or JSON body catches: 0% for all four before step
+62. XXE in XML bodies: 42%. Attack-tool user agents: 97%. Overall: 9,240 of 14,229 attack values caught (65%; the
+number of places grew with step 62. Before step 61, 45% over the first seven places).
 
-**False positives:** 30 of 1,244 normal values (2%). Most come from `sqli-comment-terminator`, which flags a quote
+**False positives:** 54 of 1,607 normal values (3%). Most come from `sqli-comment-terminator`, which flags a quote
 followed by `#` or by `;` at the end: `href="#top"` in HTML, `fill="#c00"` in SVG, and code such as
 `console.log("done");`. The others are prose that mentions an attack-like construct (`sleep(8 hours)`, `$(pwd)`,
-`../ is the parent folder`, `/etc/hosts`), wherever it is sent: since step 61 also in a cookie. A `Referer` carries the
+`../ is the parent folder`, `/etc/hosts`), wherever it is sent: since step 61 also in a cookie, since step 62 also in
+a multipart field, a mislabelled or compressed body; code in an uploaded text file trips `sqli-comment-terminator` as
+code in a form field does. A `Referer` carries the
 query string of the previous page, so it is flagged for what that query string would be flagged for
 (`?ref=../related`).
 

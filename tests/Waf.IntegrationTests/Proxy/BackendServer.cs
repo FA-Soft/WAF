@@ -24,7 +24,8 @@ public sealed record BackendEcho(
     string? XForwardedHost,
     string? Forwarded,
     long BodyLength = 0,
-    string? Cookie = null);
+    string? Cookie = null,
+    string? BodySha256 = null);
 
 /// <summary>
 /// A small real backend on a free loopback port: echoes request details as JSON, serves
@@ -89,7 +90,8 @@ public sealed class BackendServer : IAsyncDisposable
                 headers["X-Forwarded-Host"].FirstOrDefault(),
                 headers["Forwarded"].FirstOrDefault(),
                 body.Length,
-                headers.Cookie.FirstOrDefault()));
+                headers.Cookie.FirstOrDefault(),
+                Convert.ToHexString(SHA256.HashData(body.ToArray()))));
         });
 
         // Port 0: the OS picks a free port while binding, so no other process can take it first.
