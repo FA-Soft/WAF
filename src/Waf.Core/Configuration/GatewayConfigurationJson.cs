@@ -200,9 +200,9 @@ public static partial class GatewayConfigurationJson
             return;
         }
 
-        foreach (var property in typeInfo.Properties.Where(p => p.Name == nameof(GatewayConfiguration.Targets)))
+        foreach (var property in typeInfo.Properties.Where(p => p.Name is nameof(GatewayConfiguration.Targets) or nameof(GatewayConfiguration.IpLists)))
         {
-            property.ShouldSerialize = (_, value) => value is ICollection<Routing.BackendTarget> { Count: > 0 };
+            property.ShouldSerialize = (_, value) => value is System.Collections.ICollection { Count: > 0 };
         }
     }
 

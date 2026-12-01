@@ -26,6 +26,7 @@ internal sealed partial class GatewayConfigurationService(
     ITargetAddressSource addresses,
     ConfigurationStatus status,
     SignaturePackHolder packs,
+    IpListHolder ipLists,
     StoragePaths paths,
     TimeProvider time,
     ILogger<GatewayConfigurationService> logger) : IGatewayConfigurationService, IDisposable
@@ -106,7 +107,7 @@ internal sealed partial class GatewayConfigurationService(
             WafEngine engine;
             try
             {
-                engine = WafEngine.Build(active, time, tag, PackSignatures(active));
+                engine = WafEngine.Build(active, time, tag, PackSignatures(active), ipLists);
             }
             catch (ArgumentException ex)
             {
@@ -244,7 +245,7 @@ internal sealed partial class GatewayConfigurationService(
             WafEngine engine;
             try
             {
-                engine = WafEngine.Build(stored.Configuration, time, tag, PackSignatures(stored.Configuration));
+                engine = WafEngine.Build(stored.Configuration, time, tag, PackSignatures(stored.Configuration), ipLists);
             }
             catch (ArgumentException ex)
             {
@@ -292,7 +293,7 @@ internal sealed partial class GatewayConfigurationService(
 
         try
         {
-            _ = WafEngine.Build(stored.Configuration, time, string.Empty, signatures);
+            _ = WafEngine.Build(stored.Configuration, time, string.Empty, signatures, ipLists);
             return null;
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
@@ -317,7 +318,7 @@ internal sealed partial class GatewayConfigurationService(
             }
 
             var tag = ConfigurationStore.ConfigTag(stored.Sha256);
-            engines.Activate(WafEngine.Build(stored.Configuration, time, tag, PackSignatures(stored.Configuration)));
+            engines.Activate(WafEngine.Build(stored.Configuration, time, tag, PackSignatures(stored.Configuration), ipLists));
         }
         finally
         {
@@ -431,7 +432,7 @@ internal sealed partial class GatewayConfigurationService(
         WafEngine engine;
         try
         {
-            engine = WafEngine.Build(candidate, time, tag, PackSignatures(candidate));
+            engine = WafEngine.Build(candidate, time, tag, PackSignatures(candidate), ipLists);
         }
         catch (ArgumentException ex)
         {

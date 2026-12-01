@@ -194,6 +194,13 @@ event, or at shutdown. The request log (`events.db`) still records every request
     changes until the admin saves, which creates an audited configuration version.
     Response times are kept as counts per histogram bin, route and minute; backends by the address the request log
     shows; nothing per request.
+  - IP reputation lists (step 70) are downloaded only when an admin subscribes to one: the gateway fetches the list
+    files (https only, no credentials in the address, a generic User-Agent) and sends nothing about its traffic. A list
+    source cannot run code or change the configuration: a list only adds addresses that rules choose to use. A bad or
+    hostile list can at most block the clients on it (availability), which is why local and private addresses never
+    count unless an admin asks for it, why a failed or empty download keeps the last good list, and why the size is
+    limited (10 MB, 500,000 entries). The lists are built off the request path; a lookup is a binary search without
+    allocations.
 - **Traffic counts cannot be used to exhaust memory or disk.** Counts wait in memory up to a fixed limit
   (`Gateway:Metrics:MaxPendingCounts`); beyond it requests are still served but not counted (and that is counted).
   Sources and requested destinations are each limited to 100 per minute plus "other", and in memory to a fifth of

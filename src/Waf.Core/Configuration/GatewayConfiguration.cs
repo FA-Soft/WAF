@@ -69,6 +69,12 @@ public sealed class GatewayConfiguration
 
     /// <summary>TLS certificates per host name.</summary>
     public IList<CertificateBinding> Certificates { get; } = [];
+
+    /// <summary>
+    /// Subscriptions to IP reputation lists (step 70). Left out of the JSON while empty, so configurations without them
+    /// keep their exact JSON (and hash). The downloaded entries are kept apart, in <c>lists.db</c>.
+    /// </summary>
+    public IList<IpListSubscription> IpLists { get; } = [];
 }
 
 /// <summary>Global gateway settings.</summary>

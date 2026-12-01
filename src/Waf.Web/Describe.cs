@@ -101,6 +101,12 @@ internal static class Describe
     {
         ArgumentNullException.ThrowIfNull(condition);
 
+        if (condition.Field == ConditionField.IpList)
+        {
+            var lists = Join(condition.Values.Select(v => $"'{v}'"), Text.T("or"));
+            return condition.Negate ? Text.T("the client IP is not on the IP list {0}", lists) : Text.T("the client IP is on the IP list {0}", lists);
+        }
+
         if (condition.Field == ConditionField.IsProxy)
         {
             var proxy = condition.Values.Any(v => v.Equals("true", StringComparison.OrdinalIgnoreCase)) != condition.Negate;
@@ -242,6 +248,9 @@ internal static class Describe
             (ConfigurationSection.Target, ChangeKind.Added) => Text.T("Add target '{0}'", name),
             (ConfigurationSection.Target, ChangeKind.Removed) => Text.T("Remove target '{0}'", name),
             (ConfigurationSection.Target, _) => Text.T("Change target '{0}'", name),
+            (ConfigurationSection.IpList, ChangeKind.Added) => Text.T("Subscribe to IP list '{0}'", name),
+            (ConfigurationSection.IpList, ChangeKind.Removed) => Text.T("Unsubscribe from IP list '{0}'", name),
+            (ConfigurationSection.IpList, _) => Text.T("Change IP list '{0}'", name),
             (_, ChangeKind.Added) => Text.T("Add certificate for {0}", name),
             (_, ChangeKind.Removed) => Text.T("Remove certificate for {0}", name),
             _ => Text.T("Change certificate for {0}", name),
@@ -266,6 +275,9 @@ internal static class Describe
             case ConfigurationSection.Route when source.Routes.FirstOrDefault(r => Named(r.Name)) is { } route:
                 return $"{Match(route.Match)} → {Destinations(route.Destinations, source.Targets)}"
                     + (route.Access.Enabled ? "; " + Access(route.Access) : string.Empty);
+
+            case ConfigurationSection.IpList when source.IpLists.FirstOrDefault(l => Named(l.Name)) is { } list:
+                return Text.T("{0}, refreshed every {1} hours", list.Url, list.RefreshHours);
 
             case ConfigurationSection.Target when source.Targets.FirstOrDefault(t => Named(t.Name)) is { } target:
                 return $"{target.Address}: " + string.Join(", ", target.Ports.Select(p => $"{p.Name} {Address(p.Scheme, target.Address, p.Port)}"));

@@ -646,7 +646,8 @@
                     "Country",
                     "Region",
                     "Asn",
-                    "IsProxy"
+                    "IsProxy",
+                    "IpList"
                   ]
                 },
                 "HeaderName": {
@@ -765,6 +766,33 @@
             ]
           },
           "Thumbprint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "IpLists": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Name": {
+            "type": "string"
+          },
+          "Url": {
+            "type": "string"
+          },
+          "RefreshHours": {
+            "type": "integer"
+          },
+          "IncludeLocalAddresses": {
+            "type": "boolean"
+          },
+          "Description": {
             "type": [
               "string",
               "null"

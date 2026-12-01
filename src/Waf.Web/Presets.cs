@@ -135,8 +135,38 @@ internal static class Presets
         + @"|\.(bak|old|orig|swp)$"
         + @"|(^|/)(backup|dump|database|db)\.(sql|zip|tar|tgz|gz|7z|rar)$";
 
+    /// <summary>The lists the "Block known bad networks" preset subscribes to (step 70).</summary>
+    public static readonly string[] BadNetworkLists = ["spamhaus-drop", "spamhaus-drop-v6", "firehol-level1"];
+
     public static readonly IReadOnlyList<Preset> All =
     [
+        new(
+            "block-bad-networks",
+            Text.N("Block known bad networks"),
+            Text.N("Subscribe to Spamhaus DROP and FireHOL level 1 and block every client on them."),
+            Text.N("Subscribes to the Spamhaus DROP lists (hijacked and criminal networks, IPv4 and IPv6) and FireHOL level 1 (a combination of lists with very few false positives), refreshed every 6 hours, and adds a rule that blocks clients on any of them. Local and private addresses are never blocked by these lists. The lists are downloaded within a minute; until then the rule blocks nothing."),
+            PresetInputs.None,
+            _ => { },
+            (_, configuration) =>
+            {
+                foreach (var name in BadNetworkLists)
+                {
+                    if (configuration.IpLists.All(l => l.Name != name) && IpListCatalog.Find(name) is { } source)
+                    {
+                        configuration.IpLists.Add(new IpListSubscription { Name = source.Name, Url = source.Url, Description = source.Description });
+                    }
+                }
+
+                var condition = new RuleCondition { Field = ConditionField.IpList, Operator = ConditionOperator.Equals };
+                foreach (var name in BadNetworkLists)
+                {
+                    condition.Values.Add(name);
+                }
+
+                Upsert(configuration.Rules, Rule("block-bad-networks", Text.T("Clients on Spamhaus DROP or FireHOL level 1: known criminal and abusive networks."), 10, condition));
+                return [];
+            }),
+
         new(
             "block-common-attacks",
             Text.N("Block common attacks"),

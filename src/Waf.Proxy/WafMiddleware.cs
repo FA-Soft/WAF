@@ -83,17 +83,18 @@ public sealed partial class WafMiddleware(
         {
             if (match.Action == RuleAction.LogOnly)
             {
-                Publish(request, WafEventKind.RuleLogged, match.RuleName, StatusCodes.Status200OK);
+                Publish(request, WafEventKind.RuleLogged, match.RuleName, StatusCodes.Status200OK, IpListDetail(engine, match.RuleName, request));
             }
             else if (match.DetectionOnly)
             {
-                Publish(request, WafEventKind.RuleDetected, match.RuleName, StatusCodes.Status200OK);
+                Publish(request, WafEventKind.RuleDetected, match.RuleName, StatusCodes.Status200OK, IpListDetail(engine, match.RuleName, request));
             }
         }
 
         if (decision.IsBlocked)
         {
-            Publish(request, WafEventKind.RuleBlocked, decision.DecidingRule!.RuleName, StatusCodes.Status403Forbidden);
+            Publish(request, WafEventKind.RuleBlocked, decision.DecidingRule!.RuleName, StatusCodes.Status403Forbidden,
+                IpListDetail(engine, decision.DecidingRule.RuleName, request));
             await RespondForbiddenAsync(context).ConfigureAwait(false);
             return false;
         }
@@ -183,6 +184,13 @@ public sealed partial class WafMiddleware(
         Publish(request, kind, finding.SignatureId, StatusCodes.Status200OK, detail, result.Score, findings);
         return true;
     }
+
+    /// <summary>"Client address on IP list 'spamhaus-drop'" when an IP list made the rule match (step 70); null otherwise.</summary>
+    private static string? IpListDetail(WafEngine engine, string ruleName, HttpContextWafRequest request) =>
+        engine.Rules.IpListOf(ruleName, request) is { } list ? IpListDetailPrefix + list + "'" : null;
+
+    /// <summary>The start of the detail of a rule event caused by an IP list; the traffic counts read the list name from it.</summary>
+    public const string IpListDetailPrefix = TrafficClassifier.IpListDetailPrefix;
 
     private static bool MayHaveBody(HttpRequest request) =>
         !HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method) && !HttpMethods.IsOptions(request.Method)

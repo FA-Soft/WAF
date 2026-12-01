@@ -389,6 +389,39 @@ normal editor, pre-filled; nothing changes until you save.
 
 The entry also shows where the client is: country, region, city, network and whether it is a known proxy.
 
+#### Blocklists (IP reputation lists)
+
+The **Blocklists** page (menu, after Signatures) subscribes to lists of networks known for attacks, spam or botnets;
+rules and rate limits then use them with the condition **the client IP is on the IP list**. The preset **Block known
+bad networks** subscribes to Spamhaus DROP (IPv4 and IPv6) and FireHOL level 1 and adds a rule that blocks them.
+
+| List | Address | Contents | Terms (check them for your use) |
+|---|---|---|---|
+| Spamhaus DROP (IPv4) | `https://www.spamhaus.org/drop/drop.txt` | Hijacked and criminal networks; since 2024 it also holds the former EDROP list | Free to use under the Spamhaus DROP terms; do not redistribute the data |
+| Spamhaus DROP (IPv6) | `https://www.spamhaus.org/drop/dropv6.txt` | The same for IPv6 | As above |
+| FireHOL level 1 | `https://iplists.firehol.org/files/firehol_level1.netset` | A combination with very few false positives (Spamhaus DROP, DShield, Feodo, abuse lists, unroutable "bogon" ranges) | Free; each source keeps its own licence |
+| Tor exit nodes | `https://check.torproject.org/torbulkexitlist` | Tor exit relays: anonymous, not necessarily malicious traffic | Public data of the Tor Project |
+| abuse.ch Feodo Tracker | `https://feodotracker.abuse.ch/downloads/ipblocklist.txt` | Botnet command-and-control servers | CC0 |
+
+You can also subscribe to your own list: an https:// address of a plain-text file with one IP address or range (CIDR)
+per line; `#` and `;` start a comment.
+
+- Each list is downloaded when it is due (every 6 hours by default; at least every hour, at most weekly), with
+  If-None-Match / If-Modified-Since, so an unchanged list is not downloaded again. At most 10 MB and 500,000 entries.
+- A download that fails, or that has no addresses at all (an error page), **keeps the last good list**. The page shows
+  the last error; the dashboard warns when a list is older than three refresh intervals.
+- The downloaded lists are kept in `lists.db` in the data folder, so the gateway starts with them without internet
+  access. The file is a cache: it is not in backups (the lists are downloaded again).
+- **Local and private addresses** (10.0.0.0/8, 192.168.0.0/16, loopback, …) are never on a list, even when it contains
+  them, as FireHOL level 1 does; tick "Also match local and private addresses" only for a list of your own network.
+- **Refresh now** downloads a list at once (audited as `blocklist.refreshed`); subscribing and unsubscribing are
+  configuration versions like every other change. A list that a rule or rate limit uses cannot be removed until they
+  no longer use it.
+- In the request log a block shows the rule and "Client address on IP list '…'"; the Performance page counts these as
+  **Blocked: on an IP list**, per list.
+- **Privacy:** only the list files above (and your own addresses) are downloaded, with a generic User-Agent; nothing
+  about your visitors or the gateway is sent.
+
 #### Signatures
 
 The **Signatures** page (menu, after Rules) lists every signature attack detection uses.

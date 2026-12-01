@@ -54,6 +54,14 @@ public sealed class RateLimiter
     private int _count;
 
     public RateLimiter(GatewayConfiguration configuration, TimeProvider? timeProvider = null)
+        : this(configuration, timeProvider, null)
+    {
+    }
+
+    /// <param name="configuration">The configuration.</param>
+    /// <param name="timeProvider">The clock.</param>
+    /// <param name="lists">Where IP list conditions find their lists (step 70).</param>
+    public RateLimiter(GatewayConfiguration configuration, TimeProvider? timeProvider, IIpListSource? lists)
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
@@ -68,7 +76,7 @@ public sealed class RateLimiter
         _limits = [.. configuration.RateLimits
             .Select((limit, index) => (limit, index))
             .Where(x => x.limit.Enabled)
-            .Select(x => new CompiledLimit(x.index, x.limit, configuration.Settings.DetectionOnly))];
+            .Select(x => new CompiledLimit(x.index, x.limit, configuration.Settings.DetectionOnly, lists))];
     }
 
     /// <summary>Maximum number of counters kept in memory.</summary>
@@ -203,7 +211,7 @@ public sealed class RateLimiter
         private readonly HashSet<string>? _routes;
         private readonly RateLimitKey _key;
 
-        public CompiledLimit(int configIndex, RateLimitRule rule, bool globalDetectionOnly)
+        public CompiledLimit(int configIndex, RateLimitRule rule, bool globalDetectionOnly, IIpListSource? lists)
         {
             ConfigIndex = configIndex;
             Name = rule.Name;
@@ -211,7 +219,7 @@ public sealed class RateLimiter
             WindowTicks = TimeSpan.FromSeconds(rule.WindowSeconds).Ticks;
             DetectionOnly = rule.DetectionOnly || globalDetectionOnly;
             _key = rule.Key;
-            _conditions = [.. rule.Conditions.Select(CompiledCondition.Compile)];
+            _conditions = [.. rule.Conditions.Select(c => CompiledCondition.Compile(c, lists))];
             _routes = rule.Routes.Count == 0 ? null : new HashSet<string>(rule.Routes, StringComparer.OrdinalIgnoreCase);
         }
 

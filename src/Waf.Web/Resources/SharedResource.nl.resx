@@ -2055,4 +2055,51 @@
   <data name="The id starts with custom- and has lower-case letters, digits and hyphens only, e.g. custom-cve-2026-1234." xml:space="preserve"><value>De id begint met custom- en heeft alleen kleine letters, cijfers en koppeltekens, bv. custom-cve-2026-1234.</value></data>
   <data name="The pattern cannot be used: {0}." xml:space="preserve"><value>Het patroon kan niet gebruikt worden: {0}.</value></data>
   <data name="Choose a level from 1 to 4." xml:space="preserve"><value>Kies een niveau van 1 tot 4.</value></data>
+  <data name="(only for your own list)" xml:space="preserve"><value>(alleen voor een eigen lijst)</value></data>
+  <data name="&lt;a class=&quot;button button-secondary&quot; href=&quot;library&quot;&gt;Preset: block known bad networks&lt;/a&gt;" xml:space="preserve"><value>&lt;a class="button button-secondary" href="library"&gt;Voorinstelling: bekende slechte netwerken blokkeren&lt;/a&gt;</value></data>
+  <data name="Also match local and private addresses" xml:space="preserve"><value>Ook lokale en private adressen herkennen</value></data>
+  <data name="An https:// address of a plain text file: one IP address or range (CIDR) per line; # and ; start a comment." xml:space="preserve"><value>Een https://-adres van een tekstbestand: één IP-adres of bereik (CIDR) per regel; # en ; beginnen een commentaar.</value></data>
+  <data name="Block known bad networks" xml:space="preserve"><value>Bekende slechte netwerken blokkeren</value></data>
+  <data name="Blocked: on an IP list" xml:space="preserve"><value>Geblokkeerd: op een IP-lijst</value></data>
+  <data name="Blocklists" xml:space="preserve"><value>Blokkeerlijsten</value></data>
+  <data name="Change IP list '{0}'" xml:space="preserve"><value>IP-lijst '{0}' wijzigen</value></data>
+  <data name="Clients on Spamhaus DROP or FireHOL level 1: known criminal and abusive networks." xml:space="preserve"><value>Clients op Spamhaus DROP of FireHOL level 1: bekende criminele en misbruikende netwerken.</value></data>
+  <data name="Downloaded" xml:space="preserve"><value>Gedownload</value></data>
+  <data name="IP list '{0}' refreshed." xml:space="preserve"><value>IP-lijst '{0}' vernieuwd.</value></data>
+  <data name="IP reputation lists name networks that are known to attack, send spam or control botnets. Subscribe to a list here, then use it in a rule (&quot;the client IP is on the IP list&quot;) to block, allow or only log those clients, or in a rate limit." xml:space="preserve"><value>IP-reputatielijsten noemen netwerken waarvan bekend is dat ze aanvallen, spam sturen of botnets besturen. Abonneer je hier op een lijst en gebruik ze dan in een regel ("het IP van de client staat op de IP-lijst") om die clients te blokkeren, toe te laten of alleen te loggen, of in een snelheidslimiet.</value></data>
+  <data name="Last attempt failed: {0}" xml:space="preserve"><value>Laatste poging mislukt: {0}</value></data>
+  <data name="List" xml:space="preserve"><value>Lijst</value></data>
+  <data name="Lower-case letters, digits and hyphens; rules use it." xml:space="preserve"><value>Kleine letters, cijfers en koppeltekens; regels gebruiken hem.</value></data>
+  <data name="Off: addresses such as 10.0.0.0/8 and 192.168.0.0/16 are never on the list, even when it contains them (FireHOL level 1 does). Switch it on only for a list of your own network." xml:space="preserve"><value>Uit: adressen zoals 10.0.0.0/8 en 192.168.0.0/16 staan nooit op de lijst, ook al bevat ze die (FireHOL level 1 doet dat). Zet het alleen aan voor een lijst van je eigen netwerk.</value></data>
+  <data name="Only the first {0} entries are used." xml:space="preserve"><value>Alleen de eerste {0} vermeldingen worden gebruikt.</value></data>
+  <data name="Refresh every (hours)" xml:space="preserve"><value>Vernieuwen om de (uren)</value></data>
+  <data name="Refresh now" xml:space="preserve"><value>Nu vernieuwen</value></data>
+  <data name="Show the blocklists" xml:space="preserve"><value>De blokkeerlijsten tonen</value></data>
+  <data name="Subscribe" xml:space="preserve"><value>Abonneren</value></data>
+  <data name="Subscribe to IP list '{0}'" xml:space="preserve"><value>Abonneren op IP-lijst '{0}'</value></data>
+  <data name="Subscribe to Spamhaus DROP and FireHOL level 1 and block every client on them." xml:space="preserve"><value>Abonneer je op Spamhaus DROP en FireHOL level 1 en blokkeer elke client die erop staat.</value></data>
+  <data name="Subscribe to a list" xml:space="preserve"><value>Abonneren op een lijst</value></data>
+  <data name="Subscribed lists" xml:space="preserve"><value>Lijsten waarop je geabonneerd bent</value></data>
+  <data name="Subscribed to IP list '{0}'." xml:space="preserve"><value>Geabonneerd op IP-lijst '{0}'.</value></data>
+  <data name="Subscribes to the Spamhaus DROP lists (hijacked and criminal networks, IPv4 and IPv6) and FireHOL level 1 (a combination of lists with very few false positives), refreshed every 6 hours, and adds a rule that blocks clients on any of them. Local and private addresses are never blocked by these lists. The lists are downloaded within a minute; until then the rule blocks nothing." xml:space="preserve"><value>Abonneert je op de Spamhaus DROP-lijsten (gekaapte en criminele netwerken, IPv4 en IPv6) en FireHOL level 1 (een combinatie van lijsten met zeer weinig vals alarm), elke 6 uur vernieuwd, en voegt een regel toe die clients op een van die lijsten blokkeert. Lokale en private adressen worden door deze lijsten nooit geblokkeerd. De lijsten worden binnen een minuut gedownload; tot dan blokkeert de regel niets.</value></data>
+  <data name="Subscribing creates a new configuration version and downloads the list at once." xml:space="preserve"><value>Abonneren maakt een nieuwe configuratieversie en downloadt de lijst meteen.</value></data>
+  <data name="The gateway downloads each list over HTTPS when it is due (every 6 hours by default) and keeps the last good version: a list that cannot be downloaded never becomes empty. Only the list files are fetched; nothing about your traffic is sent." xml:space="preserve"><value>De gateway downloadt elke lijst via HTTPS wanneer ze aan de beurt is (standaard elke 6 uur) en houdt de laatste goede versie bij: een lijst die niet gedownload kan worden, wordt nooit leeg. Alleen de lijstbestanden worden opgehaald; er wordt niets over je verkeer verzonden.</value></data>
+  <data name="The last good version stays in use, but new entries are missing: {0}." xml:space="preserve"><value>De laatste goede versie blijft in gebruik, maar nieuwe vermeldingen ontbreken: {0}.</value></data>
+  <data name="The ready-made lists and their terms are described in the admin guide." xml:space="preserve"><value>De kant-en-klare lijsten en hun voorwaarden staan beschreven in de beheerdersgids.</value></data>
+  <data name="There already is a list with this name, or the page was out of date." xml:space="preserve"><value>Er bestaat al een lijst met deze naam, of de pagina was verouderd.</value></data>
+  <data name="Unsubscribe from IP list '{0}'" xml:space="preserve"><value>Abonnement op IP-lijst '{0}' opzeggen</value></data>
+  <data name="Unsubscribed from IP list '{0}'." xml:space="preserve"><value>Abonnement op IP-lijst '{0}' opgezegd.</value></data>
+  <data name="Used by {0}: change those first." xml:space="preserve"><value>Gebruikt door {0}: pas die eerst aan.</value></data>
+  <data name="Your own list (enter the address below)" xml:space="preserve"><value>Een eigen lijst (vul het adres hieronder in)</value></data>
+  <data name="also local addresses" xml:space="preserve"><value>ook lokale adressen</value></data>
+  <data name="every {0} hours" xml:space="preserve"><value>elke {0} uur</value></data>
+  <data name="no rule yet" xml:space="preserve"><value>nog geen regel</value></data>
+  <data name="not yet" xml:space="preserve"><value>nog niet</value></data>
+  <data name="out of date" xml:space="preserve"><value>verouderd</value></data>
+  <data name="the client IP is not on the IP list {0}" xml:space="preserve"><value>het IP van de client staat niet op de IP-lijst {0}</value></data>
+  <data name="the client IP is on the IP list" xml:space="preserve"><value>het IP van de client staat op de IP-lijst</value></data>
+  <data name="the client IP is on the IP list {0}" xml:space="preserve"><value>het IP van de client staat op de IP-lijst {0}</value></data>
+  <data name="{0} IP list is out of date." xml:space="preserve"><value>{0} IP-lijst is verouderd.</value></data>
+  <data name="{0} IP lists are out of date." xml:space="preserve"><value>{0} IP-lijsten zijn verouderd.</value></data>
+  <data name="{0}, refreshed every {1} hours" xml:space="preserve"><value>{0}, elke {1} uur vernieuwd</value></data>
 </root>

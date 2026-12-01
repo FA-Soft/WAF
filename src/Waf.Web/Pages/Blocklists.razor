@@ -1,0 +1,243 @@
+@page "/blocklists"
+@inject IGatewayConfigurationService Configurations
+@inject IIpLists Lists
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Blocklists") · @ProductInfo.Name</PageTitle>
+
+<p><a href="rules">← @T("Rules")</a></p>
+<h1>
+    @T("Blocklists")
+    <HelpTip Title="@T("Blocklists")">
+        <p>@T("IP reputation lists name networks that are known to attack, send spam or control botnets. Subscribe to a list here, then use it in a rule (\"the client IP is on the IP list\") to block, allow or only log those clients, or in a rate limit.")</p>
+        <p>@T("The gateway downloads each list over HTTPS when it is due (every 6 hours by default) and keeps the last good version: a list that cannot be downloaded never becomes empty. Only the list files are fetched; nothing about your traffic is sent.")</p>
+    </HelpTip>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>@T("The change was not applied.")</strong>
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (_active is not null)
+{
+    var subscriptions = _active.Configuration.IpLists;
+    var status = Lists.Status.ToDictionary(s => s.Name, StringComparer.Ordinal);
+
+    <p>@TM("<a class=\"button button-secondary\" href=\"library\">Preset: block known bad networks</a>")</p>
+
+    <section aria-labelledby="subscribed-heading">
+        <h2 id="subscribed-heading">@T("Subscribed lists")</h2>
+        @if (subscriptions.Count == 0)
+        {
+            <p>@T("None yet.")</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table>
+                    <thead><tr><th scope="col">@T("List")</th><th scope="col">@T("Entries")</th><th scope="col">@T("Downloaded")</th><th scope="col">@T("Used by")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var list in subscriptions)
+                        {
+                            var name = list.Name;
+                            status.TryGetValue(name, out var state);
+                            var users = UsedBy(name);
+                            <tr>
+                                <th scope="row">
+                                    <code>@list.Name</code><br />
+                                    <span class="muted">@list.Url · @T("every {0} hours", list.RefreshHours)@(list.IncludeLocalAddresses ? " · " + T("also local addresses") : null)</span>
+                                </th>
+                                <td>@(state?.Entries.ToString("N0", CultureInfo.CurrentCulture) ?? "0")</td>
+                                <td>
+                                    @if (state?.FetchedAt is { } fetched)
+                                    {
+                                        @LogFormat.Time(fetched.ToUnixTimeMilliseconds())
+                                    }
+                                    else
+                                    {
+                                        @T("not yet")
+                                    }
+                                    @if (state?.Stale == true)
+                                    {
+                                        <br /><span class="badge badge-warning">@T("out of date")</span>
+                                    }
+                                    @if (state?.LastError is { } error)
+                                    {
+                                        <br /><span class="muted">@T("Last attempt failed: {0}", error)</span>
+                                    }
+                                    @if (state?.Truncated == true)
+                                    {
+                                        <br /><span class="muted">@T("Only the first {0} entries are used.", FASoft.Waf.Engine.IpListParser.MaxEntries.ToString("N0", CultureInfo.CurrentCulture))</span>
+                                    }
+                                </td>
+                                <td>@(users.Count == 0 ? T("no rule yet") : string.Join(", ", users))</td>
+                                <td class="row-actions">
+                                    <form method="post" @formname="@($"refresh-{name}")" @onsubmit="() => RefreshAsync(name)" data-enhance>
+                                        <AntiforgeryToken />
+                                        <button type="submit" class="button button-secondary button-small">@T("Refresh now")</button>
+                                    </form>
+                                    <form method="post" @formname="@($"remove-{name}")" @onsubmit="() => RemoveAsync(name)" data-enhance>
+                                        <AntiforgeryToken />
+                                        <ActionIcon Kind="ActionIconKind.Remove" Of="@list.Name" DisabledReason="@(users.Count > 0 ? T("Used by {0}: change those first.", string.Join(", ", users)) : null)" />
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="card section" aria-labelledby="add-heading">
+        <h2 id="add-heading">@T("Subscribe to a list")</h2>
+        <form method="post" @formname="subscribe" @onsubmit="SubscribeAsync" data-enhance class="form">
+            <AntiforgeryToken />
+            <div class="field">
+                <label for="source">@T("List")</label>
+                <select id="source" name="source" aria-describedby="source-help">
+                    @foreach (var source in IpListCatalog.All.Where(s => subscriptions.All(l => l.Name != s.Name)))
+                    {
+                        <option value="@source.Name">@source.Title</option>
+                    }
+                    <option value="">@T("Your own list (enter the address below)")</option>
+                </select>
+                <p class="field-help" id="source-help">@T("The ready-made lists and their terms are described in the admin guide.")</p>
+            </div>
+            <div class="field">
+                <label for="name">@T("Name") <span class="optional">@T("(only for your own list)")</span></label>
+                <input type="text" id="name" name="name" autocomplete="off" placeholder="my-blocklist" aria-describedby="name-help" />
+                <p class="field-help" id="name-help">@T("Lower-case letters, digits and hyphens; rules use it.")</p>
+            </div>
+            <div class="field">
+                <label for="url">@T("Address") <span class="optional">@T("(only for your own list)")</span></label>
+                <input type="url" id="url" name="url" autocomplete="off" placeholder="https://" aria-describedby="url-help" />
+                <p class="field-help" id="url-help">@T("An https:// address of a plain text file: one IP address or range (CIDR) per line; # and ; start a comment.")</p>
+            </div>
+            <div class="field">
+                <label for="hours">@T("Refresh every (hours)")</label>
+                <input type="number" id="hours" name="hours" value="@IpListSubscription.DefaultRefreshHours" min="@IpListSubscription.MinRefreshHours" max="@IpListSubscription.MaxRefreshHours" />
+            </div>
+            <div class="field">
+                <label><input type="checkbox" name="includeLocal" value="true" /> @T("Also match local and private addresses")</label>
+                <p class="field-help">@T("Off: addresses such as 10.0.0.0/8 and 192.168.0.0/16 are never on the list, even when it contains them (FireHOL level 1 does). Switch it on only for a list of your own network.")</p>
+            </div>
+            <button type="submit" class="button">@T("Subscribe")</button>
+            <p class="muted">@T("Subscribing creates a new configuration version and downloads the list at once.")</p>
+        </form>
+    </section>
+}
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    private StoredConfiguration? _active;
+    private IReadOnlyList<string> _errors = [];
+
+    protected override async Task OnInitializedAsync() => _active = await Configurations.GetActiveAsync(CancellationToken.None);
+
+    /// <summary>The rules and rate limits that use the list.</summary>
+    private List<string> UsedBy(string name) =>
+    [
+        .. _active!.Configuration.Rules.Where(r => r.Conditions.Any(c => c.Field == ConditionField.IpList && c.Values.Contains(name))).Select(r => r.Name),
+        .. _active.Configuration.RateLimits.Where(l => l.Conditions.Any(c => c.Field == ConditionField.IpList && c.Values.Contains(name))).Select(l => l.Name),
+    ];
+
+    private string Form(string name) => HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form[name].ToString().Trim() : string.Empty;
+
+    private async Task SubscribeAsync()
+    {
+        var source = IpListCatalog.Find(Form("source"));
+        var subscription = new IpListSubscription
+        {
+            Name = source?.Name ?? Form("name"),
+            Url = source?.Url ?? Form("url"),
+            Description = source?.Description,
+            RefreshHours = int.TryParse(Form("hours"), NumberStyles.None, CultureInfo.InvariantCulture, out var hours) ? hours : IpListSubscription.DefaultRefreshHours,
+            IncludeLocalAddresses = Form("includeLocal") == "true",
+        };
+
+        if (await ChangeAsync(configuration =>
+            {
+                if (configuration.IpLists.Any(l => l.Name == subscription.Name))
+                {
+                    return null;
+                }
+
+                configuration.IpLists.Add(subscription);
+                return Text.F("Subscribed to IP list '{0}'.", subscription.Name);
+            }) is { } saved)
+        {
+            // Download it now, so rules can use it at once; a failure is shown on the page.
+            var error = await Lists.RefreshAsync(subscription.Name, AdminActor.From(HttpContext), CancellationToken.None);
+            Navigation.NavigateTo($"blocklists?saved={Uri.EscapeDataString(error ?? saved)}");
+        }
+    }
+
+    private async Task RemoveAsync(string name)
+    {
+        if (await ChangeAsync(configuration =>
+            {
+                var list = configuration.IpLists.FirstOrDefault(l => l.Name == name);
+                return list is not null && configuration.IpLists.Remove(list) ? Text.F("Unsubscribed from IP list '{0}'.", name) : null;
+            }) is { } saved)
+        {
+            Navigation.NavigateTo($"blocklists?saved={Uri.EscapeDataString(saved)}");
+        }
+    }
+
+    private async Task RefreshAsync(string name)
+    {
+        var error = await Lists.RefreshAsync(name, AdminActor.From(HttpContext), CancellationToken.None);
+        if (error is null)
+        {
+            Navigation.NavigateTo($"blocklists?saved={Uri.EscapeDataString(Text.F("IP list '{0}' refreshed.", name))}");
+            return;
+        }
+
+        _errors = [error];
+        _active = await Configurations.GetActiveAsync(CancellationToken.None);
+    }
+
+    /// <summary>Applies <paramref name="change"/> to a copy of the running configuration and activates it; the saved message, or null.</summary>
+    private async Task<string?> ChangeAsync(Func<GatewayConfiguration, string?> change)
+    {
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        var configuration = ConfigurationEditing.Clone(active!.Configuration);
+        var description = change(configuration);
+        if (description is null)
+        {
+            _errors = [Text.N("There already is a list with this name, or the page was out of date.")];
+            _active = active;
+            return null;
+        }
+
+        var result = await Configurations.ActivateIfCurrentAsync(active.Version, configuration, AdminActor.From(HttpContext), description, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errors = result.Errors;
+            _active = await Configurations.GetActiveAsync(CancellationToken.None);
+            return null;
+        }
+
+        return $"{description.TrimEnd('.')} (version {result.Version!.Version}).";
+    }
+}

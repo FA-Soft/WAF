@@ -36,6 +36,7 @@ public static class GatewayConfigurationValidator
         ValidateTrafficAlerts(configuration.Settings?.TrafficAlerts, errors);
         ValidateCertificates(configuration.Certificates, configuration.Settings, errors);
         ValidateHttps(configuration, errors);
+        ValidateIpLists(configuration, errors);
 
         return errors;
     }
@@ -294,6 +295,49 @@ public static class GatewayConfigurationValidator
         }
     }
 
+    /// <summary>IP list subscriptions, and the lists rules and rate limits name (step 70).</summary>
+    private static void ValidateIpLists(GatewayConfiguration configuration, List<string> errors)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var list in configuration.IpLists)
+        {
+            var label = $"IP list '{list.Name}'";
+            if (string.IsNullOrEmpty(list.Name) || list.Name.Length > IpListSubscription.MaxNameLength
+                || !list.Name.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-'))
+            {
+                errors.Add($"IP list '{list.Name}': the name has lower-case letters, digits and hyphens only, e.g. spamhaus-drop.");
+            }
+            else if (!names.Add(list.Name))
+            {
+                errors.Add($"{label}: the name is used twice.");
+            }
+
+            if (list.Url.Length > IpListSubscription.MaxUrlLength || !Uri.TryCreate(list.Url, UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps
+                || !string.IsNullOrEmpty(url.UserInfo))
+            {
+                errors.Add($"{label}: the address must be an https:// URL without a user name or password (was '{list.Url}').");
+            }
+
+            if (list.RefreshHours is < IpListSubscription.MinRefreshHours or > IpListSubscription.MaxRefreshHours)
+            {
+                errors.Add($"{label}: refresh every {IpListSubscription.MinRefreshHours} to {IpListSubscription.MaxRefreshHours} hours (was {list.RefreshHours}).");
+            }
+        }
+
+        var conditions = configuration.Rules.SelectMany(r => r.Conditions.Select(c => (Where: $"Rule '{r.Name}'", Condition: c)))
+            .Concat(configuration.RateLimits.SelectMany(l => l.Conditions.Select(c => (Where: $"Rate limit '{l.Name}'", Condition: c))));
+        foreach (var (where, condition) in conditions)
+        {
+            if (condition?.Field == ConditionField.IpList)
+            {
+                foreach (var name in condition.Values.Where(v => !string.IsNullOrEmpty(v) && !names.Contains(v)))
+                {
+                    errors.Add($"{where}: there is no IP list '{name}' (subscribe to it on the Blocklists page first).");
+                }
+            }
+        }
+    }
+
     private static void ValidateCondition(string where, RuleCondition? condition, List<string> errors)
     {
         if (condition is null)
@@ -431,7 +475,7 @@ public static class GatewayConfigurationValidator
     {
         ConditionField.ClientIp => [ConditionOperator.InCidr],
         ConditionField.Method => [ConditionOperator.Equals],
-        ConditionField.Country or ConditionField.Asn or ConditionField.IsProxy => [ConditionOperator.Equals],
+        ConditionField.Country or ConditionField.Asn or ConditionField.IsProxy or ConditionField.IpList => [ConditionOperator.Equals],
         _ =>
         [
             ConditionOperator.Equals,

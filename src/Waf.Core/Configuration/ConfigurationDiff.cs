@@ -20,6 +20,9 @@ public enum ConfigurationSection
     RateLimit,
     Certificate,
     Target,
+
+    /// <summary>An IP list subscription (step 70).</summary>
+    IpList,
 }
 
 /// <summary>One difference between two configurations.</summary>
@@ -52,6 +55,7 @@ public static class ConfigurationDiff
         CompareItems(ConfigurationSection.Rule, before.Rules, after.Rules, r => r.Name, changes);
         CompareItems(ConfigurationSection.RateLimit, before.RateLimits, after.RateLimits, l => l.Name, changes);
         CompareItems(ConfigurationSection.Certificate, before.Certificates, after.Certificates, c => c.HostName, changes);
+        CompareItems(ConfigurationSection.IpList, before.IpLists, after.IpLists, l => l.Name, changes);
         return changes;
     }
 

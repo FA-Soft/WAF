@@ -1,0 +1,12 @@
+@* On the dashboard while an IP list is out of date: not downloaded for three refresh intervals (or never). *@
+@inject IIpLists Lists
+
+@{ var stale = Lists.Status.Where(s => s.Stale).ToList(); }
+@if (stale.Count > 0)
+{
+    <div class="alert alert-warning" role="status">
+        <strong>@Plural(stale.Count, "{0} IP list is out of date.", "{0} IP lists are out of date.")</strong>
+        @T("The last good version stays in use, but new entries are missing: {0}.", string.Join(", ", stale.Select(s => s.Name)))
+        <a href="blocklists">@T("Show the blocklists")</a>
+    </div>
+}

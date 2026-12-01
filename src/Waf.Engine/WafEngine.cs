@@ -46,15 +46,18 @@ public sealed class WafEngine
 
     /// <exception cref="ArgumentException">The configuration is not valid.</exception>
     /// <param name="packSignatures">The signatures of the installed signature pack (step 69); none when null.</param>
-    public static WafEngine Build(GatewayConfiguration configuration, TimeProvider? timeProvider = null, string configTag = "", IReadOnlyList<PackSignature>? packSignatures = null)
+    /// <param name="ipLists">Where IP list conditions find their lists (step 70); none when null.</param>
+    public static WafEngine Build(
+        GatewayConfiguration configuration, TimeProvider? timeProvider = null, string configTag = "", IReadOnlyList<PackSignature>? packSignatures = null,
+        IIpListSource? ipLists = null)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(configTag);
 
         return new WafEngine(
             configTag,
-            CompiledRuleSet.Compile(configuration),
-            new RateLimiter(configuration, timeProvider),
+            CompiledRuleSet.Compile(configuration, ipLists),
+            new RateLimiter(configuration, timeProvider, ipLists),
             new AttackDetector(configuration.Settings.AttackDetection,
                 configuration.Routes.SelectMany(r => r.Destinations).Select(d => d.Address)
                     .Concat(configuration.Targets.Select(t => t.Address)).Where(a => !string.IsNullOrEmpty(a)),
