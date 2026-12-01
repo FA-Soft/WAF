@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Globalization;
 using System.Net;
 using System.Text;
@@ -68,10 +69,38 @@ public static class InputNormalizer
 
         if (!Ascii.IsValid(text))
         {
-            text = text.Normalize(NormalizationForm.FormKC);
+            // Unicode normalization refuses lone surrogates (an IIS-style %uD800 decodes to one), so replace them first.
+            text = ReplaceLoneSurrogates(text).Normalize(NormalizationForm.FormKC);
         }
 
         return Canonicalize(text);
+    }
+
+    /// <summary>Replaces UTF-16 surrogates that are not part of a valid pair with U+FFFD.</summary>
+    internal static string ReplaceLoneSurrogates(string text)
+    {
+        StringBuilder? builder = null;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            var paired = char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]);
+            if (paired)
+            {
+                builder?.Append(c).Append(text[i + 1]);
+                i++;
+            }
+            else if (char.IsSurrogate(c))
+            {
+                builder ??= new StringBuilder(text.Length).Append(text, 0, i);
+                builder.Append((char)0xFFFD); // U+FFFD REPLACEMENT CHARACTER
+            }
+            else
+            {
+                builder?.Append(c);
+            }
+        }
+
+        return builder?.ToString() ?? text;
     }
 
     /// <summary>
@@ -97,7 +126,8 @@ public static class InputNormalizer
             var c = text[i];
             if (c == '%')
             {
-                if (i + 2 < text.Length
+                // Hex digits are checked first: TryParse also accepts trailing null characters ("%d" + NUL would be %0D).
+                if (i + 2 < text.Length && IsHex(text.AsSpan(i + 1, 2))
                     && byte.TryParse(text.AsSpan(i + 1, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var b))
                 {
                     bytes.Add(b);
@@ -105,7 +135,7 @@ public static class InputNormalizer
                     continue;
                 }
 
-                if (i + 5 < text.Length && (text[i + 1] == 'u' || text[i + 1] == 'U')
+                if (i + 5 < text.Length && (text[i + 1] == 'u' || text[i + 1] == 'U') && IsHex(text.AsSpan(i + 2, 4))
                     && ushort.TryParse(text.AsSpan(i + 2, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var unit))
                 {
                     FlushBytes();
@@ -122,6 +152,10 @@ public static class InputNormalizer
         FlushBytes();
         return builder.ToString();
     }
+
+    private static readonly SearchValues<char> HexDigits = SearchValues.Create("0123456789abcdefABCDEF");
+
+    private static bool IsHex(ReadOnlySpan<char> digits) => !digits.ContainsAnyExcept(HexDigits);
 
     /// <summary>
     /// True when normalization would return the value unchanged: printable ASCII without upper case,
@@ -148,6 +182,8 @@ public static class InputNormalizer
 
     private static string Canonicalize(string text)
     {
+        // Backslashes first, so a comment written with them (\* ... *\) goes in this pass, like /* ... */.
+        text = text.Replace('\\', '/');
         var builder = new StringBuilder(text.Length);
         var lastWasSpace = false;
 
@@ -183,7 +219,7 @@ public static class InputNormalizer
             }
 
             lastWasSpace = false;
-            builder.Append(c == '\\' ? '/' : char.ToLowerInvariant(c));
+            builder.Append(char.ToLowerInvariant(c));
         }
 
         return builder.ToString();

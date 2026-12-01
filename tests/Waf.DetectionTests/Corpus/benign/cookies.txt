@@ -1,0 +1,13 @@
+session=6f1c2b8e9a4d4e0f8c1b2a3d4e5f6a7b; theme=dark; consent=1
+_ga=GA1.1.1234567890.1700000000; _ga_ABC123DEF4=GS1.1.1700000000.1.1.1700000100.0.0.0; _gid=GA1.2.987654321.1700000000
+_fbp=fb.1.1700000000000.1234567890; _gcl_au=1.1.1234567890.1700000000
+CookieConsent={stamp:%27-1%27%2Cnecessary:true%2Cpreferences:true%2Cstatistics:true%2Cmarketing:false%2Cmethod:%27explicit%27%2Cver:1%2Cutc:1700000000000%2Cregion:%27be%27}
+OptanonConsent=isGpcEnabled=0&datestamp=Fri+Nov+22+2024+10%3A00%3A00+GMT%2B0100&version=202409.1.0&groups=C0001%3A1%2CC0002%3A0
+.AspNetCore.Antiforgery.xyz=CfDJ8Abc-defGHIjkl_MNOpqrSTUvwxYZ0123456789; .AspNetCore.Cookies=CfDJ8Abc123
+ASP.NET_SessionId=abcdefghijklmnopqrstuvwx; ARRAffinity=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+PHPSESSID=0123456789abcdef0123456789; wordpress_logged_in_abc=admin%7C1700000000%7Cabc%7Cdef
+cart=%7B%22items%22%3A%5B%7B%22id%22%3A42%2C%22qty%22%3A1%7D%5D%7D
+lang=nl-BE; currency=EUR; recently_viewed=42,17,8
+__Secure-next-auth.session-token=eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..abc.def.ghi
+prefs=sort%3Dprice%26order%3Dasc
+name=O%27Brien

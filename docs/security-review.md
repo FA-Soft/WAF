@@ -205,6 +205,25 @@ event, or at shutdown. The request log (`events.db`) still records every request
     `ProtectSystem=strict` with only its data folder writable (checked by `deploy/linux/test-install.sh`).
   - Windows: a virtual service account, with the data folder restricted to SYSTEM, Administrators and the service.
 
+## Detection quality
+
+How well attack detection works is measured since step 60 ([detection.md](detection.md)): an attack corpus and a
+normal-traffic corpus run through the detector in every place of a request, with a committed baseline that CI holds the
+numbers to, and a GoTestWAF scan of the published package. The current numbers show the known gaps that later steps
+address: other headers and multipart bodies are not inspected, and several attack families (Log4Shell/JNDI, SSRF,
+template injection, …) have no signatures yet.
+
+Fuzz tests added with it found three normalizer problems, fixed in the same step:
+
+- **A lone surrogate made detection throw** (low). `?q=%uD800` decoded to a lone UTF-16 surrogate, which Unicode
+  normalization refuses. The request was refused with 503 (fail-closed, never forwarded), but each such request also
+  wrote an error with a stack trace to the application log, which is not throttled: the same flooding as SR-2. Lone
+  surrogates now become U+FFFD before normalization (`InputNormalizer.ReplaceLoneSurrogates`).
+- **`%d` followed by a null character was decoded as `%0D`**, because `byte.TryParse` accepts trailing null characters.
+  Hex digits are now checked first.
+- **Comments written with backslashes** (`\* … *\`) were only removed by a second pass. Backslashes now become slashes
+  before comments are removed, as documented.
+
 ## Scanning (automated)
 
 | What | Where | Fails on |
@@ -216,6 +235,8 @@ event, or at shutdown. The request log (`events.db`) still records every request
 | ShellCheck (`deploy/linux/*.sh`) | CI job *Security scan* | errors; warnings are listed |
 | PSScriptAnalyzer (`deploy/windows/*.ps1`) | CI job *Security scan* | errors; warnings are listed |
 | Dependency updates | Dependabot (`.github/dependabot.yml`), weekly | pull requests, tested by CI |
+| Detection corpus and fuzz tests (`tests/Waf.DetectionTests`) | every test run | detection worse than `baseline.json`; any exception or slow value |
+| GoTestWAF scan of the `linux-x64` package | CI job *GoTestWAF scan* | report only |
 
 At the time of the review all of these passed locally: no package with a known vulnerability and no analyzer
 findings. ShellCheck and PSScriptAnalyzer were added for CI and first ran there. GitHub's CodeQL and dependency review

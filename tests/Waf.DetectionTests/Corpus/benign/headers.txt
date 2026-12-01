@@ -1,0 +1,37 @@
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+Accept: application/json, text/plain, */*
+Accept: */*
+Accept-Language: nl-BE,nl;q=0.9,en-US;q=0.8,en;q=0.7,fr;q=0.6
+Accept-Language: de-AT,de;q=0.9
+Accept-Encoding: gzip, deflate, br, zstd
+Cache-Control: max-age=0
+Cache-Control: no-cache
+Pragma: no-cache
+Upgrade-Insecure-Requests: 1
+Sec-Fetch-Dest: document
+Sec-Fetch-Mode: navigate
+Sec-Fetch-Site: same-origin
+Sec-Fetch-User: ?1
+Sec-CH-UA: "Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"
+Sec-CH-UA-Mobile: ?0
+Sec-CH-UA-Platform: "Windows"
+Referer: https://www.example.com/shop/products/42
+Referer: https://www.google.com/
+Referer: https://www.example.com/search?q=select+a+size
+Origin: https://www.example.com
+Content-Type: application/json; charset=utf-8
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+If-None-Match: W/"5e15153d-120f"
+If-Modified-Since: Fri, 22 Nov 2024 10:00:00 GMT
+X-Requested-With: XMLHttpRequest
+X-Request-Id: 550e8400-e29b-41d4-a716-446655440000
+X-Correlation-ID: 4bf92f3577b34da6a3ce929d0e0e4736
+traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
+Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIn0.POstGetfAytaZS82wHcjoTyoqhMyxXiWdR7Nn7A29DNSl0EiXLdwJ6xC6AfgZWF1bOsS_TuYI3OG85AmiExREkrS6tDfTQ2B3WXlrr-wp5AokiRbz3_oB4OxG-W9KcEEbDRcZc0nH3L7LzYptiy1PtAylQGxHTWZXtGz4ht0bAecBgmpdgXMguEIcoqPJ1n3pIWk_dUZegpqx0Lka21H6XxUTxiy8OcaarA8zdnPUnV6AmNP3ecFawIFYdvJB_cm-GvpCSbr8G8y_Mllj8f4x9nBH8pQux89_6gUY618iYv7tuPWBFfEbLxtF2pZS6YC1aSfLQxeNe8djT9YjpvRZA
+Authorization: Basic dXNlcjpwYXNzd29yZA==
+X-Api-Key: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+X-Forwarded-For: 203.0.113.10, 198.51.100.7
+X-Forwarded-Proto: https
+DNT: 1
+Range: bytes=0-1023
+Priority: u=0, i

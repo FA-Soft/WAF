@@ -75,6 +75,8 @@ jobs:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
           TMPDIR: ${{ runner.temp }}
+          # The detection-quality report of tests/Waf.DetectionTests (docs/detection.md), uploaded with the results.
+          WAF_DETECTION_REPORT: ${{ github.workspace }}/TestResults/detection-report.md
         run: >
           dotnet test --solution WafGateway.sln -c "$CONFIGURATION" --no-build
           --results-directory "${{ github.workspace }}/TestResults"
@@ -85,6 +87,12 @@ jobs:
         # Also runs when tests fail; skipped only if the test step itself never ran.
         if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
         run: python .github/scripts/test_summary.py TestResults "Tests (${{ matrix.os }})"
+
+      - name: Detection report
+        # Detection rates and false positives per attack category and place (docs/detection.md). The numbers are the
+        # same on both systems, so only the Linux leg writes them to the summary.
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' && hashFiles('TestResults/detection-report.md') != '' }}
+        run: cat TestResults/detection-report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test results
         if: always()
@@ -191,6 +199,77 @@ jobs:
           name: loadtest-linux-x64
           path: loadtest.md
           retention-days: 30
+
+  # GoTestWAF (wallarm/gotestwaf, MIT) sends its own attack and normal-request payloads, in many encodings and places,
+  # to the published gateway in front of the load-test backend. A report, not a gate (yet): the scan step may fail
+  # without failing the job; starting the gateway may not. docs/detection.md explains the numbers.
+  gotestwaf:
+    name: GoTestWAF scan (linux-x64)
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-publish-linux-x64-${{ hashFiles('global.json', '**/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-publish-linux-x64-
+
+      - name: Build the package
+        run: bash deploy/linux/build-package.sh linux-x64
+
+      - name: Start the gateway and a backend
+        run: |
+          dotnet build tests/Waf.LoadTests -c "$CONFIGURATION"
+          ready="$RUNNER_TEMP/gateway-ready"
+          # Stops by itself after 25 minutes, should the clean-up step never run.
+          nohup tests/Waf.LoadTests/bin/$CONFIGURATION/net11.0/waf-loadtest serve \
+            --gateway "$PWD/artifacts/linux/wafgateway-linux-x64/WafGateway" --ready-file "$ready" --seconds 1500 \
+            > "$RUNNER_TEMP/serve.log" 2>&1 &
+          echo "SERVE_PID=$!" >> "$GITHUB_ENV"
+          for _ in $(seq 1 120); do [ -f "$ready" ] && break; sleep 1; done
+          [ -f "$ready" ] || { echo "::error::The gateway did not start"; cat "$RUNNER_TEMP/serve.log"; exit 1; }
+          curl -fsS -o /dev/null -w 'Gateway answers: %{http_code}\n' http://127.0.0.1:18080/
+
+      - name: Scan with GoTestWAF
+        id: scan
+        continue-on-error: true
+        run: |
+          mkdir -p gotestwaf
+          chmod 777 gotestwaf  # the image runs as its own non-root user
+          docker run --rm --network host -v "$PWD/gotestwaf:/app/reports" wallarm/gotestwaf:0.5.8 \
+            --url=http://127.0.0.1:18080/ --wafName="WAF Gateway" --noEmailReport --skipWAFIdentification \
+            --blockStatusCodes=403 --passStatusCodes=200,404 \
+            --workers=10 --sendDelay=0 --randomDelay=0 \
+            --reportFormat=json,html --reportPath=/app/reports --reportName=gotestwaf
+
+      - name: Report
+        if: ${{ !cancelled() && hashFiles('gotestwaf/gotestwaf.json') != '' }}
+        run: python3 .github/scripts/gotestwaf_summary.py gotestwaf/gotestwaf.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the report
+        if: ${{ !cancelled() && hashFiles('gotestwaf/*') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: gotestwaf-linux-x64
+          path: gotestwaf/
+          retention-days: 30
+
+      - name: Stop the gateway
+        if: always()
+        run: |
+          if [ -n "${SERVE_PID:-}" ] && kill -TERM "$SERVE_PID" 2>/dev/null; then
+            for _ in $(seq 1 30); do kill -0 "$SERVE_PID" 2>/dev/null || break; sleep 1; done
+          fi
+          tail -n 20 "$RUNNER_TEMP/serve.log" 2>/dev/null || true
 
   publish:
     name: Publish smoke check (${{ matrix.rid }})

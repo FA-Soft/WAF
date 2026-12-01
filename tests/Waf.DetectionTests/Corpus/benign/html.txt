@@ -1,0 +1,28 @@
+<p>Welcome to our <strong>new</strong> store!</p>
+<h2>Opening hours</h2><ul><li>Mon–Fri: 9:00–18:00</li><li>Sat: 10:00–16:00</li></ul>
+<p>Read the <a href="https://www.example.com/terms">terms</a> before ordering.</p>
+<p><img src="/media/2024/11/shop-front.jpg" alt="Our shop front" width="600" height="400"></p>
+<table><thead><tr><th>Size</th><th>Price</th></tr></thead><tbody><tr><td>S</td><td>€ 19,95</td></tr></tbody></table>
+<blockquote>Great service &amp; fast delivery!</blockquote>
+<p>Use code <code>AUTUMN24</code> at checkout.</p>
+<p style="text-align:center">Centered text</p>
+<p class="lead">Lead paragraph with <em>emphasis</em> and <u>underline</u>.</p>
+<ol><li>Select a size</li><li>Add to cart</li><li>Check out</li></ol>
+<p>Contact: <a href="mailto:info@example.com">info@example.com</a></p>
+<p>Line one<br>Line two</p>
+<div class="note">Note: prices include VAT.</div>
+<span lang="nl">Welkom!</span>
+<figure><img src="/a.png" alt="Chart"><figcaption>Sales in 2024</figcaption></figure>
+# Heading\n\nSome **bold** text and a [link](https://example.com).
+## Release notes\n- Fixed the login page\n- Select a theme in settings
+> Quote: "It's the best" -- a customer
+1. First\n2. Second\n3. Third
+| Column | Value |\n|---|---|\n| a | 1 |
+```js\nconst total = items.reduce((a, b) => a + b, 0);\n```
+![logo](/images/logo.png "Our logo")
+<p>The <code>onload</code> event fires when the page is loaded.</p>
+<p>Use <kbd>Ctrl</kbd>+<kbd>C</kbd> to copy.</p>
+<p>&lt;script&gt; tags are not allowed in comments.</p>
+<p>See section 3 &mdash; "Returns &amp; refunds".</p>
+<p><a href="#top">Back to top</a></p>
+<p><a href="/products?category=shoes&amp;sort=price">Shoes</a></p>

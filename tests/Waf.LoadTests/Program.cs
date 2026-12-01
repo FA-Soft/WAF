@@ -11,6 +11,8 @@ namespace FASoft.Waf.LoadTests;
 /// <item><c>suite --gateway &lt;WafGateway file&gt;</c>: starts the backend and the gateway on this machine, measures each
 /// scenario directly and through the gateway, and prints a Markdown report (docs/performance.md shows how to read it).</item>
 /// <item><c>backend</c> and <c>run</c>: the same parts separately, for a gateway on another machine (a Raspberry Pi).</item>
+/// <item><c>serve --gateway &lt;WafGateway file&gt;</c>: starts the backend and the gateway and keeps them running, as a target
+/// for other tools (the GoTestWAF scan in CI; docs/detection.md).</item>
 /// </list>
 /// </summary>
 internal static class Program
@@ -27,6 +29,12 @@ internal static class Program
         waf-loadtest run --url http://gateway:80/ [--host name] [--scenario clean|post|attack] [--direct]
                          [--seconds 20] [--warmup 5] [--concurrency 32]
             Sends one scenario to a running gateway (--direct: to the backend, every answer 200).
+
+        waf-loadtest serve --gateway <path to WafGateway[.exe|.dll]> [--no-body-inspection] [--ready-file <file>]
+                           [--seconds <stop after>]
+            Starts the backend and the gateway (as suite does) and keeps them running until Ctrl+C, SIGTERM or
+            --seconds: a target for other tools such as GoTestWAF. Writes the gateway's address to --ready-file
+            once it is healthy.
         """;
 
     public static async Task<int> Main(string[] args)
@@ -38,6 +46,13 @@ internal static class Program
             cancel.Cancel();
         };
 
+        // SIGTERM (kill, CI clean-up) stops like Ctrl+C, so the gateway process is stopped and its folder removed.
+        using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
+        {
+            context.Cancel = true;
+            cancel.Cancel();
+        });
+
         try
         {
             var options = Options.Parse(args.Skip(1));
@@ -46,6 +61,7 @@ internal static class Program
                 "suite" => await SuiteAsync(options, cancel.Token).ConfigureAwait(false),
                 "backend" => await BackendAsync(options, cancel.Token).ConfigureAwait(false),
                 "run" => await RunAsync(options, cancel.Token).ConfigureAwait(false),
+                "serve" => await ServeAsync(options, cancel.Token).ConfigureAwait(false),
                 _ => Fail(Usage),
             };
         }
@@ -104,6 +120,41 @@ internal static class Program
         Console.WriteLine(Report.Row(result, url.Authority, cpu: null));
         Report.WriteErrors(Console.Out, [result]);
         return result.Errors == 0 ? 0 : 1;
+    }
+
+    private static async Task<int> ServeAsync(Options options, CancellationToken cancellationToken)
+    {
+        const int BackendPort = 18500, HttpPort = 18080, AdminPort = 18900;
+        var gatewayFile = options.Required("gateway");
+        var stopAfter = options.Value("seconds") is null ? Timeout.InfiniteTimeSpan : TimeSpan.FromSeconds(options.Int("seconds", 1));
+
+        var backend = await Backend.StartAsync(IPAddress.Loopback, BackendPort).ConfigureAwait(false);
+        await using (backend.ConfigureAwait(false))
+        {
+            var gateway = await GatewayProcess.StartAsync(
+                gatewayFile, HttpPort, AdminPort, BackendPort, inspectBody: !options.Flag("no-body-inspection"), requestLog: true, cancellationToken).ConfigureAwait(false);
+            await using (gateway.ConfigureAwait(false))
+            {
+                Console.WriteLine($"Gateway {gateway.PublicUrl} in front of the backend on 127.0.0.1:{BackendPort}. Ctrl+C stops both.");
+                if (options.Value("ready-file") is { } readyFile)
+                {
+                    await File.WriteAllTextAsync(readyFile, gateway.PublicUrl.ToString(), cancellationToken).ConfigureAwait(false);
+                }
+
+                try
+                {
+                    await Task.Delay(stopAfter, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    // Stop.
+                }
+            }
+
+            await backend.StopAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+
+        return 0;
     }
 
     private static async Task<int> SuiteAsync(Options options, CancellationToken cancellationToken)

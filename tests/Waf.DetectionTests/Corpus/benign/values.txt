@@ -1,0 +1,147 @@
+O'Brien
+O'Neil-Smith
+D'Angelo
+Jean-Luc d'Hooghe
+Rock 'n' Roll
+It's fine, isn't it?
+Don't stop; believe
+I'm 6' 2" tall
+The "best" offer
+L'Oréal
+Ça va? Très bien.
+Grüß Gott, schönen Tag
+Zoë & Chloë
+日本語のテキスト
+Привет, как дела?
+مرحبا بالعالم
+select a size
+Select one from the list below
+Please select your country
+union of european states
+the trade union selected a leader
+European Union - select member states
+Tom & Jerry
+rock & roll
+cat & dog
+salt & pepper; oil & vinegar
+1+1=2
+2 + 2 = 4, or is it?
+price>=100
+a < b and c > d
+I <3 cats
+x = y or z
+what is 1 or 2
+1 or 2 or 3
+yes or no
+either A or B
+true and false
+john.doe@example.com
+first.last+tag@sub.example.co.uk
+C# vs. C++
+100% cotton
+50%off
+café crème
+2024-11-22T10:00:00Z
+22/11/2024 10:00
+550e8400-e29b-41d4-a716-446655440000
+eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U
+drop me a line
+drop shipping
+update your profile
+please delete from cart
+insert into the slot
+Hello; how are you
+the end; the beginning
+echo of the past
+ping pong
+sleep well
+sleep(8 hours) is healthy
+benchmark results
+wait for delay
+concat strings
+script writer
+javascript tutorial
+javascript: the good parts
+description of the onload event
+on error resume next
+<b>bold</b>
+<p>Hello <em>world</em></p>
+a.b.c
+version 1.2.3
+file.tar.gz
+hello...world
+Q&A: what's new?
+#hashtag
+--verbose
+-- signed, Frank
+SELECT is a SQL keyword
+id
+ls
+net income
+shell company
+Bash (Unix shell)
+sort=name;asc
+x||y
+a|b|c
+The `code` sample
+Use $(pwd) in your shell script
+order by price desc
+group by category
+Where is the station?
+from A to B
+admin
+root
+etc.
+see /etc/hosts in the docs
+../ is the parent folder
+cd ..
+path/to/file.txt
+C:\Users\Public\Documents
+\\server\share
+Mr. & Mrs. Smith
+The cost is $5 (incl. VAT)
+50% off -- today only!
+3 < 5 > 2
+<= or >=
+!important
+@mention
+~/projects
+user_name
+first-name
+<3
+:-)
+;-)
+¯\_(ツ)_/¯
+Phone: +32 (0)3 123 45 67
+VAT BE0123.456.789
+IBAN BE68 5390 0754 7034
+Hello, World!
+"quoted" and 'single quoted'
+'single'
+"double"
+it's a 'test'
+he said "or" twice
+'or'
+"and"
+O'Reilly Media
+Let's meet at 5 o'clock
+I'd like 2 cups; she'd like 3
+Rock'n'roll & blues
+The year 1984 or 1985
+Win 1 of 2 prizes
+Room 101 or 102
+New York, NY 10001
+Antwerpen 2000
+max(a, b)
+f(x) = x^2
+sum = a + b
+if a == b then c
+SELECT your favourite
+wget is a download tool
+curl up with a book
+cat videos
+python tutorial for beginners
+perl necklace
+ruby ring
+nc state university
+whoami: a philosophical question
