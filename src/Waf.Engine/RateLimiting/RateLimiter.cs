@@ -17,6 +17,12 @@ public enum RateLimitOutcome
 
     /// <summary>Over a limit in detection-only mode: log, but let the request through.</summary>
     WouldLimit,
+
+    /// <summary>
+    /// Over a limit that answers with the browser check, and the client has no pass yet (step 71). A client with a pass
+    /// gets <see cref="Limited"/>.
+    /// </summary>
+    Challenge,
 }
 
 /// <summary>Result of <see cref="RateLimiter.Check"/>.</summary>
@@ -101,6 +107,7 @@ public sealed class RateLimiter
         var now = _time.GetUtcNow().UtcTicks;
         RateLimitDecision? wouldLimit = null;
         RateLimitDecision? limited = null;
+        RateLimitDecision? challenge = null;
 
         foreach (var limit in _limits)
         {
@@ -112,21 +119,27 @@ public sealed class RateLimiter
             var counter = GetCounter(limit.KeyFor(request), now);
             if (!counter.TryAcquire(now, limit.WindowTicks, limit.PermitLimit, out var retryAfter))
             {
-                var decision = new RateLimitDecision(
-                    limit.DetectionOnly ? RateLimitOutcome.WouldLimit : RateLimitOutcome.Limited, limit.Name, retryAfter);
+                var outcome = limit.DetectionOnly ? RateLimitOutcome.WouldLimit
+                    : limit.Challenges && !request.HasChallengePass ? RateLimitOutcome.Challenge
+                    : RateLimitOutcome.Limited;
+                var decision = new RateLimitDecision(outcome, limit.Name, retryAfter);
 
-                if (decision.IsLimited)
+                switch (outcome)
                 {
-                    limited ??= decision;
-                }
-                else
-                {
-                    wouldLimit ??= decision;
+                    case RateLimitOutcome.Limited:
+                        limited ??= decision;
+                        break;
+                    case RateLimitOutcome.Challenge:
+                        challenge ??= decision;
+                        break;
+                    default:
+                        wouldLimit ??= decision;
+                        break;
                 }
             }
         }
 
-        return limited ?? wouldLimit ?? RateLimitDecision.Allowed;
+        return limited ?? challenge ?? wouldLimit ?? RateLimitDecision.Allowed;
     }
 
     private Counter GetCounter(CounterKey key, long now)
@@ -218,6 +231,7 @@ public sealed class RateLimiter
             PermitLimit = rule.PermitLimit;
             WindowTicks = TimeSpan.FromSeconds(rule.WindowSeconds).Ticks;
             DetectionOnly = rule.DetectionOnly || globalDetectionOnly;
+            Challenges = rule.WhenOverLimit == RateLimitAnswer.Challenge;
             _key = rule.Key;
             _conditions = [.. rule.Conditions.Select(c => CompiledCondition.Compile(c, lists))];
             _routes = rule.Routes.Count == 0 ? null : new HashSet<string>(rule.Routes, StringComparer.OrdinalIgnoreCase);
@@ -233,8 +247,17 @@ public sealed class RateLimiter
 
         public bool DetectionOnly { get; }
 
+        /// <summary>Over the limit, a client without a pass gets the browser check (step 71).</summary>
+        public bool Challenges { get; }
+
         public bool AppliesTo(IWafRequest request)
         {
+            // The browser check itself is not counted by a limit that sends visitors to it, or they could never pass.
+            if (Challenges && CompiledRuleSet.IsGatewayPage(request.Path))
+            {
+                return false;
+            }
+
             if (_routes is not null && (request.RouteName is null || !_routes.Contains(request.RouteName)))
             {
                 return false;

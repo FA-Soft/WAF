@@ -347,6 +347,51 @@ internal static class Presets
             }),
 
         new(
+            ChallengeCountriesId,
+            Text.N("Challenge visitors from other countries"),
+            Text.N("Visitors from other countries must pass a short browser check before they can open a path, e.g. /login."),
+            Text.N("Adds a rule that sends browsers from every other country to the browser check before they reach the path; after passing it they get through for an hour without being asked again. Clients that are not a browser (scripts, API clients) get 403. Verified search engines such as Googlebot are not challenged. It needs client locations (the Client locations page) or the offline country file; local network addresses are never challenged. Tick \"Also refuse unknown locations\" to also challenge addresses whose location is not known yet."),
+            PresetInputs.PathPrefix | PresetInputs.Countries | PresetInputs.RefuseUnknown | PresetInputs.DetectionOnly | PresetInputs.Routes,
+            m =>
+            {
+                m.PathPrefix = "/login";
+                m.Countries = "BE" + Environment.NewLine + "NL";
+            },
+            (m, configuration) =>
+            {
+                var problems = new List<string>();
+                var path = CheckPath(m.PathPrefix, problems);
+                var countries = CheckCountries(m.CountryList, problems);
+                if (problems.Count > 0)
+                {
+                    return problems;
+                }
+
+                var countryCondition = new RuleCondition
+                {
+                    Field = ConditionField.Country,
+                    Operator = ConditionOperator.Equals,
+                    Negate = true,
+                    MatchUnknownLocation = m.RefuseUnknown,
+                };
+                foreach (var code in countries)
+                {
+                    countryCondition.Values.Add(code);
+                }
+
+                var rule = Rule(
+                    "challenge-" + CountryRuleName(path), Text.T("Visitors from outside {0} pass a browser check before they open {1}.", string.Join(", ", countries), path), 15,
+                    new RuleCondition { Field = ConditionField.Path, Operator = ConditionOperator.StartsWith, Values = { path } },
+                    countryCondition,
+                    new RuleCondition { Field = ConditionField.VerifiedSearchEngine, Operator = ConditionOperator.Equals, Values = { "false" } });
+                rule.Action = RuleAction.Challenge;
+                rule.DetectionOnly = m.DetectionOnly;
+                AddRoutes(rule.Routes, m);
+                Upsert(configuration.Rules, rule);
+                return [];
+            }),
+
+        new(
             "block-proxies",
             Text.N("Block anonymous proxies"),
             Text.N("Refuse requests from addresses known as proxies, VPNs or anonymizers."),
@@ -409,6 +454,28 @@ internal static class Presets
                 }
 
                 Upsert(configuration.RateLimits, Limit("per-client", Text.T("Fair use per visitor."), m));
+                return [];
+            }),
+
+        new(
+            "challenge-over-limit",
+            Text.N("Challenge instead of refusing over the rate limit"),
+            Text.N("A client over the limit per minute must pass a browser check instead of getting 429 at once, so busy visitors are not shut out."),
+            Text.N("Adds (or changes) the rate limit on all requests per client IP, the one of \"Limit requests per client\", so that a browser over the limit is sent to the browser check instead of getting 429. Bots and scripts cannot pass it and still get 429; so does a visitor who already passed the check and is still over the limit."),
+            PresetInputs.PermitLimit | PresetInputs.DetectionOnly | PresetInputs.Routes,
+            m => m.PermitLimit = 300,
+            (m, configuration) =>
+            {
+                var problems = new List<string>();
+                CheckLimit(m.PermitLimit, 1_000_000, problems);
+                if (problems.Count > 0)
+                {
+                    return problems;
+                }
+
+                var limit = Limit("per-client", Text.T("Fair use per visitor; a browser over the limit gets the browser check."), m);
+                limit.WhenOverLimit = RateLimitAnswer.Challenge;
+                Upsert(configuration.RateLimits, limit);
                 return [];
             }),
 
@@ -507,6 +574,28 @@ internal static class Presets
     }
 
     /// <summary>"countries-site" for /, "countries-admin" for /admin.</summary>
+    /// <summary>The id of the "Challenge visitors from other countries" preset (step 71).</summary>
+    public const string ChallengeCountriesId = "challenge-countries";
+
+    /// <summary>The valid country codes of <paramref name="countries"/>; problems for none and for invalid ones.</summary>
+    private static IReadOnlyList<string> CheckCountries(IReadOnlyList<string> countries, List<string> problems)
+    {
+        if (countries.Count == 0)
+        {
+            problems.Add(Text.T("Enter at least one country code, e.g. BE."));
+        }
+
+        foreach (var code in countries)
+        {
+            if (!CountryCodes.IsValid(code))
+            {
+                problems.Add(Text.T("'{0}' is not a country code (use the two letters of ISO 3166, e.g. BE, NL).", code));
+            }
+        }
+
+        return countries;
+    }
+
     public static string CountryRuleName(string path)
     {
         var name = LockRuleName(path);

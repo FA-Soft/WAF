@@ -78,6 +78,15 @@ else if (Model is not null)
                 </InputSelect>
             </FormField>
 
+            <FormField Id="over-limit" Label="@T("When over the limit")" Help="@T("Challenge asks a client without a browser pass to prove it runs a real browser; once it has a pass and is still over the limit, it gets 429. Clients that are not a browser get 429.")" For="() => Model.WhenOverLimit">
+                <InputSelect id="over-limit" aria-describedby="over-limit-help" @bind-Value="Model.WhenOverLimit">
+                    @foreach (var (value, label) in ConditionLabels.OverLimitAnswers)
+                    {
+                        <option value="@value">@T(label)</option>
+                    }
+                </InputSelect>
+            </FormField>
+
             <div class="field checkbox-field">
                 <InputCheckbox id="enabled" @bind-Value="Model.Enabled" />
                 <label for="enabled">@T("Enabled")</label>

@@ -44,6 +44,9 @@ public sealed class WafEngine
     /// <summary>The Strict-Transport-Security value for routes that enable HSTS (from <c>Settings.Hsts</c>).</summary>
     public string HstsHeader { get; }
 
+    /// <summary>The browser check of Challenge rules and rate limits (step 71; <c>Settings.Challenge</c> or the defaults).</summary>
+    public ChallengeSettings Challenge { get; private init; } = new();
+
     /// <exception cref="ArgumentException">The configuration is not valid.</exception>
     /// <param name="packSignatures">The signatures of the installed signature pack (step 69); none when null.</param>
     /// <param name="ipLists">Where IP list conditions find their lists (step 70); none when null.</param>
@@ -69,6 +72,7 @@ public sealed class WafEngine
             SecretHeaders = ConfigurationSecrets.HeaderNames(configuration).Union(AlwaysSecretHeaders, StringComparer.OrdinalIgnoreCase)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase),
             GlobalBodyPolicy = BodyInspectionPolicy.For(configuration.Settings.AttackDetection, null),
+            Challenge = configuration.Settings.ChallengeOrDefault,
             _routeBodyPolicies = configuration.Routes
                 .Where(r => r.Inspection is { IsEmpty: false })
                 .ToDictionary(r => r.Name, r => BodyInspectionPolicy.For(configuration.Settings.AttackDetection, r.Inspection), StringComparer.OrdinalIgnoreCase),

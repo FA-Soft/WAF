@@ -65,10 +65,19 @@ else if (Model is not null)
                     </InputSelect>
                 </FormField>
 
-                <FormField Id="priority" Label="@T("Priority")" Help="@T("Lower numbers run first. The first matching Allow or Block decides.")" For="() => Model.Priority">
+                <FormField Id="priority" Label="@T("Priority")" Help="@T("Lower numbers run first. The first matching Allow, Block or Challenge decides.")" For="() => Model.Priority">
                     <InputNumber id="priority" aria-describedby="priority-help" @bind-Value="Model.Priority" min="0" />
                 </FormField>
             </div>
+
+            <FormField Id="non-browser" Label="@T("Clients that are not a browser")" Help="@T("Challenge only. Browsers get a short check and then a pass for an hour; API clients and scripts cannot run it and get this answer, with a JSON body.")" For="() => Model.NonBrowserAnswer">
+                <InputSelect id="non-browser" aria-describedby="non-browser-help" @bind-Value="Model.NonBrowserAnswer">
+                    @foreach (var (value, label) in ConditionLabels.NonBrowserAnswers)
+                    {
+                        <option value="@value">@T(label)</option>
+                    }
+                </InputSelect>
+            </FormField>
 
             <div class="field checkbox-field">
                 <InputCheckbox id="enabled" @bind-Value="Model.Enabled" />
@@ -79,7 +88,7 @@ else if (Model is not null)
             <div class="field checkbox-field">
                 <InputCheckbox id="detection-only" @bind-Value="Model.DetectionOnly" aria-describedby="detection-only-help" />
                 <label for="detection-only">@T("Detection only: log instead of block")</label>
-                <p class="field-help" id="detection-only-help">@T("Try out a Block rule without risk: matches are logged as \"would block\" and the request continues.")</p>
+                <p class="field-help" id="detection-only-help">@T("Try out a Block or Challenge rule without risk: matches are logged as \"would block\" and the request continues.")</p>
             </div>
 
             <RouteScopeEditor Prefix="Model" Choices="Model.RouteChoices" />

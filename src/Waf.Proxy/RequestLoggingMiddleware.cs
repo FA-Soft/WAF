@@ -74,7 +74,8 @@ public sealed class RequestLogFeature(DateTimeOffset startedAt, long startTimest
     /// <summary>Decisions first, then "would have blocked", then log-only matches.</summary>
     private static int Importance(WafEventKind kind) => kind switch
     {
-        WafEventKind.FailClosed or WafEventKind.RuleBlocked or WafEventKind.AttackBlocked or WafEventKind.RateLimited or WafEventKind.BodyTooLarge => 3,
+        WafEventKind.FailClosed or WafEventKind.RuleBlocked or WafEventKind.AttackBlocked or WafEventKind.RateLimited or WafEventKind.BodyTooLarge
+            or WafEventKind.Challenged or WafEventKind.ChallengePassed or WafEventKind.ChallengeFailed => 3,
         WafEventKind.RuleDetected or WafEventKind.AttackDetected or WafEventKind.RateLimitDetected or WafEventKind.BodyTooLargeDetected => 2,
         _ => 1,
     };
@@ -86,7 +87,8 @@ public sealed class RequestLogFeature(DateTimeOffset startedAt, long startTimest
 /// <see cref="IRequestMetrics"/>, which only increments a counter in memory.
 /// </summary>
 public sealed class RequestLoggingMiddleware(
-    RequestDelegate next, IRequestLog log, IRequestMetrics metrics, LiveTraffic live, TimeProvider time, IClientLocations locations)
+    RequestDelegate next, IRequestLog log, IRequestMetrics metrics, LiveTraffic live, TimeProvider time, IClientLocations locations,
+    ISearchEngineVerifier crawlers)
 {
     public const int MaxHostLength = 255;
     public const int MaxPathLength = 2048;
@@ -118,6 +120,7 @@ public sealed class RequestLoggingMiddleware(
             if (IPAddress.TryParse(entry.ClientIp, out var client))
             {
                 locations.Observe(client); // queues a lookup when the address is new; returns at once
+                crawlers.Observe(client, context.Request.Headers.UserAgent.ToString()); // only for a User-Agent of a known crawler
                 var location = locations.Find(client);
                 if (location?.CountryCode is { } country)
                 {
@@ -148,6 +151,9 @@ public sealed class RequestLoggingMiddleware(
             WafEventKind.RuleBlocked or WafEventKind.AttackBlocked or WafEventKind.BodyTooLarge => RequestAction.Blocked,
             WafEventKind.RateLimited => RequestAction.RateLimited,
             WafEventKind.FailClosed => RequestAction.FailClosed,
+            WafEventKind.Challenged => RequestAction.Challenged,
+            WafEventKind.ChallengePassed => RequestAction.ChallengePassed,
+            WafEventKind.ChallengeFailed => RequestAction.ChallengeFailed,
             _ when context.Items.ContainsKey(HttpsEnforcementMiddleware.RedirectedItemKey) => RequestAction.Redirected,
             _ when context.Items.ContainsKey(RouteAccessMiddleware.RequiredItemKey) => RequestAction.AccessRequired,
             _ when feature.BackendError is not null => RequestAction.BackendUnavailable,

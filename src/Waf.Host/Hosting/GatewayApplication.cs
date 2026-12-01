@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using FASoft.Waf.Core;
 using FASoft.Waf.Host.Hosting.Neighbors;
 using FASoft.Waf.Core.Routing;
@@ -405,6 +406,12 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<IClientLocations>(sp => sp.GetRequiredService<IpLocationService>());
         builder.Services.AddSingleton<IClientLocationAdmin>(sp => sp.GetRequiredService<IpLocationService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<IpLocationService>());
+
+        // Search engine crawlers verified by reverse and forward DNS (step 71), for the "Known search engine" condition.
+        builder.Services.TryAddSingleton<ICrawlerDns, SystemCrawlerDns>();
+        builder.Services.AddSingleton<SearchEngineVerifier>();
+        builder.Services.AddSingleton<ISearchEngineVerifier>(sp => sp.GetRequiredService<SearchEngineVerifier>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<SearchEngineVerifier>());
     }
 
     /// <summary>

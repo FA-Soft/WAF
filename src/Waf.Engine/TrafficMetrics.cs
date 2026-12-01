@@ -40,6 +40,12 @@ public enum TrafficKind
     /// <summary>Forwarded, but its body was larger than the inspection limit: only the first part was inspected (policy "log only").</summary>
     BodyNotFullyInspected = 6,
 
+    /// <summary>Asked to pass the browser check (step 71): sent to the check page or, not a browser, refused. Name: the rule or limit.</summary>
+    ChallengeShown = 7,
+
+    /// <summary>Solved the browser check and got a pass (step 71): good traffic.</summary>
+    ChallengePassed = 8,
+
     /// <summary>Blocked by a rule (403). Name: the rule.</summary>
     RuleBlocked = 10,
 
@@ -60,6 +66,9 @@ public enum TrafficKind
 
     /// <summary>Blocked by a rule because the client is on an IP list (403, step 70). Name: the list.</summary>
     IpListBlocked = 16,
+
+    /// <summary>Failed the browser check: a wrong, expired, reused or foreign answer (403, step 71).</summary>
+    ChallengeFailed = 17,
 
     /// <summary>A route matched, but it had no available backend (503).</summary>
     NoBackend = 20,
@@ -187,6 +196,7 @@ public static class TrafficClassifier
             RequestAction.Blocked => (TrafficKind.RuleBlocked, Name(entry.RuleName)),
             RequestAction.RateLimited => (TrafficKind.RateLimited, Name(entry.RuleName)),
             RequestAction.FailClosed => (TrafficKind.FailClosed, string.Empty),
+            RequestAction.ChallengeFailed => (TrafficKind.ChallengeFailed, string.Empty),
             RequestAction.NoRoute => (TrafficKind.NoRoute, string.Empty),
             RequestAction.BackendUnavailable => (entry.StatusCode switch
             {
@@ -197,6 +207,8 @@ public static class TrafficClassifier
             _ when failed => (TrafficKind.GatewayError, string.Empty),
             RequestAction.Redirected => (TrafficKind.Redirected, string.Empty),
             RequestAction.AccessRequired => (TrafficKind.AccessRequired, string.Empty),
+            RequestAction.Challenged => (TrafficKind.ChallengeShown, Name(entry.RuleName)),
+            RequestAction.ChallengePassed => (TrafficKind.ChallengePassed, string.Empty),
             RequestAction.Answered => (TrafficKind.Answered, string.Empty),
             _ => entry.Event switch
             {
@@ -207,6 +219,9 @@ public static class TrafficClassifier
             },
         };
     }
+
+    /// <summary>The start of the detail of a failed browser check (step 71), followed by the reason.</summary>
+    public const string ChallengeFailedDetailPrefix = "Browser check failed: ";
 
     /// <summary>The start of the detail of a rule event caused by an IP list (step 70).</summary>
     public const string IpListDetailPrefix = "Client address on IP list '";

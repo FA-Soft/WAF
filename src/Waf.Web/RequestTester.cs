@@ -38,6 +38,12 @@ internal sealed class TestRequestModel : IValidatableObject
     /// <summary>The simulated client is a known proxy.</summary>
     public bool IsProxy { get; set; }
 
+    /// <summary>The simulated client is a verified search engine crawler (step 71).</summary>
+    public bool VerifiedSearchEngine { get; set; }
+
+    /// <summary>The simulated visitor already passed the browser check (step 71).</summary>
+    public bool HasChallengePass { get; set; }
+
     /// <summary>Route the request is assumed to match; empty for "no route".</summary>
     public string? Route { get; set; }
 
@@ -87,7 +93,8 @@ internal sealed class TestRequestModel : IValidatableObject
 /// <param name="Summary">One sentence, e.g. "Blocked by rule 'no-admin'."</param>
 /// <param name="Details">Further observations (log-only matches, detection-only blocks, …).</param>
 /// <param name="Detection">What attack detection found: every finding, the score and the threshold (step 67).</param>
-internal sealed record TestRequestResult(bool Blocked, string Summary, IReadOnlyList<string> Details, DetectionResult? Detection = null);
+/// <param name="Challenged">True when the visitor would first get the browser check (step 71).</param>
+internal sealed record TestRequestResult(bool Blocked, string Summary, IReadOnlyList<string> Details, DetectionResult? Detection = null, bool Challenged = false);
 
 /// <summary>
 /// Runs a test request through the active WAF engine without sending it anywhere: rules and attack detection
@@ -111,15 +118,32 @@ internal static class RequestTester
             {
                 details.Add(Text.T("Rule '{0}' matched and would be logged.", match.RuleName));
             }
+            else if (match.DetectionOnly && match.Action == RuleAction.Challenge)
+            {
+                details.Add(Text.T("Rule '{0}' would ask for the browser check, but it is in detection-only mode: logged, not enforced.", match.RuleName));
+            }
             else if (match.DetectionOnly)
             {
                 details.Add(Text.T("Rule '{0}' would block this request, but it is in detection-only mode: logged, not blocked.", match.RuleName));
+            }
+            else if (match.Passed && request.HasChallengePass)
+            {
+                details.Add(Text.T("Rule '{0}' asks for the browser check; this visitor has a valid pass, so the other rules are checked.", match.RuleName));
             }
         }
 
         if (decision.IsBlocked)
         {
             return new TestRequestResult(true, Text.T("Blocked (403) by rule '{0}'.", decision.DecidingRule!.RuleName), details);
+        }
+
+        if (decision.IsChallenged)
+        {
+            var rule = decision.DecidingRule!;
+            details.Add(rule.NonBrowserAnswer == ChallengeFallback.TooManyRequests
+                ? Text.T("A client that is not a browser (an API client, a script) would get 429 with a JSON body.")
+                : Text.T("A client that is not a browser (an API client, a script) would get 403 with a JSON body."));
+            return new TestRequestResult(false, Text.T("Would be challenged by rule '{0}': a browser is sent to the browser check first, and gets through with a valid pass.", rule.RuleName), details, Challenged: true);
         }
 
         if (decision.DecidingRule is not null)
@@ -242,6 +266,10 @@ internal static class RequestTester
         /// network address is local and any other address not known.
         /// </summary>
         public ClientLocation? Location { get; } = SimulatedLocation(model);
+
+        public bool HasChallengePass => model.HasChallengePass;
+
+        public bool? IsVerifiedSearchEngine => model.VerifiedSearchEngine;
 
         private static ClientLocation? SimulatedLocation(TestRequestModel model)
         {

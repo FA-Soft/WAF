@@ -137,7 +137,7 @@ public class GatewayConfigurationValidatorTests
         var rule = PathRule();
         rule.Action = (RuleAction)42;
 
-        Assert.Contains(ValidateRule(rule), e => e.Contains("action must be Allow, Block or LogOnly", StringComparison.Ordinal));
+        Assert.Contains(ValidateRule(rule), e => e.Contains("action must be Allow, Block, LogOnly or Challenge", StringComparison.Ordinal));
     }
 
     [Fact]

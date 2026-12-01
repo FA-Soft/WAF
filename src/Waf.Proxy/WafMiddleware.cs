@@ -12,8 +12,8 @@ namespace FASoft.Waf.Proxy;
 /// <summary>
 /// Judges every public request with the active <see cref="WafEngine"/>, in this order:
 /// <list type="number">
-/// <item>Rules: Block → 403; an explicit Allow skips the remaining checks.</item>
-/// <item>Rate limits → 429 with Retry-After.</item>
+/// <item>Rules: Block → 403; Challenge → the browser check (step 71); an explicit Allow skips the remaining checks.</item>
+/// <item>Rate limits → 429 with Retry-After, or the browser check.</item>
 /// <item>Attack detection (path, query, headers, optionally the body) → 403.</item>
 /// </list>
 /// Fails closed: without an active engine, or when evaluation throws, the request gets 503 and is never
@@ -30,6 +30,9 @@ public sealed partial class WafMiddleware(
 
     /// <summary>Body of 413 responses, when a route refuses bodies larger than its inspection limit.</summary>
     public const string BodyTooLargeMessage = "Request too large. The web application firewall cannot inspect a body of this size.";
+
+    /// <summary>The message of the JSON answer to a client that must pass the browser check but is not a browser.</summary>
+    public const string BrowserCheckMessage = "A browser check is needed. Open this address in a web browser.";
 
     public async Task InvokeAsync(HttpContext context)
     {
@@ -68,6 +71,9 @@ public sealed partial class WafMiddleware(
 
         if (proceed)
         {
+            // The browser check's pass is the gateway's own; the backend never sees it.
+            GatewayPages.RemoveCookies(context.Request, pair => pair.StartsWith(ChallengePasses.CookieName + "=", StringComparison.Ordinal));
+
             // Outside the try: errors while proxying are backend errors (502), not WAF failures.
             await next(context).ConfigureAwait(false);
         }
@@ -99,6 +105,14 @@ public sealed partial class WafMiddleware(
             return false;
         }
 
+        if (decision.IsChallenged)
+        {
+            var rule = decision.DecidingRule!;
+            var status = rule.NonBrowserAnswer == ChallengeFallback.TooManyRequests ? StatusCodes.Status429TooManyRequests : StatusCodes.Status403Forbidden;
+            await RespondChallengeAsync(context, request, rule.RuleName, status, retryAfter: null).ConfigureAwait(false);
+            return false;
+        }
+
         if (decision.DecidingRule is not null)
         {
             return true; // explicit Allow rule: trusted, skip rate limits and attack detection
@@ -112,6 +126,12 @@ public sealed partial class WafMiddleware(
             context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
             context.Response.Headers.RetryAfter = ((int)rate.RetryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
             await VisitorTexts.WritePlainAsync(context, TooManyRequestsMessage).ConfigureAwait(false);
+            return false;
+        }
+
+        if (rate.Outcome == RateLimitOutcome.Challenge)
+        {
+            await RespondChallengeAsync(context, request, rate.RuleName!, StatusCodes.Status429TooManyRequests, rate.RetryAfter).ConfigureAwait(false);
             return false;
         }
 
@@ -195,6 +215,45 @@ public sealed partial class WafMiddleware(
     private static bool MayHaveBody(HttpRequest request) =>
         !HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method) && !HttpMethods.IsOptions(request.Method)
         && !HttpMethods.IsTrace(request.Method);
+
+    /// <summary>
+    /// The browser check (step 71). A browser asking for a page is sent to it (302) and comes back to the same address,
+    /// or, for a form it posted, to the page that showed the form (a POST is never replayed). Anything else gets
+    /// <paramref name="status"/> with a short JSON body.
+    /// </summary>
+    private Task RespondChallengeAsync(HttpContext context, HttpContextWafRequest request, string ruleName, int status, TimeSpan? retryAfter)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        if (GatewayPages.WantsPage(context.Request))
+        {
+            var returnUrl = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method)
+                ? GatewayPages.SafeReturn(context.Request.Path + context.Request.QueryString, "/")
+                : GatewayPages.SameSiteReferrer(context.Request, "/");
+            Publish(request, WafEventKind.Challenged, ruleName, StatusCodes.Status302Found);
+            context.Response.StatusCode = StatusCodes.Status302Found;
+            context.Response.Headers.Location = ChallengeEndpoints.PageFor(returnUrl);
+            return Task.CompletedTask;
+        }
+
+        Publish(request, WafEventKind.Challenged, ruleName, status);
+        context.Response.StatusCode = status;
+        if (retryAfter is { } wait)
+        {
+            context.Response.Headers.RetryAfter = ((int)wait.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+        }
+
+        var language = VisitorTexts.LanguageOf(context.Request);
+        VisitorTexts.MarkLanguage(context.Response, language);
+        context.Response.ContentType = "application/json; charset=utf-8";
+        return context.Response.WriteAsync(
+            System.Text.Json.JsonSerializer.Serialize(new
+            {
+                error = "browser check required",
+                message = VisitorTexts.Get(language, BrowserCheckMessage),
+                challenge = ChallengeEndpoints.Path,
+            }),
+            context.RequestAborted);
+    }
 
     private static Task RespondForbiddenAsync(HttpContext context)
     {

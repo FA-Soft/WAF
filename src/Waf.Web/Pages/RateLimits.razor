@@ -8,8 +8,10 @@
     @T("Rate limits")
     <HelpTip Title="@T("Rate limits")">
         <p>@T("A rate limit allows at most a number of requests per time window, counted per client IP, per client IP and route, or per route for all clients together. Requests over the limit get 429 Too Many Requests. Rejected requests count too, so a client that keeps hammering stays limited until it slows down.")</p>
+        <p>@T("A limit can also challenge instead: a browser over the limit is sent to a short browser check, and only gets 429 when it has passed and is still over the limit.")</p>
     </HelpTip>
 </h1>
+<p><a href="challenge-settings">@T("Browser check settings")</a></p>
 
 @if (!string.IsNullOrEmpty(Saved))
 {

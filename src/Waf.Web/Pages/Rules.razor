@@ -8,8 +8,10 @@
     @T("Rules")
     <HelpTip Title="@T("Rules")">
         <p>@T("Rules allow or block requests, for example by IP address, path or header. They run in priority order (lowest number first); the first matching Allow or Block rule decides. \"Log only\" rules just record a match. Requests no rule decides on are allowed, after attack detection and rate limits.")</p>
+        <p>@T("A Challenge rule sends browsers to a short browser check first; a visitor who passed it gets through for a while and the next rules are checked. Clients that are not a browser get 403 or 429.")</p>
     </HelpTip>
 </h1>
+<p><a href="challenge-settings">@T("Browser check settings")</a></p>
 
 @if (!string.IsNullOrEmpty(Saved))
 {

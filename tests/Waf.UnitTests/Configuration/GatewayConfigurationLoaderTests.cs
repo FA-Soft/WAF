@@ -115,7 +115,7 @@ public class GatewayConfigurationLoaderTests
         })));
 
         Assert.Contains("Gateway:Rules:0:Action", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("Allowed values: Allow, Block, LogOnly.", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("Allowed values: Allow, Block, LogOnly, Challenge.", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

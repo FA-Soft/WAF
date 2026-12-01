@@ -224,6 +224,39 @@ event, or at shutdown. The request log (`events.db`) still records every request
     `ProtectSystem=strict` with only its data folder writable (checked by `deploy/linux/test-install.sh`).
   - Windows: a virtual service account, with the data folder restricted to SYSTEM, Administrators and the service.
 
+## Browser check (step 71)
+
+The Challenge action sends browsers to a proof-of-work at `/.waf/challenge` and gives them a pass cookie. What keeps it
+from being bypassed or abused:
+
+- **The pass cannot be forged or moved.** Tokens and passes are encrypted and authenticated with the gateway's Data
+  Protection keys (purpose `FASoft.Waf.Challenge.v1`; the same key ring as the stored certificates, protected with DPAPI
+  on Windows). Each carries its own expiry and is bound to the client's network (IPv4 /24, IPv6 /64), a SHA-256 hash of
+  its User-Agent and the host name, compared in constant time; a changed, expired or copied cookie used from another
+  network, browser or site is refused (`ChallengeTests`, unit and integration). A pass is checked in memory on every
+  request; validation never touches a database.
+- **No replay.** The difficulty and nonce are inside the server-issued token, which expires after 5 minutes and gives
+  one pass: used nonces are remembered until the token expires (bounded at 200,000). The page cannot lower its own
+  difficulty.
+- **The check itself is protected.** `/.waf/challenge` is throttled per network (30 requests a minute, memory-bounded),
+  is judged by the WAF like every public request (Block rules, attack detection and other rate limits still apply), is
+  never challenged itself and is not counted by a limit that sends clients to it, so no redirect loop is possible.
+- **No open redirect.** The return address is a path on the same site only (no scheme, no `//`, no backslash, no
+  control characters, never a `/.waf/` page); a posted form is not replayed: the visitor returns to the same-site
+  `Referer`, otherwise to `/`.
+- **The page.** Strict Content-Security-Policy (`default-src 'none'`, the one inline script by its SHA-256 hash,
+  `form-action 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`), `no-store`, `nosniff`, `Referrer-Policy:
+  no-referrer`, `noindex`; nothing is loaded from another site. The cookie is `HttpOnly`, `SameSite=Lax`, `Secure` over
+  HTTPS, and removed from every request before it is forwarded.
+- **Limits of a proof-of-work:** it makes each new client network pay CPU time; it does not stop a determined attacker
+  with a real browser, and a pass is valid for the whole network for its lifetime. Combine it with rate limits, which
+  still refuse a client with a pass that stays over the limit.
+- **Search engine verification** trusts the reverse DNS name only when it is under the crawler's documented domain
+  (`googlebot.com`, `search.msn.com`, …, with a dot boundary) *and* resolves back to the same address, so an attacker
+  who controls the PTR record of its own address is not verified (`SearchEngineVerifierTests`). Lookups run in a
+  bounded background queue with a 5-second timeout, only for public addresses whose User-Agent claims a known crawler;
+  results are cached in memory (at most 50,000).
+
 ## Signature packs (step 69)
 
 Signature packs let FA-Soft add signatures between releases. What protects a gateway from a bad pack:

@@ -27,6 +27,9 @@ public enum LogView
 
     /// <summary>Server errors (status 500 and higher), e.g. a backend that is down.</summary>
     Errors,
+
+    /// <summary>The browser check (step 71): asked for, passed or failed.</summary>
+    Challenged,
 }
 
 /// <summary>Filter of the log viewer. Every given criterion must match.</summary>
@@ -303,6 +306,9 @@ public sealed class RequestLogReader(StoragePaths paths)
                 break;
             case LogView.Errors:
                 where.Append(" AND StatusCode >= 500");
+                break;
+            case LogView.Challenged:
+                where.Append(" AND Action IN ('Challenged', 'ChallengePassed', 'ChallengeFailed')");
                 break;
         }
 

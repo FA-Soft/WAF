@@ -42,6 +42,18 @@ public enum WafEventKind
     /// Attack detection found something, but the anomaly score stayed below the threshold (step 67): forwarded and logged.
     /// </summary>
     AttackBelowThreshold,
+
+    /// <summary>
+    /// A Challenge rule or rate limit asked the client to pass the browser check (step 71): a browser is sent to the
+    /// check page (302), another client refused with 403 or 429. Rule name: the rule or limit.
+    /// </summary>
+    Challenged,
+
+    /// <summary>The client solved the browser check and got a pass (step 71).</summary>
+    ChallengePassed,
+
+    /// <summary>The client sent a wrong, expired, reused or foreign answer to the browser check (step 71, 403).</summary>
+    ChallengeFailed,
 }
 
 /// <summary>A security event, e.g. a request rejected by a rule.</summary>

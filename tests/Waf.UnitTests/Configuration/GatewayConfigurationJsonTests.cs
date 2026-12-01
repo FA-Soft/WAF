@@ -80,8 +80,8 @@ public class GatewayConfigurationJsonTests
 
     [Theory]
     [InlineData("""{ "Routes": [ { "Name": "a", "Desinations": [] } ] }""", "Unknown setting 'Desinations' in $.Routes[0]")]
-    [InlineData("""{ "Rules": [ { "Name": "r", "Action": "Deny" } ] }""", "Invalid value at $.Rules[0].Action: expected one of: Allow, Block, LogOnly.")]
-    [InlineData("""{ "Rules": [ { "Name": "r", "Action": 1 } ] }""", "Invalid value at $.Rules[0].Action: expected one of: Allow, Block, LogOnly.")]
+    [InlineData("""{ "Rules": [ { "Name": "r", "Action": "Deny" } ] }""", "Invalid value at $.Rules[0].Action: expected one of: Allow, Block, LogOnly, Challenge.")]
+    [InlineData("""{ "Rules": [ { "Name": "r", "Action": 1 } ] }""", "Invalid value at $.Rules[0].Action: expected one of: Allow, Block, LogOnly, Challenge.")]
     [InlineData("""{ "Rules": [ { "Name": "r", "Priority": "high" } ] }""", "Invalid value at $.Rules[0].Priority: expected a whole number.")]
     [InlineData("""{ "Settings": { "DetectionOnly": "yes" } }""", "Invalid value at $.Settings.DetectionOnly: expected true or false.")]
     public void Json_errors_are_explained_with_their_location(string json, string expected)

@@ -113,6 +113,12 @@ internal static class Describe
             return WithUnknown(condition, proxy ? Text.T("the client is a known proxy") : Text.T("the client is not a known proxy"));
         }
 
+        if (condition.Field == ConditionField.VerifiedSearchEngine)
+        {
+            var crawler = condition.Values.Any(v => v.Equals("true", StringComparison.OrdinalIgnoreCase)) != condition.Negate;
+            return crawler ? Text.T("the client is a verified search engine") : Text.T("the client is not a verified search engine");
+        }
+
         var field = condition.Field switch
         {
             ConditionField.ClientIp => Text.T("the client IP"),
@@ -166,6 +172,9 @@ internal static class Describe
         {
             RuleAction.Allow => Text.T("Allow (skip further checks)"),
             RuleAction.LogOnly => Text.T("Log only"),
+            RuleAction.Challenge when rule.DetectionOnly || globalDetectionOnly => Text.T("Challenge (detection only: logged, not enforced)"),
+            RuleAction.Challenge when rule.NonBrowserAnswer == ChallengeFallback.TooManyRequests => Text.T("Challenge (browser check; other clients get 429)"),
+            RuleAction.Challenge => Text.T("Challenge (browser check; other clients get 403)"),
             _ when rule.DetectionOnly || globalDetectionOnly => Text.T("Block (detection only: logged, not enforced)"),
             _ => Text.T("Block"),
         };
@@ -192,7 +201,8 @@ internal static class Describe
             _ => Text.T("per route for all clients together"),
         };
 
-        return Text.Plural(limit.PermitLimit, "{0} request per {1} {2}", "{0} requests per {1} {2}", window, per);
+        var text = Text.Plural(limit.PermitLimit, "{0} request per {1} {2}", "{0} requests per {1} {2}", window, per);
+        return limit.WhenOverLimit == RateLimitAnswer.Challenge ? Text.T("{0}, then a browser check", text) : text;
     }
 
     /// <summary>The attack categories that are switched on, in plain language.</summary>
