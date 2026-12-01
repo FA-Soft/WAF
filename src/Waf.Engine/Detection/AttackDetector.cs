@@ -132,7 +132,7 @@ public sealed partial class AttackDetector
         AttackCategory.SqlInjection, AttackCategory.CrossSiteScripting, AttackCategory.PathTraversal, AttackCategory.CommandInjection,
         AttackCategory.JndiInjection, AttackCategory.TemplateInjection, AttackCategory.NoSqlInjection, AttackCategory.HeaderInjection,
         AttackCategory.XmlExternalEntity, AttackCategory.Deserialization, AttackCategory.ServerSideRequestForgery,
-        AttackCategory.RemoteFileInclusion,
+        AttackCategory.RemoteFileInclusion, AttackCategory.Custom,
     ];
 
     /// <summary>The id of the header injection check (a code check, not a regex signature: it needs the line breaks).</summary>
@@ -189,10 +189,24 @@ public sealed partial class AttackDetector
     /// <param name="settings">The attack detection settings.</param>
     /// <param name="backendHosts">The backends' addresses (route destinations, targets): an SSRF to them is reported as such.</param>
     public AttackDetector(AttackDetectionSettings settings, IEnumerable<string>? backendHosts)
+        : this(settings, backendHosts, null, null)
+    {
+    }
+
+    /// <param name="settings">The attack detection settings: also its custom and switched-off signatures (step 69).</param>
+    /// <param name="backendHosts">The backends' addresses (route destinations, targets): an SSRF to them is reported as such.</param>
+    /// <param name="packSignatures">The signatures of the installed signature pack (step 69), with their test period.</param>
+    /// <param name="time">The clock for the test period of pack signatures.</param>
+    public AttackDetector(AttackDetectionSettings settings, IEnumerable<string>? backendHosts, IReadOnlyList<PackSignature>? packSignatures, TimeProvider? time)
     {
         ArgumentNullException.ThrowIfNull(settings);
 
         Settings = settings;
+        _time = time ?? TimeProvider.System;
+        PackSignatures = packSignatures ?? [];
+        _disabled = settings.DisabledSignatures.Count == 0 ? null : new HashSet<string>(settings.DisabledSignatures, StringComparer.Ordinal);
+        var entries = SignatureEntries(settings, PackSignatures, _disabled);
+        SignatureIdSet = SignatureIds.Keys.Concat(entries.Select(e => e.Signature.Id)).ToHashSet(StringComparer.Ordinal);
         _remoteRequests = new RemoteRequestInspector(backendHosts);
         _globalBodyPolicy = BodyInspectionPolicy.For(settings, null);
         var enabled = settings.Enabled
@@ -202,12 +216,46 @@ public sealed partial class AttackDetector
         _logOnly = [.. enabled.Where(c => settings.ModeOf(c) == DetectionMode.LogOnly)];
 
         _levels = [.. Enumerable.Range(AttackDetectionSettings.MinSensitivityLevel, AttackDetectionSettings.MaxSensitivityLevel)
-            .Select(level => new Lazy<LevelMatchers>(() => new LevelMatchers(level, enabled)))];
+            .Select(level => new Lazy<LevelMatchers>(() => new LevelMatchers(level, enabled, entries, _time)))];
         _exclusions = [.. settings.Exclusions.Select((e, i) => new CompiledExclusion(e, i))];
 
         // The global level now, so the first request does not wait for its patterns (a route's other level is compiled
         // when it is first used).
         _ = Level(settings.SensitivityLevel);
+    }
+
+    private readonly TimeProvider _time;
+
+    /// <summary>Signatures switched off by id (<see cref="AttackDetectionSettings.DisabledSignatures"/>); null when none.</summary>
+    private readonly HashSet<string>? _disabled;
+
+    /// <summary>The signatures of the installed pack this detector uses (step 69).</summary>
+    public IReadOnlyList<PackSignature> PackSignatures { get; }
+
+    /// <summary>Every signature id this detector can report: built-in, pack and custom ones (for exclusions by signature).</summary>
+    public IReadOnlySet<string> SignatureIdSet { get; }
+
+    /// <summary>
+    /// The signatures in use (step 69): the built-in ones that are not switched off, those of the installed pack (not
+    /// switched off, not clashing with a built-in id), and the custom ones that are on (with their places).
+    /// </summary>
+    private static List<SignatureEntry> SignatureEntries(AttackDetectionSettings settings, IReadOnlyList<PackSignature> pack, HashSet<string>? disabled)
+    {
+        bool On(string id) => disabled is null || !disabled.Contains(id);
+
+        var entries = AttackSignatures.All.Where(s => On(s.Id)).Select(s => new SignatureEntry(s)).ToList();
+        var ids = entries.Select(e => e.Signature.Id).ToHashSet(StringComparer.Ordinal);
+        entries.AddRange(pack.Where(p => On(p.Signature.Id) && ids.Add(p.Signature.Id)).Select(p => new SignatureEntry(p.Signature) { TestUntil = p.TestUntil }));
+        foreach (var custom in settings.CustomSignatures.Where(c => c.Enabled && On(c.Id) && SignaturePatterns.Problem(c.Pattern) is null))
+        {
+            entries.Add(new SignatureEntry(new AttackSignature(custom.Id, custom.Category, custom.Pattern, custom.Description ?? string.Empty, (AttackSeverity)(int)custom.Severity, custom.Level))
+            {
+                Locations = custom.Locations.Count == 0 ? null : [.. custom.Locations.Select(CompiledExclusion.LocationOf)],
+                HeaderNames = custom.HeaderNames.Count == 0 ? null : [.. custom.HeaderNames.Select(n => n.Trim())],
+            });
+        }
+
+        return entries;
     }
 
     private LevelMatchers Level(int level) =>
@@ -286,7 +334,7 @@ public sealed partial class AttackDetector
             return DetectionResult.None(policy.Threshold);
         }
 
-        var scan = new Scan(active, Level(policy.SensitivityLevel), _logOnly, complete ? int.MaxValue : policy.Threshold, ValueExclusions(request, explainExclusions));
+        var scan = new Scan(active, Level(policy.SensitivityLevel), _logOnly, complete ? int.MaxValue : policy.Threshold, ValueExclusions(request, explainExclusions), _disabled);
         InspectValue(request.Path, RequestLocation.Path, null, scan, ContentCategories, plusIsSpace: false);
         InspectPairs(request.QueryString, '&', RequestLocation.QueryString, scan, ContentCategories, plusIsSpace: true);
         InspectHeaders(request, scan);
@@ -365,7 +413,7 @@ public sealed partial class AttackDetector
     public AttackFinding? InspectValue(string? raw, RequestLocation location, string? name = null, IReadOnlyCollection<AttackCategory>? categories = null, bool plusIsSpace = false)
     {
         var all = _enabled.ToHashSet();
-        var scan = new Scan(all, Level(Settings.SensitivityLevel), _logOnly, int.MaxValue, null);
+        var scan = new Scan(all, Level(Settings.SensitivityLevel), _logOnly, int.MaxValue, null, _disabled);
         InspectValue(raw, location, name, scan, categories ?? [.. all], plusIsSpace);
         return scan.Findings?[0];
     }
@@ -428,10 +476,10 @@ public sealed partial class AttackDetector
             foreach (var category in categories)
             {
                 if (active.Contains(category) && scan.Level.Matchers.TryGetValue(category, out var matcher)
-                    && matcher.Match(normalized, null) is { } hit)
+                    && matcher.Match(normalized, null, location, name) is { } hit)
                 {
                     var findingName = scan.NameOf(name);
-                    if (!scan.Add(new AttackFinding(category, hit.Id, location, findingName, Snip(normalized, hit.Index, hit.Length), Severity: hit.Severity))
+                    if (!scan.Add(new AttackFinding(category, hit.Id, location, findingName, Snip(normalized, hit.Index, hit.Length), hit.TestMode, hit.Severity))
                         && !scan.AtCapacity)
                     {
                         AddUnexcludedSignature(normalized, matcher, category, location, findingName, scan);
@@ -465,9 +513,9 @@ public sealed partial class AttackDetector
     /// </summary>
     private static void AddUnexcludedSignature(string normalized, CategoryMatcher matcher, AttackCategory category, RequestLocation location, string? name, Scan scan)
     {
-        if (matcher.Match(normalized, s => scan.IsExcluded(category, s.Id, location, name)) is { } other)
+        if (matcher.Match(normalized, s => scan.IsExcluded(category, s.Id, location, name), location, name) is { } other)
         {
-            scan.Add(new AttackFinding(category, other.Id, location, name, Snip(normalized, other.Index, other.Length), Severity: other.Severity));
+            scan.Add(new AttackFinding(category, other.Id, location, name, Snip(normalized, other.Index, other.Length), other.TestMode, other.Severity));
         }
     }
 
@@ -875,7 +923,8 @@ public sealed partial class AttackDetector
     /// <summary>The findings of one request so far, and what it is inspected with.</summary>
     /// <param name="stopAt">The score at which inspection stops (after the current value); int.MaxValue: never.</param>
     /// <param name="exclusions">Exclusions checked finding by finding; null when there are none.</param>
-    private sealed class Scan(HashSet<AttackCategory> active, LevelMatchers level, HashSet<AttackCategory> logOnly, int stopAt, CompiledExclusion[]? exclusions)
+    /// <param name="disabled">Signature ids switched off (also the code checks'); null when none.</param>
+    private sealed class Scan(HashSet<AttackCategory> active, LevelMatchers level, HashSet<AttackCategory> logOnly, int stopAt, CompiledExclusion[]? exclusions, HashSet<string>? disabled)
     {
         public HashSet<AttackCategory> Active { get; } = active;
 
@@ -932,7 +981,7 @@ public sealed partial class AttackDetector
         /// <summary>Adds a finding; false when an exclusion skips it (then it is recorded as skipped) or the cap is reached.</summary>
         public bool Add(AttackFinding finding)
         {
-            if (AtCapacity)
+            if (AtCapacity || (disabled is not null && disabled.Contains(finding.SignatureId)))
             {
                 return false;
             }
@@ -943,8 +992,9 @@ public sealed partial class AttackDetector
                 return false;
             }
 
-            var logged = logOnly.Contains(finding.Category);
-            (Findings ??= []).Add(logged ? finding with { LogOnly = true } : finding);
+            // A category in "log only" mode, or a pack signature in its test period (already marked).
+            var logged = finding.LogOnly || logOnly.Contains(finding.Category);
+            (Findings ??= []).Add(logged && !finding.LogOnly ? finding with { LogOnly = true } : finding);
             if (!logged)
             {
                 Score += finding.Score;
@@ -954,17 +1004,34 @@ public sealed partial class AttackDetector
         }
     }
 
+    /// <summary>A signature in use, with where it applies (custom signatures) and its test period (pack signatures).</summary>
+    private sealed record SignatureEntry(AttackSignature Signature)
+    {
+        /// <summary>Only in these parts of the request; null: everywhere.</summary>
+        public HashSet<RequestLocation>? Locations { get; init; }
+
+        /// <summary>Only in these headers (patterns with *); null: every header.</summary>
+        public string[]? HeaderNames { get; init; }
+
+        /// <summary>Until when it only logs; null: it blocks.</summary>
+        public DateTimeOffset? TestUntil { get; init; }
+
+        public bool AppliesTo(RequestLocation location, string? name) =>
+            (Locations is null || Locations.Contains(location))
+            && (HeaderNames is null || (location == RequestLocation.Header && name is not null && HeaderNames.Any(h => CompiledExclusion.Glob(h, name))));
+    }
+
     /// <summary>The signatures of one sensitivity level, for the enabled categories.</summary>
     private sealed class LevelMatchers
     {
         /// <summary>One pattern over every signature (or as few as the regex engine allows): a clean value is scanned once.</summary>
         private readonly IReadOnlyList<Regex> _any;
 
-        public LevelMatchers(int level, HashSet<AttackCategory> enabled)
+        public LevelMatchers(int level, HashSet<AttackCategory> enabled, IReadOnlyList<SignatureEntry> entries, TimeProvider time)
         {
-            var signatures = AttackSignatures.AtLevel(level).Where(s => enabled.Contains(s.Category)).ToList();
-            Matchers = signatures.GroupBy(s => s.Category).ToDictionary(g => g.Key, g => new CategoryMatcher([.. g]));
-            _any = AttackSignatures.CompileCombined([.. signatures.Select(s => s.Pattern)]);
+            var signatures = entries.Where(e => e.Signature.Level <= level && enabled.Contains(e.Signature.Category)).ToList();
+            Matchers = signatures.GroupBy(s => s.Signature.Category).ToDictionary(g => g.Key, g => new CategoryMatcher([.. g], time));
+            _any = AttackSignatures.CompileCombined([.. signatures.Select(s => s.Signature.Pattern)]);
         }
 
         public Dictionary<AttackCategory, CategoryMatcher> Matchers { get; }
@@ -989,38 +1056,49 @@ public sealed partial class AttackDetector
         // Compiled on first use (and shared, see AttackSignatures.Compile): only needed once the combined pattern of all
         // signatures matched, which clean traffic never does.
         private readonly Lazy<Regex> _combined;
-        private readonly (AttackSignature Signature, Lazy<Regex> Regex)[] _signatures;
+        private readonly (SignatureEntry Entry, Lazy<Regex> Regex)[] _signatures;
+        private readonly TimeProvider _time;
 
-        public CategoryMatcher(AttackSignature[] signatures)
+        /// <summary>True when every signature applies everywhere (all but custom ones with places): no per-value check.</summary>
+        private readonly bool _everywhere;
+
+        public CategoryMatcher(SignatureEntry[] signatures, TimeProvider time)
         {
-            var combined = string.Join('|', signatures.Select(s => $"(?:{s.Pattern})"));
+            var combined = string.Join('|', signatures.Select(s => $"(?:{s.Signature.Pattern})"));
             _combined = new Lazy<Regex>(() => AttackSignatures.Compile(combined));
-            _signatures = [.. signatures.Select(s => (s, new Lazy<Regex>(() => AttackSignatures.Compile(s.Pattern))))];
+            _signatures = [.. signatures.Select(s => (s, new Lazy<Regex>(() => AttackSignatures.Compile(s.Signature.Pattern))))];
+            _time = time;
+            _everywhere = signatures.All(s => s.Locations is null && s.HeaderNames is null);
         }
 
         /// <summary>
-        /// The most severe matching signature (the first of those, in the order of <see cref="AttackSignatures.All"/>),
-        /// leaving out the signatures <paramref name="skip"/> says to.
+        /// The most severe matching signature (the first of those, in the order of <see cref="AttackSignatures.All"/>,
+        /// then pack, then custom), leaving out the signatures <paramref name="skip"/> says to and those that do not
+        /// apply at <paramref name="location"/> / <paramref name="name"/>. TestMode: a pack signature in its test period.
         /// </summary>
-        public (string Id, int Index, int Length, AttackSeverity Severity)? Match(string normalized, Func<AttackSignature, bool>? skip)
+        public (string Id, int Index, int Length, AttackSeverity Severity, bool TestMode)? Match(
+            string normalized, Func<AttackSignature, bool>? skip, RequestLocation location, string? name)
         {
             if (!_combined.Value.IsMatch(normalized))
             {
                 return null;
             }
 
-            (string Id, int Index, int Length, AttackSeverity Severity)? best = null;
-            foreach (var (signature, regex) in _signatures)
+            (string Id, int Index, int Length, AttackSeverity Severity, bool TestMode)? best = null;
+            foreach (var (entry, regex) in _signatures)
             {
-                if ((best is { } found && found.Severity >= signature.Severity) || (skip is not null && skip(signature)))
+                var signature = entry.Signature;
+                if ((best is { } found && found.Severity >= signature.Severity) || (skip is not null && skip(signature))
+                    || (!_everywhere && !entry.AppliesTo(location, name)))
                 {
-                    continue; // cannot do better, or excluded
+                    continue; // cannot do better, excluded, or not here
                 }
 
                 var match = regex.Value.Match(normalized);
                 if (match.Success)
                 {
-                    best = (signature.Id, match.Index, match.Length, signature.Severity);
+                    var testMode = entry.TestUntil is { } until && _time.GetUtcNow() < until;
+                    best = (signature.Id, match.Index, match.Length, signature.Severity, testMode);
                     if (signature.Severity == AttackSeverity.Critical)
                     {
                         break;
@@ -1075,7 +1153,7 @@ public sealed partial class AttackDetector
                     && (path.Length == _prefix.Length || path[_prefix.Length] == '/'));
         }
 
-        private static RequestLocation LocationOf(ExclusionLocation location) => location switch
+        internal static RequestLocation LocationOf(ExclusionLocation location) => location switch
         {
             ExclusionLocation.Path => RequestLocation.Path,
             ExclusionLocation.Query => RequestLocation.QueryString,

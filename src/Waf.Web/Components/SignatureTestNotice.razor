@@ -1,0 +1,19 @@
+@* On the dashboard while new signatures of a pack only log (their test period), and when a new pack is waiting. *@
+@inject ISignaturePacks Packs
+
+@{ var status = Packs.Status; }
+@if (status.InTestMode > 0)
+{
+    <div class="alert alert-info" role="status">
+        <strong>@Plural(status.InTestMode, "{0} new signature in test mode.", "{0} new signatures in test mode.")</strong>
+        @T("They come from signature pack {0} and only log (\"would block\") until their test period ends, so you can check the request log for normal traffic they flag.", status.Version ?? string.Empty)
+        <a href="signatures#builtin">@T("Show the signatures")</a>
+    </div>
+}
+
+@if (status.AvailableVersion is { } available)
+{
+    <div class="alert alert-info" role="status">
+        @T("Signature pack {0} is available.", available) <a href="signatures#pack">@T("Install it")</a>
+    </div>
+}

@@ -389,6 +389,27 @@ normal editor, pre-filled; nothing changes until you save.
 
 The entry also shows where the client is: country, region, city, network and whether it is a known proxy.
 
+#### Signatures
+
+The **Signatures** page (menu, after Rules) lists every signature attack detection uses.
+
+- **Switch off one signature** that flags your normal traffic everywhere, instead of a whole kind of attack. (For a
+  false positive in one field or on one path, an exclusion is narrower, see below.)
+- **Add a custom signature** for a new attack before a release or a signature pack has it: an id starting with
+  `custom-`, a regular expression in lower case (it is matched after decoding: URL and HTML encoding undone, lower
+  case), where it applies (parts of the request, header names), its score and level. Patterns that the safe regex
+  engine cannot run in linear time (backreferences, lookarounds) are refused with an explanation. **Try the pattern**
+  on a sample value before saving; after saving it is used within seconds, and **Test a request** shows it.
+- **Try a value**: shows every signature that matches a value.
+- **Signature packs**: FA-Soft publishes signed packs with new signatures. Choose **Check daily and tell me** or
+  **Check daily and install** (off by default; only the pack file is downloaded, nothing is sent). New signatures of a
+  pack only log ("would block") for the **test period** (7 days by default), unless the pack marks them as urgent; the
+  dashboard shows how many are in test mode, so you can check the request log first. Without internet access, **import
+  a pack file**. **Return to the previous pack** undoes an installation. Every installation, refusal and rollback is in
+  the audit log (`signatures.updated`, `signatures.refused`).
+- Without the admin UI: `wafctl signatures status` and `wafctl signatures rollback` (a running gateway applies the
+  rollback within seconds).
+
 #### Handling a false positive
 
 A content editor that saves HTML, or a search field that takes SQL-like text, can be flagged as an attack. Allow it as

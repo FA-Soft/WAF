@@ -217,6 +217,30 @@ event, or at shutdown. The request log (`events.db`) still records every request
     `ProtectSystem=strict` with only its data folder writable (checked by `deploy/linux/test-install.sh`).
   - Windows: a virtual service account, with the data folder restricted to SYSTEM, Administrators and the service.
 
+## Signature packs (step 69)
+
+Signature packs let FA-Soft add signatures between releases. What protects a gateway from a bad pack:
+
+- **Only FA-Soft can sign a pack.** The gateway has FA-Soft's public key built in (`SignaturePackKeys.Production`,
+  ECDSA P-256) and installs only packs with a valid signature by it over the exact pack bytes; a pack changed after
+  signing, signed by another key or with an unknown key id is refused, logged and audited (`signatures.refused`). The
+  private key exists only as the `WAF_SIGNATURE_KEY` secret of the release workflow (and an offline backup at FA-Soft);
+  it is not in the repository or in any package. Changing the key needs a gateway release with the new public key.
+- **Every pattern is checked** before a pack is used: it must compile with the non-backtracking engine (no
+  backreferences or lookarounds, linear time, no ReDoS), must not match an empty value, ids must not clash with the
+  built-in ones, and an engine is built with the pack before anything changes. A stored pack is verified again every
+  time it is loaded.
+- **What a compromised key or pack could still do:** add signatures that flag normal traffic (false positives that
+  block legitimate requests: availability, not confidentiality) or that are deliberately weak. It cannot run code, read
+  data, change routes, rules, exclusions or settings, or switch off built-in signatures: a pack only adds patterns. New
+  signatures only log during the test period (7 days by default) unless marked urgent, and an administrator can switch
+  off a single signature or return to the previous pack at once (also with `wafctl signatures rollback`).
+- **Privacy:** updates are off by default. When on, the gateway downloads one file once a day from
+  `Gateway:SignatureUpdates:Url` (https only) with a generic User-Agent; nothing about the gateway is sent.
+
+Custom signatures are part of the configuration: they are validated the same way (non-backtracking patterns, at most
+2,000 characters and 200 signatures), versioned and audited like every other change.
+
 ## Detection quality
 
 How well attack detection works is measured since step 60 ([detection.md](detection.md)): an attack corpus and a

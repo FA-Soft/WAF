@@ -94,7 +94,8 @@ public sealed partial class TranslatedPagesTests(AdminUiFixture gateway) : IClas
     }
 
     // Scripts, styles, code samples, and data the user typed or the configuration holds (pre, code, textarea, the JSON of a change).
-    [GeneratedRegex("""<(script|style|code|pre|textarea|kbd)\b.*?</\1>|<input[^>]*>""", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
+    // Also text marked lang="en" on purpose: technical reference text such as the built-in signatures' descriptions.
+    [GeneratedRegex("""<(script|style|code|pre|textarea|kbd)\b.*?</\1>|<input[^>]*>|<span\b[^>]*\blang="en"[^>]*>.*?</span>""", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
     private static partial Regex DropPattern();
 
     [GeneratedRegex("""\s(?:title|aria-label|placeholder|alt)="(?<text>[^"]*)""")]

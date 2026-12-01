@@ -115,6 +115,8 @@ public static class GatewayConfigurationValidator
             errors.Add("Settings.AttackDetection.WhenBodyTooLarge must be InspectFirstPart, Refuse or LogOnly.");
         }
 
+        ValidateSignatures(detection, errors);
+
         for (var i = 0; i < detection.Exclusions.Count; i++)
         {
             var exclusion = detection.Exclusions[i];
@@ -577,5 +579,70 @@ public static class GatewayConfigurationValidator
             && at == email.LastIndexOf('@')
             && ProxyRouteValidator.IsValidAddress(email[(at + 1)..])
             && !email.Any(char.IsWhiteSpace);
+    }
+
+    /// <summary>Custom signatures, switched-off signatures and signature updates (step 69).</summary>
+    private static void ValidateSignatures(AttackDetectionSettings detection, List<string> errors)
+    {
+        if (detection.CustomSignatures.Count > AttackDetectionSettings.MaxCustomSignatures)
+        {
+            errors.Add($"Settings.AttackDetection.CustomSignatures: at most {AttackDetectionSettings.MaxCustomSignatures} custom signatures (there are {detection.CustomSignatures.Count}).");
+        }
+
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < detection.CustomSignatures.Count; i++)
+        {
+            var signature = detection.CustomSignatures[i];
+            var label = $"Custom signature '{signature.Id}'";
+            if (!signature.Id.StartsWith(CustomSignature.IdPrefix, StringComparison.Ordinal) || !SignaturePatterns.IsValidId(signature.Id)
+                || signature.Id.Length == CustomSignature.IdPrefix.Length)
+            {
+                errors.Add($"Custom signature #{i + 1}: the id must start with '{CustomSignature.IdPrefix}' and have lower-case letters, digits and hyphens only, e.g. custom-cve-2026-1234 (was '{signature.Id}').");
+            }
+            else if (!ids.Add(signature.Id))
+            {
+                errors.Add($"{label}: the id is used twice.");
+            }
+
+            if (SignaturePatterns.Problem(signature.Pattern) is { } problem)
+            {
+                errors.Add($"{label}: {problem}.");
+            }
+
+            if (!Enum.IsDefined(signature.Category) || !Enum.IsDefined(signature.Severity) || signature.Locations.Any(l => !Enum.IsDefined(l)))
+            {
+                errors.Add($"{label}: unknown category, severity or location.");
+            }
+
+            if (signature.Level is < AttackDetectionSettings.MinSensitivityLevel or > AttackDetectionSettings.MaxSensitivityLevel)
+            {
+                errors.Add($"{label}: the level must be between 1 and 4.");
+            }
+
+            if (signature.HeaderNames.Any(n => string.IsNullOrWhiteSpace(n) || n.Length > DetectionExclusion.MaxNameLength))
+            {
+                errors.Add($"{label}: a header name must not be empty or longer than {DetectionExclusion.MaxNameLength} characters.");
+            }
+
+            if (signature.Description is { Length: > CustomSignature.MaxDescriptionLength })
+            {
+                errors.Add($"{label}: the description is longer than {CustomSignature.MaxDescriptionLength} characters.");
+            }
+        }
+
+        if (detection.DisabledSignatures.Any(id => !SignaturePatterns.IsValidId(id)))
+        {
+            errors.Add("Settings.AttackDetection.DisabledSignatures: an id has lower-case letters, digits and hyphens only, e.g. xss-script-tag.");
+        }
+
+        if (!Enum.IsDefined(detection.SignatureUpdates))
+        {
+            errors.Add("Settings.AttackDetection.SignatureUpdates must be Off, Check or Install.");
+        }
+
+        if (detection.NewSignatureTestDays is < 0 or > AttackDetectionSettings.MaxNewSignatureTestDays)
+        {
+            errors.Add($"Settings.AttackDetection.NewSignatureTestDays must be between 0 and {AttackDetectionSettings.MaxNewSignatureTestDays} (was {detection.NewSignatureTestDays}).");
+        }
     }
 }

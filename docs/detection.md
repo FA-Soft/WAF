@@ -82,6 +82,22 @@ larger automaton than .NET allows by default (about 15,000 nodes against 10,000)
 (`REGEX_NONBACKTRACKING_MAX_AUTOMATA_SIZE`, unless the process sets it) and falls back to splitting the pattern if it
 cannot. Matching stays linear in the input.
 
+### Custom signatures and signature packs (step 69)
+
+Besides the built-in signatures (`AttackSignatures.All`), the detector uses the signatures of the installed signature
+pack and the custom signatures of the configuration, minus the ids in `DisabledSignatures` (which also switches off
+the checks written in code, such as `ssrf-internal-address`). They join the same combined pattern per sensitivity
+level, so a clean value is still scanned once; a custom signature limited to some parts of the request or some
+headers is only reported there. A pack signature in its test period gives a "log only" finding: it does not count in
+the score and the request log shows "would block". The test period is computed when a value matches, so a signature
+starts blocking when its period ends without a new engine.
+
+A pack (`signatures-<version>.json`) is a JSON file with the pack content (version, minimum gateway version,
+changelog, signatures in the shape of the built-in ones, and `Urgent`) as base64 and an ECDSA P-256 / SHA-256
+signature over exactly those bytes. The source is `signatures/pack.json`; the "Signature pack" workflow checks it
+against the normal-traffic corpus (`SignaturePackSourceTests`), signs it with `wafctl signatures sign` and uploads it
+to the `signatures` release.
+
 ### Exclusions per field and signature (step 68)
 
 An exclusion (`Settings.AttackDetection.Exclusions`) has a path prefix, routes and categories as before, and optionally

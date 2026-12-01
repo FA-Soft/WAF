@@ -53,6 +53,9 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
     /// <summary>The e-mail settings (one row).</summary>
     public DbSet<MailSettings> MailSettings => Set<MailSettings>();
 
+    /// <summary>Installed signature packs (step 69).</summary>
+    public DbSet<InstalledSignaturePack> SignaturePacks => Set<InstalledSignaturePack>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -126,6 +129,20 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
             entity.Property(s => s.ProtectedApiKey).IsRequired();
             entity.Property(s => s.KeyHint).IsRequired().HasMaxLength(8);
             entity.Property(s => s.UpdatedBy).IsRequired().HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<InstalledSignaturePack>(entity =>
+        {
+            entity.ToTable("SignaturePacks");
+            entity.HasKey(p => p.Id);
+            entity.Property(p => p.Id).ValueGeneratedOnAdd();
+            entity.Property(p => p.Version).IsRequired().HasMaxLength(InstalledSignaturePack.MaxVersionLength);
+            entity.Property(p => p.InstalledBy).IsRequired().HasMaxLength(AuditEntry.MaxUserNameLength);
+            entity.Property(p => p.Source).IsRequired().HasMaxLength(16);
+            entity.Property(p => p.File).IsRequired();
+            entity.Property(p => p.FirstInstalled).IsRequired();
+            entity.Ignore(p => p.InstalledAt);
+            entity.HasIndex(p => p.IsActive);
         });
 
         modelBuilder.Entity<MailSettings>(entity =>

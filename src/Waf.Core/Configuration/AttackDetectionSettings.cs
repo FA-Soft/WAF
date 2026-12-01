@@ -67,6 +67,7 @@ public sealed class AttackDetectionSettings
         AttackCategory.Deserialization => Deserialization,
         AttackCategory.ServerSideRequestForgery => ServerSideRequestForgery,
         AttackCategory.RemoteFileInclusion => RemoteFileInclusion,
+        AttackCategory.Custom => DetectionMode.Block, // custom and pack signatures: each has its own on/off
         _ => DetectionMode.Off,
     };
 
@@ -143,6 +144,25 @@ public sealed class AttackDetectionSettings
 
     /// <summary>Places where detection is switched off, e.g. to allow a known false positive.</summary>
     public IList<DetectionExclusion> Exclusions { get; } = [];
+
+    /// <summary>Signatures written by an administrator (step 69), at most <see cref="MaxCustomSignatures"/>.</summary>
+    public IList<CustomSignature> CustomSignatures { get; } = [];
+
+    /// <summary>Built-in (or signature pack) signatures switched off one by one, by id (step 69).</summary>
+    public IList<string> DisabledSignatures { get; } = [];
+
+    /// <summary>Whether the gateway looks for new signature packs from FA-Soft (step 69). Off by default.</summary>
+    public SignatureUpdateMode SignatureUpdates { get; set; } = SignatureUpdateMode.Off;
+
+    /// <summary>
+    /// For how many days new signatures of a pack only log ("would block") before they block, unless the pack marks
+    /// them as urgent (0 to 90; default 7).
+    /// </summary>
+    public int NewSignatureTestDays { get; set; } = DefaultNewSignatureTestDays;
+
+    public const int MaxCustomSignatures = 200;
+    public const int DefaultNewSignatureTestDays = 7;
+    public const int MaxNewSignatureTestDays = 90;
 }
 
 /// <summary>What happens to a request body larger than the inspection limit.</summary>
@@ -227,6 +247,9 @@ public enum AttackCategory
     Deserialization,
     ServerSideRequestForgery,
     RemoteFileInclusion,
+
+    /// <summary>Signatures written by an administrator or from a signature pack that fit no other category (step 69).</summary>
+    Custom,
 }
 
 /// <summary>What attack detection does with a category.</summary>

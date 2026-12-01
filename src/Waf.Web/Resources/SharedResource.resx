@@ -1961,4 +1961,98 @@
   <data name="Keep the methods under 200 characters." xml:space="preserve"><value>Keep the methods under 200 characters.</value></data>
   <data name="Choose a sensitivity level from 1 to 4, or leave it as the global setting." xml:space="preserve"><value>Choose a sensitivity level from 1 to 4, or leave it as the global setting.</value></data>
   <data name="Enter a score from {0} to {1}, or leave it empty for the global setting." xml:space="preserve"><value>Enter a score from {0} to {1}, or leave it empty for the global setting.</value></data>
+  <data name="&lt;a class=&quot;button button-secondary&quot; href=&quot;signatures/custom/new&quot;&gt;Add a custom signature&lt;/a&gt;" xml:space="preserve"><value>&lt;a class="button button-secondary" href="signatures/custom/new"&gt;Add a custom signature&lt;/a&gt;</value></data>
+  <data name="A custom signature is a regular expression that marks an attack, for example for a new vulnerability before a signature pack has it. It is matched against every value after decoding: URL and HTML encoding undone, lower case, whitespace collapsed. Write the pattern in lower case." xml:space="preserve"><value>A custom signature is a regular expression that marks an attack, for example for a new vulnerability before a signature pack has it. It is matched against every value after decoding: URL and HTML encoding undone, lower case, whitespace collapsed. Write the pattern in lower case.</value></data>
+  <data name="A custom signature with this id already exists." xml:space="preserve"><value>A custom signature with this id already exists.</value></data>
+  <data name="A regular expression, in lower case, e.g. /api/v1/export\?.*\bformat=\$\{ for a lookup in one parameter." xml:space="preserve"><value>A regular expression, in lower case, e.g. /api/v1/export\?.*\bformat=\$\{ for a lookup in one parameter.</value></data>
+  <data name="A value the pattern should match (or not). Nothing is saved when you try." xml:space="preserve"><value>A value the pattern should match (or not). Nothing is saved when you try.</value></data>
+  <data name="Add a custom signature" xml:space="preserve"><value>Add a custom signature</value></data>
+  <data name="Built-in and pack signatures" xml:space="preserve"><value>Built-in and pack signatures</value></data>
+  <data name="Check daily and install" xml:space="preserve"><value>Check daily and install</value></data>
+  <data name="Check daily and tell me" xml:space="preserve"><value>Check daily and tell me</value></data>
+  <data name="Check for a new pack now" xml:space="preserve"><value>Check for a new pack now</value></data>
+  <data name="Choose a pack file." xml:space="preserve"><value>Choose a pack file.</value></data>
+  <data name="Custom signature" xml:space="preserve"><value>Custom signature</value></data>
+  <data name="Custom signature {0} deleted." xml:space="preserve"><value>Custom signature {0} deleted.</value></data>
+  <data name="Custom signatures" xml:space="preserve"><value>Custom signatures</value></data>
+  <data name="Edit signature {0}" xml:space="preserve"><value>Edit signature {0}</value></data>
+  <data name="Every change here is a new configuration version (or, for packs, an entry in the audit log) and takes effect within seconds, without a restart." xml:space="preserve"><value>Every change here is a new configuration version (or, for packs, an entry in the audit log) and takes effect within seconds, without a restart.</value></data>
+  <data name="FA-Soft publishes signature packs when new attacks appear. A pack is signed by FA-Soft; the gateway checks the signature, its version and every pattern before it uses it, and an invalid pack never replaces the signatures in use." xml:space="preserve"><value>FA-Soft publishes signature packs when new attacks appear. A pack is signed by FA-Soft; the gateway checks the signature, its version and every pattern before it uses it, and an invalid pack never replaces the signatures in use.</value></data>
+  <data name="For a gateway without internet access: a signatures-&lt;version&gt;.json file from FA-Soft. It is checked exactly like a downloaded pack." xml:space="preserve"><value>For a gateway without internet access: a signatures-&lt;version&gt;.json file from FA-Soft. It is checked exactly like a downloaded pack.</value></data>
+  <data name="Header names, separated by commas; * stands for any text. Empty: every header." xml:space="preserve"><value>Header names, separated by commas; * stands for any text. Empty: every header.</value></data>
+  <data name="History" xml:space="preserve"><value>History</value></data>
+  <data name="Id" xml:space="preserve"><value>Id</value></data>
+  <data name="Import" xml:space="preserve"><value>Import</value></data>
+  <data name="Import a pack file" xml:space="preserve"><value>Import a pack file</value></data>
+  <data name="Install it" xml:space="preserve"><value>Install it</value></data>
+  <data name="Installed: pack {0}, {1} signatures, installed {2} by {3}." xml:space="preserve"><value>Installed: pack {0}, {1} signatures, installed {2} by {3}.</value></data>
+  <data name="Kind of attack" xml:space="preserve"><value>Kind of attack</value></data>
+  <data name="Level" xml:space="preserve"><value>Level</value></data>
+  <data name="New signatures of a pack first only log (&quot;would block&quot;) for the test period, so you can see in the request log whether they flag normal traffic; urgent ones block at once. Checking for updates downloads only the pack file: nothing about this gateway is sent." xml:space="preserve"><value>New signatures of a pack first only log ("would block") for the test period, so you can see in the request log whether they flag normal traffic; urgent ones block at once. Checking for updates downloads only the pack file: nothing about this gateway is sent.</value></data>
+  <data name="New signatures of a pack only log for this many days before they block. 0: they block at once." xml:space="preserve"><value>New signatures of a pack only log for this many days before they block. 0: they block at once.</value></data>
+  <data name="No pack is installed: the built-in signatures are used." xml:space="preserve"><value>No pack is installed: the built-in signatures are used.</value></data>
+  <data name="No signature matches this value." xml:space="preserve"><value>No signature matches this value.</value></data>
+  <data name="None yet." xml:space="preserve"><value>None yet.</value></data>
+  <data name="Off by default. Only the pack file is downloaded, once a day." xml:space="preserve"><value>Off by default. Only the pack file is downloaded, once a day.</value></data>
+  <data name="Only in these headers" xml:space="preserve"><value>Only in these headers</value></data>
+  <data name="Only patterns the safe regular-expression engine runs in linear time are accepted: no backreferences and no lookarounds. Try the pattern on a sample value before saving; after saving it is used within seconds." xml:space="preserve"><value>Only patterns the safe regular-expression engine runs in linear time are accepted: no backreferences and no lookarounds. Try the pattern on a sample value before saving; after saving it is used within seconds.</value></data>
+  <data name="Pattern" xml:space="preserve"><value>Pattern</value></data>
+  <data name="Return to the previous pack" xml:space="preserve"><value>Return to the previous pack</value></data>
+  <data name="Sample value" xml:space="preserve"><value>Sample value</value></data>
+  <data name="Show the signatures" xml:space="preserve"><value>Show the signatures</value></data>
+  <data name="Shows every signature whose pattern matches the value, after decoding it as attack detection does. Test a request runs all checks on a whole request." xml:space="preserve"><value>Shows every signature whose pattern matches the value, after decoding it as attack detection does. Test a request runs all checks on a whole request.</value></data>
+  <data name="Signature pack {0} is available." xml:space="preserve"><value>Signature pack {0} is available.</value></data>
+  <data name="Signature packs" xml:space="preserve"><value>Signature packs</value></data>
+  <data name="Signature update settings saved." xml:space="preserve"><value>Signature update settings saved.</value></data>
+  <data name="Signature updates" xml:space="preserve"><value>Signature updates</value></data>
+  <data name="Signature {0} switched off." xml:space="preserve"><value>Signature {0} switched off.</value></data>
+  <data name="Signature {0} switched on." xml:space="preserve"><value>Signature {0} switched on.</value></data>
+  <data name="Signatures are the patterns attack detection looks for. The built-in ones come with the gateway; signature packs from FA-Soft add new ones between releases; and you can write your own, for example for a new vulnerability in one of your applications." xml:space="preserve"><value>Signatures are the patterns attack detection looks for. The built-in ones come with the gateway; signature packs from FA-Soft add new ones between releases; and you can write your own, for example for a new vulnerability in one of your applications.</value></data>
+  <data name="Signatures switched off" xml:space="preserve"><value>Signatures switched off</value></data>
+  <data name="Starts with custom-, e.g. custom-cve-2026-1234. Findings and exclusions name the signature by it." xml:space="preserve"><value>Starts with custom-, e.g. custom-cve-2026-1234. Findings and exclusions name the signature by it.</value></data>
+  <data name="Switch off" xml:space="preserve"><value>Switch off</value></data>
+  <data name="Switch off one signature that flags your normal traffic everywhere, instead of a whole kind of attack. For a false positive in one field or on one path, an exclusion is narrower." xml:space="preserve"><value>Switch off one signature that flags your normal traffic everywhere, instead of a whole kind of attack. For a false positive in one field or on one path, an exclusion is narrower.</value></data>
+  <data name="Switch on" xml:space="preserve"><value>Switch on</value></data>
+  <data name="Switching off one signature" xml:space="preserve"><value>Switching off one signature</value></data>
+  <data name="Test period of new signatures (days)" xml:space="preserve"><value>Test period of new signatures (days)</value></data>
+  <data name="The file is too large for a signature pack." xml:space="preserve"><value>The file is too large for a signature pack.</value></data>
+  <data name="The pattern does not match the sample." xml:space="preserve"><value>The pattern does not match the sample.</value></data>
+  <data name="The pattern matches the sample." xml:space="preserve"><value>The pattern matches the sample.</value></data>
+  <data name="The signature no longer exists; the page was out of date." xml:space="preserve"><value>The signature no longer exists; the page was out of date.</value></data>
+  <data name="The signature was not saved." xml:space="preserve"><value>The signature was not saved.</value></data>
+  <data name="They come from signature pack {0} and only log (&quot;would block&quot;) until their test period ends, so you can check the request log for normal traffic they flag." xml:space="preserve"><value>They come from signature pack {0} and only log ("would block") until their test period ends, so you can check the request log for normal traffic they flag.</value></data>
+  <data name="Try" xml:space="preserve"><value>Try</value></data>
+  <data name="Try a value" xml:space="preserve"><value>Try a value</value></data>
+  <data name="Try it" xml:space="preserve"><value>Try it</value></data>
+  <data name="Try the pattern" xml:space="preserve"><value>Try the pattern</value></data>
+  <data name="Value" xml:space="preserve"><value>Value</value></data>
+  <data name="What changed" xml:space="preserve"><value>What changed</value></data>
+  <data name="What it detects; shown on the Signatures page." xml:space="preserve"><value>What it detects; shown on the Signatures page.</value></data>
+  <data name="Where it applies" xml:space="preserve"><value>Where it applies</value></data>
+  <data name="check daily" xml:space="preserve"><value>check daily</value></data>
+  <data name="check daily and install" xml:space="preserve"><value>check daily and install</value></data>
+  <data name="critical" xml:space="preserve"><value>critical</value></data>
+  <data name="custom signature" xml:space="preserve"><value>custom signature</value></data>
+  <data name="error" xml:space="preserve"><value>error</value></data>
+  <data name="in use" xml:space="preserve"><value>in use</value></data>
+  <data name="level {0}" xml:space="preserve"><value>level {0}</value></data>
+  <data name="notice" xml:space="preserve"><value>notice</value></data>
+  <data name="pack" xml:space="preserve"><value>pack</value></data>
+  <data name="switched off" xml:space="preserve"><value>switched off</value></data>
+  <data name="test mode until {0}" xml:space="preserve"><value>test mode until {0}</value></data>
+  <data name="warning" xml:space="preserve"><value>warning</value></data>
+  <data name="{0} ({1})" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="{0} new signature in test mode" xml:space="preserve"><value>{0} new signature in test mode</value></data>
+  <data name="{0} new signature in test mode." xml:space="preserve"><value>{0} new signature in test mode.</value></data>
+  <data name="{0} new signatures in test mode" xml:space="preserve"><value>{0} new signatures in test mode</value></data>
+  <data name="{0} new signatures in test mode." xml:space="preserve"><value>{0} new signatures in test mode.</value></data>
+  <data name="Enter an id, e.g. custom-cve-2026-1234." xml:space="preserve"><value>Enter an id, e.g. custom-cve-2026-1234.</value></data>
+  <data name="Enter a pattern." xml:space="preserve"><value>Enter a pattern.</value></data>
+  <data name="Keep the pattern under 2000 characters." xml:space="preserve"><value>Keep the pattern under 2000 characters.</value></data>
+  <data name="Keep the header names under 2000 characters." xml:space="preserve"><value>Keep the header names under 2000 characters.</value></data>
+  <data name="Keep the description under 500 characters." xml:space="preserve"><value>Keep the description under 500 characters.</value></data>
+  <data name="Keep the sample under 10,000 characters." xml:space="preserve"><value>Keep the sample under 10,000 characters.</value></data>
+  <data name="The id starts with custom- and has lower-case letters, digits and hyphens only, e.g. custom-cve-2026-1234." xml:space="preserve"><value>The id starts with custom- and has lower-case letters, digits and hyphens only, e.g. custom-cve-2026-1234.</value></data>
+  <data name="The pattern cannot be used: {0}." xml:space="preserve"><value>The pattern cannot be used: {0}.</value></data>
+  <data name="Choose a level from 1 to 4." xml:space="preserve"><value>Choose a level from 1 to 4.</value></data>
 </root>

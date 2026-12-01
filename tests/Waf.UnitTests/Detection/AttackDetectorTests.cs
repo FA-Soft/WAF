@@ -255,7 +255,7 @@ public class AttackDetectorTests
         // Every category has signatures, except header injection: a code check (it needs the line breaks).
         Assert.Equal(
             Enum.GetValues<AttackCategory>()
-                .Where(c => c is not (AttackCategory.HeaderInjection or AttackCategory.ServerSideRequestForgery or AttackCategory.RemoteFileInclusion)).Order(),
+                .Where(c => c is not (AttackCategory.HeaderInjection or AttackCategory.ServerSideRequestForgery or AttackCategory.RemoteFileInclusion or AttackCategory.Custom)).Order(),
             AttackSignatures.All.Select(s => s.Category).Distinct().Order());
     }
 

@@ -1,0 +1,405 @@
+@page "/signatures"
+@inject IGatewayConfigurationService Configurations
+@inject ISignaturePacks Packs
+@inject WafEngineHolder Engines
+@inject NavigationManager Navigation
+@using FASoft.Waf.Engine.Detection
+
+<PageTitle>@T("Signatures") · @ProductInfo.Name</PageTitle>
+
+<p><a href="rules">← @T("Rules")</a></p>
+<h1>
+    @T("Signatures")
+    <HelpTip Title="@T("Signatures")">
+        <p>@T("Signatures are the patterns attack detection looks for. The built-in ones come with the gateway; signature packs from FA-Soft add new ones between releases; and you can write your own, for example for a new vulnerability in one of your applications.")</p>
+        <p>@T("Every change here is a new configuration version (or, for packs, an entry in the audit log) and takes effect within seconds, without a restart.")</p>
+    </HelpTip>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>@T("The change was not applied.")</strong>
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (_active is not null)
+{
+    var detection = _active.Configuration.Settings.AttackDetection;
+    var status = Packs.Status;
+
+    <section class="card section" aria-labelledby="pack-heading" id="pack">
+        <h2 id="pack-heading">
+            @T("Signature packs")
+            <HelpTip Title="@T("Signature packs")">
+                <p>@T("FA-Soft publishes signature packs when new attacks appear. A pack is signed by FA-Soft; the gateway checks the signature, its version and every pattern before it uses it, and an invalid pack never replaces the signatures in use.")</p>
+                <p>@T("New signatures of a pack first only log (\"would block\") for the test period, so you can see in the request log whether they flag normal traffic; urgent ones block at once. Checking for updates downloads only the pack file: nothing about this gateway is sent.")</p>
+            </HelpTip>
+        </h2>
+        @if (status.Version is null)
+        {
+            <p>@T("No pack is installed: the built-in signatures are used.")</p>
+        }
+        else
+        {
+            <p>
+                @T("Installed: pack {0}, {1} signatures, installed {2} by {3}.", status.Version, status.SignatureCount, LogFormat.Time(status.InstalledAt!.Value.ToUnixTimeMilliseconds()), status.InstalledBy ?? string.Empty)
+                @if (status.InTestMode > 0)
+                {
+                    <span class="badge badge-warning">@Plural(status.InTestMode, "{0} new signature in test mode", "{0} new signatures in test mode")</span>
+                }
+            </p>
+            @if (!string.IsNullOrWhiteSpace(status.Changelog))
+            {
+                <details><summary>@T("What changed")</summary><p class="pre-wrap">@status.Changelog</p></details>
+            }
+        }
+
+        @if (status.AvailableVersion is { } available)
+        {
+            <div class="alert alert-info" role="status">
+                @T("Signature pack {0} is available.", available)
+                <form method="post" @formname="signatures-install" @onsubmit="InstallAsync" data-enhance class="inline-form">
+                    <AntiforgeryToken />
+                    <button type="submit" class="button">@T("Install it")</button>
+                </form>
+            </div>
+        }
+
+        @if (status.LastError is { } lastError)
+        {
+            <div class="alert alert-danger" role="status">@Message(lastError)</div>
+        }
+
+        <form method="post" @formname="signature-updates" @onsubmit="SaveUpdatesAsync" data-enhance class="form">
+            <AntiforgeryToken />
+            <div class="field">
+                <label for="updates">@T("Signature updates")</label>
+                <select id="updates" name="updates" aria-describedby="updates-help">
+                    @foreach (var mode in Enum.GetValues<SignatureUpdateMode>())
+                    {
+                        <option value="@mode" selected="@(detection.SignatureUpdates == mode)">@UpdateLabel(mode)</option>
+                    }
+                </select>
+                <p class="field-help" id="updates-help">@T("Off by default. Only the pack file is downloaded, once a day.")</p>
+            </div>
+            <div class="field">
+                <label for="test-days">@T("Test period of new signatures (days)")</label>
+                <input type="number" id="test-days" name="testDays" value="@detection.NewSignatureTestDays" min="0" max="@AttackDetectionSettings.MaxNewSignatureTestDays" aria-describedby="test-days-help" />
+                <p class="field-help" id="test-days-help">@T("New signatures of a pack only log for this many days before they block. 0: they block at once.")</p>
+            </div>
+            <button type="submit" class="button button-secondary">@T("Save")</button>
+        </form>
+
+        <div class="actions">
+            <form method="post" @formname="signatures-check" @onsubmit="CheckAsync" data-enhance class="inline-form">
+                <AntiforgeryToken />
+                <button type="submit" class="button button-secondary">@T("Check for a new pack now")</button>
+            </form>
+            @if (_history.Count > 1 && status.Version is not null)
+            {
+                <form method="post" @formname="signatures-rollback" @onsubmit="RollbackAsync" data-enhance class="inline-form">
+                    <AntiforgeryToken />
+                    <button type="submit" class="button button-secondary">@T("Return to the previous pack")</button>
+                </form>
+            }
+        </div>
+
+        <form method="post" @formname="signatures-import" @onsubmit="ImportAsync" enctype="multipart/form-data" data-enhance class="form">
+            <AntiforgeryToken />
+            <div class="field">
+                <label for="pack-file">@T("Import a pack file")</label>
+                <input type="file" id="pack-file" name="packFile" accept=".json" aria-describedby="pack-file-help" required />
+                <p class="field-help" id="pack-file-help">@T("For a gateway without internet access: a signatures-<version>.json file from FA-Soft. It is checked exactly like a downloaded pack.")</p>
+            </div>
+            <button type="submit" class="button button-secondary">@T("Import")</button>
+        </form>
+
+        @if (_history.Count > 0)
+        {
+            <details>
+                <summary>@T("History")</summary>
+                <ul>
+                    @foreach (var pack in _history)
+                    {
+                        <li>@pack.Version · @LogFormat.Time(pack.InstalledAtMs) · @pack.InstalledBy (@pack.Source)@(pack.IsActive ? " · " + T("in use") : null)</li>
+                    }
+                </ul>
+            </details>
+        }
+    </section>
+
+    <section class="card section" aria-labelledby="try-heading" id="try">
+        <h2 id="try-heading">@T("Try a value")</h2>
+        <form method="post" @formname="signature-try" @onsubmit="TryAsync" data-enhance class="form">
+            <AntiforgeryToken />
+            <div class="field">
+                <label for="sample">@T("Value")</label>
+                <textarea id="sample" name="sample" rows="2" aria-describedby="sample-help">@_sample</textarea>
+                <p class="field-help" id="sample-help">@T("Shows every signature whose pattern matches the value, after decoding it as attack detection does. Test a request runs all checks on a whole request.")</p>
+            </div>
+            <button type="submit" class="button button-secondary">@T("Try")</button>
+        </form>
+        @if (_tried is { } tried)
+        {
+            @if (tried.Count == 0)
+            {
+                <p>@T("No signature matches this value.")</p>
+            }
+            else
+            {
+                <ul>
+                    @foreach (var match in tried)
+                    {
+                        <li><code>@match.Id</code> · @RequestTester.Category(match.Category) · @T("level {0}", match.Level) · @SignatureCatalog.SeverityLabel(match.Severity)@(match.Enabled ? null : " · " + T("switched off"))</li>
+                    }
+                </ul>
+            }
+        }
+    </section>
+
+    var rows = SignatureCatalog.All(detection, Engines.Current?.Detector.PackSignatures ?? []);
+
+    <section aria-labelledby="custom-heading" id="custom">
+        <h2 id="custom-heading">@T("Custom signatures")</h2>
+        <p>@TM("<a class=\"button button-secondary\" href=\"signatures/custom/new\">Add a custom signature</a>")</p>
+        @if (detection.CustomSignatures.Count == 0)
+        {
+            <p>@T("None yet.")</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table>
+                    <thead><tr><th scope="col">@T("Signature")</th><th scope="col">@T("Attack")</th><th scope="col">@T("Level")</th><th scope="col">@T("Score")</th><th scope="col">@T("Status")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var custom in detection.CustomSignatures)
+                        {
+                            var id = custom.Id;
+                            <tr>
+                                <th scope="row"><code>@custom.Id</code><br /><span class="muted">@custom.Description</span></th>
+                                <td>@RequestTester.Category(custom.Category)</td>
+                                <td>@custom.Level</td>
+                                <td>@SignatureCatalog.SeverityLabel((int)custom.Severity)</td>
+                                <td>@(custom.Enabled ? T("on") : T("off"))</td>
+                                <td class="row-actions">
+                                    <ActionIcon Kind="ActionIconKind.Edit" Of="@custom.Id" Href="@($"signatures/custom/{Uri.EscapeDataString(custom.Id)}/edit")" />
+                                    <form method="post" @formname="@($"custom-delete-{id}")" @onsubmit="() => DeleteCustomAsync(id)" data-enhance>
+                                        <AntiforgeryToken />
+                                        <ActionIcon Kind="ActionIconKind.Delete" Of="@custom.Id" />
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section aria-labelledby="builtin-heading" id="builtin">
+        <h2 id="builtin-heading">
+            @T("Built-in and pack signatures")
+            <HelpTip Title="@T("Switching off one signature")">
+                <p>@T("Switch off one signature that flags your normal traffic everywhere, instead of a whole kind of attack. For a false positive in one field or on one path, an exclusion is narrower.")</p>
+            </HelpTip>
+        </h2>
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th scope="col">@T("Signature")</th><th scope="col">@T("Attack")</th><th scope="col">@T("Level")</th><th scope="col">@T("Score")</th><th scope="col">@T("Status")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr></thead>
+                <tbody>
+                    @foreach (var row in rows.Where(r => r.Source != SignatureSource.Custom))
+                    {
+                        var id = row.Id;
+                        <tr>
+                            @* Descriptions of built-in and pack signatures are technical reference text in English, like their ids. *@
+                            <th scope="row"><code>@row.Id</code>@(row.Source == SignatureSource.Pack ? " · " + T("pack") : null)<br /><span class="muted" lang="en">@row.Description</span></th>
+                            <td>@RequestTester.Category(row.Category)</td>
+                            <td>@row.Level</td>
+                            <td>@SignatureCatalog.SeverityLabel(row.Severity)</td>
+                            <td>
+                                @if (!row.Enabled)
+                                {
+                                    @T("off")
+                                }
+                                else if (row.TestUntil is { } until && until > DateTimeOffset.UtcNow)
+                                {
+                                    <span class="badge badge-warning">@T("test mode until {0}", LogFormat.Time(until.ToUnixTimeMilliseconds()))</span>
+                                }
+                                else
+                                {
+                                    @T("on")
+                                }
+                            </td>
+                            <td>
+                                <form method="post" @formname="@($"signature-toggle-{id}")" @onsubmit="() => ToggleAsync(id)" data-enhance>
+                                    <AntiforgeryToken />
+                                    <button type="submit" class="button button-secondary button-small">@(row.Enabled ? T("Switch off") : T("Switch on"))</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    private StoredConfiguration? _active;
+    private IReadOnlyList<string> _errors = [];
+    private IReadOnlyList<InstalledSignaturePack> _history = [];
+    private string? _sample;
+    private IReadOnlyList<SignatureRow>? _tried;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _active = await Configurations.GetActiveAsync(CancellationToken.None);
+        _history = await Packs.GetHistoryAsync(CancellationToken.None);
+    }
+
+    private static string UpdateLabel(SignatureUpdateMode mode) => mode switch
+    {
+        SignatureUpdateMode.Check => Text.T("Check daily and tell me"),
+        SignatureUpdateMode.Install => Text.T("Check daily and install"),
+        _ => Text.T("Off"),
+    };
+
+    private string? Form(string name) => HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form[name].ToString() : null;
+
+    private Task SaveUpdatesAsync() => ChangeAsync(configuration =>
+    {
+        var detection = configuration.Settings.AttackDetection;
+        if (Enum.TryParse<SignatureUpdateMode>(Form("updates"), out var mode) && Enum.IsDefined(mode))
+        {
+            detection.SignatureUpdates = mode;
+        }
+
+        if (int.TryParse(Form("testDays"), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var days))
+        {
+            detection.NewSignatureTestDays = days;
+        }
+
+        return Text.N("Signature update settings saved.");
+    });
+
+    private Task ToggleAsync(string id) => ChangeAsync(configuration =>
+    {
+        var detection = configuration.Settings.AttackDetection;
+        var custom = detection.CustomSignatures.FirstOrDefault(c => c.Id == id);
+        if (custom is not null)
+        {
+            custom.Enabled = !custom.Enabled;
+            return Text.F(custom.Enabled ? "Signature {0} switched on." : "Signature {0} switched off.", id);
+        }
+
+        if (detection.DisabledSignatures.Remove(id))
+        {
+            return Text.F("Signature {0} switched on.", id);
+        }
+
+        detection.DisabledSignatures.Add(id);
+        return Text.F("Signature {0} switched off.", id);
+    });
+
+    private Task DeleteCustomAsync(string id) => ChangeAsync(configuration =>
+    {
+        var detection = configuration.Settings.AttackDetection;
+        var custom = detection.CustomSignatures.FirstOrDefault(c => c.Id == id);
+        if (custom is null)
+        {
+            return null;
+        }
+
+        detection.CustomSignatures.Remove(custom);
+        detection.DisabledSignatures.Remove(id);
+        return Text.F("Custom signature {0} deleted.", id);
+    });
+
+    private void TryAsync()
+    {
+        _sample = Form("sample") ?? string.Empty;
+        var detection = _active!.Configuration.Settings.AttackDetection;
+        _tried = SignatureCatalog.Try(_sample, SignatureCatalog.All(detection, Engines.Current?.Detector.PackSignatures ?? []));
+    }
+
+    private Task CheckAsync() => PackActionAsync(Packs.CheckNowAsync(AdminActor.From(HttpContext), CancellationToken.None));
+
+    private Task InstallAsync() => PackActionAsync(Packs.InstallAvailableAsync(AdminActor.From(HttpContext), CancellationToken.None));
+
+    private Task RollbackAsync() => PackActionAsync(Packs.RollbackAsync(AdminActor.From(HttpContext), CancellationToken.None));
+
+    private async Task ImportAsync()
+    {
+        var file = HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form.Files.GetFile("packFile") : null;
+        if (file is null || file.Length == 0)
+        {
+            _errors = [Text.N("Choose a pack file.")];
+            return;
+        }
+
+        if (file.Length > SignaturePack.MaxFileBytes)
+        {
+            _errors = [Text.N("The file is too large for a signature pack.")];
+            return;
+        }
+
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer);
+        await PackActionAsync(Packs.ImportAsync(buffer.ToArray(), AdminActor.From(HttpContext), CancellationToken.None));
+    }
+
+    private async Task PackActionAsync(Task<SignaturePackResult> action)
+    {
+        var result = await action;
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo($"signatures?saved={Uri.EscapeDataString(result.Message)}#pack");
+            return;
+        }
+
+        _errors = [result.Message];
+        _history = await Packs.GetHistoryAsync(CancellationToken.None);
+    }
+
+    /// <summary>Applies <paramref name="change"/> to a copy of the running configuration and activates it.</summary>
+    private async Task ChangeAsync(Func<GatewayConfiguration, string?> change)
+    {
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        var configuration = ConfigurationEditing.Clone(active!.Configuration);
+        var description = change(configuration);
+        if (description is null)
+        {
+            _errors = [Text.N("The signature no longer exists; the page was out of date.")];
+            return;
+        }
+
+        var result = await Configurations.ActivateIfCurrentAsync(active.Version, configuration, AdminActor.From(HttpContext), description, CancellationToken.None);
+        if (result.Succeeded)
+        {
+            Navigation.NavigateTo($"signatures?saved={Uri.EscapeDataString($"{description.TrimEnd('.')} (version {result.Version!.Version}).")}");
+        }
+        else
+        {
+            _errors = result.Errors;
+            _active = await Configurations.GetActiveAsync(CancellationToken.None);
+        }
+    }
+}

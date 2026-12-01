@@ -340,6 +340,10 @@ internal static class Describe
         ["AttackDetection.Threshold"] = Text.N("Attack score to block"),
         ["AttackDetection.SensitivityLevel"] = Text.N("Sensitivity level"),
         ["AttackDetection.Exclusions"] = Text.N("Detection exclusions"),
+        ["AttackDetection.CustomSignatures"] = Text.N("Custom signatures"),
+        ["AttackDetection.DisabledSignatures"] = Text.N("Signatures switched off"),
+        ["AttackDetection.SignatureUpdates"] = Text.N("Signature updates"),
+        ["AttackDetection.NewSignatureTestDays"] = Text.N("Test period of new signatures (days)"),
     };
 
     private static string SettingLabel(string path) =>
@@ -356,6 +360,8 @@ internal static class Describe
         "\"LogOnly\"" when path.EndsWith("WhenBodyTooLarge", StringComparison.Ordinal) => Text.T("inspect the first part and log"),
         "\"LogOnly\"" => Text.T("log only"),
         "\"Block\"" => Text.T("block"),
+        "\"Check\"" => Text.T("check daily"),
+        "\"Install\"" => Text.T("check daily and install"),
         "\"Off\"" => Text.T("off"),
         _ => json,
     };
@@ -410,6 +416,7 @@ internal static class Describe
         AttackCategory.Deserialization => Text.T("Unsafe deserialization"),
         AttackCategory.ServerSideRequestForgery => Text.T("Server-side request forgery (SSRF)"),
         AttackCategory.RemoteFileInclusion => Text.T("Remote file inclusion"),
+        AttackCategory.Custom => Text.T("Custom signature"),
         _ => category.ToString(),
     };
 

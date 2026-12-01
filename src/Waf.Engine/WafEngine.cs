@@ -45,7 +45,8 @@ public sealed class WafEngine
     public string HstsHeader { get; }
 
     /// <exception cref="ArgumentException">The configuration is not valid.</exception>
-    public static WafEngine Build(GatewayConfiguration configuration, TimeProvider? timeProvider = null, string configTag = "")
+    /// <param name="packSignatures">The signatures of the installed signature pack (step 69); none when null.</param>
+    public static WafEngine Build(GatewayConfiguration configuration, TimeProvider? timeProvider = null, string configTag = "", IReadOnlyList<PackSignature>? packSignatures = null)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(configTag);
@@ -56,7 +57,8 @@ public sealed class WafEngine
             new RateLimiter(configuration, timeProvider),
             new AttackDetector(configuration.Settings.AttackDetection,
                 configuration.Routes.SelectMany(r => r.Destinations).Select(d => d.Address)
-                    .Concat(configuration.Targets.Select(t => t.Address)).Where(a => !string.IsNullOrEmpty(a))),
+                    .Concat(configuration.Targets.Select(t => t.Address)).Where(a => !string.IsNullOrEmpty(a)),
+                packSignatures, timeProvider),
             TrustedProxies.Parse(configuration.Settings.TrustedProxies),
             configuration.Settings.DetectionOnly,
             configuration.Settings.Hsts.HeaderValue())

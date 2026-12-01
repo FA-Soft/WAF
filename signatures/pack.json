@@ -1,0 +1,26 @@
+{
+  "Version": "2026.12.1",
+  "Published": "2026-12-01T00:00:00+00:00",
+  "MinimumGatewayVersion": "0.1",
+  "Changelog": "First signature pack: Spring4Shell class-loader access and Struts OGNL member access.",
+  "Signatures": [
+    {
+      "Id": "pack-spring4shell-classloader",
+      "Category": "Custom",
+      "Pattern": "\\bclass\\.module\\.classloader\\b",
+      "Description": "Spring4Shell (CVE-2022-22965): a request parameter that reaches the class loader.",
+      "Severity": "Critical",
+      "Level": 1,
+      "Urgent": false
+    },
+    {
+      "Id": "pack-struts-ognl-member-access",
+      "Category": "Custom",
+      "Pattern": "#_memberaccess\\b|@java\\.lang\\.runtime@",
+      "Description": "Apache Struts OGNL injection: switching off member access or calling the Java runtime.",
+      "Severity": "Critical",
+      "Level": 1,
+      "Urgent": false
+    }
+  ]
+}
