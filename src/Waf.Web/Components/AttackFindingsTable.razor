@@ -27,11 +27,16 @@
                         <th scope="col">@T("Where")</th>
                         <th scope="col">@T("Matching text")</th>
                         <th scope="col">@T("Score")</th>
+                        @if (AllowUrl is not null)
+                        {
+                            <th scope="col"><span class="visually-hidden">@T("Actions")</span></th>
+                        }
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var finding in Findings)
+                    @for (var i = 0; i < Findings.Count; i++)
                     {
+                        var finding = Findings[i];
                         <tr>
                             <td>@CategoryLabel(finding.Category)</td>
                             <td><code>@finding.Signature</code></td>
@@ -47,6 +52,10 @@
                                     <span class="muted">@T("{0} (log only, not counted)", finding.Score)</span>
                                 }
                             </td>
+                            @if (AllowUrl is not null)
+                            {
+                                <td><a href="@AllowUrl(i)" title="@T("Skip only this check for this field on this path")">@T("Allow this here")</a></td>
+                            }
                         </tr>
                     }
                 </tbody>
@@ -75,6 +84,10 @@
     /// <summary>The threshold the score was held to; null when not known (log entries do not keep it).</summary>
     [Parameter]
     public int? Threshold { get; set; }
+
+    /// <summary>The link of "Allow this here" for the finding at an index; null: no such links (Test a request).</summary>
+    [Parameter]
+    public Func<int, string>? AllowUrl { get; set; }
 
     /// <summary>The request was blocked: inspection stopped at the threshold (see <c>AttackDetector.Analyze</c>).</summary>
     [Parameter]

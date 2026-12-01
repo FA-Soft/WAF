@@ -161,6 +161,28 @@ public sealed partial class LogActionsUiTests
     }
 
     [FactSkippedOnSelfHostedWindows]
+    public async Task Allow_this_here_skips_only_that_check_in_that_field()
+    {
+        await using var gateway = await StartAsync();
+        const string Script = "%3Cscript%3Ealert(1)%3C%2Fscript%3E";
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, $"/cms/editor/save?body={Script}"));
+        var entry = await LastEntryAsync(gateway);
+
+        var (path, html) = await OpenActionAsync(gateway, entry, "Allow this here");
+        Assert.Contains("&finding=0", path, StringComparison.Ordinal);
+        var fields = AdminGateway.ScrapeForm(html, "exclusion-edit");
+        Assert.Equal(("body", "xss-script-tag"), (fields["Model.Names"], fields["Model.SignatureIds"]));
+        await gateway.PostAsync(path, "exclusion-edit", fields);
+
+        var exclusion = Assert.Single((await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration.Settings.AttackDetection.Exclusions);
+        Assert.Equal((ExclusionLocation.Query, "body", "xss-script-tag"), (Assert.Single(exclusion.Locations), Assert.Single(exclusion.Names), Assert.Single(exclusion.SignatureIds)));
+        Assert.Empty(exclusion.Categories);
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(gateway, $"/cms/editor/save?body={Script}"));
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, $"/cms/editor/save?title={Script}")); // another field
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, "/cms/editor/save?body=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E")); // another check
+    }
+
+    [FactSkippedOnSelfHostedWindows]
     public async Task A_request_without_a_route_becomes_a_route()
     {
         await using var gateway = await StartAsync();

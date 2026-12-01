@@ -187,6 +187,36 @@
                       ]
                     }
                   },
+                  "Locations": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "Path",
+                        "Query",
+                        "Header",
+                        "Cookie",
+                        "Body"
+                      ]
+                    }
+                  },
+                  "Names": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "SignatureIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "Methods": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
                   "Reason": {
                     "type": [
                       "string",

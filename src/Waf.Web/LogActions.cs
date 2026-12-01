@@ -21,6 +21,9 @@ internal enum LogAction
 
     /// <summary>Allow a false positive: an Allow rule that runs before the rule that blocked the request.</summary>
     Allow,
+
+    /// <summary>"Allow this here": an exclusion for exactly one attack finding (its place, name and signature).</summary>
+    AllowFinding,
 }
 
 /// <summary>
@@ -144,6 +147,7 @@ internal static class LogActions
             LogAction.Route => $"routes/new?{FromLogParameter}={id}",
             LogAction.Block when FindBlockList(configuration) is { } list => $"rules/{Uri.EscapeDataString(list.Name)}/edit?{FromLogParameter}={id}&{ActionParameter}=Block",
             LogAction.Allow when AttackCategoryOf(entry) is not null => $"detection/exclusions/new?{FromLogParameter}={id}",
+            LogAction.AllowFinding => $"detection/exclusions/new?{FromLogParameter}={id}&{FindingParameter}={DecidingFindingIndex(entry)?.ToString(CultureInfo.InvariantCulture) ?? "0"}",
             _ => $"rules/new?{FromLogParameter}={id}&{ActionParameter}={action}",
         };
     }
@@ -155,6 +159,12 @@ internal static class LogActions
         ArgumentNullException.ThrowIfNull(configuration);
 
         var actions = new List<(LogAction, string, string)>();
+        if (DecidingFindingIndex(entry) is { } index && FASoft.Waf.Engine.Detection.LoggedFindings.Parse(entry.Findings)[index] is var finding)
+        {
+            actions.Add((LogAction.AllowFinding, Text.T("Allow this here"),
+                Text.T("Skip only {0} in {1} on {2} and below; every other check stays on.", finding.Signature, Where(finding), entry.Path)));
+        }
+
         if (entry.Event is "RuleBlocked" or "RuleDetected" or "AttackBlocked" or "AttackDetected" or "RateLimited" or "RateLimitDetected")
         {
             actions.Add((LogAction.Allow, Text.T("Allow this (false positive)"),
@@ -265,6 +275,88 @@ internal static class LogActions
         return true;
     }
 
+    /// <summary>The query parameter that names the finding of a log entry ("Allow this here").</summary>
+    public const string FindingParameter = "finding";
+
+    /// <summary>
+    /// The finding of an attack entry that decided it: the first with the highest score among those that count (as the
+    /// detector chose it); null when the entry has no findings (logged before step 67, or no attack).
+    /// </summary>
+    public static int? DecidingFindingIndex(RequestEvent entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        if (entry.Event is not ("AttackBlocked" or "AttackDetected" or "AttackBelowThreshold"))
+        {
+            return null;
+        }
+
+        var findings = FASoft.Waf.Engine.Detection.LoggedFindings.Parse(entry.Findings);
+        int? best = null;
+        for (var i = 0; i < findings.Count; i++)
+        {
+            if (best is null || (findings[i].Counted && (!findings[best.Value].Counted || findings[i].Score > findings[best.Value].Score)))
+            {
+                best = i;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>"body field 'content'", "the path": where a logged finding was.</summary>
+    public static string Where(FASoft.Waf.Engine.Detection.LoggedFinding finding)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+        var location = ExclusionFormModel.LocationOf(finding.Location) is { } known ? LocationLabel(known) : finding.Location;
+        return finding.Name is null ? location : Text.T("{0} '{1}'", location, finding.Name);
+    }
+
+    /// <summary>A part of the request in plain words.</summary>
+    public static string LocationLabel(ExclusionLocation location) => location switch
+    {
+        ExclusionLocation.Path => Text.T("the path"),
+        ExclusionLocation.Query => Text.T("query parameter"),
+        ExclusionLocation.Header => Text.T("header"),
+        ExclusionLocation.Cookie => Text.T("cookie"),
+        _ => Text.T("body field"),
+    };
+
+    /// <summary>
+    /// "Allow this here" (step 68): an exclusion for exactly one finding of the entry: its path and route, its place
+    /// in the request, its name and its signature; nothing wider.
+    /// </summary>
+    public static ExclusionFormModel NewFindingExclusion(RequestEvent entry, int findingIndex, GatewayConfiguration configuration, long baseVersion)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var findings = FASoft.Waf.Engine.Detection.LoggedFindings.Parse(entry.Findings);
+        if (findingIndex < 0 || findingIndex >= findings.Count)
+        {
+            return NewExclusion(entry, configuration, baseVersion);
+        }
+
+        var finding = findings[findingIndex];
+        var model = ExclusionFormModel.ForNew(baseVersion, configuration.Routes.Select(r => r.Name));
+        model.PathPrefix = entry.Path;
+        model.Reason = Truncate(Text.T("False positive: {0} in {1} (request log {2}).", finding.Signature, Where(finding), entry.Id.ToString(CultureInfo.InvariantCulture)));
+        foreach (var route in model.RouteChoices)
+        {
+            route.Selected = string.Equals(route.Name, entry.RouteName, StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (ExclusionFormModel.LocationOf(finding.Location) is { } location)
+        {
+            model.Locations.First(l => l.Location == location).Selected = true;
+        }
+
+        model.Names = finding.Name;
+        model.SignatureIds = finding.Signature;
+        return model;
+    }
+
+    private static string Truncate(string text) => text.Length > ExclusionFormModel.MaxReasonLength ? text[..ExclusionFormModel.MaxReasonLength] : text;
+
     /// <summary>A detection exclusion for the entry's path and route, switching off the detected category.</summary>
     public static ExclusionFormModel NewExclusion(RequestEvent entry, GatewayConfiguration configuration, long baseVersion)
     {
@@ -372,6 +464,13 @@ public sealed class CategoryChoice
     public bool Selected { get; set; }
 }
 
+public sealed class LocationChoice
+{
+    public ExclusionLocation Location { get; set; }
+
+    public bool Selected { get; set; }
+}
+
 /// <summary>Form model of the detection exclusion editor ("allow a false positive").</summary>
 internal sealed class ExclusionFormModel : IValidatableObject
 {
@@ -390,18 +489,64 @@ internal sealed class ExclusionFormModel : IValidatableObject
 
     public List<CategoryChoice> Categories { get => field; set => field = value ?? []; } = [];
 
+    /// <summary>Only in these parts of the request (none ticked: everywhere).</summary>
+    public List<LocationChoice> Locations { get => field; set => field = value ?? []; } = [];
+
+    /// <summary>Field, parameter, header or cookie names, one per line or separated by commas; <c>*</c> for any text.</summary>
+    [StringLength(2000, ErrorMessage = "Keep the names under 2000 characters.")]
+    public string? Names { get; set; }
+
+    /// <summary>Signature ids, separated by commas or spaces.</summary>
+    [StringLength(2000, ErrorMessage = "Keep the signatures under 2000 characters.")]
+    public string? SignatureIds { get; set; }
+
+    /// <summary>HTTP methods, separated by commas or spaces.</summary>
+    [StringLength(200, ErrorMessage = "Keep the methods under 200 characters.")]
+    public string? Methods { get; set; }
+
     public static ExclusionFormModel ForNew(long baseVersion, IEnumerable<string> routeNames) => new()
     {
         BaseVersion = baseVersion,
         RouteChoices = [.. routeNames.Select(r => new RouteChoice { Name = r })],
         Categories = [.. Enum.GetValues<AttackCategory>().Select(c => new CategoryChoice { Category = c })],
+        Locations = [.. Enum.GetValues<ExclusionLocation>().Select(l => new LocationChoice { Location = l })],
     };
+
+    /// <summary>The exclusion location of a logged finding's location ("QueryString" → Query).</summary>
+    public static ExclusionLocation? LocationOf(string location) => location switch
+    {
+        "Path" => ExclusionLocation.Path,
+        "QueryString" => ExclusionLocation.Query,
+        "Header" => ExclusionLocation.Header,
+        "Cookie" => ExclusionLocation.Cookie,
+        "Body" => ExclusionLocation.Body,
+        _ => null,
+    };
+
+    private static List<string> Split(string? text, params char[] separators) =>
+        [.. (text ?? string.Empty).Split([.. separators, '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (!string.IsNullOrWhiteSpace(PathPrefix) && PathPrefix.Trim()[0] != '/')
         {
             yield return new ValidationResult("The path must start with /, e.g. /cms/editor.", [nameof(PathPrefix)]);
+        }
+
+        if (Split(Names, ',').Any(n => n.Length > DetectionExclusion.MaxNameLength))
+        {
+            yield return new ValidationResult($"A name can be at most {DetectionExclusion.MaxNameLength} characters.", [nameof(Names)]);
+        }
+
+        var unknown = Split(SignatureIds, ',', ' ').Where(id => !FASoft.Waf.Engine.Detection.AttackDetector.SignatureIds.ContainsKey(id.ToLowerInvariant())).ToList();
+        if (unknown.Count > 0)
+        {
+            yield return new ValidationResult($"Unknown signature: {string.Join(", ", unknown)}. Copy the id from the request log, e.g. xss-script-tag.", [nameof(SignatureIds)]);
+        }
+
+        if (Split(Methods, ',', ' ').Any(m => m.Length > 32 || !m.All(char.IsAsciiLetter)))
+        {
+            yield return new ValidationResult("Enter methods as words, e.g. POST or PUT.", [nameof(Methods)]);
         }
     }
 
@@ -421,6 +566,26 @@ internal sealed class ExclusionFormModel : IValidatableObject
         foreach (var category in Categories.Where(c => c.Selected))
         {
             exclusion.Categories.Add(category.Category);
+        }
+
+        foreach (var location in Locations.Where(l => l.Selected))
+        {
+            exclusion.Locations.Add(location.Location);
+        }
+
+        foreach (var name in Split(Names, ','))
+        {
+            exclusion.Names.Add(name);
+        }
+
+        foreach (var id in Split(SignatureIds, ',', ' '))
+        {
+            exclusion.SignatureIds.Add(id.ToLowerInvariant());
+        }
+
+        foreach (var method in Split(Methods, ',', ' '))
+        {
+            exclusion.Methods.Add(method.ToUpperInvariant());
         }
 
         return exclusion;

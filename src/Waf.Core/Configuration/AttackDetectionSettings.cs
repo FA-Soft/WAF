@@ -170,8 +170,45 @@ public sealed class DetectionExclusion
     /// <summary>Categories to switch off. Empty means all categories.</summary>
     public IList<AttackCategory> Categories { get; } = [];
 
+    // Step 68: narrower exclusions. Every field is optional; the ones that are set must all match (AND). Empty lists
+    // are left out of the JSON, so exclusions from before keep their exact JSON.
+
+    /// <summary>Only in these parts of the request. Empty means everywhere.</summary>
+    public IList<ExclusionLocation> Locations { get; } = [];
+
+    /// <summary>
+    /// Only for values with one of these names: query parameters, form fields, multipart fields, JSON paths
+    /// (<c>items[3].description</c>), headers or cookies. <c>*</c> matches any text (<c>content</c>,
+    /// <c>items[*].html</c>, <c>X-Custom-*</c>, <c>_ga*</c>). Case-insensitive. Empty means every name; a name never
+    /// matches the path or a plain body, which have none.
+    /// </summary>
+    public IList<string> Names { get; } = [];
+
+    /// <summary>Only these signatures (e.g. <c>xss-script-tag</c>), not their whole category. Empty means the categories.</summary>
+    public IList<string> SignatureIds { get; } = [];
+
+    /// <summary>Only for these HTTP methods (e.g. <c>POST</c>). Empty means every method.</summary>
+    public IList<string> Methods { get; } = [];
+
     /// <summary>Optional note on why the exclusion exists.</summary>
     public string? Reason { get; set; }
+
+    /// <summary>True when the exclusion depends on the value (where it is, its name or the signature), not only on the request.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsPerValue => Locations.Count > 0 || Names.Count > 0 || SignatureIds.Count > 0;
+
+    /// <summary>Longest name pattern, signature id or method.</summary>
+    public const int MaxNameLength = 200;
+}
+
+/// <summary>A part of the request, for <see cref="DetectionExclusion.Locations"/>.</summary>
+public enum ExclusionLocation
+{
+    Path,
+    Query,
+    Header,
+    Cookie,
+    Body,
 }
 
 /// <summary>Kind of attack.</summary>

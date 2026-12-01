@@ -133,6 +133,27 @@ public static class GatewayConfigurationValidator
                 }
             }
 
+            if (exclusion.Locations.Any(l => !Enum.IsDefined(l)))
+            {
+                errors.Add($"{label}: unknown location (use Path, Query, Header, Cookie or Body).");
+            }
+
+            if (exclusion.Names.Any(n => string.IsNullOrWhiteSpace(n) || n.Length > DetectionExclusion.MaxNameLength))
+            {
+                errors.Add($"{label}: a name must not be empty or longer than {DetectionExclusion.MaxNameLength} characters.");
+            }
+
+            if (exclusion.SignatureIds.Any(id => string.IsNullOrWhiteSpace(id) || id.Length > DetectionExclusion.MaxNameLength
+                || !id.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-')))
+            {
+                errors.Add($"{label}: a signature id has lower-case letters, digits and hyphens only, e.g. xss-script-tag.");
+            }
+
+            if (exclusion.Methods.Any(m => string.IsNullOrWhiteSpace(m) || m.Length > 32 || !m.All(char.IsAsciiLetter)))
+            {
+                errors.Add($"{label}: a method is a word such as GET or POST.");
+            }
+
             foreach (var category in exclusion.Categories)
             {
                 if (!Enum.IsDefined(category))

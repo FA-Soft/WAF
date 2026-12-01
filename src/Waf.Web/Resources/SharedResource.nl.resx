@@ -1925,4 +1925,40 @@
   <data name="Level 3: strict (needs exclusions)" xml:space="preserve"><value>Niveau 3: streng (vraagt uitzonderingen)</value></data>
   <data name="Level 4: paranoid (many false alarms)" xml:space="preserve"><value>Niveau 4: paranoïde (veel vals alarm)</value></data>
   <data name="A request that is blocked is inspected up to the part that made its score reach the threshold; the rest of it is not in this list. In detection-only mode, and in &quot;Test a request&quot;, every part is inspected." xml:space="preserve"><value>Een geblokkeerd verzoek wordt geïnspecteerd tot het deel waardoor de score de drempel bereikte; de rest ervan staat niet in deze lijst. In de modus alleen detecteren, en in "Een verzoek testen", wordt elk deel geïnspecteerd.</value></data>
+  <data name="signatures {0}" xml:space="preserve"><value>signaturen {0}</value></data>
+  <data name="all checks" xml:space="preserve"><value>alle controles</value></data>
+  <data name="anywhere" xml:space="preserve"><value>overal</value></data>
+  <data name="in {0}" xml:space="preserve"><value>in {0}</value></data>
+  <data name="in {0} named {1}" xml:space="preserve"><value>in {0} met de naam {1}</value></data>
+  <data name="for {0}" xml:space="preserve"><value>voor {0}</value></data>
+  <data name="Allow this here" xml:space="preserve"><value>Hier toelaten</value></data>
+  <data name="Skip only {0} in {1} on {2} and below; every other check stays on." xml:space="preserve"><value>Sla alleen {0} over in {1} op {2} en lager; elke andere controle blijft aan.</value></data>
+  <data name="{0} '{1}'" xml:space="preserve"><value>{0} '{1}'</value></data>
+  <data name="query parameter" xml:space="preserve"><value>queryparameter</value></data>
+  <data name="header" xml:space="preserve"><value>header</value></data>
+  <data name="cookie" xml:space="preserve"><value>cookie</value></data>
+  <data name="body field" xml:space="preserve"><value>bodyveld</value></data>
+  <data name="False positive: {0} in {1} (request log {2})." xml:space="preserve"><value>Vals positief: {0} in {1} (verzoekenlog {2}).</value></data>
+  <data name="Skipped by exclusion {0} ({1} on {2}): {3} in {4} (signature {5})." xml:space="preserve"><value>Overgeslagen door uitzondering {0} ({1} op {2}): {3} in {4} (signatuur {5}).</value></data>
+  <data name="Skip only this check for this field on this path" xml:space="preserve"><value>Sla alleen deze controle over voor dit veld op dit pad</value></data>
+  <data name="Keep it narrow: limit it to the field that causes the false positive and to the check that flags it. Then every other field on the page, and every other check on that field, still protects you." xml:space="preserve"><value>Hou het smal: beperk het tot het veld dat het vals alarm veroorzaakt en tot de controle die het markeert. Dan beschermt elk ander veld op de pagina, en elke andere controle op dat veld, je nog steeds.</value></data>
+  <data name="Only for these methods" xml:space="preserve"><value>Alleen voor deze methodes</value></data>
+  <data name="For example POST. Empty: every method." xml:space="preserve"><value>Bijvoorbeeld POST. Leeg: elke methode.</value></data>
+  <data name="Only for this field" xml:space="preserve"><value>Alleen voor dit veld</value></data>
+  <data name="Where in the request: none ticked means everywhere." xml:space="preserve"><value>Waar in het verzoek: niets aangevinkt betekent overal.</value></data>
+  <data name="Names" xml:space="preserve"><value>Namen</value></data>
+  <data name="Form fields, query parameters, JSON paths, headers or cookies, separated by commas. * stands for any text: content, items[*].html, X-Custom-*, _ga*. Empty: every name." xml:space="preserve"><value>Formuliervelden, queryparameters, JSON-paden, headers of cookies, gescheiden door komma's. * staat voor eender welke tekst: content, items[*].html, X-Custom-*, _ga*. Leeg: elke naam.</value></data>
+  <data name="Only for these checks" xml:space="preserve"><value>Alleen voor deze controles</value></data>
+  <data name="Signatures" xml:space="preserve"><value>Signaturen</value></data>
+  <data name="The signature ids from the request log, e.g. xss-script-tag, separated by commas: only these are skipped, the other signatures of the same kind still apply. Empty: the kinds of attack ticked below." xml:space="preserve"><value>De signatuur-id's uit het verzoekenlog, bv. xss-script-tag, gescheiden door komma's: alleen die worden overgeslagen, de andere signaturen van dezelfde soort blijven gelden. Leeg: de soorten aanvallen die hieronder aangevinkt zijn.</value></data>
+  <data name="Kinds of attack: none ticked means all of them. Tick only what caused the false positive." xml:space="preserve"><value>Soorten aanvallen: niets aangevinkt betekent alle. Vink alleen aan wat het vals alarm veroorzaakte.</value></data>
+  <data name="Cookies" xml:space="preserve"><value>Cookies</value></data>
+  <data name="A name can be at most {0} characters." xml:space="preserve"><value>Een naam mag hoogstens {0} tekens lang zijn.</value></data>
+  <data name="Unknown signature: {0}. Copy the id from the request log, e.g. xss-script-tag." xml:space="preserve"><value>Onbekende signatuur: {0}. Kopieer de id uit het verzoekenlog, bv. xss-script-tag.</value></data>
+  <data name="Enter methods as words, e.g. POST or PUT." xml:space="preserve"><value>Geef methodes als woorden, bv. POST of PUT.</value></data>
+  <data name="Keep the names under 2000 characters." xml:space="preserve"><value>Hou de namen onder 2000 tekens.</value></data>
+  <data name="Keep the signatures under 2000 characters." xml:space="preserve"><value>Hou de signaturen onder 2000 tekens.</value></data>
+  <data name="Keep the methods under 200 characters." xml:space="preserve"><value>Hou de methodes onder 200 tekens.</value></data>
+  <data name="Choose a sensitivity level from 1 to 4, or leave it as the global setting." xml:space="preserve"><value>Kies een gevoeligheidsniveau van 1 tot 4, of laat de algemene instelling staan.</value></data>
+  <data name="Enter a score from {0} to {1}, or leave it empty for the global setting." xml:space="preserve"><value>Geef een score van {0} tot {1}, of laat het leeg voor de algemene instelling.</value></data>
 </root>

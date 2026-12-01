@@ -82,6 +82,16 @@ larger automaton than .NET allows by default (about 15,000 nodes against 10,000)
 (`REGEX_NONBACKTRACKING_MAX_AUTOMATA_SIZE`, unless the process sets it) and falls back to splitting the pattern if it
 cannot. Matching stays linear in the input.
 
+### Exclusions per field and signature (step 68)
+
+An exclusion (`Settings.AttackDetection.Exclusions`) has a path prefix, routes and categories as before, and optionally
+`Locations`, `Names` (with `*`), `SignatureIds` and `Methods`; every field that is set must match. Exclusions that only
+depend on the request (path, routes, methods, categories) switch the categories off before inspecting, as before, so
+they cost nothing. The others are checked finding by finding: a finding they match is skipped (and listed as skipped in
+"Test a request"), and the category's other signatures still get their chance on the same value. A request without
+such exclusions allocates nothing extra. Values in a JSON body are named by their path (`items[3].description`), so an
+exclusion can name `items[*].description`; the SSRF parameter-name check still uses the value's own property name.
+
 ### Anomaly scoring and sensitivity levels (step 67)
 
 Detection no longer stops at the first match. Every value gets one finding per category (its most severe matching

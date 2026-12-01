@@ -155,7 +155,16 @@ internal static class RequestTester
             }
         }
 
-        var detection = engine.Detector.Analyze(request, body, policy, complete: true);
+        var detection = engine.Detector.Analyze(request, body, policy, complete: true, explainExclusions: true);
+        foreach (var skipped in detection.Skipped)
+        {
+            var exclusion = engine.Detector.Settings.Exclusions[skipped.ExclusionIndex];
+            var found = skipped.Finding;
+            var at = found.Name is null ? found.Location.ToString() : $"{found.Location} '{found.Name}'";
+            details.Add(Text.T("Skipped by exclusion {0} ({1} on {2}): {3} in {4} (signature {5}).",
+                skipped.ExclusionIndex + 1, Describe.ExclusionScope(exclusion), exclusion.PathPrefix, Category(found.Category), at, found.SignatureId));
+        }
+
         if (detection.Deciding is { } finding)
         {
             var where = finding.Name is null ? finding.Location.ToString() : $"{finding.Location} '{finding.Name}'";

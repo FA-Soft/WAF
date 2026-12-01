@@ -378,13 +378,35 @@ Open an entry to see the details, and turn what you see into configuration with 
 normal editor, pre-filled; nothing changes until you save.
 
 - **Block** *address*: adds the client to your IP block list, or starts one.
-- **Allow this (false positive)**: a legitimate request was blocked by attack detection or a rule. Adds a narrow
-  exception for that path and route.
+- **Allow this here**: a legitimate request was blocked by attack detection. Skips only the check that flagged it,
+  only in that field, on that path and route (see *Handling a false positive* below). Every finding in the entry's
+  list has its own **Allow this here** link.
+- **Allow this (false positive)**: a legitimate request was blocked by a rule (an Allow rule that runs before it), or
+  by attack detection logged before field-level exclusions existed (the whole kind of attack on that path).
 - **Create a route for** *host*: a host with no route yet.
 - **Create a rule for this path.**
 - **Block this country**: a new rule that blocks every request from the client's country (with client locations).
 
 The entry also shows where the client is: country, region, city, network and whether it is a known proxy.
+
+#### Handling a false positive
+
+A content editor that saves HTML, or a search field that takes SQL-like text, can be flagged as an attack. Allow it as
+narrowly as possible, so the rest of the page stays protected:
+
+1. In the **request log**, open the blocked request (filter **Blocked**, or search for the path).
+2. Under **Attack findings**, find the finding for the field that holds the normal text, for example
+   `CrossSiteScripting · xss-script-tag · Body 'content'`.
+3. Choose **Allow this here** on that row (or the button of the same name for the finding that decided). The form is
+   filled in with the path, the route, where in the request (**Body**), the field name (`content`) and the signature
+   (`xss-script-tag`).
+4. Check it: widen the field name only when needed, with `*` (`items[*].html` for every item of a JSON list,
+   `X-Custom-*` for a group of headers). Leave **Kinds of attack** unticked: the signature is narrower. Add a reason.
+5. Save. The exclusion is a new configuration version, audited and reversible like every change.
+6. Check it in **Test a request**: send the same request; the result lists "Skipped by exclusion 1 …" for the field you
+   allowed, while the same text in another field is still blocked.
+
+The **Rules** page lists every exclusion with a one-line summary of what it skips, and removes it again.
 
 ![A request with its actions](images/admin-log-entry.png)
 
@@ -574,7 +596,7 @@ log, and a running gateway applies it within seconds.
 | **Let's Encrypt fails** | Check that the host name points to the gateway and that port 80 is reachable from the internet. The reason is on the Certificates page. Then **Request certificates now**. |
 | **Visitors see "This site is temporarily unavailable"** | No backend of the route answered. The dashboard counts these errors per route; in the request log (**Server errors (5xx)**) each request shows the reason ("No backend available", "Backend error", "Backend timeout") and the backend that was tried; search for the request ID from the error page to find one. Check that the backend machine and its service run. |
 | **A route is "On failover"** | None of its primary backends is healthy, so a failover backend answers. Check the primary machine and its service; the request log shows which backend served each request. Traffic returns by itself 30 seconds after the primary is healthy again. |
-| **A legitimate request is blocked** | Open it in the request log and choose **Allow this (false positive)**. |
+| **A legitimate request is blocked** | Open it in the request log and choose **Allow this here** (attack detection) or **Allow this (false positive)** (a rule); see *Handling a false positive*. |
 
 `wafctl status` shows the data folder, the active configuration, the admin accounts and remote access. `wafctl config
 history` lists the versions. The [README](../README.md#recovery-tool) has every command.

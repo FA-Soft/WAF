@@ -1925,4 +1925,40 @@
   <data name="Level 3: strict (needs exclusions)" xml:space="preserve"><value>Level 3: strict (needs exclusions)</value></data>
   <data name="Level 4: paranoid (many false alarms)" xml:space="preserve"><value>Level 4: paranoid (many false alarms)</value></data>
   <data name="A request that is blocked is inspected up to the part that made its score reach the threshold; the rest of it is not in this list. In detection-only mode, and in &quot;Test a request&quot;, every part is inspected." xml:space="preserve"><value>A request that is blocked is inspected up to the part that made its score reach the threshold; the rest of it is not in this list. In detection-only mode, and in "Test a request", every part is inspected.</value></data>
+  <data name="signatures {0}" xml:space="preserve"><value>signatures {0}</value></data>
+  <data name="all checks" xml:space="preserve"><value>all checks</value></data>
+  <data name="anywhere" xml:space="preserve"><value>anywhere</value></data>
+  <data name="in {0}" xml:space="preserve"><value>in {0}</value></data>
+  <data name="in {0} named {1}" xml:space="preserve"><value>in {0} named {1}</value></data>
+  <data name="for {0}" xml:space="preserve"><value>for {0}</value></data>
+  <data name="Allow this here" xml:space="preserve"><value>Allow this here</value></data>
+  <data name="Skip only {0} in {1} on {2} and below; every other check stays on." xml:space="preserve"><value>Skip only {0} in {1} on {2} and below; every other check stays on.</value></data>
+  <data name="{0} '{1}'" xml:space="preserve"><value>{0} '{1}'</value></data>
+  <data name="query parameter" xml:space="preserve"><value>query parameter</value></data>
+  <data name="header" xml:space="preserve"><value>header</value></data>
+  <data name="cookie" xml:space="preserve"><value>cookie</value></data>
+  <data name="body field" xml:space="preserve"><value>body field</value></data>
+  <data name="False positive: {0} in {1} (request log {2})." xml:space="preserve"><value>False positive: {0} in {1} (request log {2}).</value></data>
+  <data name="Skipped by exclusion {0} ({1} on {2}): {3} in {4} (signature {5})." xml:space="preserve"><value>Skipped by exclusion {0} ({1} on {2}): {3} in {4} (signature {5}).</value></data>
+  <data name="Skip only this check for this field on this path" xml:space="preserve"><value>Skip only this check for this field on this path</value></data>
+  <data name="Keep it narrow: limit it to the field that causes the false positive and to the check that flags it. Then every other field on the page, and every other check on that field, still protects you." xml:space="preserve"><value>Keep it narrow: limit it to the field that causes the false positive and to the check that flags it. Then every other field on the page, and every other check on that field, still protects you.</value></data>
+  <data name="Only for these methods" xml:space="preserve"><value>Only for these methods</value></data>
+  <data name="For example POST. Empty: every method." xml:space="preserve"><value>For example POST. Empty: every method.</value></data>
+  <data name="Only for this field" xml:space="preserve"><value>Only for this field</value></data>
+  <data name="Where in the request: none ticked means everywhere." xml:space="preserve"><value>Where in the request: none ticked means everywhere.</value></data>
+  <data name="Names" xml:space="preserve"><value>Names</value></data>
+  <data name="Form fields, query parameters, JSON paths, headers or cookies, separated by commas. * stands for any text: content, items[*].html, X-Custom-*, _ga*. Empty: every name." xml:space="preserve"><value>Form fields, query parameters, JSON paths, headers or cookies, separated by commas. * stands for any text: content, items[*].html, X-Custom-*, _ga*. Empty: every name.</value></data>
+  <data name="Only for these checks" xml:space="preserve"><value>Only for these checks</value></data>
+  <data name="Signatures" xml:space="preserve"><value>Signatures</value></data>
+  <data name="The signature ids from the request log, e.g. xss-script-tag, separated by commas: only these are skipped, the other signatures of the same kind still apply. Empty: the kinds of attack ticked below." xml:space="preserve"><value>The signature ids from the request log, e.g. xss-script-tag, separated by commas: only these are skipped, the other signatures of the same kind still apply. Empty: the kinds of attack ticked below.</value></data>
+  <data name="Kinds of attack: none ticked means all of them. Tick only what caused the false positive." xml:space="preserve"><value>Kinds of attack: none ticked means all of them. Tick only what caused the false positive.</value></data>
+  <data name="Cookies" xml:space="preserve"><value>Cookies</value></data>
+  <data name="A name can be at most {0} characters." xml:space="preserve"><value>A name can be at most {0} characters.</value></data>
+  <data name="Unknown signature: {0}. Copy the id from the request log, e.g. xss-script-tag." xml:space="preserve"><value>Unknown signature: {0}. Copy the id from the request log, e.g. xss-script-tag.</value></data>
+  <data name="Enter methods as words, e.g. POST or PUT." xml:space="preserve"><value>Enter methods as words, e.g. POST or PUT.</value></data>
+  <data name="Keep the names under 2000 characters." xml:space="preserve"><value>Keep the names under 2000 characters.</value></data>
+  <data name="Keep the signatures under 2000 characters." xml:space="preserve"><value>Keep the signatures under 2000 characters.</value></data>
+  <data name="Keep the methods under 200 characters." xml:space="preserve"><value>Keep the methods under 200 characters.</value></data>
+  <data name="Choose a sensitivity level from 1 to 4, or leave it as the global setting." xml:space="preserve"><value>Choose a sensitivity level from 1 to 4, or leave it as the global setting.</value></data>
+  <data name="Enter a score from {0} to {1}, or leave it empty for the global setting." xml:space="preserve"><value>Enter a score from {0} to {1}, or leave it empty for the global setting.</value></data>
 </root>

@@ -89,7 +89,8 @@ else
         <dt>@T("Latency")</dt>
         <dd>@LogFormat.Latency(_entry.LatencyMs)</dd>
     </dl>
-    <AttackFindingsTable Findings="@FASoft.Waf.Engine.Detection.LoggedFindings.Parse(_entry.Findings)" Score="@(_entry.Score ?? 0)" Blocked="@(_entry.Event == nameof(WafEventKind.AttackBlocked))" />
+    <AttackFindingsTable Findings="@FASoft.Waf.Engine.Detection.LoggedFindings.Parse(_entry.Findings)" Score="@(_entry.Score ?? 0)" Blocked="@(_entry.Event == nameof(WafEventKind.AttackBlocked))"
+                         AllowUrl="@(_configuration is null ? null : i => $"detection/exclusions/new?{LogActions.FromLogParameter}={_entry.Id.ToString(CultureInfo.InvariantCulture)}&{LogActions.FindingParameter}={i.ToString(CultureInfo.InvariantCulture)}")" />
     @if (_configuration is not null)
     {
         <section class="card section" aria-labelledby="actions-heading">
@@ -99,7 +100,7 @@ else
                 @foreach (var (action, actionLabel, help) in LogActions.Available(_entry, _configuration))
                 {
                     <li>
-                        <a class="button @(action == LogAction.Allow || action == LogAction.Route ? null : "button-secondary")" href="@LogActions.Url(_entry, action, _configuration)">@actionLabel</a>
+                        <a class="button @(action == LogAction.AllowFinding || action == LogAction.Route || (action == LogAction.Allow && LogActions.DecidingFindingIndex(_entry) is null) ? null : "button-secondary")" href="@LogActions.Url(_entry, action, _configuration)">@actionLabel</a>
                         <span class="muted">@help</span>
                     </li>
                 }

@@ -360,6 +360,45 @@ internal static class Describe
         _ => json,
     };
 
+    /// <summary>
+    /// What an exclusion skips, in one line (step 68): "Signature xss-script-tag · body field 'content' · POST",
+    /// "Cross-site scripting", "All checks".
+    /// </summary>
+    internal static string ExclusionScope(DetectionExclusion exclusion)
+    {
+        ArgumentNullException.ThrowIfNull(exclusion);
+
+        var parts = new List<string>();
+        if (exclusion.SignatureIds.Count > 0)
+        {
+            parts.Add(Text.T("signatures {0}", string.Join(", ", exclusion.SignatureIds)));
+        }
+
+        if (exclusion.Categories.Count > 0)
+        {
+            parts.Add(string.Join(", ", exclusion.Categories.Select(LogActions.Label)));
+        }
+
+        if (parts.Count == 0)
+        {
+            parts.Add(Text.T("all checks"));
+        }
+
+        if (exclusion.Locations.Count > 0 || exclusion.Names.Count > 0)
+        {
+            var where = exclusion.Locations.Count == 0 ? Text.T("anywhere") : string.Join(", ", exclusion.Locations.Select(LogActions.LocationLabel));
+            parts.Add(exclusion.Names.Count == 0 ? Text.T("in {0}", where) : Text.T("in {0} named {1}", where, string.Join(", ", exclusion.Names)));
+        }
+
+        if (exclusion.Methods.Count > 0)
+        {
+            parts.Add(Text.T("for {0}", string.Join(", ", exclusion.Methods)));
+        }
+
+        var text = string.Join(" · ", parts);
+        return char.ToUpper(text[0], System.Globalization.CultureInfo.CurrentCulture) + text[1..];
+    }
+
     /// <summary>The name of an attack category, starting with a capital letter.</summary>
     private static string RequestTesterLabel(AttackCategory category) => category switch
     {

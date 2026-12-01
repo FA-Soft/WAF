@@ -158,6 +158,51 @@ public class LogActionsTests
         Assert.Empty(GatewayConfigurationValidator.Validate(configuration));
     }
 
+    [Fact]
+    public void Allow_this_here_produces_exactly_the_exclusion_for_one_finding()
+    {
+        var entry = Entry(wafEvent: "AttackBlocked", rule: "xss-script-tag", path: "/cms/editor", detail: "CrossSiteScripting in Body 'content': <script>");
+        entry.Findings = FASoft.Waf.Engine.Detection.LoggedFindings.Serialize(
+            [new FASoft.Waf.Engine.Detection.AttackFinding(AttackCategory.CrossSiteScripting, "xss-script-tag", FASoft.Waf.Engine.Detection.RequestLocation.Body, "content", "<script>")],
+            f => f.Snippet);
+        var configuration = Configuration();
+
+        Assert.Equal(LogAction.AllowFinding, LogActions.Available(entry, configuration)[0].Action);
+        Assert.Equal($"detection/exclusions/new?{LogActions.FromLogParameter}={entry.Id}&{LogActions.FindingParameter}=0", LogActions.Url(entry, LogAction.AllowFinding, configuration));
+
+        var form = LogActions.NewFindingExclusion(entry, 0, configuration, 3);
+        Assert.Empty(Errors(form));
+        var exclusion = form.ToExclusion();
+        Assert.Equal(("/cms/editor", "website"), (exclusion.PathPrefix, Assert.Single(exclusion.Routes)));
+        Assert.Equal(ExclusionLocation.Body, Assert.Single(exclusion.Locations));
+        Assert.Equal("content", Assert.Single(exclusion.Names));
+        Assert.Equal("xss-script-tag", Assert.Single(exclusion.SignatureIds));
+        Assert.Empty(exclusion.Categories); // nothing wider than the signature
+        Assert.Empty(exclusion.Methods);
+
+        configuration.Settings.AttackDetection.Exclusions.Add(exclusion);
+        Assert.Empty(GatewayConfigurationValidator.Validate(configuration));
+        Assert.Equal("Signatures xss-script-tag · in body field named content", Describe.ExclusionScope(exclusion));
+    }
+
+    [Fact]
+    public void The_exclusion_form_checks_signatures_and_methods()
+    {
+        var form = ExclusionFormModel.ForNew(1, ["website"]);
+        form.SignatureIds = "xss-script-tag, no-such-signature";
+        form.Methods = "post put";
+        form.Names = "content,\nitems[*].html";
+
+        Assert.Contains(Errors(form), e => e.Contains("no-such-signature", StringComparison.Ordinal));
+
+        form.SignatureIds = "XSS-SCRIPT-TAG ssrf-internal-address";
+        Assert.Empty(Errors(form));
+        var exclusion = form.ToExclusion();
+        Assert.Equal(["xss-script-tag", "ssrf-internal-address"], exclusion.SignatureIds);
+        Assert.Equal(["POST", "PUT"], exclusion.Methods);
+        Assert.Equal(["content", "items[*].html"], exclusion.Names);
+    }
+
     [Theory]
     [InlineData("www.example.com", "site", "www-example-com")]
     [InlineData("/", "root", "root")]

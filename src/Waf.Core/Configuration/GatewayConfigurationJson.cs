@@ -182,7 +182,7 @@ public static partial class GatewayConfigurationJson
             PreferredObjectCreationHandling = JsonObjectCreationHandling.Populate,
             RespectNullableAnnotations = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { OmitEmptyTargets } },
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { OmitEmptyTargets, OmitEmptyExclusionFilters } },
         };
         options.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false));
         options.MakeReadOnly();
@@ -203,6 +203,24 @@ public static partial class GatewayConfigurationJson
         foreach (var property in typeInfo.Properties.Where(p => p.Name == nameof(GatewayConfiguration.Targets)))
         {
             property.ShouldSerialize = (_, value) => value is ICollection<Routing.BackendTarget> { Count: > 0 };
+        }
+    }
+
+    /// <summary>
+    /// The filters added to exclusions in step 68 are written only when set: exclusions from before keep byte-identical
+    /// JSON (and so their configurations their hashes).
+    /// </summary>
+    private static void OmitEmptyExclusionFilters(JsonTypeInfo typeInfo)
+    {
+        if (typeInfo.Type != typeof(DetectionExclusion))
+        {
+            return;
+        }
+
+        foreach (var property in typeInfo.Properties.Where(p => p.Name is nameof(DetectionExclusion.Locations) or nameof(DetectionExclusion.Names)
+            or nameof(DetectionExclusion.SignatureIds) or nameof(DetectionExclusion.Methods)))
+        {
+            property.ShouldSerialize = (_, value) => value is System.Collections.ICollection { Count: > 0 };
         }
     }
 
