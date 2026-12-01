@@ -160,6 +160,9 @@ In the lists of routes, rules, rate limits and targets, the pencil opens the edi
 in the Status column turns a route, rule or rate limit on or off at once; that change is saved as a new configuration
 version, like an edit.
 
+A button you press shows it at once: it sinks a little, and while the gateway works on it, it shows a spinner. Clicking
+again in the meantime does nothing, so a change is never sent twice.
+
 ### HTTPS certificates
 
 Each host name needs a certificate for HTTPS. On **Certificates**:

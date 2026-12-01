@@ -360,6 +360,61 @@ input.invalid, select.invalid, textarea.invalid { border-color: var(--danger); }
     background: var(--accent);
     color: var(--accent-text);
     cursor: pointer;
+    --spinner: var(--accent-text);
+}
+
+/* ---- Feedback when a button is pressed, and while its form is on its way (busy.js) ---- */
+
+.button, .icon-button, .switch-track, .link-button, button { transition: transform 0.06s ease-out, filter 0.12s, box-shadow 0.12s; }
+.button:hover { filter: brightness(1.08); }
+/* Pressed: the button sinks a little and darkens, so a click is seen at once. */
+.button:active, .icon-button:active, button:active { transform: translateY(1px) scale(0.98); filter: brightness(0.9); }
+.switch:active .switch-track { transform: scale(0.95); }
+
+/* Busy: the label makes way for a spinner, at the button's own size; nothing reacts to another click. */
+.is-busy { position: relative; cursor: progress; pointer-events: none; }
+.button.is-busy, .icon-button.is-busy { color: transparent !important; }
+.icon-button.is-busy svg { visibility: hidden; }
+.button.is-busy::after, .icon-button.is-busy::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 1.1em;
+    height: 1.1em;
+    border: 2px solid var(--spinner, currentColor);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: busy-spin 0.7s linear infinite;
+}
+.button-secondary, .icon-button { --spinner: var(--text); }
+.button-danger { --spinner: #ffffff; }
+.icon-button-danger.is-busy { --spinner: var(--danger); }
+/* The switch: its track dims and a spinner takes the place of On or Off. */
+.switch.is-busy .switch-track { opacity: 0.55; }
+.switch.is-busy .switch-thumb { animation: busy-pulse 0.9s ease-in-out infinite alternate; }
+.switch.is-busy .switch-text { position: relative; color: transparent; }
+.switch.is-busy .switch-text::after {
+    content: "";
+    position: absolute;
+    left: 0.2rem;
+    top: 50%;
+    width: 1em;
+    height: 1em;
+    margin-top: -0.5em;
+    border: 2px solid var(--text);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: busy-spin 0.7s linear infinite;
+}
+/* Other buttons without a spinner (link buttons, menus): dimmed while busy. */
+.link-button.is-busy, button.is-busy:not(.button):not(.icon-button):not(.switch) { opacity: 0.55; }
+@keyframes busy-spin { to { transform: rotate(360deg); } }
+@keyframes busy-pulse { from { opacity: 1; } to { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+    .button, .icon-button, .switch-track, .link-button, button { transition: none; }
+    .button.is-busy::after, .icon-button.is-busy::after, .switch.is-busy .switch-text::after { animation-duration: 2s; }
+    .switch.is-busy .switch-thumb { animation: none; }
 }
 
 /* ---- Test results ---- */
