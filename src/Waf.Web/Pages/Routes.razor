@@ -62,26 +62,15 @@ else if (_active is not null)
                     </td>
                     <td>@Describe.Destinations(route.Destinations, _active.Configuration.Targets, Addresses)</td>
                     <td>
+                        <EnabledSwitch On="@route.Enabled" Of="@name" FormName="@($"toggle-{name}")" OnToggle="() => ToggleAsync(name)" />
                         @if (route.Enabled && _onFailover.TryGetValue(name, out var failover))
                         {
                             <span class="badge badge-warning" title="@T("No primary backend is healthy; traffic goes to {0}.", failover.Destinations)">@T("On failover {0} since {1}", failover.Failover, Describe.Time(failover.Since))</span>
                         }
-                        else if (route.Enabled)
-                        {
-                            <span class="badge badge-ok">@T("Enabled")</span>
-                        }
-                        else
-                        {
-                            <span class="badge badge-muted">@T("Disabled")</span>
-                        }
                     </td>
                     <td><div class="row-actions">
-                        <a href="@($"routes/{Uri.EscapeDataString(name)}/edit")">@T("Edit")</a>
-                        <form method="post" @formname="@($"toggle-{name}")" @onsubmit="() => ToggleAsync(name)" data-enhance>
-                            <AntiforgeryToken />
-                            <button type="submit" class="link-button">@(route.Enabled ? Text.T("Disable") : Text.T("Enable"))</button>
-                        </form>
-                        <a href="@($"routes/{Uri.EscapeDataString(name)}/delete")">@T("Delete")</a>
+                        <ActionIcon Kind="ActionIconKind.Edit" Of="@name" Href="@($"routes/{Uri.EscapeDataString(name)}/edit")" />
+                        <ActionIcon Kind="ActionIconKind.Delete" Of="@name" Href="@($"routes/{Uri.EscapeDataString(name)}/delete")" />
                     </div></td>
                 </tr>
             }

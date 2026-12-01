@@ -156,6 +156,10 @@ A route says which requests go to which backend. **Routes → Add a route**:
 
 Save, and the route works immediately. Requests that match no route get `404`.
 
+In the lists of routes, rules, rate limits and targets, the pencil opens the editor and the bin deletes. The switch
+in the Status column turns a route, rule or rate limit on or off at once; that change is saved as a new configuration
+version, like an edit.
+
 ### HTTPS certificates
 
 Each host name needs a certificate for HTTPS. On **Certificates**:
@@ -473,12 +477,25 @@ More than one person can manage the gateway. **Users** lists everyone who can si
 first account (made at the first sign-in) is the first **WAF Administrator**.
 
 - **WAF Administrator** is the role that may use the whole admin UI. A user has it directly, or through a team that
-  has it. Other users can sign in, but see only **no access**, and their own account page.
+  has it. Other users can sign in, but see only their own open routes and their own account page.
 - **E-mail** first: on the **E-mail** page enter your mail server (for example `smtp.example.com`, port 587 with
   STARTTLS), the account and an app password, and the sender address, then **Send a test e-mail**. The password is
   stored encrypted and never shown again.
 
   ![E-mail settings](images/admin-email.png)
+
+  **Microsoft 365:** SMTP with a password usually does not work there (it is switched off by default and does not
+  work with two-factor sign-in). Choose **Microsoft 365 with an app (Microsoft Graph)** instead. The page lists the
+  steps to register the app in Microsoft Entra ID:
+  1. Make a new app registration. Under **API permissions**, add Microsoft Graph, application permission
+     **Mail.Send**, and grant admin consent.
+  2. Enter the directory (tenant) ID, the application (client) ID and the sender's mailbox, and save.
+  3. Click **Make a certificate**, download the `.cer` file and upload it to the app under **Certificates & secrets**.
+     The private key stays on the gateway. You can also upload a PFX file, or use a client secret instead.
+  4. **Send a test e-mail.** If Microsoft refuses, the page says why: for example a wrong ID, a missing permission or a
+     certificate that is not uploaded.
+
+  ![E-mail through Microsoft 365 with an app](images/admin-email-microsoft365.png)
 
 - **Invite a user** (needs e-mail to be set up): enter a user name and an e-mail address, choose the language of the
   e-mail, and tick **WAF Administrator** if the user should have the role. The user gets an e-mail with a **one-time

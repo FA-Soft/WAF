@@ -683,6 +683,19 @@ public sealed partial class DocumentationScreenshots
             });
             await ShotAsync(page, "/email", "admin-email.png");
 
+            // Microsoft 365 with an app, with a certificate made on the gateway (nothing is sent for the pictures).
+            await gateway.PostAsync("/email", "mail-settings", new()
+            {
+                ["Model.Provider"] = "Microsoft365", ["Model.TenantId"] = "contoso.onmicrosoft.com", ["Model.ClientId"] = "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d",
+                ["Model.Port"] = "587", ["Model.FromAddress"] = "waf@example.com", ["Model.FromName"] = "WAF Gateway", ["Model.BaseAddress"] = "https://admin.example.com",
+            });
+            await gateway.PostAsync("/email", "mail-certificate-create", []);
+            await ShotAsync(page, "/email", "admin-email-microsoft365.png", "legend:has-text('Microsoft 365 app')", async () =>
+            {
+                await page.ClickAsync("details.steps summary");
+                await page.WaitForTimeoutAsync(200);
+            });
+
             // Users and teams
             await UsersAndTeamsAsync(page);
 

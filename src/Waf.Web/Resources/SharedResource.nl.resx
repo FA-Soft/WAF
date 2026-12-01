@@ -64,6 +64,7 @@
   <data name="A &lt;strong&gt;backup&lt;/strong&gt; holds every configuration version. &lt;strong&gt;Restore&lt;/strong&gt; replaces the whole history with the backup's, for example on a new server." xml:space="preserve"><value>Een &lt;strong&gt;back-up&lt;/strong&gt; bevat elke configuratieversie. &lt;strong&gt;Terugzetten&lt;/strong&gt; vervangt de hele geschiedenis door die van de back-up, bijvoorbeeld op een nieuwe server.</value></data>
   <data name="A &lt;strong&gt;preset&lt;/strong&gt; makes a complete change for you, such as blocking common attacks. You see exactly what will change before anything is saved." xml:space="preserve"><value>Een &lt;strong&gt;voorinstelling&lt;/strong&gt; maakt een volledige wijziging voor u, zoals het blokkeren van veelvoorkomende aanvallen. U ziet precies wat er verandert voordat er iets wordt opgeslagen.</value></data>
   <data name="A &lt;strong&gt;template&lt;/strong&gt; opens the editor with a common route, rule or rate limit already filled in. Adjust it, then save." xml:space="preserve"><value>Een &lt;strong&gt;sjabloon&lt;/strong&gt; opent de editor met een gangbare route, regel of snelheidslimiet al ingevuld. Pas het aan en sla het dan op.</value></data>
+  <data name="A client secret is set. Type a new one to replace it; leave it empty to keep it." xml:space="preserve"><value>Er is een clientgeheim ingesteld. Typ een nieuw om het te vervangen; laat leeg om het te behouden.</value></data>
   <data name="A JSON file exported from the gateway (at most {0} MB)." xml:space="preserve"><value>Een JSON-bestand dat uit de gateway is geëxporteerd (hoogstens {0} MB).</value></data>
   <data name="A backend that refuses the connection is skipped at once, and the request goes to the next one. A request that already reached a backend is never sent again." xml:space="preserve"><value>Een backend die de verbinding weigert, wordt meteen overgeslagen, en het verzoek gaat naar de volgende. Een verzoek dat al een backend bereikte, wordt nooit opnieuw verzonden.</value></data>
   <data name="A condition on a header that is missing never matches; inverted, it always matches. That is how &quot;block when X-Api-Key is missing&quot; works." xml:space="preserve"><value>Een voorwaarde op een header die ontbreekt, klopt nooit; omgekeerd klopt ze altijd. Zo werkt "blokkeren als X-Api-Key ontbreekt".</value></data>
@@ -191,6 +192,7 @@
   <data name="Anthropic Claude (&lt;code&gt;{0}&lt;/code&gt;), key ending in &lt;code&gt;…{1}&lt;/code&gt;, saved {2} by {3}." xml:space="preserve"><value>Anthropic Claude (&lt;code&gt;{0}&lt;/code&gt;), sleutel eindigend op &lt;code&gt;…{1}&lt;/code&gt;, opgeslagen op {2} door {3}.</value></data>
   <data name="Anyone" xml:space="preserve"><value>Iedereen</value></data>
   <data name="Anyone who learns your password can sign in." xml:space="preserve"><value>Iedereen die uw wachtwoord kent, kan zich aanmelden.</value></data>
+  <data name="Application (client) ID" xml:space="preserve"><value>Toepassings-id (client)</value></data>
   <data name="Applied" xml:space="preserve"><value>Toegepast</value></data>
   <data name="Applied as &lt;a href=&quot;history/{0}&quot;&gt;version {0}&lt;/a&gt; by {1}." xml:space="preserve"><value>Toegepast als &lt;a href="history/{0}"&gt;versie {0}&lt;/a&gt; door {1}.</value></data>
   <data name="Applied as &lt;a href=&quot;history/{0}&quot;&gt;version {0}&lt;/a&gt;, then undone by {1}: &lt;a href=&quot;history/{2}&quot;&gt;version {2}&lt;/a&gt; restored version {3}." xml:space="preserve"><value>Toegepast als &lt;a href="history/{0}"&gt;versie {0}&lt;/a&gt;, daarna ongedaan gemaakt door {1}: &lt;a href="history/{2}"&gt;versie {2}&lt;/a&gt; zette versie {3} terug.</value></data>
@@ -288,6 +290,7 @@
   <data name="Certificate (PFX or PEM)" xml:space="preserve"><value>Certificaat (PFX of PEM)</value></data>
   <data name="Certificate deleted." xml:space="preserve"><value>Certificaat verwijderd.</value></data>
   <data name="Certificate host names" xml:space="preserve"><value>Hostnamen van het certificaat</value></data>
+  <data name="Certificate of the app" xml:space="preserve"><value>Certificaat van de app</value></data>
   <data name="Certificate of {0} removed." xml:space="preserve"><value>Certificaat van {0} verwijderd.</value></data>
   <data name="Certificate {0} no longer used." xml:space="preserve"><value>Certificaat {0} wordt niet meer gebruikt.</value></data>
   <data name="Certificate {0} used for {1}." xml:space="preserve"><value>Certificaat {0} gebruikt voor {1}.</value></data>
@@ -325,6 +328,7 @@
   <data name="Choose a new password." xml:space="preserve"><value>Kies een nieuw wachtwoord.</value></data>
   <data name="Choose a password that is different from the one-time password." xml:space="preserve"><value>Kies een wachtwoord dat anders is dan het eenmalige wachtwoord.</value></data>
   <data name="Choose a password." xml:space="preserve"><value>Kies een wachtwoord.</value></data>
+  <data name="Choose a PFX file of at most 64 KB." xml:space="preserve"><value>Kies een PFX-bestand van ten hoogste 64 KB.</value></data>
   <data name="Choose a route" xml:space="preserve"><value>Kies een route</value></data>
   <data name="Choose a user name." xml:space="preserve"><value>Kies een gebruikersnaam.</value></data>
   <data name="Choose at least one user or team below." xml:space="preserve"><value>Kies hieronder minstens één gebruiker of team.</value></data>
@@ -342,6 +346,7 @@
   <data name="Client IP address" xml:space="preserve"><value>IP-adres van de client</value></data>
   <data name="Client IP addresses, separated by commas. Shows only their bad requests." xml:space="preserve"><value>IP-adressen van clients, gescheiden door komma's. Toont alleen hun slechte aanvragen.</value></data>
   <data name="Client locations" xml:space="preserve"><value>Locaties van clients</value></data>
+  <data name="Client secret" xml:space="preserve"><value>Clientgeheim</value></data>
   <data name="Clients must send a valid X-Api-Key header." xml:space="preserve"><value>Clients moeten een geldige X-Api-Key-header sturen.</value></data>
   <data name="Close" xml:space="preserve"><value>Sluiten</value></data>
   <data name="Close all {0} on this route" xml:space="preserve"><value>Alle {0} op deze route sluiten</value></data>
@@ -370,6 +375,7 @@
   <data name="Contact e-mail" xml:space="preserve"><value>Contact-e-mailadres</value></data>
   <data name="Content type" xml:space="preserve"><value>Inhoudstype</value></data>
   <data name="Continue" xml:space="preserve"><value>Doorgaan</value></data>
+  <data name="Copy the directory (tenant) ID and the application (client) ID from the app's overview into the fields below." xml:space="preserve"><value>Kopieer de map-id (tenant) en de toepassings-id (client) uit het overzicht van de app naar de velden hieronder.</value></data>
   <data name="Counted" xml:space="preserve"><value>Geteld</value></data>
   <data name="Countries" xml:space="preserve"><value>Landen</value></data>
   <data name="Countries added later" xml:space="preserve"><value>Achteraf toegevoegde landen</value></data>
@@ -425,6 +431,7 @@
   <data name="Detection-only mode switched off." xml:space="preserve"><value>Modus alleen detectie uitgezet.</value></data>
   <data name="Detection-only mode switched on." xml:space="preserve"><value>Modus alleen detectie aangezet.</value></data>
   <data name="Deutsch" xml:space="preserve"><value>Deutsch</value></data>
+  <data name="Directory (tenant) ID" xml:space="preserve"><value>Map-id (tenant)</value></data>
   <data name="Disable" xml:space="preserve"><value>Uitschakelen</value></data>
   <data name="Disabled" xml:space="preserve"><value>Uitgeschakeld</value></data>
   <data name="Discard" xml:space="preserve"><value>Verwerpen</value></data>
@@ -435,6 +442,7 @@
   <data name="Download as CSV" xml:space="preserve"><value>Downloaden als CSV</value></data>
   <data name="Download backup (.zip)" xml:space="preserve"><value>Back-up downloaden (.zip)</value></data>
   <data name="Download configuration (JSON)" xml:space="preserve"><value>Configuratie downloaden (JSON)</value></data>
+  <data name="Download the certificate (.cer)" xml:space="preserve"><value>Het certificaat downloaden (.cer)</value></data>
   <data name="Download version {0} (JSON)" xml:space="preserve"><value>Versie {0} downloaden (JSON)</value></data>
   <data name="Downloads all {0} configuration versions and which one is active, as a .zip file." xml:space="preserve"><value>Downloadt alle {0} configuratieversies en welke actief is, als .zip-bestand.</value></data>
   <data name="Downloads the {0} configuration version and which one is active, as a .zip file." xml:space="preserve"><value>Downloadt de {0} configuratieversie en welke actief is, als .zip-bestand.</value></data>
@@ -444,6 +452,7 @@
   <data name="E-mail address" xml:space="preserve"><value>E-mailadres</value></data>
   <data name="E-mail is not set up yet, so users cannot be invited. Set up e-mail first." xml:space="preserve"><value>E-mail is nog niet ingesteld, dus gebruikers kunnen niet worden uitgenodigd. Stel eerst e-mail in.</value></data>
   <data name="E-mail settings saved." xml:space="preserve"><value>E-mailinstellingen opgeslagen.</value></data>
+  <data name="E-mails are sent through {0} from {1}." xml:space="preserve"><value>E-mails worden verstuurd via {0} vanaf {1}.</value></data>
   <data name="E-mails are sent through {0}:{1} from {2}." xml:space="preserve"><value>E-mails worden verstuurd via {0}:{1} vanaf {2}.</value></data>
   <data name="e.g. 15169." xml:space="preserve"><value>bijv. 15169.</value></data>
   <data name="e.g. BE" xml:space="preserve"><value>bijv. BE</value></data>
@@ -489,6 +498,8 @@
   <data name="Enter the 6-digit code the app now shows." xml:space="preserve"><value>Voer de 6-cijferige code in die de app nu toont.</value></data>
   <data name="Enter the 6-digit code." xml:space="preserve"><value>Voer de 6-cijferige code in.</value></data>
   <data name="Enter the API key." xml:space="preserve"><value>Voer de API-sleutel in.</value></data>
+  <data name="Enter the application (client) ID of the app registration: a value like 1b2c3d4e-0000-4f5a-9b8c-123456789abc." xml:space="preserve"><value>Vul de toepassings-id (client) van de app-registratie in: een waarde zoals 1b2c3d4e-0000-4f5a-9b8c-123456789abc.</value></data>
+  <data name="Enter the directory (tenant) ID, or a domain of the tenant such as contoso.onmicrosoft.com." xml:space="preserve"><value>Vul de map-id (tenant) in, of een domein van de tenant zoals contoso.onmicrosoft.com.</value></data>
   <data name="Enter the English message too: visitors in other languages get it." xml:space="preserve"><value>Voer ook het Engelse bericht in: bezoekers in andere talen krijgen dat.</value></data>
   <data name="Enter the client's IP address, e.g. 203.0.113.10." xml:space="preserve"><value>Voer het IP-adres van de client in, bijv. 203.0.113.10.</value></data>
   <data name="Enter the code your authenticator app shows." xml:space="preserve"><value>Voer de code in die uw authenticator-app toont.</value></data>
@@ -541,6 +552,7 @@
   <data name="Follow the system setting" xml:space="preserve"><value>Volg de systeeminstelling</value></data>
   <data name="For" xml:space="preserve"><value>Voor</value></data>
   <data name="For a device that gets its IP address from DHCP, which can change: enter its MAC address, and the gateway looks up its current IP address at the interval below. Its routes follow it, without a new configuration version." xml:space="preserve"><value>Voor een apparaat dat zijn IP-adres via DHCP krijgt, dat kan veranderen: voer het MAC-adres in, en de gateway zoekt het huidige IP-adres op met de interval hieronder. De routes volgen het, zonder nieuwe configuratieversie.</value></data>
+  <data name="For Microsoft 365, choose Microsoft 365 with an app: the gateway then signs in as an app registered in Microsoft Entra ID, with a certificate or a client secret, and needs no user password, so two-factor sign-in is no obstacle." xml:space="preserve"><value>Kies voor Microsoft 365 de optie Microsoft 365 met een app: de gateway meldt zich dan aan als een app die in Microsoft Entra ID is geregistreerd, met een certificaat of een clientgeheim, en heeft geen gebruikerswachtwoord nodig, dus tweestapsaanmelding is geen hindernis.</value></data>
   <data name="For rules on the country, region, network or proxy. Leave everything empty for a client whose location is not known yet." xml:space="preserve"><value>Voor regels op land, regio, netwerk of proxy. Laat alles leeg voor een client waarvan de locatie nog niet bekend is.</value></data>
   <data name="For the country: two-letter codes such as BE, NL (comparison 'is'); for the network: numbers such as 15169; for 'is a proxy': true or false." xml:space="preserve"><value>Voor het land: codes van twee letters zoals BE, NL (vergelijking 'is'); voor het netwerk: nummers zoals 15169; voor 'is een proxy': true of false.</value></data>
   <data name="For trying things out: staging certificates are not trusted by browsers." xml:space="preserve"><value>Om uit te proberen: browsers vertrouwen staging-certificaten niet.</value></data>
@@ -565,6 +577,8 @@
   <data name="Good" xml:space="preserve"><value>Goed</value></data>
   <data name="Good traffic" xml:space="preserve"><value>Goed verkeer</value></data>
   <data name="Has not finished the setup (own password and two-factor sign-in) yet. The one-time password works until {0} UTC." xml:space="preserve"><value>Heeft de instelling (eigen wachtwoord en tweestapsaanmelding) nog niet afgerond. Het eenmalige wachtwoord werkt tot {0} UTC.</value></data>
+  <data name="How e-mail is sent" xml:space="preserve"><value>Hoe e-mail wordt verstuurd</value></data>
+  <data name="How to register the app in Microsoft Entra ID" xml:space="preserve"><value>Zo registreert u de app in Microsoft Entra ID</value></data>
   <data name="HSTS" xml:space="preserve"><value>HSTS</value></data>
   <data name="HSTS on HTTPS" xml:space="preserve"><value>HSTS op HTTPS</value></data>
   <data name="HSTS settings changed." xml:space="preserve"><value>HSTS-instellingen gewijzigd.</value></data>
@@ -598,6 +612,7 @@
   <data name="I understand: delete it anyway" xml:space="preserve"><value>Ik begrijp het: toch verwijderen</value></data>
   <data name="Idle time (minutes)" xml:space="preserve"><value>Inactiviteitstijd (minuten)</value></data>
   <data name="If you did not expect this e-mail, ignore it: nobody can use the account without the one-time password." xml:space="preserve"><value>Verwachtte u deze e-mail niet, negeer hem dan: niemand kan het account gebruiken zonder het eenmalige wachtwoord.</value></data>
+  <data name="In the &lt;strong&gt;Microsoft Entra admin center&lt;/strong&gt;, open &lt;strong&gt;App registrations&lt;/strong&gt; and choose &lt;strong&gt;New registration&lt;/strong&gt;; a name such as WAF Gateway e-mail is enough, no redirect address." xml:space="preserve"><value>Open in het &lt;strong&gt;Microsoft Entra-beheercentrum&lt;/strong&gt; &lt;strong&gt;App-registraties&lt;/strong&gt; en kies &lt;strong&gt;Nieuwe registratie&lt;/strong&gt;; een naam zoals WAF Gateway e-mail volstaat, zonder omleidingsadres.</value></data>
   <data name="Invitation" xml:space="preserve"><value>Uitnodiging</value></data>
   <data name="Invitation expired" xml:space="preserve"><value>Uitnodiging verlopen</value></data>
   <data name="Invite a user" xml:space="preserve"><value>Een gebruiker uitnodigen</value></data>
@@ -695,6 +710,8 @@
   <data name="MAC address" xml:space="preserve"><value>MAC-adres</value></data>
   <data name="Mail server" xml:space="preserve"><value>Mailserver</value></data>
   <data name="Main navigation" xml:space="preserve"><value>Hoofdnavigatie</value></data>
+  <data name="Make a certificate" xml:space="preserve"><value>Een certificaat maken</value></data>
+  <data name="Make a new certificate" xml:space="preserve"><value>Een nieuw certificaat maken</value></data>
   <data name="Make new recovery codes" xml:space="preserve"><value>Nieuwe herstelcodes maken</value></data>
   <data name="Make the team" xml:space="preserve"><value>Het team maken</value></data>
   <data name="Manage" xml:space="preserve"><value>Beheren</value></data>
@@ -714,6 +731,9 @@
   <data name="Message for visitors" xml:space="preserve"><value>Bericht voor bezoekers</value></data>
   <data name="Method" xml:space="preserve"><value>Methode</value></data>
   <data name="Methods" xml:space="preserve"><value>Methoden</value></data>
+  <data name="Microsoft 365 app" xml:space="preserve"><value>Microsoft 365-app</value></data>
+  <data name="Microsoft 365 with an app (Microsoft Graph)" xml:space="preserve"><value>Microsoft 365 met een app (Microsoft Graph)</value></data>
+  <data name="Microsoft 365: smtp.office365.com, port 587, STARTTLS, with SMTP sign-in switched on for the mailbox and an app password when it has two-factor sign-in. Microsoft is ending this way of signing in: prefer Microsoft 365 with an app." xml:space="preserve"><value>Microsoft 365: smtp.office365.com, poort 587, STARTTLS, met SMTP-aanmelding ingeschakeld voor de postbus en een app-wachtwoord als die tweestapsaanmelding heeft. Microsoft schaft deze manier van aanmelden af: kies liever Microsoft 365 met een app.</value></data>
   <data name="Missing" xml:space="preserve"><value>Ontbreekt</value></data>
   <data name="Model" xml:space="preserve"><value>Model</value></data>
   <data name="More filters" xml:space="preserve"><value>Meer filters</value></data>
@@ -751,6 +771,7 @@
   <data name="No bad requests in this period." xml:space="preserve"><value>Geen slechte aanvragen in deze periode.</value></data>
   <data name="No certificate was found in the PEM file (it should contain '-----BEGIN CERTIFICATE-----')." xml:space="preserve"><value>Er is geen certificaat gevonden in het PEM-bestand (het moet '-----BEGIN CERTIFICATE-----' bevatten).</value></data>
   <data name="No certificate yet for {0}: add one on the &lt;a href=&quot;certificates&quot;&gt;Certificates&lt;/a&gt; page before redirecting to HTTPS." xml:space="preserve"><value>Nog geen certificaat voor {0}: voeg er een toe op de pagina &lt;a href="certificates"&gt;Certificaten&lt;/a&gt; voordat u naar HTTPS doorverwijst.</value></data>
+  <data name="No certificate yet. Make one here (recommended), or upload a PFX file with a private key." xml:space="preserve"><value>Nog geen certificaat. Maak er hier een (aanbevolen), of upload een PFX-bestand met een persoonlijke sleutel.</value></data>
   <data name="No certificates uploaded." xml:space="preserve"><value>Geen certificaten geüpload.</value></data>
   <data name="No change proposed" xml:space="preserve"><value>Geen wijziging voorgesteld</value></data>
   <data name="No client address is sent anywhere. Locations already looked up are still shown." xml:space="preserve"><value>Er wordt geen enkel clientadres verzonden. Al opgezochte locaties worden nog getoond.</value></data>
@@ -804,6 +825,7 @@
   <data name="Not in a team. Add users to a team on the Teams page." xml:space="preserve"><value>Niet in een team. Voeg gebruikers toe aan een team op de pagina Teams.</value></data>
   <data name="Not issued yet" xml:space="preserve"><value>Nog niet uitgegeven</value></data>
   <data name="Not needed for a PFX file, or when the key is in the certificate file." xml:space="preserve"><value>Niet nodig voor een PFX-bestand, of als de sleutel in het certificaatbestand zit.</value></data>
+  <data name="Not needed with a certificate. The secret's value, not its ID." xml:space="preserve"><value>Niet nodig met een certificaat. De waarde van het geheim, niet de id.</value></data>
   <data name="not set" xml:space="preserve"><value>niet ingesteld</value></data>
   <data name="Not set up" xml:space="preserve"><value>Niet ingesteld</value></data>
   <data name="Not yet" xml:space="preserve"><value>Nog niet</value></data>
@@ -874,7 +896,9 @@
   <data name="Opens the IP block list with this source added; nothing changes until you save." xml:space="preserve"><value>Opent de IP-blokkeerlijst met deze bron toegevoegd; er verandert niets tot je opslaat.</value></data>
   <data name="Optional: a key from ip2location.io allows more lookups. Stored encrypted on this machine; never shown again, never exported or included in backups." xml:space="preserve"><value>Optioneel: een sleutel van ip2location.io staat meer opzoekingen toe. Versleuteld opgeslagen op deze machine; nooit meer getoond, nooit geëxporteerd of in back-ups opgenomen.</value></data>
   <data name="Optional: with an API key from Anthropic, a Claude model can help you change the configuration. It only proposes changes; nothing is applied without your review." xml:space="preserve"><value>Optioneel: met een API-sleutel van Anthropic kan een Claude-model u helpen de configuratie te wijzigen. Het stelt alleen wijzigingen voor; er wordt niets toegepast zonder dat u het beoordeelt.</value></data>
+  <data name="Or a domain of the tenant, e.g. contoso.onmicrosoft.com." xml:space="preserve"><value>Of een domein van de tenant, bijv. contoso.onmicrosoft.com.</value></data>
   <data name="Or paste the JSON" xml:space="preserve"><value>Of plak de JSON</value></data>
+  <data name="Or upload a PFX file" xml:space="preserve"><value>Of upload een PFX-bestand</value></data>
   <data name="Other" xml:space="preserve"><value>Overige</value></data>
   <data name="Other countries" xml:space="preserve"><value>Andere landen</value></data>
   <data name="Other sessions signed out" xml:space="preserve"><value>Andere sessies afgemeld</value></data>
@@ -901,6 +925,7 @@
   <data name="Performance and history" xml:space="preserve"><value>Prestaties en geschiedenis</value></data>
   <data name="Period" xml:space="preserve"><value>Periode</value></data>
   <data name="PermitLimit must be between 1 and {0} (was {1})." xml:space="preserve"><value>PermitLimit moet tussen 1 en {0} liggen (was {1}).</value></data>
+  <data name="PFX file (.pfx or .p12)" xml:space="preserve"><value>PFX-bestand (.pfx of .p12)</value></data>
   <data name="Places where attack detection is switched off, to allow a known false positive. Rules and rate limits still apply there. Add one from a blocked request in the &lt;a href=&quot;logs?show=Blocked&quot;&gt;request log&lt;/a&gt;, or directly." xml:space="preserve"><value>Plaatsen waar aanvalsdetectie is uitgezet, om een bekend vals positief toe te staan. Regels en snelheidslimieten gelden daar nog steeds. Voeg er een toe vanuit een geblokkeerd verzoek in het &lt;a href="logs?show=Blocked"&gt;verzoekenlogboek&lt;/a&gt;, of rechtstreeks.</value></data>
   <data name="Port" xml:space="preserve"><value>Poort</value></data>
   <data name="Port {0}" xml:space="preserve"><value>Poort {0}</value></data>
@@ -944,6 +969,8 @@
   <data name="Rate-limit counters kept in memory" xml:space="preserve"><value>Tellers voor snelheidslimieten in het geheugen</value></data>
   <data name="Rate-limit templates" xml:space="preserve"><value>Sjablonen voor snelheidslimieten</value></data>
   <data name="Reason" xml:space="preserve"><value>Reden</value></data>
+  <data name="Recommended for Microsoft 365: works with two-factor sign-in and with SMTP sign-in switched off." xml:space="preserve"><value>Aanbevolen voor Microsoft 365: werkt met tweestapsaanmelding en met uitgeschakelde SMTP-aanmelding.</value></data>
+  <data name="Recommended: limit the app to the sender's mailbox in Exchange Online (RBAC for Applications), so it cannot send as anyone else." xml:space="preserve"><value>Aanbevolen: beperk de app tot de postbus van de afzender in Exchange Online (RBAC voor toepassingen), zodat ze niet als iemand anders kan versturen.</value></data>
   <data name="Recommended; required for remote access." xml:space="preserve"><value>Aanbevolen; vereist voor toegang op afstand.</value></data>
   <data name="Reconnecting…" xml:space="preserve"><value>Opnieuw verbinden…</value></data>
   <data name="Recovery code" xml:space="preserve"><value>Herstelcode</value></data>
@@ -974,9 +1001,11 @@
   <data name="Remove rule '{0}'" xml:space="preserve"><value>Regel '{0}' verwijderen</value></data>
   <data name="Remove setting: {0}" xml:space="preserve"><value>Instelling verwijderen: {0}</value></data>
   <data name="Remove target '{0}'" xml:space="preserve"><value>Doel '{0}' verwijderen</value></data>
+  <data name="Remove the certificate" xml:space="preserve"><value>Het certificaat verwijderen</value></data>
   <data name="Remove the key" xml:space="preserve"><value>De sleutel verwijderen</value></data>
   <data name="Remove the route from these first, or disable the route instead." xml:space="preserve"><value>Haal de route eerst daaruit weg, of schakel de route in plaats daarvan uit.</value></data>
   <data name="Remove the stored API key" xml:space="preserve"><value>De opgeslagen API-sleutel verwijderen</value></data>
+  <data name="Remove the stored client secret" xml:space="preserve"><value>Het opgeslagen clientgeheim verwijderen</value></data>
   <data name="Remove the stored password" xml:space="preserve"><value>Het bewaarde wachtwoord verwijderen</value></data>
   <data name="Removed" xml:space="preserve"><value>Verwijderd</value></data>
   <data name="Repeat the new password" xml:space="preserve"><value>Herhaal het nieuwe wachtwoord</value></data>
@@ -1174,9 +1203,12 @@
   <data name="Team {0}" xml:space="preserve"><value>Team {0}</value></data>
   <data name="Teams" xml:space="preserve"><value>Teams</value></data>
   <data name="Test e-mail from {0}" xml:space="preserve"><value>Test-e-mail van {0}</value></data>
+  <data name="That is too long for a client secret." xml:space="preserve"><value>Dat is te lang voor een clientgeheim.</value></data>
   <data name="That is too long for a password." xml:space="preserve"><value>Dat is te lang voor een wachtwoord.</value></data>
   <data name="That is too long for a server name." xml:space="preserve"><value>Dat is te lang voor een servernaam.</value></data>
+  <data name="That is too long for a tenant." xml:space="preserve"><value>Dat is te lang voor een tenant.</value></data>
   <data name="That is too long for a user name." xml:space="preserve"><value>Dat is te lang voor een gebruikersnaam.</value></data>
+  <data name="That is too long for an application ID." xml:space="preserve"><value>Dat is te lang voor een toepassings-id.</value></data>
   <data name="That is too long for an e-mail address." xml:space="preserve"><value>Dat is te lang voor een e-mailadres.</value></data>
   <data name="That team does not exist (any more)." xml:space="preserve"><value>Dat team bestaat niet (meer).</value></data>
   <data name="That team does not exist." xml:space="preserve"><value>Dat team bestaat niet.</value></data>
@@ -1192,6 +1224,10 @@
   <data name="The account on the mail server. Empty: no sign-in." xml:space="preserve"><value>Het account op de mailserver. Leeg: zonder aanmelding.</value></data>
   <data name="The API key does not look like an ip2location.io key." xml:space="preserve"><value>De API-sleutel lijkt niet op een sleutel van ip2location.io.</value></data>
   <data name="The API key is too long." xml:space="preserve"><value>De API-sleutel is te lang.</value></data>
+  <data name="The certificate has expired." xml:space="preserve"><value>Het certificaat is verlopen.</value></data>
+  <data name="The certificate is removed." xml:space="preserve"><value>Het certificaat is verwijderd.</value></data>
+  <data name="The certificate is saved. Download it and upload it to the app in Microsoft Entra ID." xml:space="preserve"><value>Het certificaat is opgeslagen. Download het en upload het naar de app in Microsoft Entra ID.</value></data>
+  <data name="The certificate is set up below, after saving. With both, the certificate is used." xml:space="preserve"><value>Het certificaat stelt u hieronder in, na het opslaan. Met beide wordt het certificaat gebruikt.</value></data>
   <data name="the client is a known proxy" xml:space="preserve"><value>de client is een bekende proxy</value></data>
   <data name="The client is a known proxy, VPN or anonymizer" xml:space="preserve"><value>De client is een bekende proxy, VPN of anonimiseerder</value></data>
   <data name="the client is not a known proxy" xml:space="preserve"><value>de client is geen bekende proxy</value></data>
@@ -1200,7 +1236,9 @@
   <data name="the country" xml:space="preserve"><value>het land</value></data>
   <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>Het aantal opzoekingen per dag moet tussen 1 en 10000000 liggen.</value></data>
   <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>Het aantal opzoekingen per dag moet tussen 1 en {0} liggen.</value></data>
+  <data name="The file has no RSA private key: export the certificate with its private key." xml:space="preserve"><value>Het bestand heeft geen persoonlijke RSA-sleutel: exporteer het certificaat met de persoonlijke sleutel.</value></data>
   <data name="The From address of the e-mails; the mail server must allow it." xml:space="preserve"><value>Het afzenderadres van de e-mails; de mailserver moet het toestaan.</value></data>
+  <data name="The From address of the e-mails; the mail server must allow it. Microsoft 365: the address of a mailbox (a user or a shared mailbox)." xml:space="preserve"><value>Het Van-adres van de e-mails; de mailserver moet het toestaan. Microsoft 365: het adres van een postbus (een gebruiker of een gedeelde postbus).</value></data>
   <data name="The idle time and the maximum open time here are the defaults on the sign-in page: the visitor chooses there, within the same limits (1 to 60 minutes, 1 to 12 hours)." xml:space="preserve"><value>De inactiviteitstijd en de maximale open tijd hier zijn de standaardwaarden op de aanmeldpagina: de bezoeker kiest daar, binnen dezelfde grenzen (1 tot 60 minuten, 1 tot 12 uur).</value></data>
   <data name="The idle time is between 1 and 60 minutes." xml:space="preserve"><value>De inactiviteitstijd ligt tussen 1 en 60 minuten.</value></data>
   <data name="The invitation could not be sent: {0}" xml:space="preserve"><value>De uitnodiging kon niet worden verstuurd: {0}</value></data>
@@ -1212,6 +1250,7 @@
   <data name="The new route for the path gets the host names and backends of this route." xml:space="preserve"><value>De nieuwe route voor het pad krijgt de hostnamen en backends van deze route.</value></data>
   <data name="The one-time password is sent here." xml:space="preserve"><value>Het eenmalige wachtwoord wordt hierheen gestuurd.</value></data>
   <data name="The people who can sign in. A WAF Administrator can use this whole admin UI; the role is held by a user directly or through a team. A new user gets an e-mail with a one-time password, and must then choose a password and set up two-factor sign-in. Other users cannot open this admin UI." xml:space="preserve"><value>De mensen die kunnen aanmelden. Een WAF-beheerder kan deze hele beheeromgeving gebruiken; de rol heeft een gebruiker rechtstreeks of via een team. Een nieuwe gebruiker krijgt een e-mail met een eenmalig wachtwoord en moet daarna een wachtwoord kiezen en tweestapsaanmelding instellen. Andere gebruikers kunnen deze beheeromgeving niet openen.</value></data>
+  <data name="The PFX file could not be read: check the file and its password." xml:space="preserve"><value>Het PFX-bestand kon niet worden gelezen: controleer het bestand en het wachtwoord.</value></data>
   <data name="The protected routes you signed in on and whose access has not ended yet. Close one when you are done: the next request to it needs a new sign-in, also in another browser." xml:space="preserve"><value>De beveiligde routes waarop u zich hebt aangemeld en waarvan de toegang nog niet is afgelopen. Sluit er een als u klaar bent: het volgende verzoek ernaar vraagt een nieuwe aanmelding, ook in een andere browser.</value></data>
   <data name="the region" xml:space="preserve"><value>de regio</value></data>
   <data name="The settings stay on this machine: they are not part of configuration versions, exports or backups. The password is stored encrypted and never shown again." xml:space="preserve"><value>De instellingen blijven op deze machine: ze maken geen deel uit van configuratieversies, exports of back-ups. Het wachtwoord wordt versleuteld bewaard en nooit meer getoond.</value></data>
@@ -1230,6 +1269,8 @@
   <data name="This team is the only administrator access: it cannot be emptied." xml:space="preserve"><value>Dit team is de enige beheerderstoegang: het kan niet worden leeggemaakt.</value></data>
   <data name="This user is named on the sign-in of route {1}. Nobody gets in through the name any more once the user is deleted, and a new user with the same name would get the access back." xml:space="preserve"><value>Deze gebruiker staat bij de aanmelding van route {1}. Niemand komt er nog door de naam binnen zodra de gebruiker is verwijderd, en een nieuwe gebruiker met dezelfde naam zou de toegang terugkrijgen.</value></data>
   <data name="This user is named on the sign-in of routes {1}. Nobody gets in through the name any more once the user is deleted, and a new user with the same name would get the access back." xml:space="preserve"><value>Deze gebruiker staat bij de aanmelding van routes {1}. Niemand komt er nog door de naam binnen zodra de gebruiker is verwijderd, en een nieuwe gebruiker met dezelfde naam zou de toegang terugkrijgen.</value></data>
+  <data name="Through an SMTP server" xml:space="preserve"><value>Via een SMTP-server</value></data>
+  <data name="Thumbprint" xml:space="preserve"><value>Vingerafdruk</value></data>
   <data name="Tick the box to confirm: the team is named on the sign-in of a route." xml:space="preserve"><value>Vink het vakje aan om te bevestigen: het team staat bij de aanmelding van een route.</value></data>
   <data name="Tick the box to confirm: the user is named on the sign-in of a route." xml:space="preserve"><value>Vink het vakje aan om te bevestigen: de gebruiker staat bij de aanmelding van een route.</value></data>
   <data name="TLS from the start (usually port 465)" xml:space="preserve"><value>TLS vanaf het begin (meestal poort 465)</value></data>
@@ -1438,6 +1479,8 @@
   <data name="Two-factor sign-in:" xml:space="preserve"><value>Tweestapsaanmelding:</value></data>
   <data name="Two-letter codes, one per line or separated by commas, e.g. BE, NL. Only visitors from these countries may open the path." xml:space="preserve"><value>Codes van twee letters, één per regel of gescheiden door komma's, bijv. BE, NL. Alleen bezoekers uit deze landen mogen het pad openen.</value></data>
   <data name="Unavailable: public traffic is refused" xml:space="preserve"><value>Niet beschikbaar: publiek verkeer wordt geweigerd</value></data>
+  <data name="Under &lt;strong&gt;API permissions&lt;/strong&gt;, add &lt;strong&gt;Microsoft Graph&lt;/strong&gt;, &lt;strong&gt;Application permissions&lt;/strong&gt;, &lt;strong&gt;Mail.Send&lt;/strong&gt;, and choose &lt;strong&gt;Grant admin consent&lt;/strong&gt;." xml:space="preserve"><value>Voeg onder &lt;strong&gt;API-machtigingen&lt;/strong&gt; &lt;strong&gt;Microsoft Graph&lt;/strong&gt;, &lt;strong&gt;Toepassingsmachtigingen&lt;/strong&gt;, &lt;strong&gt;Mail.Send&lt;/strong&gt; toe en kies &lt;strong&gt;Beheerderstoestemming verlenen&lt;/strong&gt;.</value></data>
+  <data name="Under &lt;strong&gt;Certificates &amp;amp; secrets&lt;/strong&gt;, upload the certificate of this page (recommended: its private key stays on this machine), or make a client secret and copy its value." xml:space="preserve"><value>Upload onder &lt;strong&gt;Certificaten en geheimen&lt;/strong&gt; het certificaat van deze pagina (aanbevolen: de persoonlijke sleutel blijft op deze machine), of maak een clientgeheim en kopieer de waarde.</value></data>
   <data name="Undo (restore version {0})" xml:space="preserve"><value>Ongedaan maken (versie {0} terugzetten)</value></data>
   <data name="Undone" xml:space="preserve"><value>Ongedaan gemaakt</value></data>
   <data name="Undone: version {0} restored the configuration of version {1}." xml:space="preserve"><value>Ongedaan gemaakt: versie {0} zette de configuratie van versie {1} terug.</value></data>
@@ -1449,6 +1492,7 @@
   <data name="Update preview" xml:space="preserve"><value>Voorbeeld bijwerken</value></data>
   <data name="Upload" xml:space="preserve"><value>Uploaden</value></data>
   <data name="Upload a certificate" xml:space="preserve"><value>Een certificaat uploaden</value></data>
+  <data name="Upload this file to the app in Microsoft Entra ID, under Certificates &amp; secrets. It holds no secret: the private key stays on this machine." xml:space="preserve"><value>Upload dit bestand naar de app in Microsoft Entra ID, onder Certificaten en geheimen. Het bevat geen geheim: de persoonlijke sleutel blijft op deze machine.</value></data>
   <data name="Upload your own certificate as a PFX file (with its password) or as PEM files (certificate, with its chain, and private key). Private keys are stored encrypted. Then choose the host names it is used for; a wildcard certificate (*.example.com) can serve every host name one level below it." xml:space="preserve"><value>Upload uw eigen certificaat als PFX-bestand (met het wachtwoord) of als PEM-bestanden (certificaat, met de keten, en privésleutel). Privésleutels worden versleuteld opgeslagen. Kies daarna de hostnamen waarvoor het wordt gebruikt; een wildcardcertificaat (*.example.com) kan elke hostnaam één niveau daaronder bedienen.</value></data>
   <data name="Uploaded" xml:space="preserve"><value>Geüpload</value></data>
   <data name="Uploaded certificates" xml:space="preserve"><value>Geüploade certificaten</value></data>
@@ -1559,6 +1603,7 @@
   <data name="Would be blocked" xml:space="preserve"><value>Zou geblokkeerd worden</value></data>
   <data name="Would be blocked (detection only)" xml:space="preserve"><value>Zou geblokkeerd worden (alleen detectie)</value></data>
   <data name="Would block" xml:space="preserve"><value>Zou blokkeren</value></data>
+  <data name="Write the client secret on one line." xml:space="preserve"><value>Schrijf het clientgeheim op één regel.</value></data>
   <data name="Write the message on one line." xml:space="preserve"><value>Schrijf het bericht op één regel.</value></data>
   <data name="Write the name on one line." xml:space="preserve"><value>Schrijf de naam op één regel.</value></data>
   <data name="Write the user name and the password on one line." xml:space="preserve"><value>Schrijf de gebruikersnaam en het wachtwoord op één regel.</value></data>

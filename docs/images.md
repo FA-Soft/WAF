@@ -330,6 +330,11 @@ test e-mail.
 
 ![E-mail settings](images/admin-email.png)
 
+Microsoft 365 with an app: the steps to register the app in Microsoft Entra ID, the tenant and application ID, and the
+app's certificate (made on the gateway; its public part is downloaded and uploaded to the app).
+
+![E-mail through Microsoft 365 with an app](images/admin-email-microsoft365.png)
+
 ## Users and teams
 
 The users with their status (invited, active, locked), role, teams and two-factor sign-in, and the line of who can

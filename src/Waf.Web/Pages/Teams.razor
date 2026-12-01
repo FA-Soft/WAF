@@ -55,7 +55,7 @@ else
                     </td>
                     <td>@(team.Members.Count == 0 ? Text.T("No members") : string.Join(", ", team.Members.Select(m => m.UserName)))</td>
                     <td>@(team.IsAdministrator ? Text.T("Yes") : Text.T("No"))</td>
-                    <td><div class="row-actions"><a href="@($"teams/{team.Id}")">@T("Edit")</a></div></td>
+                    <td><div class="row-actions"><ActionIcon Kind="ActionIconKind.Edit" Of="@team.Name" Href="@($"teams/{team.Id}")" /></div></td>
                 </tr>
             }
         </tbody>

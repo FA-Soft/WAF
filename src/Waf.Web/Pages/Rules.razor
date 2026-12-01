@@ -94,23 +94,12 @@
                         </td>
                         <td>@Describe.Action(rule, global)</td>
                         <td>
-                            @if (rule.Enabled)
-                            {
-                                <span class="badge badge-ok">@T("Enabled")</span>
-                            }
-                            else
-                            {
-                                <span class="badge badge-muted">@T("Disabled")</span>
-                            }
+                            <EnabledSwitch On="@rule.Enabled" Of="@name" FormName="@($"toggle-rule-{name}")" OnToggle="() => ToggleRuleAsync(name)" />
                         </td>
                         <td>
                             <div class="row-actions">
-                                <a href="@($"rules/{Uri.EscapeDataString(name)}/edit")">@T("Edit")</a>
-                                <form method="post" @formname="@($"toggle-rule-{name}")" @onsubmit="() => ToggleRuleAsync(name)" data-enhance>
-                                    <AntiforgeryToken />
-                                    <button type="submit" class="link-button">@(rule.Enabled ? Text.T("Disable") : Text.T("Enable"))</button>
-                                </form>
-                                <a href="@($"rules/{Uri.EscapeDataString(name)}/delete")">@T("Delete")</a>
+                                <ActionIcon Kind="ActionIconKind.Edit" Of="@name" Href="@($"rules/{Uri.EscapeDataString(name)}/edit")" />
+                                <ActionIcon Kind="ActionIconKind.Delete" Of="@name" Href="@($"rules/{Uri.EscapeDataString(name)}/delete")" />
                             </div>
                         </td>
                     </tr>
@@ -151,7 +140,7 @@
                             <td>
                                 <form method="post" @formname="@($"remove-exclusion-{index}")" @onsubmit="() => RemoveExclusionAsync(index, exclusion.PathPrefix)" data-enhance>
                                     <AntiforgeryToken />
-                                    <button type="submit" class="link-button">@T("Remove")</button>
+                                    <ActionIcon Kind="ActionIconKind.Remove" Of="@exclusion.PathPrefix" />
                                 </form>
                             </td>
                         </tr>

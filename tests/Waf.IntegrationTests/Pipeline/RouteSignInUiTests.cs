@@ -271,6 +271,6 @@ public sealed partial class RouteSignInUiTests
     [GeneratedRegex("""name="Model.PreviewTag" value="(?<tag>[^"]*)""")]
     private static partial Regex TagPattern();
 
-    [GeneratedRegex("""href="users/(?<id>[^"]+)">Edit""")]
+    [GeneratedRegex(""""href="users/(?<id>[^"]+)" title="Edit"""")]
     private static partial Regex UserLinkPattern();
 }

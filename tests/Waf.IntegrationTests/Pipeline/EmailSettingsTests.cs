@@ -142,6 +142,105 @@ public sealed class EmailSettingsTests
         Assert.Matches("One-time password: [A-Za-z0-9]{20}", mail.Data);
     }
 
+    /// <summary>Stands in for Microsoft Entra ID (the token) and Microsoft Graph (sendMail) on a local port.</summary>
+    private sealed class FakeMicrosoft : IAsyncDisposable
+    {
+        private readonly Microsoft.AspNetCore.Builder.WebApplication _app;
+
+        private FakeMicrosoft(Microsoft.AspNetCore.Builder.WebApplication app, string url)
+        {
+            _app = app;
+            Url = url;
+        }
+
+        public string Url { get; }
+
+        public System.Collections.Concurrent.ConcurrentQueue<(string Path, string Body, string Authorization)> Requests { get; } = new();
+
+        public static async Task<FakeMicrosoft> StartAsync()
+        {
+            var builder = Microsoft.AspNetCore.Builder.WebApplication.CreateSlimBuilder();
+            Microsoft.AspNetCore.Hosting.HostingAbstractionsWebHostBuilderExtensions.UseUrls(builder.WebHost, "http://127.0.0.1:0");
+            var app = builder.Build();
+            FakeMicrosoft? fake = null;
+            Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapPost(app, "/{**path}", async (Microsoft.AspNetCore.Http.HttpContext context) =>
+            {
+                using var reader = new StreamReader(context.Request.Body);
+                var body = await reader.ReadToEndAsync();
+                fake!.Requests.Enqueue((context.Request.Path.Value!, body, context.Request.Headers.Authorization.ToString()));
+                if (context.Request.Path.Value!.EndsWith("/oauth2/v2.0/token", StringComparison.Ordinal))
+                {
+                    return Microsoft.AspNetCore.Http.Results.Text("""{"access_token":"graph-token","expires_in":3599}""", "application/json");
+                }
+
+                return Microsoft.AspNetCore.Http.Results.StatusCode(202);
+            });
+            await app.StartAsync();
+            fake = new FakeMicrosoft(app, app.Urls.First() + "/");
+            return fake;
+        }
+
+        public async ValueTask DisposeAsync() => await _app.DisposeAsync();
+    }
+
+    private sealed class Microsoft365Gateway(FakeMicrosoft microsoft) : AdminGateway
+    {
+        protected override IEnumerable<string> ExtraArgs =>
+            [$"--Gateway:Mail:LoginBaseUrl={microsoft.Url}", $"--Gateway:Mail:GraphBaseUrl={microsoft.Url}"];
+    }
+
+    [Fact]
+    public async Task Microsoft_365_sends_as_an_app_with_a_certificate_made_here_and_needs_no_password()
+    {
+        await using var microsoft = await FakeMicrosoft.StartAsync();
+        await using var gateway = new Microsoft365Gateway(microsoft);
+        await gateway.InitializeAsync();
+        const string ClientId = "1b2c3d4e-0000-4f5a-9b8c-123456789abc";
+
+        // The fields are checked for this way of sending: a tenant and an application (client) ID, no server. (The
+        // hidden SMTP fields are posted as a browser does, with their values: the port.)
+        var refused = await gateway.PostAsync("/email", "mail-settings", new()
+        {
+            ["Model.Provider"] = "Microsoft365", ["Model.TenantId"] = "contoso onmicrosoft", ["Model.ClientId"] = "not an id", ["Model.FromAddress"] = "waf@contoso.com",
+            ["Model.Port"] = "587",
+        });
+        Assert.Contains("Enter the directory (tenant) ID", refused, StringComparison.Ordinal);
+        Assert.Contains("Enter the application (client) ID", refused, StringComparison.Ordinal);
+
+        var saved = await gateway.PostAsync("/email", "mail-settings", new()
+        {
+            ["Model.Provider"] = "Microsoft365", ["Model.TenantId"] = "contoso.onmicrosoft.com", ["Model.ClientId"] = ClientId,
+            ["Model.FromAddress"] = "waf@contoso.com", ["Model.FromName"] = "WAF Gateway", ["Model.Port"] = "587",
+        });
+        Assert.Contains("E-mail settings saved.", saved, StringComparison.Ordinal);
+        Assert.Contains("Not set up", saved, StringComparison.Ordinal); // no secret or certificate yet
+        Assert.Contains("Certificate of the app", saved, StringComparison.Ordinal);
+
+        // A certificate made here: its public part can be downloaded for Entra ID, its private key never.
+        var made = await gateway.PostAsync("/email", "mail-certificate-create", []);
+        Assert.Contains("The certificate is saved.", made, StringComparison.Ordinal);
+        Assert.Contains($"E-mails are sent through Microsoft 365 ({ClientId}) from waf@contoso.com.", made, StringComparison.Ordinal);
+        using var download = await gateway.Admin.GetAsync(new Uri($"http://127.0.0.1:{gateway.AdminPort}/email/app-certificate.cer"), Ct);
+        Assert.Equal(System.Net.HttpStatusCode.OK, download.StatusCode);
+        using var publicPart = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificate(await download.Content.ReadAsByteArrayAsync(Ct));
+        Assert.False(publicPart.HasPrivateKey);
+        Assert.Contains(publicPart.Thumbprint, made, StringComparison.Ordinal);
+
+        // The test e-mail: a token with a signed assertion (no secret), then sendMail as the sender's mailbox.
+        var test = await gateway.PostAsync("/email", "mail-test", new() { ["Test.To"] = "admin@example.com" });
+        Assert.Contains("The test e-mail was sent to admin@example.com.", test, StringComparison.Ordinal);
+        var requests = microsoft.Requests.ToList();
+        Assert.Equal("/contoso.onmicrosoft.com/oauth2/v2.0/token", requests[0].Path);
+        Assert.Contains("client_assertion_type=urn%3Aietf%3Aparams%3Aoauth%3Aclient-assertion-type%3Ajwt-bearer", requests[0].Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("client_secret", requests[0].Body, StringComparison.Ordinal);
+        Assert.Equal("/v1.0/users/waf@contoso.com/sendMail", requests[1].Path); // as the server decodes it
+        Assert.Equal("Bearer graph-token", requests[1].Authorization);
+        Assert.Contains("\"address\":\"admin@example.com\"", requests[1].Body, StringComparison.Ordinal);
+
+        var audit = await gateway.AuditLog.ReadPageAsync(new AuditFilter(), null, null, 50, Ct);
+        Assert.Contains(audit.Items, e => e.Action == AuditActions.MailSettingsChanged && e.Summary.Contains("certificate of the Microsoft 365 app made on this machine", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task No_more_than_thirty_e_mails_an_hour_are_sent()
     {

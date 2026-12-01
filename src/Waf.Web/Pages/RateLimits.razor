@@ -62,23 +62,12 @@ else if (_active is not null)
                         }
                     </td>
                     <td>
-                        @if (limit.Enabled)
-                        {
-                            <span class="badge badge-ok">@T("Enabled")</span>
-                        }
-                        else
-                        {
-                            <span class="badge badge-muted">@T("Disabled")</span>
-                        }
+                        <EnabledSwitch On="@limit.Enabled" Of="@name" FormName="@($"toggle-limit-{name}")" OnToggle="() => ToggleAsync(name)" />
                     </td>
                     <td>
                         <div class="row-actions">
-                            <a href="@($"rate-limits/{Uri.EscapeDataString(name)}/edit")">@T("Edit")</a>
-                            <form method="post" @formname="@($"toggle-limit-{name}")" @onsubmit="() => ToggleAsync(name)" data-enhance>
-                                <AntiforgeryToken />
-                                <button type="submit" class="link-button">@(limit.Enabled ? Text.T("Disable") : Text.T("Enable"))</button>
-                            </form>
-                            <a href="@($"rate-limits/{Uri.EscapeDataString(name)}/delete")">@T("Delete")</a>
+                            <ActionIcon Kind="ActionIconKind.Edit" Of="@name" Href="@($"rate-limits/{Uri.EscapeDataString(name)}/edit")" />
+                            <ActionIcon Kind="ActionIconKind.Delete" Of="@name" Href="@($"rate-limits/{Uri.EscapeDataString(name)}/delete")" />
                         </div>
                     </td>
                 </tr>

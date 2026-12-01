@@ -64,6 +64,7 @@
   <data name="A &lt;strong&gt;backup&lt;/strong&gt; holds every configuration version. &lt;strong&gt;Restore&lt;/strong&gt; replaces the whole history with the backup's, for example on a new server." xml:space="preserve"><value>Eine &lt;strong&gt;Sicherung&lt;/strong&gt; enthält jede Konfigurationsversion. &lt;strong&gt;Wiederherstellen&lt;/strong&gt; ersetzt den gesamten Verlauf durch den der Sicherung, etwa auf einem neuen Server.</value></data>
   <data name="A &lt;strong&gt;preset&lt;/strong&gt; makes a complete change for you, such as blocking common attacks. You see exactly what will change before anything is saved." xml:space="preserve"><value>Eine &lt;strong&gt;Voreinstellung&lt;/strong&gt; nimmt eine vollständige Änderung für Sie vor, etwa das Blockieren häufiger Angriffe. Sie sehen genau, was sich ändert, bevor etwas gespeichert wird.</value></data>
   <data name="A &lt;strong&gt;template&lt;/strong&gt; opens the editor with a common route, rule or rate limit already filled in. Adjust it, then save." xml:space="preserve"><value>Eine &lt;strong&gt;Vorlage&lt;/strong&gt; öffnet den Editor mit einer gängigen Route, Regel oder einem Ratenlimit, bereits ausgefüllt. Passen Sie sie an und speichern Sie.</value></data>
+  <data name="A client secret is set. Type a new one to replace it; leave it empty to keep it." xml:space="preserve"><value>Ein geheimer Clientschlüssel ist gesetzt. Geben Sie einen neuen ein, um ihn zu ersetzen; leer lassen, um ihn zu behalten.</value></data>
   <data name="A JSON file exported from the gateway (at most {0} MB)." xml:space="preserve"><value>Eine aus dem Gateway exportierte JSON-Datei (höchstens {0} MB).</value></data>
   <data name="A backend that refuses the connection is skipped at once, and the request goes to the next one. A request that already reached a backend is never sent again." xml:space="preserve"><value>Ein Backend, das die Verbindung ablehnt, wird sofort übersprungen, und die Anfrage geht an das nächste. Eine Anfrage, die bereits ein Backend erreicht hat, wird nie erneut gesendet.</value></data>
   <data name="A condition on a header that is missing never matches; inverted, it always matches. That is how &quot;block when X-Api-Key is missing&quot; works." xml:space="preserve"><value>Eine Bedingung auf einen fehlenden Header trifft nie zu; umgekehrt trifft sie immer zu. So funktioniert „blockieren, wenn X-Api-Key fehlt“.</value></data>
@@ -191,6 +192,7 @@
   <data name="Anthropic Claude (&lt;code&gt;{0}&lt;/code&gt;), key ending in &lt;code&gt;…{1}&lt;/code&gt;, saved {2} by {3}." xml:space="preserve"><value>Anthropic Claude (&lt;code&gt;{0}&lt;/code&gt;), Schlüssel endet auf &lt;code&gt;…{1}&lt;/code&gt;, gespeichert am {2} von {3}.</value></data>
   <data name="Anyone" xml:space="preserve"><value>Alle</value></data>
   <data name="Anyone who learns your password can sign in." xml:space="preserve"><value>Jeder, der Ihr Passwort kennt, kann sich anmelden.</value></data>
+  <data name="Application (client) ID" xml:space="preserve"><value>Anwendungs-ID (Client)</value></data>
   <data name="Applied" xml:space="preserve"><value>Angewendet</value></data>
   <data name="Applied as &lt;a href=&quot;history/{0}&quot;&gt;version {0}&lt;/a&gt; by {1}." xml:space="preserve"><value>Angewendet als &lt;a href="history/{0}"&gt;Version {0}&lt;/a&gt; von {1}.</value></data>
   <data name="Applied as &lt;a href=&quot;history/{0}&quot;&gt;version {0}&lt;/a&gt;, then undone by {1}: &lt;a href=&quot;history/{2}&quot;&gt;version {2}&lt;/a&gt; restored version {3}." xml:space="preserve"><value>Angewendet als &lt;a href="history/{0}"&gt;Version {0}&lt;/a&gt;, dann rückgängig gemacht von {1}: &lt;a href="history/{2}"&gt;Version {2}&lt;/a&gt; stellte Version {3} wieder her.</value></data>
@@ -288,6 +290,7 @@
   <data name="Certificate (PFX or PEM)" xml:space="preserve"><value>Zertifikat (PFX oder PEM)</value></data>
   <data name="Certificate deleted." xml:space="preserve"><value>Zertifikat gelöscht.</value></data>
   <data name="Certificate host names" xml:space="preserve"><value>Hostnamen des Zertifikats</value></data>
+  <data name="Certificate of the app" xml:space="preserve"><value>Zertifikat der App</value></data>
   <data name="Certificate of {0} removed." xml:space="preserve"><value>Zertifikat von {0} entfernt.</value></data>
   <data name="Certificate {0} no longer used." xml:space="preserve"><value>Zertifikat {0} wird nicht mehr verwendet.</value></data>
   <data name="Certificate {0} used for {1}." xml:space="preserve"><value>Zertifikat {0} wird für {1} verwendet.</value></data>
@@ -325,6 +328,7 @@
   <data name="Choose a new password." xml:space="preserve"><value>Wählen Sie ein neues Passwort.</value></data>
   <data name="Choose a password that is different from the one-time password." xml:space="preserve"><value>Wählen Sie ein Passwort, das sich vom Einmalpasswort unterscheidet.</value></data>
   <data name="Choose a password." xml:space="preserve"><value>Wählen Sie ein Passwort.</value></data>
+  <data name="Choose a PFX file of at most 64 KB." xml:space="preserve"><value>Wählen Sie eine PFX-Datei von höchstens 64 KB.</value></data>
   <data name="Choose a route" xml:space="preserve"><value>Route wählen</value></data>
   <data name="Choose a user name." xml:space="preserve"><value>Wählen Sie einen Benutzernamen.</value></data>
   <data name="Choose at least one user or team below." xml:space="preserve"><value>Wählen Sie unten mindestens einen Benutzer oder ein Team.</value></data>
@@ -342,6 +346,7 @@
   <data name="Client IP address" xml:space="preserve"><value>IP-Adresse des Clients</value></data>
   <data name="Client IP addresses, separated by commas. Shows only their bad requests." xml:space="preserve"><value>Client-IP-Adressen, durch Kommas getrennt. Zeigt nur ihre schlechten Anfragen.</value></data>
   <data name="Client locations" xml:space="preserve"><value>Standorte der Clients</value></data>
+  <data name="Client secret" xml:space="preserve"><value>Geheimer Clientschlüssel</value></data>
   <data name="Clients must send a valid X-Api-Key header." xml:space="preserve"><value>Clients müssen einen gültigen X-Api-Key-Header senden.</value></data>
   <data name="Close" xml:space="preserve"><value>Schließen</value></data>
   <data name="Close all {0} on this route" xml:space="preserve"><value>Alle {0} dieser Route schließen</value></data>
@@ -370,6 +375,7 @@
   <data name="Contact e-mail" xml:space="preserve"><value>Kontakt-E-Mail</value></data>
   <data name="Content type" xml:space="preserve"><value>Inhaltstyp</value></data>
   <data name="Continue" xml:space="preserve"><value>Weiter</value></data>
+  <data name="Copy the directory (tenant) ID and the application (client) ID from the app's overview into the fields below." xml:space="preserve"><value>Kopieren Sie die Verzeichnis-ID (Mandant) und die Anwendungs-ID (Client) aus der Übersicht der App in die Felder unten.</value></data>
   <data name="Counted" xml:space="preserve"><value>Gezählt</value></data>
   <data name="Countries" xml:space="preserve"><value>Länder</value></data>
   <data name="Countries added later" xml:space="preserve"><value>Nachträglich ergänzte Länder</value></data>
@@ -425,6 +431,7 @@
   <data name="Detection-only mode switched off." xml:space="preserve"><value>Modus „nur erkennen“ ausgeschaltet.</value></data>
   <data name="Detection-only mode switched on." xml:space="preserve"><value>Modus „nur erkennen“ eingeschaltet.</value></data>
   <data name="Deutsch" xml:space="preserve"><value>Deutsch</value></data>
+  <data name="Directory (tenant) ID" xml:space="preserve"><value>Verzeichnis-ID (Mandant)</value></data>
   <data name="Disable" xml:space="preserve"><value>Deaktivieren</value></data>
   <data name="Disabled" xml:space="preserve"><value>Deaktiviert</value></data>
   <data name="Discard" xml:space="preserve"><value>Verwerfen</value></data>
@@ -435,6 +442,7 @@
   <data name="Download as CSV" xml:space="preserve"><value>Als CSV herunterladen</value></data>
   <data name="Download backup (.zip)" xml:space="preserve"><value>Sicherung herunterladen (.zip)</value></data>
   <data name="Download configuration (JSON)" xml:space="preserve"><value>Konfiguration herunterladen (JSON)</value></data>
+  <data name="Download the certificate (.cer)" xml:space="preserve"><value>Zertifikat herunterladen (.cer)</value></data>
   <data name="Download version {0} (JSON)" xml:space="preserve"><value>Version {0} herunterladen (JSON)</value></data>
   <data name="Downloads all {0} configuration versions and which one is active, as a .zip file." xml:space="preserve"><value>Lädt alle {0} Konfigurationsversionen und welche aktiv ist als .zip-Datei herunter.</value></data>
   <data name="Downloads the {0} configuration version and which one is active, as a .zip file." xml:space="preserve"><value>Lädt die {0} Konfigurationsversion und welche aktiv ist als .zip-Datei herunter.</value></data>
@@ -444,6 +452,7 @@
   <data name="E-mail address" xml:space="preserve"><value>E-Mail-Adresse</value></data>
   <data name="E-mail is not set up yet, so users cannot be invited. Set up e-mail first." xml:space="preserve"><value>E-Mail ist noch nicht eingerichtet, daher können keine Benutzer eingeladen werden. Richten Sie zuerst E-Mail ein.</value></data>
   <data name="E-mail settings saved." xml:space="preserve"><value>E-Mail-Einstellungen gespeichert.</value></data>
+  <data name="E-mails are sent through {0} from {1}." xml:space="preserve"><value>E-Mails werden über {0} von {1} gesendet.</value></data>
   <data name="E-mails are sent through {0}:{1} from {2}." xml:space="preserve"><value>E-Mails werden über {0}:{1} von {2} gesendet.</value></data>
   <data name="e.g. 15169." xml:space="preserve"><value>z. B. 15169.</value></data>
   <data name="e.g. BE" xml:space="preserve"><value>z. B. BE</value></data>
@@ -489,6 +498,8 @@
   <data name="Enter the 6-digit code the app now shows." xml:space="preserve"><value>Geben Sie den 6-stelligen Code ein, den die App jetzt anzeigt.</value></data>
   <data name="Enter the 6-digit code." xml:space="preserve"><value>Geben Sie den 6-stelligen Code ein.</value></data>
   <data name="Enter the API key." xml:space="preserve"><value>Geben Sie den API-Schlüssel ein.</value></data>
+  <data name="Enter the application (client) ID of the app registration: a value like 1b2c3d4e-0000-4f5a-9b8c-123456789abc." xml:space="preserve"><value>Geben Sie die Anwendungs-ID (Client) der App-Registrierung ein: ein Wert wie 1b2c3d4e-0000-4f5a-9b8c-123456789abc.</value></data>
+  <data name="Enter the directory (tenant) ID, or a domain of the tenant such as contoso.onmicrosoft.com." xml:space="preserve"><value>Geben Sie die Verzeichnis-ID (Mandant) ein oder eine Domäne des Mandanten wie contoso.onmicrosoft.com.</value></data>
   <data name="Enter the English message too: visitors in other languages get it." xml:space="preserve"><value>Geben Sie auch die englische Nachricht ein: Besucher in anderen Sprachen erhalten sie.</value></data>
   <data name="Enter the client's IP address, e.g. 203.0.113.10." xml:space="preserve"><value>Geben Sie die IP-Adresse des Clients ein, z. B. 203.0.113.10.</value></data>
   <data name="Enter the code your authenticator app shows." xml:space="preserve"><value>Geben Sie den Code ein, den Ihre Authenticator-App anzeigt.</value></data>
@@ -541,6 +552,7 @@
   <data name="Follow the system setting" xml:space="preserve"><value>Der Systemeinstellung folgen</value></data>
   <data name="For" xml:space="preserve"><value>Für</value></data>
   <data name="For a device that gets its IP address from DHCP, which can change: enter its MAC address, and the gateway looks up its current IP address at the interval below. Its routes follow it, without a new configuration version." xml:space="preserve"><value>Für ein Gerät, das seine IP-Adresse per DHCP erhält, die sich ändern kann: Geben Sie seine MAC-Adresse ein, und das Gateway sucht seine aktuelle IP-Adresse im unten angegebenen Abstand. Seine Routen folgen ihm, ohne neue Konfigurationsversion.</value></data>
+  <data name="For Microsoft 365, choose Microsoft 365 with an app: the gateway then signs in as an app registered in Microsoft Entra ID, with a certificate or a client secret, and needs no user password, so two-factor sign-in is no obstacle." xml:space="preserve"><value>Wählen Sie für Microsoft 365 die Option Microsoft 365 mit einer App: Das Gateway meldet sich dann als in Microsoft Entra ID registrierte App an, mit einem Zertifikat oder einem geheimen Clientschlüssel, und braucht kein Benutzerkennwort; die Zwei-Faktor-Anmeldung ist also kein Hindernis.</value></data>
   <data name="For rules on the country, region, network or proxy. Leave everything empty for a client whose location is not known yet." xml:space="preserve"><value>Für Regeln zu Land, Region, Netzwerk oder Proxy. Lassen Sie alles leer für einen Client, dessen Standort noch nicht bekannt ist.</value></data>
   <data name="For the country: two-letter codes such as BE, NL (comparison 'is'); for the network: numbers such as 15169; for 'is a proxy': true or false." xml:space="preserve"><value>Für das Land: zweistellige Codes wie BE, NL (Vergleich „ist“); für das Netzwerk: Nummern wie 15169; für „ist ein Proxy“: true oder false.</value></data>
   <data name="For trying things out: staging certificates are not trusted by browsers." xml:space="preserve"><value>Zum Ausprobieren: Browser vertrauen Staging-Zertifikaten nicht.</value></data>
@@ -565,6 +577,8 @@
   <data name="Good" xml:space="preserve"><value>Gut</value></data>
   <data name="Good traffic" xml:space="preserve"><value>Guter Verkehr</value></data>
   <data name="Has not finished the setup (own password and two-factor sign-in) yet. The one-time password works until {0} UTC." xml:space="preserve"><value>Hat die Einrichtung (eigenes Passwort und Zwei-Faktor-Anmeldung) noch nicht abgeschlossen. Das Einmalpasswort gilt bis {0} UTC.</value></data>
+  <data name="How e-mail is sent" xml:space="preserve"><value>Wie E-Mails gesendet werden</value></data>
+  <data name="How to register the app in Microsoft Entra ID" xml:space="preserve"><value>So registrieren Sie die App in Microsoft Entra ID</value></data>
   <data name="HSTS" xml:space="preserve"><value>HSTS</value></data>
   <data name="HSTS on HTTPS" xml:space="preserve"><value>HSTS bei HTTPS</value></data>
   <data name="HSTS settings changed." xml:space="preserve"><value>HSTS-Einstellungen geändert.</value></data>
@@ -598,6 +612,7 @@
   <data name="I understand: delete it anyway" xml:space="preserve"><value>Verstanden: trotzdem löschen</value></data>
   <data name="Idle time (minutes)" xml:space="preserve"><value>Leerlaufzeit (Minuten)</value></data>
   <data name="If you did not expect this e-mail, ignore it: nobody can use the account without the one-time password." xml:space="preserve"><value>Wenn Sie diese E-Mail nicht erwartet haben, ignorieren Sie sie: Ohne das Einmalpasswort kann niemand das Konto nutzen.</value></data>
+  <data name="In the &lt;strong&gt;Microsoft Entra admin center&lt;/strong&gt;, open &lt;strong&gt;App registrations&lt;/strong&gt; and choose &lt;strong&gt;New registration&lt;/strong&gt;; a name such as WAF Gateway e-mail is enough, no redirect address." xml:space="preserve"><value>Öffnen Sie im &lt;strong&gt;Microsoft Entra Admin Center&lt;/strong&gt; &lt;strong&gt;App-Registrierungen&lt;/strong&gt; und wählen Sie &lt;strong&gt;Neue Registrierung&lt;/strong&gt;; ein Name wie WAF Gateway E-Mail genügt, ohne Umleitungsadresse.</value></data>
   <data name="Invitation" xml:space="preserve"><value>Einladung</value></data>
   <data name="Invitation expired" xml:space="preserve"><value>Einladung abgelaufen</value></data>
   <data name="Invite a user" xml:space="preserve"><value>Benutzer einladen</value></data>
@@ -695,6 +710,8 @@
   <data name="MAC address" xml:space="preserve"><value>MAC-Adresse</value></data>
   <data name="Mail server" xml:space="preserve"><value>Mailserver</value></data>
   <data name="Main navigation" xml:space="preserve"><value>Hauptnavigation</value></data>
+  <data name="Make a certificate" xml:space="preserve"><value>Ein Zertifikat erstellen</value></data>
+  <data name="Make a new certificate" xml:space="preserve"><value>Ein neues Zertifikat erstellen</value></data>
   <data name="Make new recovery codes" xml:space="preserve"><value>Neue Wiederherstellungscodes erstellen</value></data>
   <data name="Make the team" xml:space="preserve"><value>Team erstellen</value></data>
   <data name="Manage" xml:space="preserve"><value>Verwalten</value></data>
@@ -714,6 +731,9 @@
   <data name="Message for visitors" xml:space="preserve"><value>Nachricht für Besucher</value></data>
   <data name="Method" xml:space="preserve"><value>Methode</value></data>
   <data name="Methods" xml:space="preserve"><value>Methoden</value></data>
+  <data name="Microsoft 365 app" xml:space="preserve"><value>Microsoft 365-App</value></data>
+  <data name="Microsoft 365 with an app (Microsoft Graph)" xml:space="preserve"><value>Microsoft 365 mit einer App (Microsoft Graph)</value></data>
+  <data name="Microsoft 365: smtp.office365.com, port 587, STARTTLS, with SMTP sign-in switched on for the mailbox and an app password when it has two-factor sign-in. Microsoft is ending this way of signing in: prefer Microsoft 365 with an app." xml:space="preserve"><value>Microsoft 365: smtp.office365.com, Port 587, STARTTLS, mit für das Postfach eingeschalteter SMTP-Anmeldung und einem App-Kennwort, wenn es die Zwei-Faktor-Anmeldung hat. Microsoft beendet diese Art der Anmeldung: Nehmen Sie besser Microsoft 365 mit einer App.</value></data>
   <data name="Missing" xml:space="preserve"><value>Fehlt</value></data>
   <data name="Model" xml:space="preserve"><value>Modell</value></data>
   <data name="More filters" xml:space="preserve"><value>Weitere Filter</value></data>
@@ -751,6 +771,7 @@
   <data name="No bad requests in this period." xml:space="preserve"><value>Keine schlechten Anfragen in diesem Zeitraum.</value></data>
   <data name="No certificate was found in the PEM file (it should contain '-----BEGIN CERTIFICATE-----')." xml:space="preserve"><value>In der PEM-Datei wurde kein Zertifikat gefunden (sie sollte „-----BEGIN CERTIFICATE-----“ enthalten).</value></data>
   <data name="No certificate yet for {0}: add one on the &lt;a href=&quot;certificates&quot;&gt;Certificates&lt;/a&gt; page before redirecting to HTTPS." xml:space="preserve"><value>Noch kein Zertifikat für {0}: Fügen Sie auf der Seite &lt;a href="certificates"&gt;Zertifikate&lt;/a&gt; eines hinzu, bevor Sie zu HTTPS umleiten.</value></data>
+  <data name="No certificate yet. Make one here (recommended), or upload a PFX file with a private key." xml:space="preserve"><value>Noch kein Zertifikat. Erstellen Sie hier eines (empfohlen) oder laden Sie eine PFX-Datei mit privatem Schlüssel hoch.</value></data>
   <data name="No certificates uploaded." xml:space="preserve"><value>Keine Zertifikate hochgeladen.</value></data>
   <data name="No change proposed" xml:space="preserve"><value>Keine Änderung vorgeschlagen</value></data>
   <data name="No client address is sent anywhere. Locations already looked up are still shown." xml:space="preserve"><value>Es wird keine Client-Adresse gesendet. Bereits nachgeschlagene Standorte werden weiter angezeigt.</value></data>
@@ -804,6 +825,7 @@
   <data name="Not in a team. Add users to a team on the Teams page." xml:space="preserve"><value>In keinem Team. Fügen Sie Benutzer auf der Seite Teams zu einem Team hinzu.</value></data>
   <data name="Not issued yet" xml:space="preserve"><value>Noch nicht ausgestellt</value></data>
   <data name="Not needed for a PFX file, or when the key is in the certificate file." xml:space="preserve"><value>Nicht nötig für eine PFX-Datei oder wenn der Schlüssel in der Zertifikatsdatei steht.</value></data>
+  <data name="Not needed with a certificate. The secret's value, not its ID." xml:space="preserve"><value>Mit einem Zertifikat nicht nötig. Der Wert des Schlüssels, nicht seine ID.</value></data>
   <data name="not set" xml:space="preserve"><value>nicht festgelegt</value></data>
   <data name="Not set up" xml:space="preserve"><value>Nicht eingerichtet</value></data>
   <data name="Not yet" xml:space="preserve"><value>Noch nicht</value></data>
@@ -874,7 +896,9 @@
   <data name="Opens the IP block list with this source added; nothing changes until you save." xml:space="preserve"><value>Öffnet die IP-Sperrliste mit dieser Quelle; nichts ändert sich, bevor Sie speichern.</value></data>
   <data name="Optional: a key from ip2location.io allows more lookups. Stored encrypted on this machine; never shown again, never exported or included in backups." xml:space="preserve"><value>Optional: Ein Schlüssel von ip2location.io erlaubt mehr Abfragen. Verschlüsselt auf diesem Rechner gespeichert; nie wieder angezeigt, nie exportiert oder in Sicherungen aufgenommen.</value></data>
   <data name="Optional: with an API key from Anthropic, a Claude model can help you change the configuration. It only proposes changes; nothing is applied without your review." xml:space="preserve"><value>Optional: Mit einem API-Schlüssel von Anthropic kann ein Claude-Modell Ihnen helfen, die Konfiguration zu ändern. Es schlägt nur Änderungen vor; nichts wird ohne Ihre Prüfung angewendet.</value></data>
+  <data name="Or a domain of the tenant, e.g. contoso.onmicrosoft.com." xml:space="preserve"><value>Oder eine Domäne des Mandanten, z. B. contoso.onmicrosoft.com.</value></data>
   <data name="Or paste the JSON" xml:space="preserve"><value>Oder fügen Sie das JSON ein</value></data>
+  <data name="Or upload a PFX file" xml:space="preserve"><value>Oder laden Sie eine PFX-Datei hoch</value></data>
   <data name="Other" xml:space="preserve"><value>Sonstige</value></data>
   <data name="Other countries" xml:space="preserve"><value>Andere Länder</value></data>
   <data name="Other sessions signed out" xml:space="preserve"><value>Andere Sitzungen abgemeldet</value></data>
@@ -901,6 +925,7 @@
   <data name="Performance and history" xml:space="preserve"><value>Leistung und Verlauf</value></data>
   <data name="Period" xml:space="preserve"><value>Zeitraum</value></data>
   <data name="PermitLimit must be between 1 and {0} (was {1})." xml:space="preserve"><value>PermitLimit muss zwischen 1 und {0} liegen (war {1}).</value></data>
+  <data name="PFX file (.pfx or .p12)" xml:space="preserve"><value>PFX-Datei (.pfx oder .p12)</value></data>
   <data name="Places where attack detection is switched off, to allow a known false positive. Rules and rate limits still apply there. Add one from a blocked request in the &lt;a href=&quot;logs?show=Blocked&quot;&gt;request log&lt;/a&gt;, or directly." xml:space="preserve"><value>Stellen, an denen die Angriffserkennung ausgeschaltet ist, um einen bekannten Fehlalarm zu erlauben. Regeln und Ratenlimits gelten dort weiterhin. Fügen Sie eine aus einer blockierten Anfrage im &lt;a href="logs?show=Blocked"&gt;Anfrageprotokoll&lt;/a&gt; hinzu oder direkt.</value></data>
   <data name="Port" xml:space="preserve"><value>Port</value></data>
   <data name="Port {0}" xml:space="preserve"><value>Port {0}</value></data>
@@ -944,6 +969,8 @@
   <data name="Rate-limit counters kept in memory" xml:space="preserve"><value>Im Speicher gehaltene Ratenlimit-Zähler</value></data>
   <data name="Rate-limit templates" xml:space="preserve"><value>Vorlagen für Ratenlimits</value></data>
   <data name="Reason" xml:space="preserve"><value>Grund</value></data>
+  <data name="Recommended for Microsoft 365: works with two-factor sign-in and with SMTP sign-in switched off." xml:space="preserve"><value>Empfohlen für Microsoft 365: funktioniert mit Zwei-Faktor-Anmeldung und mit ausgeschalteter SMTP-Anmeldung.</value></data>
+  <data name="Recommended: limit the app to the sender's mailbox in Exchange Online (RBAC for Applications), so it cannot send as anyone else." xml:space="preserve"><value>Empfohlen: Beschränken Sie die App in Exchange Online auf das Postfach des Absenders (RBAC für Anwendungen), damit sie nicht im Namen anderer senden kann.</value></data>
   <data name="Recommended; required for remote access." xml:space="preserve"><value>Empfohlen; für den Fernzugriff erforderlich.</value></data>
   <data name="Reconnecting…" xml:space="preserve"><value>Neu verbinden…</value></data>
   <data name="Recovery code" xml:space="preserve"><value>Wiederherstellungscode</value></data>
@@ -974,9 +1001,11 @@
   <data name="Remove rule '{0}'" xml:space="preserve"><value>Regel „{0}“ entfernen</value></data>
   <data name="Remove setting: {0}" xml:space="preserve"><value>Einstellung entfernen: {0}</value></data>
   <data name="Remove target '{0}'" xml:space="preserve"><value>Ziel „{0}“ entfernen</value></data>
+  <data name="Remove the certificate" xml:space="preserve"><value>Zertifikat entfernen</value></data>
   <data name="Remove the key" xml:space="preserve"><value>Den Schlüssel entfernen</value></data>
   <data name="Remove the route from these first, or disable the route instead." xml:space="preserve"><value>Entfernen Sie die Route zuerst daraus oder deaktivieren Sie die Route stattdessen.</value></data>
   <data name="Remove the stored API key" xml:space="preserve"><value>Den gespeicherten API-Schlüssel entfernen</value></data>
+  <data name="Remove the stored client secret" xml:space="preserve"><value>Den gespeicherten geheimen Clientschlüssel entfernen</value></data>
   <data name="Remove the stored password" xml:space="preserve"><value>Gespeichertes Passwort entfernen</value></data>
   <data name="Removed" xml:space="preserve"><value>Entfernt</value></data>
   <data name="Repeat the new password" xml:space="preserve"><value>Neues Passwort wiederholen</value></data>
@@ -1174,9 +1203,12 @@
   <data name="Team {0}" xml:space="preserve"><value>Team {0}</value></data>
   <data name="Teams" xml:space="preserve"><value>Teams</value></data>
   <data name="Test e-mail from {0}" xml:space="preserve"><value>Test-E-Mail von {0}</value></data>
+  <data name="That is too long for a client secret." xml:space="preserve"><value>Das ist zu lang für einen geheimen Clientschlüssel.</value></data>
   <data name="That is too long for a password." xml:space="preserve"><value>Das ist zu lang für ein Passwort.</value></data>
   <data name="That is too long for a server name." xml:space="preserve"><value>Das ist zu lang für einen Servernamen.</value></data>
+  <data name="That is too long for a tenant." xml:space="preserve"><value>Das ist zu lang für einen Mandanten.</value></data>
   <data name="That is too long for a user name." xml:space="preserve"><value>Das ist zu lang für einen Benutzernamen.</value></data>
+  <data name="That is too long for an application ID." xml:space="preserve"><value>Das ist zu lang für eine Anwendungs-ID.</value></data>
   <data name="That is too long for an e-mail address." xml:space="preserve"><value>Das ist zu lang für eine E-Mail-Adresse.</value></data>
   <data name="That team does not exist (any more)." xml:space="preserve"><value>Dieses Team gibt es nicht (mehr).</value></data>
   <data name="That team does not exist." xml:space="preserve"><value>Dieses Team gibt es nicht.</value></data>
@@ -1192,6 +1224,10 @@
   <data name="The account on the mail server. Empty: no sign-in." xml:space="preserve"><value>Das Konto auf dem Mailserver. Leer: ohne Anmeldung.</value></data>
   <data name="The API key does not look like an ip2location.io key." xml:space="preserve"><value>Der API-Schlüssel sieht nicht wie ein Schlüssel von ip2location.io aus.</value></data>
   <data name="The API key is too long." xml:space="preserve"><value>Der API-Schlüssel ist zu lang.</value></data>
+  <data name="The certificate has expired." xml:space="preserve"><value>Das Zertifikat ist abgelaufen.</value></data>
+  <data name="The certificate is removed." xml:space="preserve"><value>Das Zertifikat ist entfernt.</value></data>
+  <data name="The certificate is saved. Download it and upload it to the app in Microsoft Entra ID." xml:space="preserve"><value>Das Zertifikat ist gespeichert. Laden Sie es herunter und in Microsoft Entra ID bei der App hoch.</value></data>
+  <data name="The certificate is set up below, after saving. With both, the certificate is used." xml:space="preserve"><value>Das Zertifikat richten Sie unten ein, nach dem Speichern. Sind beide vorhanden, wird das Zertifikat verwendet.</value></data>
   <data name="the client is a known proxy" xml:space="preserve"><value>der Client ist ein bekannter Proxy</value></data>
   <data name="The client is a known proxy, VPN or anonymizer" xml:space="preserve"><value>Der Client ist ein bekannter Proxy, VPN oder Anonymisierer</value></data>
   <data name="the client is not a known proxy" xml:space="preserve"><value>der Client ist kein bekannter Proxy</value></data>
@@ -1200,7 +1236,9 @@
   <data name="the country" xml:space="preserve"><value>das Land</value></data>
   <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>Die Anzahl der Abfragen pro Tag muss zwischen 1 und 10000000 liegen.</value></data>
   <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>Die Anzahl der Abfragen pro Tag muss zwischen 1 und {0} liegen.</value></data>
+  <data name="The file has no RSA private key: export the certificate with its private key." xml:space="preserve"><value>Die Datei hat keinen privaten RSA-Schlüssel: Exportieren Sie das Zertifikat mit seinem privaten Schlüssel.</value></data>
   <data name="The From address of the e-mails; the mail server must allow it." xml:space="preserve"><value>Die Absenderadresse der E-Mails; der Mailserver muss sie erlauben.</value></data>
+  <data name="The From address of the e-mails; the mail server must allow it. Microsoft 365: the address of a mailbox (a user or a shared mailbox)." xml:space="preserve"><value>Die Absenderadresse der E-Mails; der Mailserver muss sie erlauben. Microsoft 365: die Adresse eines Postfachs (eines Benutzers oder eines freigegebenen Postfachs).</value></data>
   <data name="The idle time and the maximum open time here are the defaults on the sign-in page: the visitor chooses there, within the same limits (1 to 60 minutes, 1 to 12 hours)." xml:space="preserve"><value>Leerlaufzeit und maximale Öffnungszeit hier sind die Vorgaben auf der Anmeldeseite: Der Besucher wählt dort, innerhalb derselben Grenzen (1 bis 60 Minuten, 1 bis 12 Stunden).</value></data>
   <data name="The idle time is between 1 and 60 minutes." xml:space="preserve"><value>Die Leerlaufzeit liegt zwischen 1 und 60 Minuten.</value></data>
   <data name="The invitation could not be sent: {0}" xml:space="preserve"><value>Die Einladung konnte nicht gesendet werden: {0}</value></data>
@@ -1212,6 +1250,7 @@
   <data name="The new route for the path gets the host names and backends of this route." xml:space="preserve"><value>Die neue Route für den Pfad erhält die Hostnamen und Backends dieser Route.</value></data>
   <data name="The one-time password is sent here." xml:space="preserve"><value>Das Einmalpasswort wird hierhin gesendet.</value></data>
   <data name="The people who can sign in. A WAF Administrator can use this whole admin UI; the role is held by a user directly or through a team. A new user gets an e-mail with a one-time password, and must then choose a password and set up two-factor sign-in. Other users cannot open this admin UI." xml:space="preserve"><value>Die Personen, die sich anmelden können. Ein WAF-Administrator kann diese gesamte Verwaltungsoberfläche nutzen; die Rolle hat ein Benutzer direkt oder über ein Team. Ein neuer Benutzer erhält eine E-Mail mit einem Einmalpasswort und muss dann ein Passwort wählen und die Zwei-Faktor-Anmeldung einrichten. Andere Benutzer können diese Oberfläche nicht öffnen.</value></data>
+  <data name="The PFX file could not be read: check the file and its password." xml:space="preserve"><value>Die PFX-Datei konnte nicht gelesen werden: Prüfen Sie die Datei und ihr Kennwort.</value></data>
   <data name="The protected routes you signed in on and whose access has not ended yet. Close one when you are done: the next request to it needs a new sign-in, also in another browser." xml:space="preserve"><value>Die geschützten Routen, auf denen Sie sich angemeldet haben und deren Zugang noch nicht abgelaufen ist. Schließen Sie eine, wenn Sie fertig sind: Die nächste Anfrage verlangt eine neue Anmeldung, auch in einem anderen Browser.</value></data>
   <data name="the region" xml:space="preserve"><value>die Region</value></data>
   <data name="The settings stay on this machine: they are not part of configuration versions, exports or backups. The password is stored encrypted and never shown again." xml:space="preserve"><value>Die Einstellungen bleiben auf diesem Rechner: Sie sind nicht Teil von Konfigurationsversionen, Exporten oder Sicherungen. Das Passwort wird verschlüsselt gespeichert und nie wieder angezeigt.</value></data>
@@ -1230,6 +1269,8 @@
   <data name="This team is the only administrator access: it cannot be emptied." xml:space="preserve"><value>Dieses Team ist der einzige Administratorzugang: Es kann nicht geleert werden.</value></data>
   <data name="This user is named on the sign-in of route {1}. Nobody gets in through the name any more once the user is deleted, and a new user with the same name would get the access back." xml:space="preserve"><value>Dieser Benutzer steht bei der Anmeldung der Route {1}. Nach dem Löschen kommt niemand mehr über den Namen hinein, und ein neuer Benutzer mit demselben Namen bekäme den Zugang zurück.</value></data>
   <data name="This user is named on the sign-in of routes {1}. Nobody gets in through the name any more once the user is deleted, and a new user with the same name would get the access back." xml:space="preserve"><value>Dieser Benutzer steht bei der Anmeldung der Routen {1}. Nach dem Löschen kommt niemand mehr über den Namen hinein, und ein neuer Benutzer mit demselben Namen bekäme den Zugang zurück.</value></data>
+  <data name="Through an SMTP server" xml:space="preserve"><value>Über einen SMTP-Server</value></data>
+  <data name="Thumbprint" xml:space="preserve"><value>Fingerabdruck</value></data>
   <data name="Tick the box to confirm: the team is named on the sign-in of a route." xml:space="preserve"><value>Haken Sie das Kästchen zur Bestätigung an: Das Team steht bei der Anmeldung einer Route.</value></data>
   <data name="Tick the box to confirm: the user is named on the sign-in of a route." xml:space="preserve"><value>Haken Sie das Kästchen zur Bestätigung an: Der Benutzer steht bei der Anmeldung einer Route.</value></data>
   <data name="TLS from the start (usually port 465)" xml:space="preserve"><value>TLS von Anfang an (meist Port 465)</value></data>
@@ -1438,6 +1479,8 @@
   <data name="Two-factor sign-in:" xml:space="preserve"><value>Zwei-Faktor-Anmeldung:</value></data>
   <data name="Two-letter codes, one per line or separated by commas, e.g. BE, NL. Only visitors from these countries may open the path." xml:space="preserve"><value>Zweistellige Codes, einer pro Zeile oder durch Kommas getrennt, z. B. BE, NL. Nur Besucher aus diesen Ländern dürfen den Pfad öffnen.</value></data>
   <data name="Unavailable: public traffic is refused" xml:space="preserve"><value>Nicht verfügbar: öffentlicher Verkehr wird abgelehnt</value></data>
+  <data name="Under &lt;strong&gt;API permissions&lt;/strong&gt;, add &lt;strong&gt;Microsoft Graph&lt;/strong&gt;, &lt;strong&gt;Application permissions&lt;/strong&gt;, &lt;strong&gt;Mail.Send&lt;/strong&gt;, and choose &lt;strong&gt;Grant admin consent&lt;/strong&gt;." xml:space="preserve"><value>Fügen Sie unter &lt;strong&gt;API-Berechtigungen&lt;/strong&gt; &lt;strong&gt;Microsoft Graph&lt;/strong&gt;, &lt;strong&gt;Anwendungsberechtigungen&lt;/strong&gt;, &lt;strong&gt;Mail.Send&lt;/strong&gt; hinzu und wählen Sie &lt;strong&gt;Administratorzustimmung erteilen&lt;/strong&gt;.</value></data>
+  <data name="Under &lt;strong&gt;Certificates &amp;amp; secrets&lt;/strong&gt;, upload the certificate of this page (recommended: its private key stays on this machine), or make a client secret and copy its value." xml:space="preserve"><value>Laden Sie unter &lt;strong&gt;Zertifikate und Geheimnisse&lt;/strong&gt; das Zertifikat dieser Seite hoch (empfohlen: sein privater Schlüssel bleibt auf diesem Rechner) oder erstellen Sie einen geheimen Clientschlüssel und kopieren Sie seinen Wert.</value></data>
   <data name="Undo (restore version {0})" xml:space="preserve"><value>Rückgängig machen (Version {0} wiederherstellen)</value></data>
   <data name="Undone" xml:space="preserve"><value>Rückgängig gemacht</value></data>
   <data name="Undone: version {0} restored the configuration of version {1}." xml:space="preserve"><value>Rückgängig gemacht: Version {0} hat die Konfiguration von Version {1} wiederhergestellt.</value></data>
@@ -1449,6 +1492,7 @@
   <data name="Update preview" xml:space="preserve"><value>Vorschau aktualisieren</value></data>
   <data name="Upload" xml:space="preserve"><value>Hochladen</value></data>
   <data name="Upload a certificate" xml:space="preserve"><value>Ein Zertifikat hochladen</value></data>
+  <data name="Upload this file to the app in Microsoft Entra ID, under Certificates &amp; secrets. It holds no secret: the private key stays on this machine." xml:space="preserve"><value>Laden Sie diese Datei in Microsoft Entra ID bei der App unter Zertifikate und Geheimnisse hoch. Sie enthält kein Geheimnis: Der private Schlüssel bleibt auf diesem Rechner.</value></data>
   <data name="Upload your own certificate as a PFX file (with its password) or as PEM files (certificate, with its chain, and private key). Private keys are stored encrypted. Then choose the host names it is used for; a wildcard certificate (*.example.com) can serve every host name one level below it." xml:space="preserve"><value>Laden Sie Ihr eigenes Zertifikat als PFX-Datei (mit Passwort) oder als PEM-Dateien (Zertifikat mit Kette und privater Schlüssel) hoch. Private Schlüssel werden verschlüsselt gespeichert. Wählen Sie dann die Hostnamen, für die es verwendet wird; ein Wildcard-Zertifikat (*.example.com) kann jeden Hostnamen eine Ebene darunter bedienen.</value></data>
   <data name="Uploaded" xml:space="preserve"><value>Hochgeladen</value></data>
   <data name="Uploaded certificates" xml:space="preserve"><value>Hochgeladene Zertifikate</value></data>
@@ -1559,6 +1603,7 @@
   <data name="Would be blocked" xml:space="preserve"><value>Würde blockiert</value></data>
   <data name="Would be blocked (detection only)" xml:space="preserve"><value>Würden blockiert (nur erkennen)</value></data>
   <data name="Would block" xml:space="preserve"><value>Würde blockieren</value></data>
+  <data name="Write the client secret on one line." xml:space="preserve"><value>Schreiben Sie den geheimen Clientschlüssel in eine Zeile.</value></data>
   <data name="Write the message on one line." xml:space="preserve"><value>Schreiben Sie die Nachricht in eine Zeile.</value></data>
   <data name="Write the name on one line." xml:space="preserve"><value>Schreiben Sie den Namen in eine Zeile.</value></data>
   <data name="Write the user name and the password on one line." xml:space="preserve"><value>Schreiben Sie Benutzername und Passwort jeweils in eine Zeile.</value></data>

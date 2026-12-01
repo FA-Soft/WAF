@@ -140,6 +140,12 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
             entity.Property(m => m.FromAddress).IsRequired().HasMaxLength(FASoft.Waf.Data.MailSettings.MaxAddressLength);
             entity.Property(m => m.FromName).IsRequired().HasMaxLength(FASoft.Waf.Data.MailSettings.MaxNameLength);
             entity.Property(m => m.BaseAddress).IsRequired().HasMaxLength(FASoft.Waf.Data.MailSettings.MaxBaseAddressLength);
+            entity.Property(m => m.Provider).IsRequired().HasConversion<string>().HasMaxLength(16).HasDefaultValue(MailProvider.Smtp);
+            entity.Property(m => m.TenantId).IsRequired().HasMaxLength(FASoft.Waf.Data.MailSettings.MaxIdLength).HasDefaultValue(string.Empty);
+            entity.Property(m => m.ClientId).IsRequired().HasMaxLength(FASoft.Waf.Data.MailSettings.MaxIdLength).HasDefaultValue(string.Empty);
+            entity.Property(m => m.ProtectedClientSecret).IsRequired().HasDefaultValue(Array.Empty<byte>());
+            entity.Property(m => m.ProtectedCertificate).IsRequired().HasDefaultValue(Array.Empty<byte>());
+            entity.Property(m => m.CertificateThumbprint).IsRequired().HasMaxLength(64).HasDefaultValue(string.Empty);
             entity.Property(m => m.UpdatedBy).IsRequired().HasMaxLength(256);
         });
 

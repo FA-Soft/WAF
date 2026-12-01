@@ -73,8 +73,8 @@ else if (_active is not null)
                     </td>
                     <td>@(routes.Count == 0 ? Text.T("No routes") : string.Join(", ", routes))</td>
                     <td><div class="row-actions">
-                        <a href="@($"targets/{Uri.EscapeDataString(target.Name)}/edit")">@T("Edit")</a>
-                        <a href="@($"targets/{Uri.EscapeDataString(target.Name)}/delete")">@T("Delete")</a>
+                        <ActionIcon Kind="ActionIconKind.Edit" Of="@target.Name" Href="@($"targets/{Uri.EscapeDataString(target.Name)}/edit")" />
+                        <ActionIcon Kind="ActionIconKind.Delete" Of="@target.Name" Href="@($"targets/{Uri.EscapeDataString(target.Name)}/delete")" />
                     </div></td>
                 </tr>
             }

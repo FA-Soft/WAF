@@ -15,7 +15,7 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129185047_AddMailSettings";
+    public override string LastMigrationId => "20261201073053_AddMailApp";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -306,6 +306,23 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(300)
                     .HasColumnType("TEXT");
 
+                b.Property<DateTime?>("CertificateNotAfterUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("CertificateThumbprint")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("");
+
+                b.Property<string>("ClientId")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("");
+
                 b.Property<string>("FromAddress")
                     .IsRequired()
                     .HasMaxLength(254)
@@ -324,14 +341,40 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Port")
                     .HasColumnType("INTEGER");
 
+                b.Property<byte[]>("ProtectedCertificate")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("BLOB")
+                    .HasDefaultValue(new byte[0]);
+
+                b.Property<byte[]>("ProtectedClientSecret")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("BLOB")
+                    .HasDefaultValue(new byte[0]);
+
                 b.Property<byte[]>("ProtectedPassword")
                     .IsRequired()
                     .HasColumnType("BLOB");
+
+                b.Property<string>("Provider")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(16)
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("Smtp");
 
                 b.Property<string>("Security")
                     .IsRequired()
                     .HasMaxLength(16)
                     .HasColumnType("TEXT");
+
+                b.Property<string>("TenantId")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedAtUtc")
                     .HasColumnType("TEXT");

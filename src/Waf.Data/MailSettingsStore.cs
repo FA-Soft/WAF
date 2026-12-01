@@ -16,10 +16,23 @@ public enum MailSecurity
     None,
 }
 
+/// <summary>How e-mail is sent.</summary>
+public enum MailProvider
+{
+    /// <summary>Through an SMTP server, with a user name and password (or none, for a local relay).</summary>
+    Smtp,
+
+    /// <summary>
+    /// Through Microsoft 365 with an app registered in Microsoft Entra ID (Microsoft Graph, permission Mail.Send): the
+    /// app signs in with its own client secret or certificate, so no user password and no two-factor sign-in are involved.
+    /// </summary>
+    Microsoft365,
+}
+
 /// <summary>
-/// The e-mail settings (one row in <c>config.db</c>): the SMTP server, the account (password encrypted) and the
-/// sender. Machine-local like the AI key: never part of configuration versions, exports, backups or the AI summary.
-/// No row: e-mail is not set up.
+/// The e-mail settings (one row in <c>config.db</c>): the SMTP server and account, or the Microsoft 365 app (its secret
+/// and certificate encrypted), and the sender. Machine-local like the AI key: never part of configuration versions,
+/// exports, backups or the AI summary. No row: e-mail is not set up.
 /// </summary>
 public sealed class MailSettings
 {
@@ -29,8 +42,29 @@ public sealed class MailSettings
     public const int MaxAddressLength = 254;
     public const int MaxNameLength = 100;
     public const int MaxBaseAddressLength = 300;
+    public const int MaxIdLength = 100;
 
     public int Id { get; set; } = SingletonId;
+
+    public MailProvider Provider { get; set; } = MailProvider.Smtp;
+
+    /// <summary>Microsoft 365: the directory (tenant) ID or a domain of the tenant, e.g. <c>contoso.onmicrosoft.com</c>.</summary>
+    public string TenantId { get; set; } = string.Empty;
+
+    /// <summary>Microsoft 365: the application (client) ID of the app registration.</summary>
+    public string ClientId { get; set; } = string.Empty;
+
+    /// <summary>Microsoft 365: the app's client secret, encrypted; empty without one.</summary>
+    public byte[] ProtectedClientSecret { get; set; } = [];
+
+    /// <summary>Microsoft 365: the app's certificate with its private key (PKCS#12 without password), encrypted; empty without one.</summary>
+    public byte[] ProtectedCertificate { get; set; } = [];
+
+    /// <summary>The SHA-1 thumbprint of that certificate, as Entra ID shows it; empty without one.</summary>
+    public string CertificateThumbprint { get; set; } = string.Empty;
+
+    /// <summary>Until when that certificate is valid.</summary>
+    public DateTime? CertificateNotAfterUtc { get; set; }
 
     public string Host { get; set; } = string.Empty;
 
@@ -61,16 +95,44 @@ public sealed class MailSettings
     public string UpdatedBy { get; set; } = string.Empty;
 }
 
-/// <summary>The e-mail settings without the password.</summary>
+/// <summary>The e-mail settings without the password, the client secret and the certificate's key.</summary>
 public sealed record MailSettingsInfo(
     string Host, int Port, MailSecurity Security, string UserName, bool HasPassword, string FromAddress, string FromName, string BaseAddress,
     DateTime? UpdatedAtUtc, string UpdatedBy)
 {
     public static MailSettingsInfo NotSetUp { get; } = new(string.Empty, 587, MailSecurity.StartTls, string.Empty, false, string.Empty, "WAF Gateway", string.Empty, null, string.Empty);
 
-    /// <summary>Whether e-mail can be sent: a server and a sender.</summary>
-    public bool IsSetUp => Host.Length > 0 && FromAddress.Length > 0;
+    public MailProvider Provider { get; init; } = MailProvider.Smtp;
+
+    public string TenantId { get; init; } = string.Empty;
+
+    public string ClientId { get; init; } = string.Empty;
+
+    public bool HasClientSecret { get; init; }
+
+    /// <summary>The app's certificate (its thumbprint); empty without one.</summary>
+    public string CertificateThumbprint { get; init; } = string.Empty;
+
+    public DateTime? CertificateNotAfterUtc { get; init; }
+
+    public bool HasCertificate => CertificateThumbprint.Length > 0;
+
+    /// <summary>
+    /// Whether e-mail can be sent: a sender, and a server (SMTP) or the app with a secret or a certificate (Microsoft 365).
+    /// </summary>
+    public bool IsSetUp => FromAddress.Length > 0 && (Provider == MailProvider.Microsoft365
+        ? TenantId.Length > 0 && ClientId.Length > 0 && (HasClientSecret || HasCertificate)
+        : Host.Length > 0);
+
+    /// <summary>Where e-mail goes through, for the page: "smtp.example.com:587" or "Microsoft 365 (app …)".</summary>
+    public string Via => Provider == MailProvider.Microsoft365 ? $"Microsoft 365 ({ClientId})" : $"{Host}:{Port}";
 }
+
+/// <summary>What the E-mail settings page saves (secrets: a new value, or null to keep the stored one).</summary>
+public sealed record MailSettingsInput(
+    MailProvider Provider, string Host, int Port, MailSecurity Security, string UserName, string? Password, bool RemovePassword,
+    string TenantId, string ClientId, string? ClientSecret, bool RemoveClientSecret,
+    string FromAddress, string FromName, string BaseAddress);
 
 /// <summary>Reads and writes <see cref="MailSettings"/>.</summary>
 public sealed class MailSettingsStore(IDbContextFactory<ConfigDbContext> contexts, IApiKeyProtector protector, TimeProvider time)
@@ -88,35 +150,75 @@ public sealed class MailSettingsStore(IDbContextFactory<ConfigDbContext> context
 
     public async Task<MailSettingsInfo> GetAsync(CancellationToken cancellationToken)
     {
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-        var s = await db.MailSettings.AsNoTracking().FirstOrDefaultAsync(m => m.Id == MailSettings.SingletonId, cancellationToken).ConfigureAwait(false);
-        return s is null
-            ? MailSettingsInfo.NotSetUp
-            : new MailSettingsInfo(s.Host, s.Port, s.Security, s.UserName, s.ProtectedPassword.Length > 0, s.FromAddress, s.FromName, s.BaseAddress, s.UpdatedAtUtc, s.UpdatedBy);
+        var s = await ReadAsync(cancellationToken).ConfigureAwait(false);
+        return s is null ? MailSettingsInfo.NotSetUp : Info(s);
     }
 
     /// <summary>The decrypted password; null without one.</summary>
-    public async Task<string?> GetPasswordAsync(CancellationToken cancellationToken)
-    {
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
-        var s = await db.MailSettings.AsNoTracking().FirstOrDefaultAsync(m => m.Id == MailSettings.SingletonId, cancellationToken).ConfigureAwait(false);
-        return s is null || s.ProtectedPassword.Length == 0 ? null : System.Text.Encoding.UTF8.GetString(protector.Unprotect(s.ProtectedPassword));
-    }
+    public async Task<string?> GetPasswordAsync(CancellationToken cancellationToken) =>
+        Text((await ReadAsync(cancellationToken).ConfigureAwait(false))?.ProtectedPassword);
+
+    /// <summary>The decrypted client secret of the Microsoft 365 app; null without one.</summary>
+    public async Task<string?> GetClientSecretAsync(CancellationToken cancellationToken) =>
+        Text((await ReadAsync(cancellationToken).ConfigureAwait(false))?.ProtectedClientSecret);
+
+    /// <summary>The Microsoft 365 app's certificate with its private key (PKCS#12, no password); null without one.</summary>
+    public async Task<byte[]?> GetCertificateAsync(CancellationToken cancellationToken) =>
+        (await ReadAsync(cancellationToken).ConfigureAwait(false)) is { ProtectedCertificate.Length: > 0 } s ? protector.Unprotect(s.ProtectedCertificate) : null;
 
     /// <summary>
-    /// Saves the settings (already checked by the caller). <paramref name="password"/>: a new password (null or empty
-    /// keeps the stored one); <paramref name="removePassword"/> removes it.
+    /// Saves the settings (already checked by the caller). A secret that is null or empty keeps the stored one; the
+    /// Remove flags remove it. The certificate is kept (see <see cref="SaveCertificateAsync"/>).
     /// </summary>
-    public async Task SaveAsync(
-        string host, int port, MailSecurity security, string userName, string? password, bool removePassword,
-        string fromAddress, string fromName, string baseAddress, string updatedBy, CancellationToken cancellationToken)
+    public async Task SaveAsync(MailSettingsInput input, string updatedBy, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(host);
-        if (port is < 1 or > 65535)
+        ArgumentNullException.ThrowIfNull(input);
+        if (input.Port is < 1 or > 65535)
         {
-            throw new ArgumentOutOfRangeException(nameof(port));
+            throw new ArgumentOutOfRangeException(nameof(input), "The port must be between 1 and 65535.");
         }
 
+        await ChangeAsync(s =>
+        {
+            s.Provider = input.Provider;
+            s.Host = (input.Host ?? string.Empty).Trim();
+            s.Port = input.Port;
+            s.Security = input.Security;
+            s.UserName = (input.UserName ?? string.Empty).Trim();
+            s.TenantId = (input.TenantId ?? string.Empty).Trim();
+            s.ClientId = (input.ClientId ?? string.Empty).Trim();
+            s.FromAddress = (input.FromAddress ?? string.Empty).Trim();
+            s.FromName = (input.FromName ?? string.Empty).Trim();
+            s.BaseAddress = (input.BaseAddress ?? string.Empty).Trim().TrimEnd('/');
+            s.ProtectedPassword = Secret(s.ProtectedPassword, input.Password, input.RemovePassword);
+            s.ProtectedClientSecret = Secret(s.ProtectedClientSecret, input.ClientSecret?.Trim(), input.RemoveClientSecret);
+        }, updatedBy, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Stores the Microsoft 365 app's certificate (PKCS#12 with its private key, no password), encrypted.</summary>
+    public Task SaveCertificateAsync(byte[] pkcs12, string thumbprint, DateTime notAfterUtc, string updatedBy, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pkcs12);
+        ArgumentException.ThrowIfNullOrEmpty(thumbprint);
+        return ChangeAsync(s =>
+        {
+            s.ProtectedCertificate = protector.Protect(pkcs12);
+            s.CertificateThumbprint = thumbprint;
+            s.CertificateNotAfterUtc = notAfterUtc;
+        }, updatedBy, cancellationToken);
+    }
+
+    /// <summary>Removes the Microsoft 365 app's certificate.</summary>
+    public Task RemoveCertificateAsync(string updatedBy, CancellationToken cancellationToken) =>
+        ChangeAsync(s =>
+        {
+            s.ProtectedCertificate = [];
+            s.CertificateThumbprint = string.Empty;
+            s.CertificateNotAfterUtc = null;
+        }, updatedBy, cancellationToken);
+
+    private async Task ChangeAsync(Action<MailSettings> change, string updatedBy, CancellationToken cancellationToken)
+    {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         var s = await db.MailSettings.FirstOrDefaultAsync(m => m.Id == MailSettings.SingletonId, cancellationToken).ConfigureAwait(false);
         if (s is null)
@@ -125,25 +227,34 @@ public sealed class MailSettingsStore(IDbContextFactory<ConfigDbContext> context
             db.MailSettings.Add(s);
         }
 
-        s.Host = host.Trim();
-        s.Port = port;
-        s.Security = security;
-        s.UserName = (userName ?? string.Empty).Trim();
-        s.FromAddress = (fromAddress ?? string.Empty).Trim();
-        s.FromName = (fromName ?? string.Empty).Trim();
-        s.BaseAddress = (baseAddress ?? string.Empty).Trim().TrimEnd('/');
-        if (removePassword)
-        {
-            s.ProtectedPassword = [];
-        }
-        else if (!string.IsNullOrEmpty(password))
-        {
-            s.ProtectedPassword = protector.Protect(System.Text.Encoding.UTF8.GetBytes(password));
-        }
-
+        change(s);
         s.UpdatedAtUtc = time.GetUtcNow().UtcDateTime;
         s.UpdatedBy = updatedBy;
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        Saved?.Invoke(new MailSettingsInfo(s.Host, s.Port, s.Security, s.UserName, s.ProtectedPassword.Length > 0, s.FromAddress, s.FromName, s.BaseAddress, s.UpdatedAtUtc, s.UpdatedBy));
+        Saved?.Invoke(Info(s));
     }
+
+    private async Task<MailSettings?> ReadAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        return await db.MailSettings.AsNoTracking().FirstOrDefaultAsync(m => m.Id == MailSettings.SingletonId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>A secret as stored: removed, replaced by a new value, or kept.</summary>
+    private byte[] Secret(byte[] stored, string? value, bool remove) =>
+        remove ? [] : string.IsNullOrEmpty(value) ? stored : protector.Protect(System.Text.Encoding.UTF8.GetBytes(value));
+
+    private string? Text(byte[]? protectedValue) =>
+        protectedValue is not { Length: > 0 } ? null : System.Text.Encoding.UTF8.GetString(protector.Unprotect(protectedValue));
+
+    private static MailSettingsInfo Info(MailSettings s) =>
+        new(s.Host, s.Port, s.Security, s.UserName, s.ProtectedPassword.Length > 0, s.FromAddress, s.FromName, s.BaseAddress, s.UpdatedAtUtc, s.UpdatedBy)
+        {
+            Provider = s.Provider,
+            TenantId = s.TenantId,
+            ClientId = s.ClientId,
+            HasClientSecret = s.ProtectedClientSecret.Length > 0,
+            CertificateThumbprint = s.CertificateThumbprint,
+            CertificateNotAfterUtc = s.CertificateNotAfterUtc,
+        };
 }

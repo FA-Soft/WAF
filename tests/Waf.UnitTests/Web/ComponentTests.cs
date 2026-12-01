@@ -39,6 +39,27 @@ public sealed class ComponentTests : BunitContext
     }
 
     [Fact]
+    public void An_action_icon_is_a_link_or_a_button_named_for_screen_readers()
+    {
+        var edit = Render<ActionIcon>(parameters => parameters.Add(p => p.Kind, ActionIconKind.Edit).Add(p => p.Of, "api").Add(p => p.Href, "routes/api/edit"));
+        var link = edit.Find("a.icon-button");
+        Assert.Equal("routes/api/edit", link.GetAttribute("href"));
+        Assert.Equal("Edit: api", link.GetAttribute("aria-label"));
+        Assert.Equal("Edit", link.GetAttribute("title"));
+        Assert.Equal("true", link.QuerySelector("svg")!.GetAttribute("aria-hidden"));
+        Assert.Empty(link.TextContent.Trim()); // only the icon shows
+
+        var delete = Render<ActionIcon>(parameters => parameters.Add(p => p.Kind, ActionIconKind.Delete).Add(p => p.Of, "api"));
+        var button = delete.Find("button[type='submit'].icon-button.icon-button-danger");
+        Assert.Equal("Delete: api", button.GetAttribute("aria-label"));
+        Assert.False(button.HasAttribute("disabled"));
+
+        var refused = Render<ActionIcon>(parameters => parameters.Add(p => p.Kind, ActionIconKind.Remove).Add(p => p.Of, "carol").Add(p => p.DisabledReason, "The last administrator."));
+        Assert.True(refused.Find("button").HasAttribute("disabled"));
+        Assert.Equal("The last administrator.", refused.Find("button").GetAttribute("title"));
+    }
+
+    [Fact]
     public void FormField_without_help_renders_no_help_text()
     {
         var field = Render<FormField<string>>(parameters => parameters.Add(p => p.Id, "x").Add(p => p.Label, "X"));

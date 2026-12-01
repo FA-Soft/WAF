@@ -11,15 +11,16 @@ using MailMessage = FASoft.Waf.Web.MailMessage;
 namespace FASoft.Waf.Host.Hosting;
 
 /// <summary>
-/// Sends e-mail through the SMTP server of the E-mail settings (MailKit): STARTTLS, TLS from the start, or (only for a
-/// local relay) no encryption. One message per call, to one address, with a time-out, one retry when the connection
-/// failed, and at most <see cref="MaxPerHour"/> messages per hour, so the feature cannot be used to send floods.
+/// Sends e-mail as the E-mail settings say: through an SMTP server (MailKit: STARTTLS, TLS from the start, or only for a
+/// local relay no encryption), or through Microsoft 365 as an app (<see cref="MicrosoftGraphMail"/>). One message per
+/// call, to one address, with a time-out, one retry when the connection failed, and at most <see cref="MaxPerHour"/>
+/// messages per hour, so the feature cannot be used to send floods.
 /// </summary>
 /// <remarks>
-/// The errors it throws are plain-language and never contain the password. Each message is logged with its receiver
-/// and subject, never its body (it may hold a one-time password).
+/// The errors it throws are plain-language and never contain the password or secret. Each message is logged with its
+/// receiver and subject, never its body (it may hold a one-time password).
 /// </remarks>
-internal sealed partial class SmtpMailSender(MailSettingsStore store, TimeProvider time, ILogger<SmtpMailSender> logger) : IMailSender, IHostedService
+internal sealed partial class SmtpMailSender(MailSettingsStore store, TimeProvider time, ILogger<SmtpMailSender> logger, MicrosoftGraphMail graph) : IMailSender, IHostedService
 {
     /// <summary>The most messages per hour.</summary>
     public const int MaxPerHour = 30;
@@ -67,6 +68,12 @@ internal sealed partial class SmtpMailSender(MailSettingsStore store, TimeProvid
         }
 
         TakeOne();
+        if (settings.Provider == MailProvider.Microsoft365)
+        {
+            await SendWithMicrosoft365Async(settings, message, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         var mime = new MimeMessage();
         mime.From.Add(new MailboxAddress(settings.FromName.Length == 0 ? settings.FromAddress : settings.FromName, settings.FromAddress));
         mime.To.Add(MailboxAddress.Parse(message.To));
@@ -91,6 +98,44 @@ internal sealed partial class SmtpMailSender(MailSettingsStore store, TimeProvid
                 var reason = Describe(ex, settings);
                 LogFailed(logger, message.To, message.Subject, reason);
                 throw new InvalidOperationException(reason, ex);
+            }
+        }
+    }
+
+    private async Task SendWithMicrosoft365Async(MailSettingsInfo settings, MailMessage message, CancellationToken cancellationToken)
+    {
+        var secret = settings.HasClientSecret ? await store.GetClientSecretAsync(cancellationToken).ConfigureAwait(false) : null;
+        var certificate = settings.HasCertificate ? await store.GetCertificateAsync(cancellationToken).ConfigureAwait(false) : null;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter(Timeout);
+                await graph.SendAsync(settings, secret, certificate, message.To, message.Subject, message.Body, timeout.Token).ConfigureAwait(false);
+                LogSent(logger, message.To, message.Subject);
+                return;
+            }
+            catch (MailServiceException ex) when (attempt == 1 && ex.Temporary && !cancellationToken.IsCancellationRequested)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2), time, cancellationToken).ConfigureAwait(false);
+            }
+            catch (MailServiceException ex)
+            {
+                LogFailed(logger, message.To, message.Subject, ex.Message);
+                throw new InvalidOperationException(ex.Message, ex);
+            }
+            catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                const string Reason = "Microsoft 365 did not answer in time.";
+                LogFailed(logger, message.To, message.Subject, Reason);
+                throw new InvalidOperationException(Reason, ex);
+            }
+            catch (System.Security.Cryptography.CryptographicException ex)
+            {
+                const string Reason = "The app's certificate could not be used: upload it again, or make a new one.";
+                LogFailed(logger, message.To, message.Subject, Reason);
+                throw new InvalidOperationException(Reason, ex);
             }
         }
     }
@@ -143,6 +188,8 @@ internal sealed partial class SmtpMailSender(MailSettingsStore store, TimeProvid
     /// <summary>What went wrong, in plain words (never with the password).</summary>
     private static string Describe(Exception ex, MailSettingsInfo settings) => ex switch
     {
+        MailKit.Security.AuthenticationException when IsMicrosoft365(settings.Host) =>
+            "Microsoft 365 refused the user name or password. Sign-in with a password over SMTP is usually switched off there (and does not work with two-factor sign-in): choose \"Microsoft 365 with an app\" as the way of sending.",
         MailKit.Security.AuthenticationException => "The mail server refused the user name or password.",
         SslHandshakeException => $"The secure connection to {settings.Host}:{settings.Port} failed: the server's certificate or the security setting (STARTTLS or TLS) does not match.",
         SocketException socket => $"Could not connect to {settings.Host}:{settings.Port}: {socket.Message}",
@@ -151,6 +198,10 @@ internal sealed partial class SmtpMailSender(MailSettingsStore store, TimeProvid
         NotSupportedException => "The mail server does not support the chosen security; try STARTTLS on port 587 or TLS on port 465.",
         _ => ex.Message,
     };
+
+    /// <summary>Microsoft 365's SMTP servers (smtp.office365.com, the tenant's mail.protection.outlook.com and the like).</summary>
+    internal static bool IsMicrosoft365(string host) =>
+        host.EndsWith("office365.com", StringComparison.OrdinalIgnoreCase) || host.EndsWith("outlook.com", StringComparison.OrdinalIgnoreCase);
 
     [LoggerMessage(EventId = 640, Level = LogLevel.Information, Message = "E-mail sent to {To}: {Subject}")]
     private static partial void LogSent(ILogger logger, string to, string subject);

@@ -25,7 +25,19 @@ public static class AdminDownloads
         // [FromForm] parameters make these endpoints require a valid antiforgery token.
         endpoints.MapPost(ConfigurationPath, ExportConfigurationAsync);
         endpoints.MapPost(BackupPath, ExportBackupAsync);
+        endpoints.MapGet(MailCertificatePath, MailCertificateAsync);
         return endpoints;
+    }
+
+    /// <summary>The public part of the Microsoft 365 app's certificate (no secret in it), to upload to Entra ID.</summary>
+    public const string MailCertificatePath = "/email/app-certificate.cer";
+
+    private static async Task<IResult> MailCertificateAsync(MailSettingsStore store, CancellationToken cancellationToken)
+    {
+        var certificate = await store.GetCertificateAsync(cancellationToken).ConfigureAwait(false);
+        return certificate is null
+            ? Results.NotFound("No certificate is set up.")
+            : Results.File(MailCertificates.PublicPart(certificate), "application/pkix-cert", "waf-gateway-email.cer");
     }
 
     /// <summary>The active configuration, or <paramref name="version"/>, as a JSON file.</summary>

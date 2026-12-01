@@ -86,7 +86,7 @@ else
                         @member.UserName
                         <form method="post" @formname="@($"remove-member-{id}")" @onsubmit="() => RemoveAsync(id, member.UserName)" data-enhance class="inline-form">
                             <AntiforgeryToken />
-                            <button type="submit" class="link-button" disabled="@(why is not null)" title="@(why is null ? null : Message(why))">@T("Remove")</button>
+                            <ActionIcon Kind="ActionIconKind.Remove" Of="@member.UserName" DisabledReason="@(why is null ? null : Message(why))" />
                         </form>
                         @if (why is not null)
                         {

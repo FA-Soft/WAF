@@ -116,9 +116,9 @@ public sealed class LocationBacklogTests : IDisposable
         _time.Advance(TimeSpan.FromMinutes(4));
         await metrics.MaintainAsync(new MetricsRetention(), _time.GetUtcNow(), Ct); // 12:00–13:00 is rolled up: unknown there too
         await service.RunCorrectionsAsync(Ct);
-        await WaitUntilAsync(() => fake.Lookups.Count >= 3, "the backlog is looked up", () => _time.Advance(TimeSpan.FromSeconds(1)));
+        // Looked up, and done with (an address leaves the backlog just after its answer is stored).
+        await WaitUntilAsync(() => fake.Lookups.Count >= 3 && service.Status.Backlog == 0, "the backlog is looked up", () => _time.Advance(TimeSpan.FromSeconds(1)));
         Assert.Equal(["31.13.64.1", "8.8.8.8", "9.9.9.9"], fake.Lookups.Order(StringComparer.Ordinal));
-        Assert.Equal(0, service.Status.Backlog);
 
         // A few minutes later (when everything of before the lookup is stored), the earlier requests get their country.
         _time.Advance(IpLocationService.CorrectionDelay + TimeSpan.FromSeconds(1));

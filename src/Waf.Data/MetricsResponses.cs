@@ -208,10 +208,8 @@ public sealed partial class SqliteMetricsStore
         {
             await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
-            var where = new StringBuilder("Tier = $tier AND BucketStart >= $from AND BucketStart < $to");
-            command.Parameters.AddWithValue("$tier", (int)tier);
-            command.Parameters.AddWithValue("$from", from);
-            command.Parameters.AddWithValue("$to", to);
+            var state = await ReadStateAsync(connection, cancellationToken).ConfigureAwait(false);
+            var where = new StringBuilder(RangeSql(command, Segments(state, tier, MetricsTier.Minute, from, to)));
             if (query.Route is not null)
             {
                 where.Append(" AND Route = $route");
@@ -228,9 +226,10 @@ public sealed partial class SqliteMetricsStore
                     continue;
                 }
 
-                if (!histograms.TryGetValue(reader.GetInt64(0), out var bucket))
+                var start = MetricsBuckets.Start(tier, reader.GetInt64(0)); // finer rows: the newest part, not rolled up yet
+                if (!histograms.TryGetValue(start, out var bucket))
                 {
-                    histograms[reader.GetInt64(0)] = bucket = NewHistograms();
+                    histograms[start] = bucket = NewHistograms();
                 }
 
                 bucket[series][bin] += count;
@@ -277,10 +276,8 @@ public sealed partial class SqliteMetricsStore
             var tier = ResponseTier(query.Tier);
             await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
-            var where = new StringBuilder("Tier = $tier AND BucketStart >= $from AND BucketStart < $to");
-            command.Parameters.AddWithValue("$tier", (int)tier);
-            command.Parameters.AddWithValue("$from", MetricsBuckets.Start(tier, query.From.ToUnixTimeSeconds()));
-            command.Parameters.AddWithValue("$to", EndSeconds(query.To));
+            var state = await ReadStateAsync(connection, cancellationToken).ConfigureAwait(false);
+            var where = new StringBuilder(RangeSql(command, Segments(state, tier, MetricsTier.Minute, MetricsBuckets.Start(tier, query.From.ToUnixTimeSeconds()), EndSeconds(query.To))));
             if (query.Route is not null)
             {
                 where.Append(" AND Route = $route");

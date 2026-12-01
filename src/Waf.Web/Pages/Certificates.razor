@@ -79,7 +79,7 @@
                             <td>
                                 <form method="post" @formname="@($"remove-{host}")" @onsubmit="() => RemoveAsync(host)" data-enhance>
                                     <AntiforgeryToken />
-                                    <button type="submit" class="link-button" aria-label="@($"Remove the certificate of {host}")">@T("Remove")</button>
+                                    <ActionIcon Kind="ActionIconKind.Remove" Of="@host" />
                                 </form>
                             </td>
                         </tr>
@@ -208,7 +208,7 @@
                                 {
                                     <form method="post" @formname="@($"delete-{thumbprint}")" @onsubmit="() => DeleteAsync(thumbprint)" data-enhance>
                                         <AntiforgeryToken />
-                                        <button type="submit" class="link-button">@T("Delete")</button>
+                                        <ActionIcon Kind="ActionIconKind.Delete" Of="@string.Join(", ", certificate.DnsNameList)" />
                                     </form>
                                 }
                             </div></td>
