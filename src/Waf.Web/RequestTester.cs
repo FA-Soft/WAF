@@ -165,6 +165,12 @@ internal static class RequestTester
                 return new TestRequestResult(false, Text.T("Allowed: an attack was detected, but detection-only mode is on, so it would only be logged."), details);
             }
 
+            if (finding.LogOnly)
+            {
+                details.Add(text);
+                return new TestRequestResult(false, Text.T("Allowed: {0} was detected, but that check is set to log only, so it would only be logged.", Category(finding.Category).ToLowerInvariant()), details);
+            }
+
             details.Add(text);
             return new TestRequestResult(true, Text.T("Blocked (403): {0} detected.", Category(finding.Category).ToLowerInvariant()), details);
         }
@@ -186,6 +192,12 @@ internal static class RequestTester
         AttackCategory.PathTraversal => Text.T("Path traversal"),
         AttackCategory.CommandInjection => Text.T("Command injection"),
         AttackCategory.BadUserAgent => Text.T("Attack tool"),
+        AttackCategory.JndiInjection => Text.T("JNDI lookup (Log4Shell)"),
+        AttackCategory.TemplateInjection => Text.T("Template injection"),
+        AttackCategory.NoSqlInjection => Text.T("NoSQL injection"),
+        AttackCategory.HeaderInjection => Text.T("Header injection (CRLF)"),
+        AttackCategory.XmlExternalEntity => Text.T("XML external entity"),
+        AttackCategory.Deserialization => Text.T("Unsafe deserialization"),
         _ => category.ToString(),
     };
 

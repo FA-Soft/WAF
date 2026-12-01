@@ -37,21 +37,53 @@
     </div>
 }
 
+@if (_pending.Contains(UpgradeNotices.NewChecksLogOnly) && _logOnlyChecks.Count > 0)
+{
+    <div class="alert alert-warning" role="status">
+        <strong>@T("New attack checks are in test mode.")</strong>
+        <p>@T("This update added checks for {0}. On an installation from before, they only log what they find (\"would block\"), so nothing that worked is blocked by surprise. Check the request log for these entries, then switch the checks to blocking.", string.Join(", ", _logOnlyChecks))</p>
+        <div class="actions">
+            <a class="button" href="@($"presets/block-common-attacks")">@T("Switch the new checks to blocking")</a>
+            <a class="button button-secondary" href="@("logs?show=wouldblock")">@T("Would-block entries")</a>
+            <form method="post" @formname="notice-new-checks" @onsubmit="DismissNewChecksAsync" data-enhance>
+                <AntiforgeryToken />
+                <button type="submit" class="button button-secondary">@T("Dismiss")</button>
+            </form>
+        </div>
+    </div>
+}
+
 @code {
     [CascadingParameter]
     public HttpContext? HttpContext { get; set; }
 
     private IReadOnlyList<string> _pending = [];
     private bool _bodyInspectionOff;
+    private List<string> _logOnlyChecks = [];
 
     protected override async Task OnInitializedAsync()
     {
         _pending = await Store.GetPendingNoticesAsync(CancellationToken.None);
-        if (_pending.Contains(UpgradeNotices.BodyInspectionOff))
+        if (_pending.Contains(UpgradeNotices.BodyInspectionOff) || _pending.Contains(UpgradeNotices.NewChecksLogOnly))
         {
-            var running = await Store.GetLastKnownGoodAsync(CancellationToken.None);
-            _bodyInspectionOff = running?.Configuration.Settings.AttackDetection.InspectBody == false;
+            var detection = (await Store.GetLastKnownGoodAsync(CancellationToken.None))?.Configuration.Settings.AttackDetection;
+            _bodyInspectionOff = detection?.InspectBody == false;
+            _logOnlyChecks = detection is null
+                ? []
+                : [.. AttackDetectionSettings.ModeCategories.Where(c => detection.ModeOf(c) == DetectionMode.LogOnly).Select(LogActions.Label)];
         }
+    }
+
+    private async Task DismissNewChecksAsync()
+    {
+        if (await Store.DismissNoticeAsync(UpgradeNotices.NewChecksLogOnly, CancellationToken.None))
+        {
+            await Audit.RecordAsync(
+                AuditCategory.Configuration, AuditActions.NoticeDismissed, AdminActor.From(HttpContext),
+                "Notice dismissed: new attack checks are in test mode.");
+        }
+
+        Navigation.NavigateTo(Navigation.Uri, forceLoad: false);
     }
 
     private async Task DismissBodyInspectionAsync()

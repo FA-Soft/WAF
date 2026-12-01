@@ -1196,7 +1196,6 @@
   <data name="Switched off in the host settings (Gateway:EventLog:Enabled)." xml:space="preserve"><value>Uitgezet in de hostinstellingen (Gateway:EventLog:Enabled).</value></data>
   <data name="Switched off in the host settings (Gateway:Metrics:Enabled)." xml:space="preserve"><value>Uitgezet in de hostinstellingen (Gateway:Metrics:Enabled).</value></data>
   <data name="Switched off with the traffic counts." xml:space="preserve"><value>Uitgezet samen met de verkeerstellingen.</value></data>
-  <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Zet de detectie aan van SQL-injectie, cross-site scripting, path traversal, commando-injectie en aanvalstools, en voegt twee regels toe: één blokkeert verzoeken naar verborgen bestanden en restanten die nooit openbaar mogen zijn (.git, .env, back-upkopieën zoals index.php.bak, dumps zoals backup.zip), de andere blokkeert de methoden TRACE en TRACK, die alleen worden gebruikt om servers af te tasten.</value></data>
   <data name="System" xml:space="preserve"><value>Systeem</value></data>
   <data name="Team" xml:space="preserve"><value>Team</value></data>
   <data name="Team names, one per line (see the Teams page). All their members may open the path." xml:space="preserve"><value>Teamnamen, één per regel (zie de pagina Teams). Alle leden mogen het pad openen.</value></data>
@@ -1869,4 +1868,28 @@
   <data name="Refuse them (413)" xml:space="preserve"><value>Weigeren (413)</value></data>
   <data name="Inspect the first part, forward and log" xml:space="preserve"><value>Eerste deel controleren, doorsturen en loggen</value></data>
   <data name="Inspect the first part and forward" xml:space="preserve"><value>Eerste deel controleren en doorsturen</value></data>
+  <data name="{0} (log only)" xml:space="preserve"><value>{0} (alleen loggen)</value></data>
+  <data name="JNDI lookup (Log4Shell) detection" xml:space="preserve"><value>Detectie van JNDI-lookups (Log4Shell)</value></data>
+  <data name="Template injection detection" xml:space="preserve"><value>Detectie van template-injectie</value></data>
+  <data name="NoSQL injection detection" xml:space="preserve"><value>Detectie van NoSQL-injectie</value></data>
+  <data name="Header injection (CRLF) detection" xml:space="preserve"><value>Detectie van header-injectie (CRLF)</value></data>
+  <data name="XML external entity detection" xml:space="preserve"><value>Detectie van externe XML-entiteiten</value></data>
+  <data name="Unsafe deserialization detection" xml:space="preserve"><value>Detectie van onveilige deserialisatie</value></data>
+  <data name="log only" xml:space="preserve"><value>alleen loggen</value></data>
+  <data name="block" xml:space="preserve"><value>blokkeren</value></data>
+  <data name="JNDI lookup (Log4Shell)" xml:space="preserve"><value>JNDI-lookup (Log4Shell)</value></data>
+  <data name="Template injection" xml:space="preserve"><value>Template-injectie</value></data>
+  <data name="NoSQL injection" xml:space="preserve"><value>NoSQL-injectie</value></data>
+  <data name="Header injection (CRLF)" xml:space="preserve"><value>Header-injectie (CRLF)</value></data>
+  <data name="XML external entity" xml:space="preserve"><value>Externe XML-entiteit</value></data>
+  <data name="Unsafe deserialization" xml:space="preserve"><value>Onveilige deserialisatie</value></data>
+  <data name="template injection" xml:space="preserve"><value>template-injectie</value></data>
+  <data name="header injection (CRLF)" xml:space="preserve"><value>header-injectie (CRLF)</value></data>
+  <data name="unsafe deserialization" xml:space="preserve"><value>onveilige deserialisatie</value></data>
+  <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, sets JNDI lookups (Log4Shell), template injection, NoSQL injection, header injection, XML external entities and unsafe deserialization to blocking, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Zet de detectie van SQL-injectie, cross-site scripting, path traversal, command injection en aanvalstools aan, zet JNDI-lookups (Log4Shell), template-injectie, NoSQL-injectie, header-injectie, externe XML-entiteiten en onveilige deserialisatie op blokkeren, en voegt twee regels toe: één blokkeert verzoeken naar verborgen bestanden en restanten die nooit publiek mogen zijn (.git, .env, back-upkopieën zoals index.php.bak, dumps zoals backup.zip), één blokkeert de methoden TRACE en TRACK die alleen gebruikt worden om servers af te tasten.</value></data>
+  <data name="Allowed: {0} was detected, but that check is set to log only, so it would only be logged." xml:space="preserve"><value>Toegestaan: {0} is gedetecteerd, maar die controle staat op alleen loggen, dus het zou alleen gelogd worden.</value></data>
+  <data name="New attack checks are in test mode." xml:space="preserve"><value>Nieuwe aanvalscontroles staan in testmodus.</value></data>
+  <data name="This update added checks for {0}. On an installation from before, they only log what they find (&quot;would block&quot;), so nothing that worked is blocked by surprise. Check the request log for these entries, then switch the checks to blocking." xml:space="preserve"><value>Deze update voegt controles toe voor {0}. Op een bestaande installatie loggen ze alleen wat ze vinden ("zou blokkeren"), zodat niets wat werkte onverwacht geblokkeerd wordt. Bekijk deze items in het verzoekenlogboek en zet de controles dan op blokkeren.</value></data>
+  <data name="Switch the new checks to blocking" xml:space="preserve"><value>Nieuwe controles op blokkeren zetten</value></data>
+  <data name="Would-block entries" xml:space="preserve"><value>Items die zouden blokkeren</value></data>
 </root>

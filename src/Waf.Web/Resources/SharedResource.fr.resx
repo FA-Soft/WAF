@@ -1196,7 +1196,6 @@
   <data name="Switched off in the host settings (Gateway:EventLog:Enabled)." xml:space="preserve"><value>Désactivé dans les réglages de l'hôte (Gateway:EventLog:Enabled).</value></data>
   <data name="Switched off in the host settings (Gateway:Metrics:Enabled)." xml:space="preserve"><value>Désactivé dans les réglages de l'hôte (Gateway:Metrics:Enabled).</value></data>
   <data name="Switched off with the traffic counts." xml:space="preserve"><value>Désactivé avec le comptage du trafic.</value></data>
-  <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Active la détection des injections SQL, du cross-site scripting, des traversées de chemin, des injections de commandes et des outils d'attaque, et ajoute deux règles : l'une bloque les requêtes vers des fichiers cachés et des restes qui ne doivent jamais être publics (.git, .env, copies de sauvegarde comme index.php.bak, dumps comme backup.zip), l'autre bloque les méthodes TRACE et TRACK, qui ne servent qu'à sonder les serveurs.</value></data>
   <data name="System" xml:space="preserve"><value>Système</value></data>
   <data name="Team" xml:space="preserve"><value>Équipe</value></data>
   <data name="Team names, one per line (see the Teams page). All their members may open the path." xml:space="preserve"><value>Noms d'équipes, un par ligne (voir la page Équipes). Tous leurs membres peuvent ouvrir le chemin.</value></data>
@@ -1869,4 +1868,28 @@
   <data name="Refuse them (413)" xml:space="preserve"><value>Les refuser (413)</value></data>
   <data name="Inspect the first part, forward and log" xml:space="preserve"><value>Inspecter la première partie, transmettre et journaliser</value></data>
   <data name="Inspect the first part and forward" xml:space="preserve"><value>Inspecter la première partie et transmettre</value></data>
+  <data name="{0} (log only)" xml:space="preserve"><value>{0} (journaliser seulement)</value></data>
+  <data name="JNDI lookup (Log4Shell) detection" xml:space="preserve"><value>Détection des recherches JNDI (Log4Shell)</value></data>
+  <data name="Template injection detection" xml:space="preserve"><value>Détection de l'injection de modèle</value></data>
+  <data name="NoSQL injection detection" xml:space="preserve"><value>Détection de l'injection NoSQL</value></data>
+  <data name="Header injection (CRLF) detection" xml:space="preserve"><value>Détection de l'injection d'en-tête (CRLF)</value></data>
+  <data name="XML external entity detection" xml:space="preserve"><value>Détection des entités externes XML</value></data>
+  <data name="Unsafe deserialization detection" xml:space="preserve"><value>Détection de la désérialisation non sûre</value></data>
+  <data name="log only" xml:space="preserve"><value>journaliser seulement</value></data>
+  <data name="block" xml:space="preserve"><value>bloquer</value></data>
+  <data name="JNDI lookup (Log4Shell)" xml:space="preserve"><value>recherche JNDI (Log4Shell)</value></data>
+  <data name="Template injection" xml:space="preserve"><value>Injection de modèle</value></data>
+  <data name="NoSQL injection" xml:space="preserve"><value>Injection NoSQL</value></data>
+  <data name="Header injection (CRLF)" xml:space="preserve"><value>Injection d'en-tête (CRLF)</value></data>
+  <data name="XML external entity" xml:space="preserve"><value>Entité externe XML</value></data>
+  <data name="Unsafe deserialization" xml:space="preserve"><value>Désérialisation non sûre</value></data>
+  <data name="template injection" xml:space="preserve"><value>injection de modèle</value></data>
+  <data name="header injection (CRLF)" xml:space="preserve"><value>injection d'en-tête (CRLF)</value></data>
+  <data name="unsafe deserialization" xml:space="preserve"><value>désérialisation non sûre</value></data>
+  <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, sets JNDI lookups (Log4Shell), template injection, NoSQL injection, header injection, XML external entities and unsafe deserialization to blocking, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Active la détection de l'injection SQL, du cross-site scripting, de la traversée de chemin, de l'injection de commandes et des outils d'attaque, règle les recherches JNDI (Log4Shell), l'injection de modèle, l'injection NoSQL, l'injection d'en-tête, les entités externes XML et la désérialisation non sûre sur bloquer, et ajoute deux règles : l'une bloque les requêtes vers des fichiers cachés et des restes qui ne doivent jamais être publics (.git, .env, copies de sauvegarde comme index.php.bak, dumps comme backup.zip), l'autre bloque les méthodes TRACE et TRACK, utilisées seulement pour sonder les serveurs.</value></data>
+  <data name="Allowed: {0} was detected, but that check is set to log only, so it would only be logged." xml:space="preserve"><value>Autorisé : {0} a été détecté, mais ce contrôle est réglé sur journaliser seulement, donc ce serait seulement journalisé.</value></data>
+  <data name="New attack checks are in test mode." xml:space="preserve"><value>De nouveaux contrôles d'attaque sont en mode test.</value></data>
+  <data name="This update added checks for {0}. On an installation from before, they only log what they find (&quot;would block&quot;), so nothing that worked is blocked by surprise. Check the request log for these entries, then switch the checks to blocking." xml:space="preserve"><value>Cette mise à jour ajoute des contrôles pour {0}. Sur une installation existante, ils ne font que journaliser ce qu'ils trouvent (« bloquerait »), afin que rien de ce qui fonctionnait ne soit bloqué par surprise. Consultez ces entrées dans le journal des requêtes, puis passez les contrôles en blocage.</value></data>
+  <data name="Switch the new checks to blocking" xml:space="preserve"><value>Passer les nouveaux contrôles en blocage</value></data>
+  <data name="Would-block entries" xml:space="preserve"><value>Entrées qui bloqueraient</value></data>
 </root>

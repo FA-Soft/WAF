@@ -145,3 +145,22 @@ perl necklace
 ruby ring
 nc state university
 whoami: a philosophical question
+Hello {{ name }}, your order is ready
+{{ user.firstName }} {{ user.lastName }}
+{% if user %}Welcome back{% endif %}
+Dear ${firstName}, thank you
+Total: ${amount} EUR
+$5 off, now $10
+Price: $1,299.00
+#{orderNumber} confirmed
+<%= customer.name %>
+Use [[double brackets]] for wiki links
+The class of 2024
+Ruby on Rails !ruby tips
+python/object oriented programming
+Set-Cookie headers explained
+Location: Antwerp, Belgium
+O:8 in the morning
+a:1 ratio
+jndi: what is it?
+${HOME}/projects

@@ -228,6 +228,12 @@ public static class UpgradeNotices
     /// configuration keeps it off, with a link to the preset that switches it on.
     /// </summary>
     public const string BodyInspectionOff = "body-inspection-off";
+
+    /// <summary>
+    /// The attack checks of step 64 (JNDI, template injection, NoSQL, header injection, XXE, deserialization) only log on
+    /// an installation from before: shown while one of them is in "log only" mode, with a link to switch them to blocking.
+    /// </summary>
+    public const string NewChecksLogOnly = "new-checks-log-only";
 }
 
 /// <summary>Used by <c>dotnet ef</c> to create migrations; not used at runtime.</summary>

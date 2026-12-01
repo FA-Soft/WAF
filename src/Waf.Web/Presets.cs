@@ -141,7 +141,7 @@ internal static class Presets
             "block-common-attacks",
             Text.N("Block common attacks"),
             Text.N("Switch on every attack detector and block probes for hidden files and unusual methods."),
-            Text.N("Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers."),
+            Text.N("Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, sets JNDI lookups (Log4Shell), template injection, NoSQL injection, header injection, XML external entities and unsafe deserialization to blocking, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers."),
             PresetInputs.None,
             _ => { },
             (_, configuration) =>
@@ -153,6 +153,10 @@ internal static class Presets
                 detection.PathTraversal = true;
                 detection.CommandInjection = true;
                 detection.BadUserAgents = true;
+                foreach (var category in AttackDetectionSettings.ModeCategories)
+                {
+                    detection.SetMode(category, DetectionMode.Block);
+                }
 
                 Upsert(configuration.Rules, Rule(
                     "block-sensitive-files", Text.T("Hidden files, backup copies and dumps must never be public."), 20,

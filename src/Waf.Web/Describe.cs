@@ -205,6 +205,16 @@ internal static class Describe
         if (settings.PathTraversal) { enabled.Add(Text.T("Path traversal")); }
         if (settings.CommandInjection) { enabled.Add(Text.T("Command injection")); }
         if (settings.BadUserAgents) { enabled.Add(Text.T("Attack tools")); }
+        foreach (var category in AttackDetectionSettings.ModeCategories)
+        {
+            var mode = settings.ModeOf(category);
+            if (mode != DetectionMode.Off)
+            {
+                var label = RequestTesterLabel(category);
+                enabled.Add(mode == DetectionMode.LogOnly ? Text.T("{0} (log only)", label) : label);
+            }
+        }
+
         return enabled;
     }
 
@@ -251,7 +261,7 @@ internal static class Describe
         switch (change.Section)
         {
             case ConfigurationSection.Settings:
-                return $"{SettingValue(change.Before)} → {SettingValue(change.After)}";
+                return $"{SettingValue(change.Name, change.Before)} → {SettingValue(change.Name, change.After)}";
 
             case ConfigurationSection.Route when source.Routes.FirstOrDefault(r => Named(r.Name)) is { } route:
                 return $"{Match(route.Match)} → {Destinations(route.Destinations, source.Targets)}"
@@ -316,6 +326,12 @@ internal static class Describe
         ["AttackDetection.PathTraversal"] = Text.N("Path traversal detection"),
         ["AttackDetection.CommandInjection"] = Text.N("Command injection detection"),
         ["AttackDetection.BadUserAgents"] = Text.N("Attack tool detection"),
+        ["AttackDetection.JndiInjection"] = Text.N("JNDI lookup (Log4Shell) detection"),
+        ["AttackDetection.TemplateInjection"] = Text.N("Template injection detection"),
+        ["AttackDetection.NoSqlInjection"] = Text.N("NoSQL injection detection"),
+        ["AttackDetection.HeaderInjection"] = Text.N("Header injection (CRLF) detection"),
+        ["AttackDetection.XmlExternalEntity"] = Text.N("XML external entity detection"),
+        ["AttackDetection.Deserialization"] = Text.N("Unsafe deserialization detection"),
         ["AttackDetection.InspectBody"] = Text.N("Inspect request bodies"),
         ["AttackDetection.MaxBodyBytes"] = Text.N("Largest body inspected (bytes)"),
         ["AttackDetection.WhenBodyTooLarge"] = Text.N("Bodies larger than that"),
@@ -325,15 +341,31 @@ internal static class Describe
     private static string SettingLabel(string path) =>
         SettingLabels.TryGetValue(path, out var label) ? Text.T(label) : path.Replace(".", " › ", StringComparison.Ordinal);
 
-    private static string SettingValue(string? json) => json switch
+    private static string SettingValue(string path, string? json) => json switch
     {
         null => Text.T("(not set)"),
         "true" => Text.T("on"),
         "false" => Text.T("off"),
         "\"InspectFirstPart\"" => Text.T("inspect the first part"),
         "\"Refuse\"" => Text.T("refuse (413)"),
-        "\"LogOnly\"" => Text.T("inspect the first part and log"),
+        // "LogOnly" is a choice of both WhenBodyTooLarge and the detection modes.
+        "\"LogOnly\"" when path.EndsWith("WhenBodyTooLarge", StringComparison.Ordinal) => Text.T("inspect the first part and log"),
+        "\"LogOnly\"" => Text.T("log only"),
+        "\"Block\"" => Text.T("block"),
+        "\"Off\"" => Text.T("off"),
         _ => json,
+    };
+
+    /// <summary>The name of an attack category, starting with a capital letter.</summary>
+    private static string RequestTesterLabel(AttackCategory category) => category switch
+    {
+        AttackCategory.JndiInjection => Text.T("JNDI lookup (Log4Shell)"),
+        AttackCategory.TemplateInjection => Text.T("Template injection"),
+        AttackCategory.NoSqlInjection => Text.T("NoSQL injection"),
+        AttackCategory.HeaderInjection => Text.T("Header injection (CRLF)"),
+        AttackCategory.XmlExternalEntity => Text.T("XML external entity"),
+        AttackCategory.Deserialization => Text.T("Unsafe deserialization"),
+        _ => category.ToString(),
     };
 
     private static string Join(IEnumerable<string> values, string conjunction)

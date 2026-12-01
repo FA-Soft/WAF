@@ -333,6 +333,40 @@ public sealed partial class RoutesUiTests
     }
 
     [Fact]
+    public async Task The_new_checks_notice_shows_while_a_new_check_only_logs()
+    {
+        const string Title = "New attack checks are in test mode.";
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+        var database = Path.Combine(gateway.DataDirectory, FASoft.Waf.Data.StoragePaths.ConfigDatabaseFileName);
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={database}"))
+        {
+            await connection.OpenAsync(Ct);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE ConfigurationState SET PendingNotices = 'new-checks-log-only'";
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(Ct));
+        }
+
+        // A new installation blocks with the new checks: no notice even with the flag.
+        Assert.DoesNotContain(Title, await gateway.GetPageAsync("/"), StringComparison.Ordinal);
+
+        var configurations = gateway.App.Services.GetRequiredService<FASoft.Waf.Web.IGatewayConfigurationService>();
+        var configuration = (await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration;
+        configuration.Settings.AttackDetection.JndiInjection = FASoft.Waf.Core.Configuration.DetectionMode.LogOnly;
+        configuration.Settings.AttackDetection.Deserialization = FASoft.Waf.Core.Configuration.DetectionMode.LogOnly;
+        Assert.True((await configurations.ActivateAsync(configuration, FASoft.Waf.Data.AuditActor.System("test"), null, Ct)).Succeeded);
+
+        var dashboard = await gateway.GetPageAsync("/");
+        Assert.Contains(Title, dashboard, StringComparison.Ordinal);
+        Assert.Contains("JNDI lookup (Log4Shell), unsafe deserialization", dashboard, StringComparison.Ordinal);
+        Assert.Contains("href=\"presets/block-common-attacks\"", dashboard, StringComparison.Ordinal);
+        Assert.Contains("JNDI lookup (Log4Shell) (log only)", dashboard, StringComparison.Ordinal); // the attack detection summary
+
+        var after = await gateway.PostAsync("/", "notice-new-checks", []);
+        Assert.DoesNotContain(Title, after, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_route_editor_shows_the_inspection_settings_with_the_global_values()
     {
         await using var gateway = new Gateway();

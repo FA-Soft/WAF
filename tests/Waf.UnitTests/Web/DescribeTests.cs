@@ -77,9 +77,19 @@ public class DescribeTests
     [Fact]
     public void Enabled_detections_are_listed()
     {
-        var settings = new AttackDetectionSettings { CommandInjection = false };
+        var settings = new AttackDetectionSettings
+        {
+            CommandInjection = false,
+            TemplateInjection = DetectionMode.Off,
+            NoSqlInjection = DetectionMode.Off,
+            HeaderInjection = DetectionMode.Off,
+            XmlExternalEntity = DetectionMode.Off,
+            Deserialization = DetectionMode.LogOnly,
+        };
 
-        Assert.Equal(["SQL injection", "Cross-site scripting", "Path traversal", "Attack tools"], Describe.EnabledDetections(settings));
+        Assert.Equal(
+            ["SQL injection", "Cross-site scripting", "Path traversal", "Attack tools", "JNDI lookup (Log4Shell)", "Unsafe deserialization (log only)"],
+            Describe.EnabledDetections(settings));
         Assert.Empty(Describe.EnabledDetections(new AttackDetectionSettings { Enabled = false }));
     }
 }

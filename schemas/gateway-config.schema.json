@@ -78,6 +78,48 @@
             "BadUserAgents": {
               "type": "boolean"
             },
+            "JndiInjection": {
+              "enum": [
+                "Block",
+                "LogOnly",
+                "Off"
+              ]
+            },
+            "TemplateInjection": {
+              "enum": [
+                "Block",
+                "LogOnly",
+                "Off"
+              ]
+            },
+            "NoSqlInjection": {
+              "enum": [
+                "Block",
+                "LogOnly",
+                "Off"
+              ]
+            },
+            "HeaderInjection": {
+              "enum": [
+                "Block",
+                "LogOnly",
+                "Off"
+              ]
+            },
+            "XmlExternalEntity": {
+              "enum": [
+                "Block",
+                "LogOnly",
+                "Off"
+              ]
+            },
+            "Deserialization": {
+              "enum": [
+                "Block",
+                "LogOnly",
+                "Off"
+              ]
+            },
             "InspectBody": {
               "type": "boolean"
             },
@@ -113,7 +155,13 @@
                         "CrossSiteScripting",
                         "PathTraversal",
                         "CommandInjection",
-                        "BadUserAgent"
+                        "BadUserAgent",
+                        "JndiInjection",
+                        "TemplateInjection",
+                        "NoSqlInjection",
+                        "HeaderInjection",
+                        "XmlExternalEntity",
+                        "Deserialization"
                       ]
                     }
                   },

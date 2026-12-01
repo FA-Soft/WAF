@@ -252,7 +252,10 @@ public class AttackDetectorTests
     {
         Assert.Equal(AttackSignatures.All.Count, AttackSignatures.All.Select(s => s.Id).Distinct().Count());
         Assert.All(AttackSignatures.All, s => Assert.NotNull(new System.Text.RegularExpressions.Regex(s.Pattern, System.Text.RegularExpressions.RegexOptions.NonBacktracking)));
-        Assert.Equal(Enum.GetValues<AttackCategory>().Length, AttackSignatures.All.Select(s => s.Category).Distinct().Count());
+        // Every category has signatures, except header injection: a code check (it needs the line breaks).
+        Assert.Equal(
+            Enum.GetValues<AttackCategory>().Where(c => c != AttackCategory.HeaderInjection).Order(),
+            AttackSignatures.All.Select(s => s.Category).Distinct().Order());
     }
 
     /// <summary>

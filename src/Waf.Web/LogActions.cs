@@ -325,6 +325,12 @@ internal static class LogActions
         AttackCategory.CrossSiteScripting => Text.T("cross-site scripting"),
         AttackCategory.PathTraversal => Text.T("path traversal"),
         AttackCategory.CommandInjection => Text.T("command injection"),
+        AttackCategory.JndiInjection => Text.T("JNDI lookup (Log4Shell)"),
+        AttackCategory.TemplateInjection => Text.T("template injection"),
+        AttackCategory.NoSqlInjection => Text.T("NoSQL injection"),
+        AttackCategory.HeaderInjection => Text.T("header injection (CRLF)"),
+        AttackCategory.XmlExternalEntity => Text.T("XML external entity"),
+        AttackCategory.Deserialization => Text.T("unsafe deserialization"),
         _ => Text.T("attack tool"),
     };
 

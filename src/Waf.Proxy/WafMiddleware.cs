@@ -166,7 +166,8 @@ public sealed partial class WafMiddleware(
             _ => finding.Snippet,
         };
         var detail = $"{finding.Category} in {finding.Location}{(finding.Name is null ? string.Empty : $" '{finding.Name}'")}: {snippet}";
-        if (engine.DetectionOnly)
+        // Detection-only mode, or a category in "log only" mode (new checks of an upgraded installation): record, let through.
+        if (engine.DetectionOnly || finding.LogOnly)
         {
             Publish(request, WafEventKind.AttackDetected, finding.SignatureId, StatusCodes.Status200OK, detail);
             return true;

@@ -1196,7 +1196,6 @@
   <data name="Switched off in the host settings (Gateway:EventLog:Enabled)." xml:space="preserve"><value>Switched off in the host settings (Gateway:EventLog:Enabled).</value></data>
   <data name="Switched off in the host settings (Gateway:Metrics:Enabled)." xml:space="preserve"><value>Switched off in the host settings (Gateway:Metrics:Enabled).</value></data>
   <data name="Switched off with the traffic counts." xml:space="preserve"><value>Switched off with the traffic counts.</value></data>
-  <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers.</value></data>
   <data name="System" xml:space="preserve"><value>System</value></data>
   <data name="Team" xml:space="preserve"><value>Team</value></data>
   <data name="Team names, one per line (see the Teams page). All their members may open the path." xml:space="preserve"><value>Team names, one per line (see the Teams page). All their members may open the path.</value></data>
@@ -1869,4 +1868,28 @@
   <data name="Refuse them (413)" xml:space="preserve"><value>Refuse them (413)</value></data>
   <data name="Inspect the first part, forward and log" xml:space="preserve"><value>Inspect the first part, forward and log</value></data>
   <data name="Inspect the first part and forward" xml:space="preserve"><value>Inspect the first part and forward</value></data>
+  <data name="{0} (log only)" xml:space="preserve"><value>{0} (log only)</value></data>
+  <data name="JNDI lookup (Log4Shell) detection" xml:space="preserve"><value>JNDI lookup (Log4Shell) detection</value></data>
+  <data name="Template injection detection" xml:space="preserve"><value>Template injection detection</value></data>
+  <data name="NoSQL injection detection" xml:space="preserve"><value>NoSQL injection detection</value></data>
+  <data name="Header injection (CRLF) detection" xml:space="preserve"><value>Header injection (CRLF) detection</value></data>
+  <data name="XML external entity detection" xml:space="preserve"><value>XML external entity detection</value></data>
+  <data name="Unsafe deserialization detection" xml:space="preserve"><value>Unsafe deserialization detection</value></data>
+  <data name="log only" xml:space="preserve"><value>log only</value></data>
+  <data name="block" xml:space="preserve"><value>block</value></data>
+  <data name="JNDI lookup (Log4Shell)" xml:space="preserve"><value>JNDI lookup (Log4Shell)</value></data>
+  <data name="Template injection" xml:space="preserve"><value>Template injection</value></data>
+  <data name="NoSQL injection" xml:space="preserve"><value>NoSQL injection</value></data>
+  <data name="Header injection (CRLF)" xml:space="preserve"><value>Header injection (CRLF)</value></data>
+  <data name="XML external entity" xml:space="preserve"><value>XML external entity</value></data>
+  <data name="Unsafe deserialization" xml:space="preserve"><value>Unsafe deserialization</value></data>
+  <data name="template injection" xml:space="preserve"><value>template injection</value></data>
+  <data name="header injection (CRLF)" xml:space="preserve"><value>header injection (CRLF)</value></data>
+  <data name="unsafe deserialization" xml:space="preserve"><value>unsafe deserialization</value></data>
+  <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, sets JNDI lookups (Log4Shell), template injection, NoSQL injection, header injection, XML external entities and unsafe deserialization to blocking, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, sets JNDI lookups (Log4Shell), template injection, NoSQL injection, header injection, XML external entities and unsafe deserialization to blocking, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers.</value></data>
+  <data name="Allowed: {0} was detected, but that check is set to log only, so it would only be logged." xml:space="preserve"><value>Allowed: {0} was detected, but that check is set to log only, so it would only be logged.</value></data>
+  <data name="New attack checks are in test mode." xml:space="preserve"><value>New attack checks are in test mode.</value></data>
+  <data name="This update added checks for {0}. On an installation from before, they only log what they find (&quot;would block&quot;), so nothing that worked is blocked by surprise. Check the request log for these entries, then switch the checks to blocking." xml:space="preserve"><value>This update added checks for {0}. On an installation from before, they only log what they find ("would block"), so nothing that worked is blocked by surprise. Check the request log for these entries, then switch the checks to blocking.</value></data>
+  <data name="Switch the new checks to blocking" xml:space="preserve"><value>Switch the new checks to blocking</value></data>
+  <data name="Would-block entries" xml:space="preserve"><value>Would-block entries</value></data>
 </root>
