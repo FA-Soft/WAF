@@ -64,6 +64,7 @@
   <data name="A &lt;strong&gt;backup&lt;/strong&gt; holds every configuration version. &lt;strong&gt;Restore&lt;/strong&gt; replaces the whole history with the backup's, for example on a new server." xml:space="preserve"><value>A &lt;strong&gt;backup&lt;/strong&gt; holds every configuration version. &lt;strong&gt;Restore&lt;/strong&gt; replaces the whole history with the backup's, for example on a new server.</value></data>
   <data name="A &lt;strong&gt;preset&lt;/strong&gt; makes a complete change for you, such as blocking common attacks. You see exactly what will change before anything is saved." xml:space="preserve"><value>A &lt;strong&gt;preset&lt;/strong&gt; makes a complete change for you, such as blocking common attacks. You see exactly what will change before anything is saved.</value></data>
   <data name="A &lt;strong&gt;template&lt;/strong&gt; opens the editor with a common route, rule or rate limit already filled in. Adjust it, then save." xml:space="preserve"><value>A &lt;strong&gt;template&lt;/strong&gt; opens the editor with a common route, rule or rate limit already filled in. Adjust it, then save.</value></data>
+  <data name="A client secret is set. Type a new one to replace it; leave it empty to keep it." xml:space="preserve"><value>A client secret is set. Type a new one to replace it; leave it empty to keep it.</value></data>
   <data name="A JSON file exported from the gateway (at most {0} MB)." xml:space="preserve"><value>A JSON file exported from the gateway (at most {0} MB).</value></data>
   <data name="A backend that refuses the connection is skipped at once, and the request goes to the next one. A request that already reached a backend is never sent again." xml:space="preserve"><value>A backend that refuses the connection is skipped at once, and the request goes to the next one. A request that already reached a backend is never sent again.</value></data>
   <data name="A condition on a header that is missing never matches; inverted, it always matches. That is how &quot;block when X-Api-Key is missing&quot; works." xml:space="preserve"><value>A condition on a header that is missing never matches; inverted, it always matches. That is how "block when X-Api-Key is missing" works.</value></data>
@@ -99,6 +100,7 @@
   <data name="Add to the team" xml:space="preserve"><value>Add to the team</value></data>
   <data name="Address of the admin UI in e-mails" xml:space="preserve"><value>Address of the admin UI in e-mails</value></data>
   <data name="Address: {0}" xml:space="preserve"><value>Address: {0}</value></data>
+  <data name="Addresses in the request log without a location. They are looked up only when no new address waits, more slowly, and part of the daily lookups stays free for new addresses." xml:space="preserve"><value>Addresses in the request log without a location. They are looked up only when no new address waits, more slowly, and part of the daily lookups stays free for new addresses.</value></data>
   <data name="Addresses known" xml:space="preserve"><value>Addresses known</value></data>
   <data name="Adds a route for the path in front of an existing route, with the same host names and backends. Visitors of the path must sign in as one of the users, or a member of one of the teams, you enter; the access ends after the idle time (no requests) or the maximum open time since signing in, whichever comes first. The rest of the site stays as it is. Names that do not exist yet (Users and Teams pages) give nobody access." xml:space="preserve"><value>Adds a route for the path in front of an existing route, with the same host names and backends. Visitors of the path must sign in as one of the users, or a member of one of the teams, you enter; the access ends after the idle time (no requests) or the maximum open time since signing in, whichever comes first. The rest of the site stays as it is. Names that do not exist yet (Users and Teams pages) give nobody access.</value></data>
   <data name="Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (the Client locations page) switched on; addresses that are not looked up yet pass." xml:space="preserve"><value>Adds a rule that blocks clients whose location says they are a proxy, VPN or anonymizer. It needs client locations (the Client locations page) switched on; addresses that are not looked up yet pass.</value></data>
@@ -108,6 +110,7 @@
   <data name="AI assistant" xml:space="preserve"><value>AI assistant</value></data>
   <data name="AI assistant settings" xml:space="preserve"><value>AI assistant settings</value></data>
   <data name="All members of a team with this role can use the whole admin UI." xml:space="preserve"><value>All members of a team with this role can use the whole admin UI.</value></data>
+  <data name="All protected routes" xml:space="preserve"><value>All protected routes</value></data>
   <data name="All requests of the period by the country of their client: all traffic, the good traffic, and the traffic the gateway blocked (rules, attack detection, rate limits, IP block lists). Countries come from client locations or the offline country file; &quot;Unknown&quot; are clients whose location was not known at the time, &quot;Local network&quot; those from local addresses. Counted per minute and coarser, without the route." xml:space="preserve"><value>All requests of the period by the country of their client: all traffic, the good traffic, and the traffic the gateway blocked (rules, attack detection, rate limits, IP block lists). Countries come from client locations or the offline country file; "Unknown" are clients whose location was not known at the time, "Local network" those from local addresses. Counted per minute and coarser, without the route.</value></data>
   <data name="All traffic" xml:space="preserve"><value>All traffic</value></data>
   <data name="Allow only some countries" xml:space="preserve"><value>Allow only some countries</value></data>
@@ -189,6 +192,7 @@
   <data name="Anthropic Claude (&lt;code&gt;{0}&lt;/code&gt;), key ending in &lt;code&gt;…{1}&lt;/code&gt;, saved {2} by {3}." xml:space="preserve"><value>Anthropic Claude (&lt;code&gt;{0}&lt;/code&gt;), key ending in &lt;code&gt;…{1}&lt;/code&gt;, saved {2} by {3}.</value></data>
   <data name="Anyone" xml:space="preserve"><value>Anyone</value></data>
   <data name="Anyone who learns your password can sign in." xml:space="preserve"><value>Anyone who learns your password can sign in.</value></data>
+  <data name="Application (client) ID" xml:space="preserve"><value>Application (client) ID</value></data>
   <data name="Applied" xml:space="preserve"><value>Applied</value></data>
   <data name="Applied as &lt;a href=&quot;history/{0}&quot;&gt;version {0}&lt;/a&gt; by {1}." xml:space="preserve"><value>Applied as &lt;a href="history/{0}"&gt;version {0}&lt;/a&gt; by {1}.</value></data>
   <data name="Applied as &lt;a href=&quot;history/{0}&quot;&gt;version {0}&lt;/a&gt;, then undone by {1}: &lt;a href=&quot;history/{2}&quot;&gt;version {2}&lt;/a&gt; restored version {3}." xml:space="preserve"><value>Applied as &lt;a href="history/{0}"&gt;version {0}&lt;/a&gt;, then undone by {1}: &lt;a href="history/{2}"&gt;version {2}&lt;/a&gt; restored version {3}.</value></data>
@@ -286,6 +290,7 @@
   <data name="Certificate (PFX or PEM)" xml:space="preserve"><value>Certificate (PFX or PEM)</value></data>
   <data name="Certificate deleted." xml:space="preserve"><value>Certificate deleted.</value></data>
   <data name="Certificate host names" xml:space="preserve"><value>Certificate host names</value></data>
+  <data name="Certificate of the app" xml:space="preserve"><value>Certificate of the app</value></data>
   <data name="Certificate of {0} removed." xml:space="preserve"><value>Certificate of {0} removed.</value></data>
   <data name="Certificate {0} no longer used." xml:space="preserve"><value>Certificate {0} no longer used.</value></data>
   <data name="Certificate {0} used for {1}." xml:space="preserve"><value>Certificate {0} used for {1}.</value></data>
@@ -323,6 +328,7 @@
   <data name="Choose a new password." xml:space="preserve"><value>Choose a new password.</value></data>
   <data name="Choose a password that is different from the one-time password." xml:space="preserve"><value>Choose a password that is different from the one-time password.</value></data>
   <data name="Choose a password." xml:space="preserve"><value>Choose a password.</value></data>
+  <data name="Choose a PFX file of at most 64 KB." xml:space="preserve"><value>Choose a PFX file of at most 64 KB.</value></data>
   <data name="Choose a route" xml:space="preserve"><value>Choose a route</value></data>
   <data name="Choose a user name." xml:space="preserve"><value>Choose a user name.</value></data>
   <data name="Choose at least one user or team below." xml:space="preserve"><value>Choose at least one user or team below.</value></data>
@@ -340,7 +346,10 @@
   <data name="Client IP address" xml:space="preserve"><value>Client IP address</value></data>
   <data name="Client IP addresses, separated by commas. Shows only their bad requests." xml:space="preserve"><value>Client IP addresses, separated by commas. Shows only their bad requests.</value></data>
   <data name="Client locations" xml:space="preserve"><value>Client locations</value></data>
+  <data name="Client secret" xml:space="preserve"><value>Client secret</value></data>
   <data name="Clients must send a valid X-Api-Key header." xml:space="preserve"><value>Clients must send a valid X-Api-Key header.</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Close all {0} on this route" xml:space="preserve"><value>Close all {0} on this route</value></data>
   <data name="Code" xml:space="preserve"><value>Code</value></data>
   <data name="Color theme" xml:space="preserve"><value>Color theme</value></data>
   <data name="Command injection" xml:space="preserve"><value>Command injection</value></data>
@@ -366,8 +375,10 @@
   <data name="Contact e-mail" xml:space="preserve"><value>Contact e-mail</value></data>
   <data name="Content type" xml:space="preserve"><value>Content type</value></data>
   <data name="Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Copy the directory (tenant) ID and the application (client) ID from the app's overview into the fields below." xml:space="preserve"><value>Copy the directory (tenant) ID and the application (client) ID from the app's overview into the fields below.</value></data>
   <data name="Counted" xml:space="preserve"><value>Counted</value></data>
   <data name="Countries" xml:space="preserve"><value>Countries</value></data>
+  <data name="Countries added later" xml:space="preserve"><value>Countries added later</value></data>
   <data name="Countries from {0}, on this machine: no address is sent anywhere. Check that file's license for the attribution it asks for." xml:space="preserve"><value>Countries from {0}, on this machine: no address is sent anywhere. Check that file's license for the attribution it asks for.</value></data>
   <data name="Country" xml:space="preserve"><value>Country</value></data>
   <data name="Create a route for {0}" xml:space="preserve"><value>Create a route for {0}</value></data>
@@ -420,6 +431,7 @@
   <data name="Detection-only mode switched off." xml:space="preserve"><value>Detection-only mode switched off.</value></data>
   <data name="Detection-only mode switched on." xml:space="preserve"><value>Detection-only mode switched on.</value></data>
   <data name="Deutsch" xml:space="preserve"><value>Deutsch</value></data>
+  <data name="Directory (tenant) ID" xml:space="preserve"><value>Directory (tenant) ID</value></data>
   <data name="Disable" xml:space="preserve"><value>Disable</value></data>
   <data name="Disabled" xml:space="preserve"><value>Disabled</value></data>
   <data name="Discard" xml:space="preserve"><value>Discard</value></data>
@@ -430,6 +442,7 @@
   <data name="Download as CSV" xml:space="preserve"><value>Download as CSV</value></data>
   <data name="Download backup (.zip)" xml:space="preserve"><value>Download backup (.zip)</value></data>
   <data name="Download configuration (JSON)" xml:space="preserve"><value>Download configuration (JSON)</value></data>
+  <data name="Download the certificate (.cer)" xml:space="preserve"><value>Download the certificate (.cer)</value></data>
   <data name="Download version {0} (JSON)" xml:space="preserve"><value>Download version {0} (JSON)</value></data>
   <data name="Downloads all {0} configuration versions and which one is active, as a .zip file." xml:space="preserve"><value>Downloads all {0} configuration versions and which one is active, as a .zip file.</value></data>
   <data name="Downloads the {0} configuration version and which one is active, as a .zip file." xml:space="preserve"><value>Downloads the {0} configuration version and which one is active, as a .zip file.</value></data>
@@ -439,6 +452,7 @@
   <data name="E-mail address" xml:space="preserve"><value>E-mail address</value></data>
   <data name="E-mail is not set up yet, so users cannot be invited. Set up e-mail first." xml:space="preserve"><value>E-mail is not set up yet, so users cannot be invited. Set up e-mail first.</value></data>
   <data name="E-mail settings saved." xml:space="preserve"><value>E-mail settings saved.</value></data>
+  <data name="E-mails are sent through {0} from {1}." xml:space="preserve"><value>E-mails are sent through {0} from {1}.</value></data>
   <data name="E-mails are sent through {0}:{1} from {2}." xml:space="preserve"><value>E-mails are sent through {0}:{1} from {2}.</value></data>
   <data name="e.g. 15169." xml:space="preserve"><value>e.g. 15169.</value></data>
   <data name="e.g. BE" xml:space="preserve"><value>e.g. BE</value></data>
@@ -460,6 +474,7 @@
   <data name="Edit target {0}" xml:space="preserve"><value>Edit target {0}</value></data>
   <data name="Enable" xml:space="preserve"><value>Enable</value></data>
   <data name="Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Ends" xml:space="preserve"><value>Ends</value></data>
   <data name="Enter 0 to 730 days." xml:space="preserve"><value>Enter 0 to 730 days.</value></data>
   <data name="Enter a full address, e.g. https://admin.example.com." xml:space="preserve"><value>Enter a full address, e.g. https://admin.example.com.</value></data>
   <data name="Enter a host name, e.g. www.example.com." xml:space="preserve"><value>Enter a host name, e.g. www.example.com.</value></data>
@@ -483,6 +498,8 @@
   <data name="Enter the 6-digit code the app now shows." xml:space="preserve"><value>Enter the 6-digit code the app now shows.</value></data>
   <data name="Enter the 6-digit code." xml:space="preserve"><value>Enter the 6-digit code.</value></data>
   <data name="Enter the API key." xml:space="preserve"><value>Enter the API key.</value></data>
+  <data name="Enter the application (client) ID of the app registration: a value like 1b2c3d4e-0000-4f5a-9b8c-123456789abc." xml:space="preserve"><value>Enter the application (client) ID of the app registration: a value like 1b2c3d4e-0000-4f5a-9b8c-123456789abc.</value></data>
+  <data name="Enter the directory (tenant) ID, or a domain of the tenant such as contoso.onmicrosoft.com." xml:space="preserve"><value>Enter the directory (tenant) ID, or a domain of the tenant such as contoso.onmicrosoft.com.</value></data>
   <data name="Enter the English message too: visitors in other languages get it." xml:space="preserve"><value>Enter the English message too: visitors in other languages get it.</value></data>
   <data name="Enter the client's IP address, e.g. 203.0.113.10." xml:space="preserve"><value>Enter the client's IP address, e.g. 203.0.113.10.</value></data>
   <data name="Enter the code your authenticator app shows." xml:space="preserve"><value>Enter the code your authenticator app shows.</value></data>
@@ -525,6 +542,7 @@
   <data name="Figures" xml:space="preserve"><value>Figures</value></data>
   <data name="File on disk" xml:space="preserve"><value>File on disk</value></data>
   <data name="Filter the audit log" xml:space="preserve"><value>Filter the audit log</value></data>
+  <data name="Filter the open routes" xml:space="preserve"><value>Filter the open routes</value></data>
   <data name="Filter the request log" xml:space="preserve"><value>Filter the request log</value></data>
   <data name="Filter the traffic" xml:space="preserve"><value>Filter the traffic</value></data>
   <data name="Filter with the form; the address bar keeps the filter, so you can bookmark a view. Times are in UTC. Turn on &quot;Live&quot; to see new requests as they arrive." xml:space="preserve"><value>Filter with the form; the address bar keeps the filter, so you can bookmark a view. Times are in UTC. Turn on "Live" to see new requests as they arrive.</value></data>
@@ -534,6 +552,7 @@
   <data name="Follow the system setting" xml:space="preserve"><value>Follow the system setting</value></data>
   <data name="For" xml:space="preserve"><value>For</value></data>
   <data name="For a device that gets its IP address from DHCP, which can change: enter its MAC address, and the gateway looks up its current IP address at the interval below. Its routes follow it, without a new configuration version." xml:space="preserve"><value>For a device that gets its IP address from DHCP, which can change: enter its MAC address, and the gateway looks up its current IP address at the interval below. Its routes follow it, without a new configuration version.</value></data>
+  <data name="For Microsoft 365, choose Microsoft 365 with an app: the gateway then signs in as an app registered in Microsoft Entra ID, with a certificate or a client secret, and needs no user password, so two-factor sign-in is no obstacle." xml:space="preserve"><value>For Microsoft 365, choose Microsoft 365 with an app: the gateway then signs in as an app registered in Microsoft Entra ID, with a certificate or a client secret, and needs no user password, so two-factor sign-in is no obstacle.</value></data>
   <data name="For rules on the country, region, network or proxy. Leave everything empty for a client whose location is not known yet." xml:space="preserve"><value>For rules on the country, region, network or proxy. Leave everything empty for a client whose location is not known yet.</value></data>
   <data name="For the country: two-letter codes such as BE, NL (comparison 'is'); for the network: numbers such as 15169; for 'is a proxy': true or false." xml:space="preserve"><value>For the country: two-letter codes such as BE, NL (comparison 'is'); for the network: numbers such as 15169; for 'is a proxy': true or false.</value></data>
   <data name="For trying things out: staging certificates are not trusted by browsers." xml:space="preserve"><value>For trying things out: staging certificates are not trusted by browsers.</value></data>
@@ -558,6 +577,8 @@
   <data name="Good" xml:space="preserve"><value>Good</value></data>
   <data name="Good traffic" xml:space="preserve"><value>Good traffic</value></data>
   <data name="Has not finished the setup (own password and two-factor sign-in) yet. The one-time password works until {0} UTC." xml:space="preserve"><value>Has not finished the setup (own password and two-factor sign-in) yet. The one-time password works until {0} UTC.</value></data>
+  <data name="How e-mail is sent" xml:space="preserve"><value>How e-mail is sent</value></data>
+  <data name="How to register the app in Microsoft Entra ID" xml:space="preserve"><value>How to register the app in Microsoft Entra ID</value></data>
   <data name="HSTS" xml:space="preserve"><value>HSTS</value></data>
   <data name="HSTS on HTTPS" xml:space="preserve"><value>HSTS on HTTPS</value></data>
   <data name="HSTS settings changed." xml:space="preserve"><value>HSTS settings changed.</value></data>
@@ -591,6 +612,7 @@
   <data name="I understand: delete it anyway" xml:space="preserve"><value>I understand: delete it anyway</value></data>
   <data name="Idle time (minutes)" xml:space="preserve"><value>Idle time (minutes)</value></data>
   <data name="If you did not expect this e-mail, ignore it: nobody can use the account without the one-time password." xml:space="preserve"><value>If you did not expect this e-mail, ignore it: nobody can use the account without the one-time password.</value></data>
+  <data name="In the &lt;strong&gt;Microsoft Entra admin center&lt;/strong&gt;, open &lt;strong&gt;App registrations&lt;/strong&gt; and choose &lt;strong&gt;New registration&lt;/strong&gt;; a name such as WAF Gateway e-mail is enough, no redirect address." xml:space="preserve"><value>In the &lt;strong&gt;Microsoft Entra admin center&lt;/strong&gt;, open &lt;strong&gt;App registrations&lt;/strong&gt; and choose &lt;strong&gt;New registration&lt;/strong&gt;; a name such as WAF Gateway e-mail is enough, no redirect address.</value></data>
   <data name="Invitation" xml:space="preserve"><value>Invitation</value></data>
   <data name="Invitation expired" xml:space="preserve"><value>Invitation expired</value></data>
   <data name="Invite a user" xml:space="preserve"><value>Invite a user</value></data>
@@ -636,6 +658,7 @@
   <data name="Last 3 years" xml:space="preserve"><value>Last 3 years</value></data>
   <data name="Last 30 days" xml:space="preserve"><value>Last 30 days</value></data>
   <data name="Last 7 days" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="Last activity" xml:space="preserve"><value>Last activity</value></data>
   <data name="Last cleanup" xml:space="preserve"><value>Last cleanup</value></data>
   <data name="Last hour" xml:space="preserve"><value>Last hour</value></data>
   <data name="Last lookup" xml:space="preserve"><value>Last lookup</value></data>
@@ -687,6 +710,8 @@
   <data name="MAC address" xml:space="preserve"><value>MAC address</value></data>
   <data name="Mail server" xml:space="preserve"><value>Mail server</value></data>
   <data name="Main navigation" xml:space="preserve"><value>Main navigation</value></data>
+  <data name="Make a certificate" xml:space="preserve"><value>Make a certificate</value></data>
+  <data name="Make a new certificate" xml:space="preserve"><value>Make a new certificate</value></data>
   <data name="Make new recovery codes" xml:space="preserve"><value>Make new recovery codes</value></data>
   <data name="Make the team" xml:space="preserve"><value>Make the team</value></data>
   <data name="Manage" xml:space="preserve"><value>Manage</value></data>
@@ -706,6 +731,9 @@
   <data name="Message for visitors" xml:space="preserve"><value>Message for visitors</value></data>
   <data name="Method" xml:space="preserve"><value>Method</value></data>
   <data name="Methods" xml:space="preserve"><value>Methods</value></data>
+  <data name="Microsoft 365 app" xml:space="preserve"><value>Microsoft 365 app</value></data>
+  <data name="Microsoft 365 with an app (Microsoft Graph)" xml:space="preserve"><value>Microsoft 365 with an app (Microsoft Graph)</value></data>
+  <data name="Microsoft 365: smtp.office365.com, port 587, STARTTLS, with SMTP sign-in switched on for the mailbox and an app password when it has two-factor sign-in. Microsoft is ending this way of signing in: prefer Microsoft 365 with an app." xml:space="preserve"><value>Microsoft 365: smtp.office365.com, port 587, STARTTLS, with SMTP sign-in switched on for the mailbox and an app password when it has two-factor sign-in. Microsoft is ending this way of signing in: prefer Microsoft 365 with an app.</value></data>
   <data name="Missing" xml:space="preserve"><value>Missing</value></data>
   <data name="Model" xml:space="preserve"><value>Model</value></data>
   <data name="More filters" xml:space="preserve"><value>More filters</value></data>
@@ -743,6 +771,7 @@
   <data name="No bad requests in this period." xml:space="preserve"><value>No bad requests in this period.</value></data>
   <data name="No certificate was found in the PEM file (it should contain '-----BEGIN CERTIFICATE-----')." xml:space="preserve"><value>No certificate was found in the PEM file (it should contain '-----BEGIN CERTIFICATE-----').</value></data>
   <data name="No certificate yet for {0}: add one on the &lt;a href=&quot;certificates&quot;&gt;Certificates&lt;/a&gt; page before redirecting to HTTPS." xml:space="preserve"><value>No certificate yet for {0}: add one on the &lt;a href="certificates"&gt;Certificates&lt;/a&gt; page before redirecting to HTTPS.</value></data>
+  <data name="No certificate yet. Make one here (recommended), or upload a PFX file with a private key." xml:space="preserve"><value>No certificate yet. Make one here (recommended), or upload a PFX file with a private key.</value></data>
   <data name="No certificates uploaded." xml:space="preserve"><value>No certificates uploaded.</value></data>
   <data name="No change proposed" xml:space="preserve"><value>No change proposed</value></data>
   <data name="No client address is sent anywhere. Locations already looked up are still shown." xml:space="preserve"><value>No client address is sent anywhere. Locations already looked up are still shown.</value></data>
@@ -766,6 +795,7 @@
   <data name="No requests reached a backend in this period." xml:space="preserve"><value>No requests reached a backend in this period.</value></data>
   <data name="No route" xml:space="preserve"><value>No route</value></data>
   <data name="No route (404)" xml:space="preserve"><value>No route (404)</value></data>
+  <data name="No route needs a sign-in. Tick &lt;strong&gt;Require a sign-in&lt;/strong&gt; on a route's page to protect it." xml:space="preserve"><value>No route needs a sign-in. Tick &lt;strong&gt;Require a sign-in&lt;/strong&gt; on a route's page to protect it.</value></data>
   <data name="No route uses it. The deletion is stored as a new configuration version, so it can be undone by restoring the previous version." xml:space="preserve"><value>No route uses it. The deletion is stored as a new configuration version, so it can be undone by restoring the previous version.</value></data>
   <data name="No route uses the host name." xml:space="preserve"><value>No route uses the host name.</value></data>
   <data name="No routes" xml:space="preserve"><value>No routes</value></data>
@@ -780,6 +810,8 @@
   <data name="No unusual traffic noticed." xml:space="preserve"><value>No unusual traffic noticed.</value></data>
   <data name="No users yet. Invite them on the &lt;a href=&quot;users&quot;&gt;Users&lt;/a&gt; page." xml:space="preserve"><value>No users yet. Invite them on the &lt;a href="users"&gt;Users&lt;/a&gt; page.</value></data>
   <data name="No versions stored yet." xml:space="preserve"><value>No versions stored yet.</value></data>
+  <data name="Nobody has a protected route open." xml:space="preserve"><value>Nobody has a protected route open.</value></data>
+  <data name="Nobody has this route open." xml:space="preserve"><value>Nobody has this route open.</value></data>
   <data name="None" xml:space="preserve"><value>None</value></data>
   <data name="None in this period." xml:space="preserve"><value>None in this period.</value></data>
   <data name="None ticked: all attack checks. Tick only what caused the false positive." xml:space="preserve"><value>None ticked: all attack checks. Tick only what caused the false positive.</value></data>
@@ -793,6 +825,8 @@
   <data name="Not in a team. Add users to a team on the Teams page." xml:space="preserve"><value>Not in a team. Add users to a team on the Teams page.</value></data>
   <data name="Not issued yet" xml:space="preserve"><value>Not issued yet</value></data>
   <data name="Not needed for a PFX file, or when the key is in the certificate file." xml:space="preserve"><value>Not needed for a PFX file, or when the key is in the certificate file.</value></data>
+  <data name="Not needed with a certificate. The secret's value, not its ID." xml:space="preserve"><value>Not needed with a certificate. The secret's value, not its ID.</value></data>
+  <data name="not set" xml:space="preserve"><value>not set</value></data>
   <data name="Not set up" xml:space="preserve"><value>Not set up</value></data>
   <data name="Not yet" xml:space="preserve"><value>Not yet</value></data>
   <data name="Not yet valid" xml:space="preserve"><value>Not yet valid</value></data>
@@ -811,6 +845,7 @@
   <data name="Off: the route is public." xml:space="preserve"><value>Off: the route is public.</value></data>
   <data name="Often simpler: a fixed address (DHCP reservation) in your router, or the device's host name." xml:space="preserve"><value>Often simpler: a fixed address (DHCP reservation) in your router, or the device's host name.</value></data>
   <data name="Older" xml:space="preserve"><value>Older</value></data>
+  <data name="Older addresses waiting" xml:space="preserve"><value>Older addresses waiting</value></data>
   <data name="Older entries are removed. 0 keeps entries regardless of age; the size limit still applies." xml:space="preserve"><value>Older entries are removed. 0 keeps entries regardless of age; the size limit still applies.</value></data>
   <data name="Oldest stored" xml:space="preserve"><value>Oldest stored</value></data>
   <data name="On" xml:space="preserve"><value>On</value></data>
@@ -854,12 +889,16 @@
   <data name="Only your request and a summary of the configuration without secrets are sent." xml:space="preserve"><value>Only your request and a summary of the configuration without secrets are sent.</value></data>
   <data name="Only your request and this summary of the configuration. Secret values (such as API keys in header conditions) are replaced, and the Let's Encrypt e-mail, certificate files, the request log, accounts and remote access settings are left out. Request bodies, cookies and log content are never sent." xml:space="preserve"><value>Only your request and this summary of the configuration. Secret values (such as API keys in header conditions) are replaced, and the Let's Encrypt e-mail, certificate files, the request log, accounts and remote access settings are left out. Request bodies, cookies and log content are never sent.</value></data>
   <data name="Only {0}" xml:space="preserve"><value>Only {0}</value></data>
+  <data name="Open now" xml:space="preserve"><value>Open now</value></data>
+  <data name="Open routes" xml:space="preserve"><value>Open routes</value></data>
   <data name="Open your authenticator app, add an account and scan this QR code." xml:space="preserve"><value>Open your authenticator app, add an account and scan this QR code.</value></data>
   <data name="Opens a new rate limit for this source; nothing changes until you save." xml:space="preserve"><value>Opens a new rate limit for this source; nothing changes until you save.</value></data>
   <data name="Opens the IP block list with this source added; nothing changes until you save." xml:space="preserve"><value>Opens the IP block list with this source added; nothing changes until you save.</value></data>
   <data name="Optional: a key from ip2location.io allows more lookups. Stored encrypted on this machine; never shown again, never exported or included in backups." xml:space="preserve"><value>Optional: a key from ip2location.io allows more lookups. Stored encrypted on this machine; never shown again, never exported or included in backups.</value></data>
   <data name="Optional: with an API key from Anthropic, a Claude model can help you change the configuration. It only proposes changes; nothing is applied without your review." xml:space="preserve"><value>Optional: with an API key from Anthropic, a Claude model can help you change the configuration. It only proposes changes; nothing is applied without your review.</value></data>
+  <data name="Or a domain of the tenant, e.g. contoso.onmicrosoft.com." xml:space="preserve"><value>Or a domain of the tenant, e.g. contoso.onmicrosoft.com.</value></data>
   <data name="Or paste the JSON" xml:space="preserve"><value>Or paste the JSON</value></data>
+  <data name="Or upload a PFX file" xml:space="preserve"><value>Or upload a PFX file</value></data>
   <data name="Other" xml:space="preserve"><value>Other</value></data>
   <data name="Other countries" xml:space="preserve"><value>Other countries</value></data>
   <data name="Other sessions signed out" xml:space="preserve"><value>Other sessions signed out</value></data>
@@ -886,6 +925,7 @@
   <data name="Performance and history" xml:space="preserve"><value>Performance and history</value></data>
   <data name="Period" xml:space="preserve"><value>Period</value></data>
   <data name="PermitLimit must be between 1 and {0} (was {1})." xml:space="preserve"><value>PermitLimit must be between 1 and {0} (was {1}).</value></data>
+  <data name="PFX file (.pfx or .p12)" xml:space="preserve"><value>PFX file (.pfx or .p12)</value></data>
   <data name="Places where attack detection is switched off, to allow a known false positive. Rules and rate limits still apply there. Add one from a blocked request in the &lt;a href=&quot;logs?show=Blocked&quot;&gt;request log&lt;/a&gt;, or directly." xml:space="preserve"><value>Places where attack detection is switched off, to allow a known false positive. Rules and rate limits still apply there. Add one from a blocked request in the &lt;a href="logs?show=Blocked"&gt;request log&lt;/a&gt;, or directly.</value></data>
   <data name="Port" xml:space="preserve"><value>Port</value></data>
   <data name="Port {0}" xml:space="preserve"><value>Port {0}</value></data>
@@ -929,6 +969,8 @@
   <data name="Rate-limit counters kept in memory" xml:space="preserve"><value>Rate-limit counters kept in memory</value></data>
   <data name="Rate-limit templates" xml:space="preserve"><value>Rate-limit templates</value></data>
   <data name="Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Recommended for Microsoft 365: works with two-factor sign-in and with SMTP sign-in switched off." xml:space="preserve"><value>Recommended for Microsoft 365: works with two-factor sign-in and with SMTP sign-in switched off.</value></data>
+  <data name="Recommended: limit the app to the sender's mailbox in Exchange Online (RBAC for Applications), so it cannot send as anyone else." xml:space="preserve"><value>Recommended: limit the app to the sender's mailbox in Exchange Online (RBAC for Applications), so it cannot send as anyone else.</value></data>
   <data name="Recommended; required for remote access." xml:space="preserve"><value>Recommended; required for remote access.</value></data>
   <data name="Reconnecting…" xml:space="preserve"><value>Reconnecting…</value></data>
   <data name="Recovery code" xml:space="preserve"><value>Recovery code</value></data>
@@ -959,9 +1001,11 @@
   <data name="Remove rule '{0}'" xml:space="preserve"><value>Remove rule '{0}'</value></data>
   <data name="Remove setting: {0}" xml:space="preserve"><value>Remove setting: {0}</value></data>
   <data name="Remove target '{0}'" xml:space="preserve"><value>Remove target '{0}'</value></data>
+  <data name="Remove the certificate" xml:space="preserve"><value>Remove the certificate</value></data>
   <data name="Remove the key" xml:space="preserve"><value>Remove the key</value></data>
   <data name="Remove the route from these first, or disable the route instead." xml:space="preserve"><value>Remove the route from these first, or disable the route instead.</value></data>
   <data name="Remove the stored API key" xml:space="preserve"><value>Remove the stored API key</value></data>
+  <data name="Remove the stored client secret" xml:space="preserve"><value>Remove the stored client secret</value></data>
   <data name="Remove the stored password" xml:space="preserve"><value>Remove the stored password</value></data>
   <data name="Removed" xml:space="preserve"><value>Removed</value></data>
   <data name="Repeat the new password" xml:space="preserve"><value>Repeat the new password</value></data>
@@ -986,6 +1030,7 @@
   <data name="Requests from {0} to {1} UTC (from the Performance page)." xml:space="preserve"><value>Requests from {0} to {1} UTC (from the Performance page).</value></data>
   <data name="Requests from {0}, per client. {1}" xml:space="preserve"><value>Requests from {0}, per client. {1}</value></data>
   <data name="Requests it handles will get 404 (or go to another matching route). The deletion is stored as a new configuration version, so it can be undone by restoring the previous version." xml:space="preserve"><value>Requests it handles will get 404 (or go to another matching route). The deletion is stored as a new configuration version, so it can be undone by restoring the previous version.</value></data>
+  <data name="Requests logged before their client's location was known get their country afterwards, a few minutes after the lookup." xml:space="preserve"><value>Requests logged before their client's location was known get their country afterwards, a few minutes after the lookup.</value></data>
   <data name="Requests per client" xml:space="preserve"><value>Requests per client</value></data>
   <data name="Requests per minute" xml:space="preserve"><value>Requests per minute</value></data>
   <data name="Requests per second" xml:space="preserve"><value>Requests per second</value></data>
@@ -1158,9 +1203,12 @@
   <data name="Team {0}" xml:space="preserve"><value>Team {0}</value></data>
   <data name="Teams" xml:space="preserve"><value>Teams</value></data>
   <data name="Test e-mail from {0}" xml:space="preserve"><value>Test e-mail from {0}</value></data>
+  <data name="That is too long for a client secret." xml:space="preserve"><value>That is too long for a client secret.</value></data>
   <data name="That is too long for a password." xml:space="preserve"><value>That is too long for a password.</value></data>
   <data name="That is too long for a server name." xml:space="preserve"><value>That is too long for a server name.</value></data>
+  <data name="That is too long for a tenant." xml:space="preserve"><value>That is too long for a tenant.</value></data>
   <data name="That is too long for a user name." xml:space="preserve"><value>That is too long for a user name.</value></data>
+  <data name="That is too long for an application ID." xml:space="preserve"><value>That is too long for an application ID.</value></data>
   <data name="That is too long for an e-mail address." xml:space="preserve"><value>That is too long for an e-mail address.</value></data>
   <data name="That team does not exist (any more)." xml:space="preserve"><value>That team does not exist (any more).</value></data>
   <data name="That team does not exist." xml:space="preserve"><value>That team does not exist.</value></data>
@@ -1176,6 +1224,10 @@
   <data name="The account on the mail server. Empty: no sign-in." xml:space="preserve"><value>The account on the mail server. Empty: no sign-in.</value></data>
   <data name="The API key does not look like an ip2location.io key." xml:space="preserve"><value>The API key does not look like an ip2location.io key.</value></data>
   <data name="The API key is too long." xml:space="preserve"><value>The API key is too long.</value></data>
+  <data name="The certificate has expired." xml:space="preserve"><value>The certificate has expired.</value></data>
+  <data name="The certificate is removed." xml:space="preserve"><value>The certificate is removed.</value></data>
+  <data name="The certificate is saved. Download it and upload it to the app in Microsoft Entra ID." xml:space="preserve"><value>The certificate is saved. Download it and upload it to the app in Microsoft Entra ID.</value></data>
+  <data name="The certificate is set up below, after saving. With both, the certificate is used." xml:space="preserve"><value>The certificate is set up below, after saving. With both, the certificate is used.</value></data>
   <data name="the client is a known proxy" xml:space="preserve"><value>the client is a known proxy</value></data>
   <data name="The client is a known proxy, VPN or anonymizer" xml:space="preserve"><value>The client is a known proxy, VPN or anonymizer</value></data>
   <data name="the client is not a known proxy" xml:space="preserve"><value>the client is not a known proxy</value></data>
@@ -1184,10 +1236,13 @@
   <data name="the country" xml:space="preserve"><value>the country</value></data>
   <data name="The daily number of lookups must be between 1 and 10000000." xml:space="preserve"><value>The daily number of lookups must be between 1 and 10000000.</value></data>
   <data name="The daily number of lookups must be between 1 and {0}." xml:space="preserve"><value>The daily number of lookups must be between 1 and {0}.</value></data>
+  <data name="The file has no RSA private key: export the certificate with its private key." xml:space="preserve"><value>The file has no RSA private key: export the certificate with its private key.</value></data>
   <data name="The From address of the e-mails; the mail server must allow it." xml:space="preserve"><value>The From address of the e-mails; the mail server must allow it.</value></data>
+  <data name="The From address of the e-mails; the mail server must allow it. Microsoft 365: the address of a mailbox (a user or a shared mailbox)." xml:space="preserve"><value>The From address of the e-mails; the mail server must allow it. Microsoft 365: the address of a mailbox (a user or a shared mailbox).</value></data>
   <data name="The idle time and the maximum open time here are the defaults on the sign-in page: the visitor chooses there, within the same limits (1 to 60 minutes, 1 to 12 hours)." xml:space="preserve"><value>The idle time and the maximum open time here are the defaults on the sign-in page: the visitor chooses there, within the same limits (1 to 60 minutes, 1 to 12 hours).</value></data>
   <data name="The idle time is between 1 and 60 minutes." xml:space="preserve"><value>The idle time is between 1 and 60 minutes.</value></data>
   <data name="The invitation could not be sent: {0}" xml:space="preserve"><value>The invitation could not be sent: {0}</value></data>
+  <data name="The last 5 minutes, updated every second." xml:space="preserve"><value>The last 5 minutes, updated every second.</value></data>
   <data name="The mail server the gateway sends its e-mails through, for example the invitations of new users. Most providers need an app password or a relay for this, not your normal password." xml:space="preserve"><value>The mail server the gateway sends its e-mails through, for example the invitations of new users. Most providers need an app password or a relay for this, not your normal password.</value></data>
   <data name="The maximum open time is between 1 and 12 hours." xml:space="preserve"><value>The maximum open time is between 1 and 12 hours.</value></data>
   <data name="The name may not contain control characters." xml:space="preserve"><value>The name may not contain control characters.</value></data>
@@ -1195,6 +1250,8 @@
   <data name="The new route for the path gets the host names and backends of this route." xml:space="preserve"><value>The new route for the path gets the host names and backends of this route.</value></data>
   <data name="The one-time password is sent here." xml:space="preserve"><value>The one-time password is sent here.</value></data>
   <data name="The people who can sign in. A WAF Administrator can use this whole admin UI; the role is held by a user directly or through a team. A new user gets an e-mail with a one-time password, and must then choose a password and set up two-factor sign-in. Other users cannot open this admin UI." xml:space="preserve"><value>The people who can sign in. A WAF Administrator can use this whole admin UI; the role is held by a user directly or through a team. A new user gets an e-mail with a one-time password, and must then choose a password and set up two-factor sign-in. Other users cannot open this admin UI.</value></data>
+  <data name="The PFX file could not be read: check the file and its password." xml:space="preserve"><value>The PFX file could not be read: check the file and its password.</value></data>
+  <data name="The protected routes you signed in on and whose access has not ended yet. Close one when you are done: the next request to it needs a new sign-in, also in another browser." xml:space="preserve"><value>The protected routes you signed in on and whose access has not ended yet. Close one when you are done: the next request to it needs a new sign-in, also in another browser.</value></data>
   <data name="the region" xml:space="preserve"><value>the region</value></data>
   <data name="The settings stay on this machine: they are not part of configuration versions, exports or backups. The password is stored encrypted and never shown again." xml:space="preserve"><value>The settings stay on this machine: they are not part of configuration versions, exports or backups. The password is stored encrypted and never shown again.</value></data>
   <data name="The sign-in of these routes names users or teams that do not exist on this gateway. They give nobody access until you make them (the names are kept):" xml:space="preserve"><value>The sign-in of these routes names users or teams that do not exist on this gateway. They give nobody access until you make them (the names are kept):</value></data>
@@ -1205,12 +1262,15 @@
   <data name="The user gets an e-mail with a one-time password that nobody else sees, not even you. With it they sign in once, then choose their own password and set up two-factor sign-in." xml:space="preserve"><value>The user gets an e-mail with a one-time password that nobody else sees, not even you. With it they sign in once, then choose their own password and set up two-factor sign-in.</value></data>
   <data name="The user was not invited." xml:space="preserve"><value>The user was not invited.</value></data>
   <data name="These names do not exist here (any more), so they give nobody access: {0}." xml:space="preserve"><value>These names do not exist here (any more), so they give nobody access: {0}.</value></data>
+  <data name="This account is not a WAF Administrator: here you see the routes you opened, and you can close them." xml:space="preserve"><value>This account is not a WAF Administrator: here you see the routes you opened, and you can close them.</value></data>
   <data name="This is a test e-mail from {0}. E-mail works." xml:space="preserve"><value>This is a test e-mail from {0}. E-mail works.</value></data>
   <data name="This team is named on the sign-in of route {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back." xml:space="preserve"><value>This team is named on the sign-in of route {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back.</value></data>
   <data name="This team is named on the sign-in of routes {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back." xml:space="preserve"><value>This team is named on the sign-in of routes {1}. Nobody gets in through it any more once it is deleted, and a new team with the same name would get the access back.</value></data>
   <data name="This team is the only administrator access: it cannot be emptied." xml:space="preserve"><value>This team is the only administrator access: it cannot be emptied.</value></data>
   <data name="This user is named on the sign-in of route {1}. Nobody gets in through the name any more once the user is deleted, and a new user with the same name would get the access back." xml:space="preserve"><value>This user is named on the sign-in of route {1}. Nobody gets in through the name any more once the user is deleted, and a new user with the same name would get the access back.</value></data>
   <data name="This user is named on the sign-in of routes {1}. Nobody gets in through the name any more once the user is deleted, and a new user with the same name would get the access back." xml:space="preserve"><value>This user is named on the sign-in of routes {1}. Nobody gets in through the name any more once the user is deleted, and a new user with the same name would get the access back.</value></data>
+  <data name="Through an SMTP server" xml:space="preserve"><value>Through an SMTP server</value></data>
+  <data name="Thumbprint" xml:space="preserve"><value>Thumbprint</value></data>
   <data name="Tick the box to confirm: the team is named on the sign-in of a route." xml:space="preserve"><value>Tick the box to confirm: the team is named on the sign-in of a route.</value></data>
   <data name="Tick the box to confirm: the user is named on the sign-in of a route." xml:space="preserve"><value>Tick the box to confirm: the user is named on the sign-in of a route.</value></data>
   <data name="TLS from the start (usually port 465)" xml:space="preserve"><value>TLS from the start (usually port 465)</value></data>
@@ -1419,6 +1479,8 @@
   <data name="Two-factor sign-in:" xml:space="preserve"><value>Two-factor sign-in:</value></data>
   <data name="Two-letter codes, one per line or separated by commas, e.g. BE, NL. Only visitors from these countries may open the path." xml:space="preserve"><value>Two-letter codes, one per line or separated by commas, e.g. BE, NL. Only visitors from these countries may open the path.</value></data>
   <data name="Unavailable: public traffic is refused" xml:space="preserve"><value>Unavailable: public traffic is refused</value></data>
+  <data name="Under &lt;strong&gt;API permissions&lt;/strong&gt;, add &lt;strong&gt;Microsoft Graph&lt;/strong&gt;, &lt;strong&gt;Application permissions&lt;/strong&gt;, &lt;strong&gt;Mail.Send&lt;/strong&gt;, and choose &lt;strong&gt;Grant admin consent&lt;/strong&gt;." xml:space="preserve"><value>Under &lt;strong&gt;API permissions&lt;/strong&gt;, add &lt;strong&gt;Microsoft Graph&lt;/strong&gt;, &lt;strong&gt;Application permissions&lt;/strong&gt;, &lt;strong&gt;Mail.Send&lt;/strong&gt;, and choose &lt;strong&gt;Grant admin consent&lt;/strong&gt;.</value></data>
+  <data name="Under &lt;strong&gt;Certificates &amp;amp; secrets&lt;/strong&gt;, upload the certificate of this page (recommended: its private key stays on this machine), or make a client secret and copy its value." xml:space="preserve"><value>Under &lt;strong&gt;Certificates &amp;amp; secrets&lt;/strong&gt;, upload the certificate of this page (recommended: its private key stays on this machine), or make a client secret and copy its value.</value></data>
   <data name="Undo (restore version {0})" xml:space="preserve"><value>Undo (restore version {0})</value></data>
   <data name="Undone" xml:space="preserve"><value>Undone</value></data>
   <data name="Undone: version {0} restored the configuration of version {1}." xml:space="preserve"><value>Undone: version {0} restored the configuration of version {1}.</value></data>
@@ -1430,6 +1492,7 @@
   <data name="Update preview" xml:space="preserve"><value>Update preview</value></data>
   <data name="Upload" xml:space="preserve"><value>Upload</value></data>
   <data name="Upload a certificate" xml:space="preserve"><value>Upload a certificate</value></data>
+  <data name="Upload this file to the app in Microsoft Entra ID, under Certificates &amp; secrets. It holds no secret: the private key stays on this machine." xml:space="preserve"><value>Upload this file to the app in Microsoft Entra ID, under Certificates &amp; secrets. It holds no secret: the private key stays on this machine.</value></data>
   <data name="Upload your own certificate as a PFX file (with its password) or as PEM files (certificate, with its chain, and private key). Private keys are stored encrypted. Then choose the host names it is used for; a wildcard certificate (*.example.com) can serve every host name one level below it." xml:space="preserve"><value>Upload your own certificate as a PFX file (with its password) or as PEM files (certificate, with its chain, and private key). Private keys are stored encrypted. Then choose the host names it is used for; a wildcard certificate (*.example.com) can serve every host name one level below it.</value></data>
   <data name="Uploaded" xml:space="preserve"><value>Uploaded</value></data>
   <data name="Uploaded certificates" xml:space="preserve"><value>Uploaded certificates</value></data>
@@ -1519,6 +1582,8 @@
   <data name="Which requests" xml:space="preserve"><value>Which requests</value></data>
   <data name="Who" xml:space="preserve"><value>Who</value></data>
   <data name="Who changed what, and when: every configuration version, sign-ins and sign-outs, changes to passwords and two-factor sign-in, backups, downloads and log cleanups. Entries are never changed or removed. Times are in UTC." xml:space="preserve"><value>Who changed what, and when: every configuration version, sign-ins and sign-outs, changes to passwords and two-factor sign-in, backups, downloads and log cleanups. Entries are never changed or removed. Times are in UTC.</value></data>
+  <data name="Who has which protected route open: they signed in on it and their access has not ended yet. Close an access, or all of a route, and the next request needs a new sign-in. Closing is in the audit log. A restart of the gateway closes all of them." xml:space="preserve"><value>Who has which protected route open: they signed in on it and their access has not ended yet. Close an access, or all of a route, and the next request needs a new sign-in. Closing is in the audit log. A restart of the gateway closes all of them.</value></data>
+  <data name="Who signed in on this route and still has access. Close an access and the next request needs a new sign-in." xml:space="preserve"><value>Who signed in on this route and still has access. Close an access and the next request needs a new sign-in.</value></data>
   <data name="Who still uses the old API?" xml:space="preserve"><value>Who still uses the old API?</value></data>
   <data name="Why is it not used?" xml:space="preserve"><value>Why is it not used?</value></data>
   <data name="Why this is safe; shown in the list of exclusions." xml:space="preserve"><value>Why this is safe; shown in the list of exclusions.</value></data>
@@ -1538,6 +1603,7 @@
   <data name="Would be blocked" xml:space="preserve"><value>Would be blocked</value></data>
   <data name="Would be blocked (detection only)" xml:space="preserve"><value>Would be blocked (detection only)</value></data>
   <data name="Would block" xml:space="preserve"><value>Would block</value></data>
+  <data name="Write the client secret on one line." xml:space="preserve"><value>Write the client secret on one line.</value></data>
   <data name="Write the message on one line." xml:space="preserve"><value>Write the message on one line.</value></data>
   <data name="Write the name on one line." xml:space="preserve"><value>Write the name on one line.</value></data>
   <data name="Write the user name and the password on one line." xml:space="preserve"><value>Write the user name and the password on one line.</value></data>
@@ -1551,8 +1617,10 @@
   <data name="You are not on the gateway's own machine. Enter the one-time setup token: the gateway printed it to its service log at startup (look for &quot;No admin account exists yet&quot;). It is used up once the account exists." xml:space="preserve"><value>You are not on the gateway's own machine. Enter the one-time setup token: the gateway printed it to its service log at startup (look for "No admin account exists yet"). It is used up once the account exists.</value></data>
   <data name="You are signed in, but this account is not a WAF Administrator, so it cannot use this admin UI." xml:space="preserve"><value>You are signed in, but this account is not a WAF Administrator, so it cannot use this admin UI.</value></data>
   <data name="You are signed out." xml:space="preserve"><value>You are signed out.</value></data>
+  <data name="You have no open routes." xml:space="preserve"><value>You have no open routes.</value></data>
   <data name="Your IP addresses" xml:space="preserve"><value>Your IP addresses</value></data>
   <data name="Your account" xml:space="preserve"><value>Your account</value></data>
+  <data name="Your open routes" xml:space="preserve"><value>Your open routes</value></data>
   <data name="Your password was changed. Other sessions were signed out." xml:space="preserve"><value>Your password was changed. Other sessions were signed out.</value></data>
   <data name="Your session ended. Reload the page to sign in again." xml:space="preserve"><value>Your session ended. Reload the page to sign in again.</value></data>
   <data name="a backend address is only scheme, host and port, without a path (the request path is forwarded as is)." xml:space="preserve"><value>a backend address is only scheme, host and port, without a path (the request path is forwarded as is).</value></data>
@@ -1711,6 +1779,8 @@
   <data name="{0} (team)" xml:space="preserve"><value>{0} (team)</value></data>
   <data name="{0} (version {1})" xml:space="preserve"><value>{0} (version {1})</value></data>
   <data name="{0} (version {1})." xml:space="preserve"><value>{0} (version {1}).</value></data>
+  <data name="{0} access was closed: the next request needs a new sign-in." xml:space="preserve"><value>{0} access was closed: the next request needs a new sign-in.</value></data>
+  <data name="{0} accesses were closed: the next request needs a new sign-in." xml:space="preserve"><value>{0} accesses were closed: the next request needs a new sign-in.</value></data>
   <data name="{0} hour after signing in" xml:space="preserve"><value>{0} hour after signing in</value></data>
   <data name="{0} hours after signing in" xml:space="preserve"><value>{0} hours after signing in</value></data>
   <data name="{0} invited you to {1}." xml:space="preserve"><value>{0} invited you to {1}.</value></data>

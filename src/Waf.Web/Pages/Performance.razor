@@ -4,6 +4,7 @@
 @inject RequestLogMaintenance LogInfo
 @inject TimeProvider Time
 @inject ITrafficAlerts Alerts
+@inject LiveTraffic Live
 
 <PageTitle>@T("Performance") · @ProductInfo.Name</PageTitle>
 
@@ -333,71 +334,66 @@ else if (_report is { } report)
         }
     </section>
 
-    @if (!_query.IsLive)
-    {
-        <section aria-labelledby="origins-heading">
-            <h2 id="origins-heading">
-                @T("Where the traffic comes from")
-                <HelpTip Title="@T("Where the traffic comes from")"><p>@T("All requests of the period by the country of their client: all traffic, the good traffic, and the traffic the gateway blocked (rules, attack detection, rate limits, IP block lists). Countries come from client locations or the offline country file; \"Unknown\" are clients whose location was not known at the time, \"Local network\" those from local addresses. Counted per minute and coarser, without the route.")</p></HelpTip>
-            </h2>
-            @if (report.CountryTraffic.Count == 0)
+    <section aria-labelledby="origins-heading">
+        <h2 id="origins-heading">
+            @T("Where the traffic comes from")
+            <HelpTip Title="@T("Where the traffic comes from")"><p>@T("All requests of the period by the country of their client: all traffic, the good traffic, and the traffic the gateway blocked (rules, attack detection, rate limits, IP block lists). Countries come from client locations or the offline country file; \"Unknown\" are clients whose location was not known at the time, \"Local network\" those from local addresses. Counted per minute and coarser, without the route.")</p><p>@T("Requests logged before their client's location was known get their country afterwards, a few minutes after the lookup.")</p></HelpTip>
+        </h2>
+        @if (_query.IsLive)
+        {
+            <p class="muted">@T("The last 5 minutes, updated every second.")</p>
+        }
+        @if (report.CountryTraffic.Count == 0 && !_query.IsLive)
+        {
+            <p class="muted">@T("No requests in this period.")</p>
+        }
+        else
+        {
+            @if (!report.CountryTraffic.Any(c => TrafficCounter.IsCountryCode(c.Country)) && !_query.IsLive)
             {
-                <p class="muted">@T("No requests in this period.")</p>
+                <div class="alert alert-info" role="status">@TM("The countries of the clients are not known. Switch on <a href=\"locations\">client locations</a>, or set an offline country file (<code>Gateway:Metrics:GeoIpFile</code>).")</div>
             }
-            else
-            {
-                @if (!report.CountryTraffic.Any(c => TrafficCounter.IsCountryCode(c.Country)))
+            <div class="three-columns">
+                @foreach (var (id, title, select) in OriginCharts)
                 {
-                    <div class="alert alert-info" role="status">@TM("The countries of the clients are not known. Switch on <a href=\"locations\">client locations</a>, or set an offline country file (<code>Gateway:Metrics:GeoIpFile</code>).")</div>
+                    var originRows = report.CountryTraffic.Select(c => (c.Country, Count: select(c))).Where(r => r.Count > 0).OrderByDescending(r => r.Count).ThenBy(r => r.Country, StringComparer.Ordinal).ToList();
+                    var chartTotal = originRows.Sum(r => r.Count);
+                    <div class="origin-chart" id="@id">
+                        <h3>@T(title)</h3>
+                        <p class="muted" data-pie-empty hidden="@(originRows.Count > 0)">@T("None in this period.")</p>
+                        @if (originRows.Count > 0 || _query.IsLive)
+                        {
+                            <div class="table-scroll" hidden="@(originRows.Count == 0)">
+                                <table data-pie data-total="@chartTotal" data-live-pie="@(_query.IsLive ? id : null)">
+                                    <thead><tr><th scope="col">@T("Country")</th><th scope="col">@T("Requests")</th><th scope="col">@T("Share")</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var origin in originRows)
+                                        {
+                                            <tr data-count="@origin.Count">
+                                                <th scope="row">@OriginName(origin.Country)</th>
+                                                <td>@Number(origin.Count, TrafficCounter.IsCountryCode(origin.Country) ? PerformanceText.LogUrl(report.From, report.To, _oldestLogged, null, country: origin.Country) : null)</td>
+                                                <td>@(((double)origin.Count / chartTotal).ToString("P1", CultureInfo.CurrentCulture))</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
                 }
-                <div class="three-columns">
-                    @foreach (var (id, title, select) in OriginCharts)
-                    {
-                        var originRows = report.CountryTraffic.Select(c => (c.Country, Count: select(c))).Where(r => r.Count > 0).OrderByDescending(r => r.Count).ThenBy(r => r.Country, StringComparer.Ordinal).ToList();
-                        var chartTotal = originRows.Sum(r => r.Count);
-                        <div class="origin-chart" id="@id">
-                            <h3>@T(title)</h3>
-                            @if (originRows.Count == 0)
-                            {
-                                <p class="muted">@T("None in this period.")</p>
-                            }
-                            else
-                            {
-                                <div class="table-scroll">
-                                    <table data-pie data-total="@chartTotal">
-                                        <thead><tr><th scope="col">@T("Country")</th><th scope="col">@T("Requests")</th><th scope="col">@T("Share")</th></tr></thead>
-                                        <tbody>
-                                            @foreach (var origin in originRows)
-                                            {
-                                                <tr data-count="@origin.Count">
-                                                    <th scope="row">@OriginName(origin.Country)</th>
-                                                    <td>@Number(origin.Count, TrafficCounter.IsCountryCode(origin.Country) ? PerformanceText.LogUrl(report.From, report.To, _oldestLogged, null, country: origin.Country) : null)</td>
-                                                    <td>@(((double)origin.Count / chartTotal).ToString("P1", CultureInfo.CurrentCulture))</td>
-                                                </tr>
-                                            }
-                                        </tbody>
-                                    </table>
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
-            }
-        </section>
-    }
+            </div>
+        }
+    </section>
 
     <div class="two-columns">
         <section aria-labelledby="kinds-heading">
             <h2 id="kinds-heading">@T("Bad traffic by kind")</h2>
             @{ var bad = report.Kinds.Where(k => k.Outcome == TrafficOutcome.Bad || k.Kind == TrafficKind.WouldBeBlocked).ToList(); }
-            @if (bad.Count == 0)
+            <p class="muted" data-pie-empty hidden="@(bad.Count > 0)">@T("No bad requests in this period.")</p>
+            @if (bad.Count > 0 || _query.IsLive)
             {
-                <p class="muted">@T("No bad requests in this period.")</p>
-            }
-            else
-            {
-                <div class="table-scroll">
-                    <table data-pie data-total="@bad.Sum(k => k.Count)">
+                <div class="table-scroll" hidden="@(bad.Count == 0)">
+                    <table data-pie data-total="@bad.Sum(k => k.Count)" data-live-pie="@(_query.IsLive ? "kinds" : null)">
                         <thead><tr><th scope="col">@T("Kind")</th><th scope="col">@T("Requests")</th><th scope="col">@T("Share")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr></thead>
                         <tbody>
                             @foreach (var kind in bad)
@@ -406,7 +402,7 @@ else if (_report is { } report)
                                 <tr data-count="@kind.Count">
                                     <th scope="row">@TypeLabel(type)</th>
                                     <td>@Number(kind.Count, LogUrl(report, type))</td>
-                                    <td>@report.Share(kind.Count).ToString("P1", CultureInfo.CurrentCulture)</td>
+                                    <td>@KindShare(report, kind.Count).ToString("P1", CultureInfo.CurrentCulture)</td>
                                     <td>@if (!_query.IsLive) { <a href="@_query.WithType(type).Url()">@T("Only this")</a> }</td>
                                 </tr>
                             }
@@ -426,7 +422,7 @@ else if (_report is { } report)
                     <a href="@((_query with { SourcesBy = SourceLevel.Country }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Country ? "page" : null)">@T("Countries")</a>
                 }
             </nav>
-            <p class="muted">@SourceNote</p>
+            <p class="muted">@(_query.IsLive ? T("The last 5 minutes, updated every second.") : SourceNote)</p>
             @{
                 var level = _query.SourcesBy == SourceLevel.Country && History.CountrySource is null ? SourceLevel.Address : _query.SourcesBy;
                 var (sourceRows, total) = level switch
@@ -436,14 +432,12 @@ else if (_report is { } report)
                     _ => (report.Sources, report.SourceTotal),
                 };
             }
-            @if (sourceRows.Count == 0)
+            <p class="muted" data-pie-empty hidden="@(sourceRows.Count > 0)">@(_query.IsLive ? T("No bad requests in this period.") : T("No sources in this period (sources are kept per minute and coarser)."))</p>
+            @if (sourceRows.Count > 0 || _query.IsLive)
             {
-                <p class="muted">@T("No sources in this period (sources are kept per minute and coarser).")</p>
-            }
-            else
-            {
-                <div class="table-scroll">
-                    <table data-pie data-total="@total">
+                <div class="table-scroll" hidden="@(sourceRows.Count == 0)">
+                    <table data-pie data-total="@total" data-live-pie="@(_query.IsLive ? "sources-" + level.ToString().ToLowerInvariant() : null)"
+                           data-block-url="@BlockUrl(LiveSourcePlaceholder)" data-rate-limit-url="@($"rate-limits/new?source={LiveSourcePlaceholder}")">
                         <thead><tr><th scope="col">@(level switch { SourceLevel.Network => T("Network"), SourceLevel.Country => T("Country"), _ => T("Client IP") })</th><th scope="col">@T("Bad requests")</th><th scope="col">@T("Share")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr></thead>
                         <tbody>
                             @{ var badTotal = Math.Max(1, total); }
@@ -485,15 +479,12 @@ else if (_report is { } report)
 
     <section aria-labelledby="destinations-heading">
         <h2 id="destinations-heading">@T("Requested destinations of bad traffic")</h2>
-        <p class="muted">@T("Host name and path (without the query string) that bad requests asked for, stored per minute like the sources.")</p>
-        @if (report.TopDestinations.Count == 0)
+        <p class="muted">@(_query.IsLive ? T("The last 5 minutes, updated every second.") : T("Host name and path (without the query string) that bad requests asked for, stored per minute like the sources."))</p>
+        <p class="muted" data-pie-empty hidden="@(report.TopDestinations.Count > 0)">@T("No destinations in this period.")</p>
+        @if (report.TopDestinations.Count > 0 || _query.IsLive)
         {
-            <p class="muted">@T("No destinations in this period.")</p>
-        }
-        else
-        {
-            <div class="table-scroll">
-                <table class="perf-destinations" data-pie data-total="@report.DestinationTotal">
+            <div class="table-scroll" hidden="@(report.TopDestinations.Count == 0)">
+                <table class="perf-destinations" data-pie data-total="@report.DestinationTotal" data-live-pie="@(_query.IsLive ? "destinations" : null)">
                     <thead><tr><th scope="col">@T("Destination")</th><th scope="col">@T("Bad requests")</th><th scope="col">@T("Share")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr></thead>
                     <tbody>
                         @{ var badRequests = Math.Max(1, report.DestinationTotal); }
@@ -554,6 +545,11 @@ else if (_report is { } report)
             }
         }
     </section>
+
+    @if (_query.IsLive)
+    {
+        <script type="application/json" id="perf-labels">@((MarkupString)LiveLabelsJson())</script>
+    }
 
     <p>
         <a href="@_query.Url("performance/export.csv")" download>@T("Download as CSV")</a>
@@ -662,6 +658,11 @@ else if (_report is { } report)
         }
 
         _report = await PerformanceReport.BuildAsync(store, History.Retention, _query, Time.GetUtcNow(), CancellationToken.None);
+        if (_query.IsLive)
+        {
+            // The breakdowns come from the live window in memory, like the updates the page then gets every second.
+            _report = _report.WithLive(Live.Breakdown(Time.GetUtcNow().ToUnixTimeSeconds(), Route));
+        }
         _typeChoices = [.. _report.Kinds
             .Where(k => k.Outcome == TrafficOutcome.Bad || k.Kind == TrafficKind.WouldBeBlocked)
             .Select(k => new TrafficType(k.Kind, k.Name.Length == 0 ? null : k.Name))
@@ -685,6 +686,34 @@ else if (_report is { } report)
         PerformanceText.LogUrl(report.From, report.To, _oldestLogged, Route) is { } url
             ? Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(url, name, value)
             : null;
+
+    /// <summary>Stands for the address in the action links of the live sources table; the page's script puts the address in.</summary>
+    private const string LiveSourcePlaceholder = "__SOURCE__";
+
+    /// <summary>A kind's share of all requests: of the period, or in Live of the live window.</summary>
+    private double KindShare(PerformanceReport report, long count)
+    {
+        var total = _query.IsLive ? report.CountryTraffic.Sum(c => c.Total) : report.Total;
+        return total > 0 ? (double)count / total : 0;
+    }
+
+    /// <summary>
+    /// The labels the page's script needs to fill the live tables in the admin's language: kinds, attack categories,
+    /// countries, and the texts of the action links.
+    /// </summary>
+    private static string LiveLabelsJson() => System.Text.Json.JsonSerializer.Serialize(new
+    {
+        kinds = Enum.GetValues<TrafficKind>().ToDictionary(k => k.ToString(), PerformanceText.Kind),
+        names = Enum.GetValues<FASoft.Waf.Core.Configuration.AttackCategory>().ToDictionary(c => c.ToString(), c => PerformanceText.Name(TrafficKind.AttackBlocked, c.ToString())),
+        countries = FASoft.Waf.Core.Configuration.CountryCodes.All.ToDictionary(c => c, Countries.Name),
+        unknown = T("Unknown"),
+        local = T("Local network"),
+        otherCountries = T("Other countries"),
+        block = T("Block"),
+        blockTitle = T("Opens the IP block list with this source added; nothing changes until you save."),
+        rateLimit = T("Rate limit"),
+        rateLimitTitle = T("Opens a new rate limit for this source; nothing changes until you save."),
+    });
 
     private static string TypeLabel(TrafficType type) =>
         type.Name is null ? PerformanceText.Kind(type.Kind) : $"{PerformanceText.Kind(type.Kind)}: {PerformanceText.Name(type.Kind, type.Name)}";

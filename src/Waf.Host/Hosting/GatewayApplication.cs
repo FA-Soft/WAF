@@ -95,6 +95,15 @@ internal static partial class GatewayApplication
         builder.Services.AddAdminIdentity(storagePaths);
         // E-mail through the SMTP server of the E-mail settings (replaces the "not set up" sender).
         builder.Services.AddSingleton(sp => MailSettingsStore.Create(storagePaths, sp.GetRequiredService<IApiKeyProtector>(), TimeProvider.System));
+        var mailOptions = builder.Configuration.GetSection(MailOptions.SectionName).Get<MailOptions>() ?? new MailOptions();
+        if (mailOptions.Validate() is { Count: > 0 } mailErrors)
+        {
+            throw new OptionsValidationException(MailOptions.SectionName, typeof(MailOptions), mailErrors);
+        }
+
+        builder.Services.AddSingleton(sp => new MicrosoftGraphMail(
+            new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(15) }) { Timeout = SmtpMailSender.Timeout },
+            mailOptions, sp.GetRequiredService<TimeProvider>()));
         builder.Services.AddSingleton<SmtpMailSender>();
         builder.Services.AddSingleton<Waf.Web.IMailSender>(sp => sp.GetRequiredService<SmtpMailSender>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<SmtpMailSender>());
@@ -132,6 +141,7 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<IdentityRouteAccess>();
         builder.Services.AddSingleton<IRouteAccessDirectory>(sp => sp.GetRequiredService<IdentityRouteAccess>());
         builder.Services.AddSingleton<IRouteSignIn>(sp => sp.GetRequiredService<IdentityRouteAccess>());
+        builder.Services.AddSingleton<IOpenRoutes>(sp => sp.GetRequiredService<IdentityRouteAccess>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<IdentityRouteAccess>());
 
         var endpoints = builder.Configuration
@@ -362,7 +372,10 @@ internal static partial class GatewayApplication
                 options,
                 sp.GetRequiredService<TimeProvider>(),
                 sp.GetRequiredService<ILogger<IpLocationService>>(),
-                countries is null ? null : () => countries.Lookup);
+                countries is null ? null : () => countries.Lookup,
+                handler: null,
+                logCountries: new RequestLogCountries(paths),
+                metrics: sp.GetService<SqliteMetricsStore>());
         });
         builder.Services.AddSingleton<IClientLocations>(sp => sp.GetRequiredService<IpLocationService>());
         builder.Services.AddSingleton<IClientLocationAdmin>(sp => sp.GetRequiredService<IpLocationService>());

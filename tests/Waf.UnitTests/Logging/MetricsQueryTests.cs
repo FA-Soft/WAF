@@ -221,6 +221,15 @@ public sealed class MetricsQueryTests : IDisposable
 
             await InsertAsync(tier, counts);
             counts.Clear();
+
+            // Rolled up until the running bucket, as the history job records it.
+            await using var connection = new SqliteConnection($"Data Source={_store.DatabasePath}");
+            await connection.OpenAsync(Ct);
+            await using var state = connection.CreateCommand();
+            state.CommandText = "INSERT INTO RollupState (Tier, DoneUntil, DeletedBefore) VALUES ($tier, $done, 0)";
+            state.Parameters.AddWithValue("$tier", (int)tier);
+            state.Parameters.AddWithValue("$done", MetricsBuckets.Start(tier, Now.ToUnixTimeSeconds()));
+            await state.ExecuteNonQueryAsync(Ct);
         }
 
         var stopwatch = Stopwatch.StartNew();

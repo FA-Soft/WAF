@@ -20,6 +20,10 @@ Screenshots of every page of the WAF Gateway admin UI at 1280×720. They use the
   - [Remote access](#remote-access)
   - [AI assistant](#ai-assistant)
   - [Client locations](#client-locations)
+  - [Protect a path with a sign-in](#protect-a-path-with-a-sign-in)
+  - [Open routes](#open-routes)
+  - [E-mail](#e-mail)
+  - [Users and teams](#users-and-teams)
   - [Your account](#your-account)
   - [Light and dark theme](#light-and-dark-theme)
   - [Language](#language)
@@ -51,6 +55,11 @@ Live: requests per second of the last five minutes, updated every second, with t
 
 ![Performance, live](images/admin-performance-live.png)
 
+Further down in Live: every pie chart shows the last five minutes and follows the traffic every second, here where the
+traffic comes from.
+
+![Performance, live: where the traffic comes from](images/admin-performance-live-origins.png)
+
 The last hour from the traffic history: figures that link to the request log, the stacked chart (good, bad hatched, failed dotted, and the peak), in the browser's time zone.
 
 ![Performance, the last hour](images/admin-performance-history.png)
@@ -64,6 +73,7 @@ Sources by network (IPv4 /24, IPv6 /48), as a table, with "Only this", "Block" a
 ![Sources of bad traffic by network](images/admin-performance-networks.png)
 
 Where the traffic comes from: all, good and blocked requests by the country of their client (with client locations).
+Requests logged before their client's location was known get their country a few minutes after the lookup.
 
 ![Where the traffic comes from](images/admin-performance-origins.png)
 
@@ -278,7 +288,8 @@ The AI assistant settings: off until an Anthropic API key is saved; the key's la
 ## Client locations
 
 Where requests come from (ip2location.io): off until switched on, with the privacy notice, the daily number of
-lookups, the optional API key and the status.
+lookups, the optional API key and the status: the addresses known and waiting, the older addresses from the request log
+that wait for a lookup when there is time, and how many requests got their country afterwards.
 
 ![Client locations](images/admin-client-locations.png)
 
@@ -297,12 +308,32 @@ signed in (the route's settings filled in).
 
 ![The sign-in page](images/public-sign-in.png)
 
+## Open routes
+
+Who has a protected route open, for a WAF Administrator: the route, the user, when they signed in, their last activity
+and when the access ends, with **Close**; the list can be narrowed to one route.
+
+![Open routes](images/admin-open-routes.png)
+
+The same on the route's page, under **Open now**, with **Close all** for the route.
+
+![Open now on a route's page](images/admin-route-open-now.png)
+
+A user who is not a WAF Administrator signs in to the admin UI and sees only their own open routes, to close them.
+
+![Your open routes](images/admin-your-open-routes.png)
+
 ## E-mail
 
 The mail server, the account (the password is never shown again), the sender and the address used in links, and the
 test e-mail.
 
 ![E-mail settings](images/admin-email.png)
+
+Microsoft 365 with an app: the steps to register the app in Microsoft Entra ID, the tenant and application ID, and the
+app's certificate (made on the gateway; its public part is downloaded and uploaded to the app).
+
+![E-mail through Microsoft 365 with an app](images/admin-email-microsoft365.png)
 
 ## Users and teams
 
@@ -327,7 +358,8 @@ The teams, and a team with its members and the WAF Administrator role.
 
 ## Your account
 
-Two-factor sign-in, the previous sign-in with the failed attempts since, sessions, and changing the password.
+Two-factor sign-in, the previous sign-in with the failed attempts since, sessions (with a link to your open routes),
+and changing the password.
 
 ![Your account](images/admin-account.png)
 
@@ -341,11 +373,13 @@ The login history: sign-ins, failed attempts (highlighted), lockouts and sign-ou
 
 ## Light and dark theme
 
-The theme menu at the top right: **Standard** (the FA-Soft company colors) is the default; **System** follows the device's setting; **Light** or **Dark** is stored with the account, so it applies at the next sign-in on any device. The dashboard and the request log with **Dark** chosen:
+The theme menu at the top right: **Standard** (the FA-Soft company colors) is the default; **System** follows the device's setting; **Light** or **Dark** is stored with the account, so it applies at the next sign-in on any device. The dashboard, the request log and the Performance page with **Dark** chosen:
 
 ![Dashboard in the dark theme](images/admin-dashboard-dark.png)
 
 ![Request log in the dark theme](images/admin-logs-dark.png)
+
+![Performance in the dark theme](images/admin-performance-dark.png)
 
 ## Language
 

@@ -11,6 +11,7 @@
     @T("E-mail")
     <HelpTip Title="@T("E-mail")">
         <p>@T("The mail server the gateway sends its e-mails through, for example the invitations of new users. Most providers need an app password or a relay for this, not your normal password.")</p>
+        <p>@T("For Microsoft 365, choose Microsoft 365 with an app: the gateway then signs in as an app registered in Microsoft Entra ID, with a certificate or a client secret, and needs no user password, so two-factor sign-in is no obstacle.")</p>
         <p>@T("The settings stay on this machine: they are not part of configuration versions, exports or backups. The password is stored encrypted and never shown again.")</p>
     </HelpTip>
 </h1>
@@ -35,7 +36,7 @@
 <p id="mail-status">
     @if (_settings.IsSetUp)
     {
-        <span class="badge badge-ok">@T("Set up")</span> @T("E-mails are sent through {0}:{1} from {2}.", _settings.Host, _settings.Port, _settings.FromAddress)
+        <span class="badge badge-ok">@T("Set up")</span> @T("E-mails are sent through {0} from {1}.", _settings.Via, _settings.FromAddress)
     }
     else
     {
@@ -43,10 +44,25 @@
     }
 </p>
 
-<EditForm Model="Model" FormName="mail-settings" OnValidSubmit="SaveAsync" Enhance class="form">
+<EditForm Model="Model" FormName="mail-settings" OnValidSubmit="SaveAsync" Enhance class="form mail-form">
     <DataAnnotationsValidator />
+    <ValidationList Class="alert alert-danger validation-summary" />
     <fieldset>
+        <legend>@T("How e-mail is sent")</legend>
+        <InputRadioGroup @bind-Value="Model!.Provider">
+            <div class="field field-check">
+                <label><InputRadio Value="MailProvider.Smtp" /> @T("Through an SMTP server")</label>
+            </div>
+            <div class="field field-check">
+                <label><InputRadio Value="MailProvider.Microsoft365" /> @T("Microsoft 365 with an app (Microsoft Graph)")</label>
+                <p class="field-help">@T("Recommended for Microsoft 365: works with two-factor sign-in and with SMTP sign-in switched off.")</p>
+            </div>
+        </InputRadioGroup>
+    </fieldset>
+
+    <fieldset class="provider-smtp">
         <legend>@T("Mail server")</legend>
+        <p class="field-help">@T("Microsoft 365: smtp.office365.com, port 587, STARTTLS, with SMTP sign-in switched on for the mailbox and an app password when it has two-factor sign-in. Microsoft is ending this way of signing in: prefer Microsoft 365 with an app.")</p>
         <div class="field-row">
             <FormField Id="mail-host" Label="@T("Server")" Help="@T("e.g. smtp.example.com")" For="() => Model!.Host">
                 <InputText id="mail-host" aria-describedby="mail-host-help" @bind-Value="Model!.Host" autocomplete="off" />
@@ -81,9 +97,40 @@
         }
     </fieldset>
 
+    <fieldset class="provider-m365">
+        <legend>@T("Microsoft 365 app")</legend>
+        <details class="steps">
+            <summary>@T("How to register the app in Microsoft Entra ID")</summary>
+            <ol>
+                <li>@TM("In the <strong>Microsoft Entra admin center</strong>, open <strong>App registrations</strong> and choose <strong>New registration</strong>; a name such as WAF Gateway e-mail is enough, no redirect address.")</li>
+                <li>@TM("Under <strong>API permissions</strong>, add <strong>Microsoft Graph</strong>, <strong>Application permissions</strong>, <strong>Mail.Send</strong>, and choose <strong>Grant admin consent</strong>.")</li>
+                <li>@TM("Under <strong>Certificates &amp; secrets</strong>, upload the certificate of this page (recommended: its private key stays on this machine), or make a client secret and copy its value.")</li>
+                <li>@T("Copy the directory (tenant) ID and the application (client) ID from the app's overview into the fields below.")</li>
+                <li>@T("Recommended: limit the app to the sender's mailbox in Exchange Online (RBAC for Applications), so it cannot send as anyone else.")</li>
+            </ol>
+        </details>
+        <FormField Id="mail-tenant" Label="@T("Directory (tenant) ID")" Help="@T("Or a domain of the tenant, e.g. contoso.onmicrosoft.com.")" For="() => Model!.TenantId">
+            <InputText id="mail-tenant" aria-describedby="mail-tenant-help" @bind-Value="Model!.TenantId" autocomplete="off" spellcheck="false" />
+        </FormField>
+        <FormField Id="mail-client" Label="@T("Application (client) ID")" For="() => Model!.ClientId">
+            <InputText id="mail-client" @bind-Value="Model!.ClientId" autocomplete="off" spellcheck="false" />
+        </FormField>
+        <FormField Id="mail-secret" Label="@T("Client secret")" Optional Help="@(_settings.HasClientSecret ? Text.T("A client secret is set. Type a new one to replace it; leave it empty to keep it.") : Text.T("Not needed with a certificate. The secret's value, not its ID."))" For="() => Model!.ClientSecret">
+            <input id="mail-secret" type="password" name="Model.ClientSecret" aria-describedby="mail-secret-help" autocomplete="new-password" />
+        </FormField>
+        @if (_settings.HasClientSecret)
+        {
+            <div class="field checkbox-field">
+                <InputCheckbox id="mail-remove-secret" @bind-Value="Model!.RemoveClientSecret" />
+                <label for="mail-remove-secret">@T("Remove the stored client secret")</label>
+            </div>
+        }
+        <p class="field-help">@T("The certificate is set up below, after saving. With both, the certificate is used.")</p>
+    </fieldset>
+
     <fieldset>
         <legend>@T("Sender")</legend>
-        <FormField Id="mail-from" Label="@T("Sender address")" Help="@T("The From address of the e-mails; the mail server must allow it.")" For="() => Model!.FromAddress">
+        <FormField Id="mail-from" Label="@T("Sender address")" Help="@T("The From address of the e-mails; the mail server must allow it. Microsoft 365: the address of a mailbox (a user or a shared mailbox).")" For="() => Model!.FromAddress">
             <InputText id="mail-from" type="email" aria-describedby="mail-from-help" @bind-Value="Model!.FromAddress" autocomplete="off" />
         </FormField>
         <FormField Id="mail-from-name" Label="@T("Sender name")" Optional For="() => Model!.FromName">
@@ -96,6 +143,57 @@
 
     <button type="submit" class="button">@T("Save")</button>
 </EditForm>
+
+@if (_settings.Provider == MailProvider.Microsoft365)
+{
+    <section class="form" aria-labelledby="mail-certificate-heading">
+        <h2 id="mail-certificate-heading">@T("Certificate of the app")</h2>
+        @if (_certificateResult is not null)
+        {
+            <div class="alert @(_certificateOk ? "alert-ok" : "alert-danger")" role="status">@Message(_certificateResult)</div>
+        }
+        @if (_settings.HasCertificate)
+        {
+            <dl class="details">
+                <dt>@T("Thumbprint")</dt>
+                <dd><code>@_settings.CertificateThumbprint</code></dd>
+                <dt>@T("Valid until")</dt>
+                <dd>@(_settings.CertificateNotAfterUtc is { } until ? Describe.Time(new DateTimeOffset(until, TimeSpan.Zero)) : "–")</dd>
+            </dl>
+            <p class="actions">
+                <a class="button button-secondary" href="@AdminDownloads.MailCertificatePath.TrimStart('/')" download>@T("Download the certificate (.cer)")</a>
+            </p>
+            <p class="field-help">@T("Upload this file to the app in Microsoft Entra ID, under Certificates & secrets. It holds no secret: the private key stays on this machine.")</p>
+            <form method="post" @formname="mail-certificate-remove" @onsubmit="RemoveCertificateAsync" data-enhance class="actions">
+                <AntiforgeryToken />
+                <button type="submit" class="button button-secondary">@T("Remove the certificate")</button>
+            </form>
+        }
+        else
+        {
+            <p>@T("No certificate yet. Make one here (recommended), or upload a PFX file with a private key.")</p>
+        }
+        <form method="post" @formname="mail-certificate-create" @onsubmit="CreateCertificateAsync" data-enhance class="actions">
+            <AntiforgeryToken />
+            <button type="submit" class="button">@(_settings.HasCertificate ? Text.T("Make a new certificate") : Text.T("Make a certificate"))</button>
+        </form>
+        <form method="post" @formname="mail-certificate-upload" @onsubmit="UploadCertificateAsync" enctype="multipart/form-data" data-enhance>
+            <AntiforgeryToken />
+            <fieldset>
+                <legend>@T("Or upload a PFX file")</legend>
+                <div class="field">
+                    <label for="mail-pfx">@T("PFX file (.pfx or .p12)")</label>
+                    <input type="file" id="mail-pfx" name="mailPfx" accept=".pfx,.p12" required />
+                </div>
+                <div class="field">
+                    <label for="mail-pfx-password">@T("Password") <span class="optional">@T("(optional)")</span></label>
+                    <input type="password" id="mail-pfx-password" name="mailPfxPassword" autocomplete="off" />
+                </div>
+                <button type="submit" class="button button-secondary">@T("Upload")</button>
+            </fieldset>
+        </form>
+    </section>
+}
 
 @if (_settings.IsSetUp)
 {
@@ -143,6 +241,9 @@
         if (!posted)
         {
             var model = MailFormModel.From(_settings);
+            Model.Provider = model.Provider;
+            Model.TenantId = model.TenantId;
+            Model.ClientId = model.ClientId;
             Model.Host = model.Host;
             Model.Port = model.Port;
             Model.Security = model.Security;
@@ -162,12 +263,64 @@
     {
         var model = Model!;
         var actor = AdminActor.From(HttpContext);
-        await Store.SaveAsync(model.Host, model.Port, model.Security, model.UserName ?? string.Empty, model.Password, model.RemovePassword,
-            model.FromAddress, model.FromName ?? string.Empty, model.BaseAddress ?? string.Empty, actor.UserName, CancellationToken.None);
-        var password = model.RemovePassword ? "password removed" : string.IsNullOrEmpty(model.Password) ? "password kept" : "new password";
-        await Audit.RecordAsync(AuditCategory.Security, AuditActions.MailSettingsChanged, actor,
-            $"E-mail settings saved: {model.Host.Trim()}:{model.Port}, {model.Security}, from {model.FromAddress.Trim()}; {password}.");
+        await Store.SaveAsync(new MailSettingsInput(
+            model.Provider, model.Host ?? string.Empty, model.Port, model.Security, model.UserName ?? string.Empty, model.Password, model.RemovePassword,
+            model.TenantId ?? string.Empty, model.ClientId ?? string.Empty, model.ClientSecret, model.RemoveClientSecret,
+            model.FromAddress, model.FromName ?? string.Empty, model.BaseAddress ?? string.Empty), actor.UserName, CancellationToken.None);
+        string Change(string? value, bool remove, string name) => remove ? $"{name} removed" : string.IsNullOrEmpty(value) ? $"{name} kept" : $"new {name}";
+        var summary = model.Provider == MailProvider.Microsoft365
+            ? $"Microsoft 365 app {model.ClientId?.Trim()} in tenant {model.TenantId?.Trim()}, from {model.FromAddress.Trim()}; {Change(model.ClientSecret, model.RemoveClientSecret, "client secret")}."
+            : $"{model.Host?.Trim()}:{model.Port}, {model.Security}, from {model.FromAddress.Trim()}; {Change(model.Password, model.RemovePassword, "password")}.";
+        await Audit.RecordAsync(AuditCategory.Security, AuditActions.MailSettingsChanged, actor, "E-mail settings saved: " + summary);
         Navigation.NavigateTo($"email?saved={Uri.EscapeDataString("E-mail settings saved.")}");
+    }
+
+    private string? _certificateResult;
+    private bool _certificateOk;
+
+    private async Task CreateCertificateAsync()
+    {
+        var certificate = MailCertificates.Create(DateTimeOffset.UtcNow);
+        await StoreCertificateAsync(certificate, "made on this machine");
+    }
+
+    private async Task UploadCertificateAsync()
+    {
+        var file = HttpContext.Request.HasFormContentType ? HttpContext.Request.Form.Files.GetFile("mailPfx") : null;
+        if (file is null || file.Length == 0 || file.Length > MailCertificates.MaxFileBytes)
+        {
+            (_certificateOk, _certificateResult) = (false, Text.N("Choose a PFX file of at most 64 KB."));
+            return;
+        }
+
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer);
+        var password = HttpContext.Request.Form["mailPfxPassword"].ToString();
+        var (certificate, problem) = MailCertificates.FromPfx(buffer.ToArray(), password.Length == 0 ? null : password, DateTimeOffset.UtcNow);
+        if (certificate is null)
+        {
+            (_certificateOk, _certificateResult) = (false, problem);
+            return;
+        }
+
+        await StoreCertificateAsync(certificate, "uploaded");
+    }
+
+    private async Task StoreCertificateAsync(MailAppCertificate certificate, string how)
+    {
+        var actor = AdminActor.From(HttpContext);
+        await Store.SaveCertificateAsync(certificate.Pkcs12, certificate.Thumbprint, certificate.NotAfterUtc, actor.UserName, CancellationToken.None);
+        await Audit.RecordAsync(AuditCategory.Security, AuditActions.MailSettingsChanged, actor,
+            $"E-mail: certificate of the Microsoft 365 app {how} (thumbprint {certificate.Thumbprint}, valid until {certificate.NotAfterUtc:yyyy-MM-dd}).");
+        Navigation.NavigateTo($"email?saved={Uri.EscapeDataString("The certificate is saved. Download it and upload it to the app in Microsoft Entra ID.")}");
+    }
+
+    private async Task RemoveCertificateAsync()
+    {
+        var actor = AdminActor.From(HttpContext);
+        await Store.RemoveCertificateAsync(actor.UserName, CancellationToken.None);
+        await Audit.RecordAsync(AuditCategory.Security, AuditActions.MailSettingsChanged, actor, "E-mail: certificate of the Microsoft 365 app removed.");
+        Navigation.NavigateTo($"email?saved={Uri.EscapeDataString("The certificate is removed.")}");
     }
 
     private async Task TestAsync()

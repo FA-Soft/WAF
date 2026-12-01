@@ -442,6 +442,118 @@ public sealed partial class RouteSignInTests
         Assert.Equal(expected, response.Headers.Location!.OriginalString);
     }
 
+    /// <summary>The admin UI as another user: a cookie session of their own.</summary>
+    private sealed class AdminUi(Gateway gateway) : IDisposable
+    {
+        private readonly HttpClient _client = new(new HttpClientHandler { UseCookies = true, CookieContainer = new CookieContainer() }) { Timeout = TimeSpan.FromSeconds(15) };
+
+        public void Dispose() => _client.Dispose();
+
+        private Uri At(string path) => new($"http://127.0.0.1:{gateway.AdminPort}{path}");
+
+        public async Task<string> GetAsync(string path) => await _client.GetStringAsync(At(path), Ct);
+
+        public async Task<string> PostAsync(string path, string handler, Dictionary<string, string>? fields = null)
+        {
+            fields ??= [];
+            fields["__RequestVerificationToken"] = AntiforgeryPattern().Match(await GetAsync(path)).Groups["token"].Value;
+            fields["_handler"] = handler;
+            using var content = new FormUrlEncodedContent(fields);
+            using var response = await _client.PostAsync(At(path), content, Ct);
+            return await response.Content.ReadAsStringAsync(Ct);
+        }
+
+        public Task<string> LoginAsync(string user) =>
+            PostAsync("/account/login", "login", new() { ["Model.UserName"] = user, ["Model.Password"] = Password });
+    }
+
+    /// <summary>The close buttons of a page's open routes: (the row's text, its form handler).</summary>
+    private static List<(string Row, string Handler)> CloseButtons(string html) =>
+        [.. Regex.Matches(html, "<tr>(?<row>(?:(?!</tr>).)*?name=\"_handler\" value=\"(?<handler>close-open-route-[0-9a-f]+)\"(?:(?!</tr>).)*)</tr>", RegexOptions.Singleline)
+            .Select(m => (WebUtility.HtmlDecode(Regex.Replace(m.Groups["row"].Value, "<[^>]+>", " ")), m.Groups["handler"].Value))];
+
+    [Fact]
+    public async Task Users_see_and_close_their_own_open_routes_and_an_administrator_sees_and_closes_everybodys()
+    {
+        await using var gateway = await StartAsync();
+        await gateway.CreateUserAsync("anna");
+        var carol = await gateway.CreateUserAsync("carol");
+        await gateway.CreateTeamAsync("Operations", carol);
+
+        // anna opens both protected routes, carol (through her team) the first.
+        using var annaBrowser = new Browser(gateway);
+        using var carolBrowser = new Browser(gateway);
+        foreach (var (browser, user, route) in new[] { (annaBrowser, "anna", "admin"), (annaBrowser, "anna", "settings"), (carolBrowser, "carol", "admin") })
+        {
+            using var signedIn = await browser.SignInAsync(route, "/" + route, user, Password);
+            Assert.Equal(HttpStatusCode.Found, signedIn.StatusCode);
+        }
+
+        // anna is not an administrator: signing in to the admin UI shows her own open routes, and only hers.
+        using var annaUi = new AdminUi(gateway);
+        var landing = await annaUi.LoginAsync("anna");
+        Assert.Contains("Your open routes", landing, StringComparison.Ordinal);
+        Assert.Contains("not a WAF Administrator", landing, StringComparison.Ordinal);
+        var own = CloseButtons(landing);
+        Assert.Equal(2, own.Count);
+        Assert.DoesNotContain("carol", landing, StringComparison.Ordinal);
+        Assert.Contains("Your open routes", await annaUi.GetAsync("/open-routes"), StringComparison.Ordinal); // the overview is not hers to see
+
+        // She closes "settings": its next request needs a sign-in; "admin" stays open.
+        var settings = own.Single(b => b.Row.Contains("settings", StringComparison.Ordinal)).Handler;
+        Assert.Contains("1 access was closed", await annaUi.PostAsync("/account/routes", settings), StringComparison.Ordinal);
+        using (var closed = await annaBrowser.GetAsync("/settings"))
+        {
+            Assert.Equal(HttpStatusCode.Found, closed.StatusCode);
+        }
+
+        Assert.Equal("/admin", (await annaBrowser.EchoAsync("/admin")).Path);
+
+        // The administrator sees everybody's, on the overview and on the route's page.
+        var overview = await gateway.GetPageAsync("/open-routes");
+        var all = CloseButtons(WebUtility.HtmlDecode(overview));
+        Assert.Equal(2, all.Count);
+        Assert.Contains(all, b => b.Row.Contains("anna", StringComparison.Ordinal) && b.Row.Contains("admin", StringComparison.Ordinal));
+        Assert.Contains(all, b => b.Row.Contains("carol", StringComparison.Ordinal));
+        Assert.Contains("admin (2)", WebUtility.HtmlDecode(overview), StringComparison.Ordinal); // the route filter counts them
+
+        // anna cannot close carol's: that form is not on her page, and carol stays in.
+        var carols = all.Single(b => b.Row.Contains("carol", StringComparison.Ordinal)).Handler;
+        await annaUi.PostAsync("/account/routes", carols);
+        Assert.Equal("/admin", (await carolBrowser.EchoAsync("/admin")).Path);
+
+        // On the route's page the administrator closes carol's access.
+        var routePage = WebUtility.HtmlDecode(await gateway.GetPageAsync("/routes/admin/edit"));
+        Assert.Contains("Open now", routePage, StringComparison.Ordinal);
+        Assert.Equal(2, CloseButtons(routePage).Count);
+        Assert.Contains("1 access was closed", await gateway.PostAsync("/routes/admin/edit", carols, []), StringComparison.Ordinal);
+        using (var carolOut = await carolBrowser.GetAsync("/admin"))
+        {
+            Assert.Equal(HttpStatusCode.Found, carolOut.StatusCode);
+        }
+
+        // And closes all of a route at once: anna's last one.
+        using (var again = await carolBrowser.SignInAsync("admin", "/admin", "carol", Password))
+        {
+            Assert.Equal(HttpStatusCode.Found, again.StatusCode);
+        }
+
+        Assert.Contains("2 accesses were closed", await gateway.PostAsync("/open-routes?route=admin", "close-open-route-all", []), StringComparison.Ordinal);
+        using (var annaOut = await annaBrowser.GetAsync("/admin"))
+        {
+            Assert.Equal(HttpStatusCode.Found, annaOut.StatusCode);
+        }
+
+        Assert.Contains("You have no open routes.", await annaUi.GetAsync("/account/routes"), StringComparison.Ordinal);
+        var audit = await gateway.AuditLog.ReadPageAsync(new AuditFilter(), null, null, 100, Ct);
+        Assert.Contains(audit.Items, e => e.Action == AuditActions.RouteClosed && e.UserName == "anna" && e.Summary == "Closed own access to route 'settings'.");
+        Assert.Contains(audit.Items, e => e.Action == AuditActions.RouteClosed && e.Summary == "Closed the access of carol to route 'admin'.");
+        Assert.Equal(4, audit.Items.Count(e => e.Action == AuditActions.RouteClosed));
+    }
+
     [GeneratedRegex("""name="token" value="(?<token>[^"]+)""")]
     private static partial Regex TokenPattern();
+
+    [GeneratedRegex("""name="__RequestVerificationToken" value="(?<token>[^"]+)""")]
+    private static partial Regex AntiforgeryPattern();
 }

@@ -32,6 +32,21 @@ public sealed class LocationOptions
     /// <summary>A failed lookup is tried again after this.</summary>
     public int RetryFailedAfterMinutes { get; set; } = 60;
 
+    /// <summary>
+    /// Most lookups per second for addresses from the request log's past without a location. They only run while no
+    /// new address waits.
+    /// </summary>
+    public int BacklogLookupsPerSecond { get; set; } = 1;
+
+    /// <summary>
+    /// Addresses from the past are looked up only while today's lookups are below this share of the daily budget (in
+    /// percent), so the rest stays free for new addresses. 0: never.
+    /// </summary>
+    public int BacklogBudgetPercent { get; set; } = 80;
+
+    /// <summary>How often the request log is searched for addresses without a location.</summary>
+    public int BacklogScanMinutes { get; set; } = 15;
+
     public IReadOnlyList<string> Validate()
     {
         var errors = new List<string>();
@@ -65,6 +80,21 @@ public sealed class LocationOptions
             errors.Add($"{SectionName}:RetryFailedAfterMinutes must be between 1 and 10080 (is {RetryFailedAfterMinutes}).");
         }
 
+        if (BacklogLookupsPerSecond is < 1 or > 100)
+        {
+            errors.Add($"{SectionName}:BacklogLookupsPerSecond must be between 1 and 100 (is {BacklogLookupsPerSecond}).");
+        }
+
+        if (BacklogBudgetPercent is < 0 or > 100)
+        {
+            errors.Add($"{SectionName}:BacklogBudgetPercent must be between 0 and 100 (is {BacklogBudgetPercent}).");
+        }
+
+        if (BacklogScanMinutes is < 1 or > 1440)
+        {
+            errors.Add($"{SectionName}:BacklogScanMinutes must be between 1 and 1440 (is {BacklogScanMinutes}).");
+        }
+
         return errors;
     }
 }
@@ -80,13 +110,40 @@ public sealed class LocationOptions
 /// restart does not reset it) and a few per second; when the budget is used or the service reports its limit, they
 /// pause until 00:00 UTC. Without a looked-up location the country comes from the offline country file, when one is
 /// configured. Locations of addresses not seen for longer than the request log keeps entries are deleted.
+/// <para>
+/// Requests logged before their client's location was known get it afterwards: once an address is looked up, its
+/// earlier request log entries get the country, and the traffic counts move them from "unknown" to that country
+/// (<see cref="CorrectionDelay"/> later, when the counts of those minutes are stored). Addresses from the request log's
+/// past that were never looked up wait in a backlog: they are looked up only while no new address waits, at most
+/// <see cref="LocationOptions.BacklogLookupsPerSecond"/> a second and within
+/// <see cref="LocationOptions.BacklogBudgetPercent"/> of the daily budget, so new clients always come first.
+/// </para>
 /// </remarks>
 internal sealed partial class IpLocationService : BackgroundService, IClientLocations, IClientLocationAdmin
 {
     private static readonly TimeSpan MaintenanceInterval = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan CleanupInterval = TimeSpan.FromHours(6);
 
+    /// <summary>How often due corrections are made.</summary>
+    private static readonly TimeSpan CorrectionInterval = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// How long after a lookup the earlier requests of the address are corrected: when the request log and the traffic
+    /// counts have stored everything from before it (the same delay as the counts' rollups).
+    /// </summary>
+    internal static readonly TimeSpan CorrectionDelay = SqliteMetricsStore.SettleDelay;
+
+    /// <summary>Most addresses one search of the request log returns.</summary>
+    private const int BacklogScanLimit = 20_000;
+
     private readonly LocationStore _store;
+    private readonly RequestLogCountries? _logCountries;
+    private readonly SqliteMetricsStore? _metrics;
+    private readonly ConcurrentQueue<string> _backlog = new();
+    private readonly ConcurrentDictionary<string, byte> _inBacklog = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Correction> _corrections = new(StringComparer.Ordinal);
+    private long _corrected;
+    private DateTimeOffset _lastBacklogScan = DateTimeOffset.MinValue;
     private readonly LocationSettingsStore _settingsStore;
     private readonly AuditLogStore _audit;
     private readonly ConfigurationStore _configurations;
@@ -121,10 +178,14 @@ internal sealed partial class IpLocationService : BackgroundService, IClientLoca
         TimeProvider time,
         ILogger<IpLocationService> logger,
         Func<CountryLookup?>? countries = null,
-        HttpMessageHandler? handler = null)
+        HttpMessageHandler? handler = null,
+        RequestLogCountries? logCountries = null,
+        SqliteMetricsStore? metrics = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         _store = store;
+        _logCountries = logCountries;
+        _metrics = metrics;
         _settingsStore = settingsStore;
         _audit = audit;
         _configurations = configurations;
@@ -245,7 +306,9 @@ internal sealed partial class IpLocationService : BackgroundService, IClientLoca
                 _queued.Count,
                 paused > now.ToUnixTimeSeconds() ? DateTimeOffset.FromUnixTimeSeconds(paused) : null,
                 last == 0 ? null : DateTimeOffset.FromUnixTimeSeconds(last),
-                Volatile.Read(ref _lastError));
+                Volatile.Read(ref _lastError),
+                _inBacklog.Count,
+                Interlocked.Read(ref _corrected));
         }
     }
 
@@ -266,6 +329,9 @@ internal sealed partial class IpLocationService : BackgroundService, IClientLoca
         {
             problems.Add(Text.N("The API key does not look like an ip2location.io key."));
         }
+
+        // A new key is given to be used: saving it switches the lookups on.
+        enabled = enabled || (key is not null && !removeKey);
 
         if (problems.Count > 0)
         {
@@ -340,7 +406,7 @@ internal sealed partial class IpLocationService : BackgroundService, IClientLoca
             _ready.TrySetResult();
         }
 
-        await Task.WhenAll(LookupLoopAsync(stoppingToken), MaintenanceLoopAsync(stoppingToken)).ConfigureAwait(false);
+        await Task.WhenAll(LookupLoopAsync(stoppingToken), MaintenanceLoopAsync(stoppingToken), CorrectionLoopAsync(stoppingToken)).ConfigureAwait(false);
     }
 
     public override void Dispose()
@@ -356,34 +422,54 @@ internal sealed partial class IpLocationService : BackgroundService, IClientLoca
         _settings = settings;
     }
 
+    /// <summary>
+    /// Looks up the queued new addresses first, a few per second; while none waits, an address from the backlog now and
+    /// then (<see cref="LocationOptions.BacklogLookupsPerSecond"/>).
+    /// </summary>
     private async Task LookupLoopAsync(CancellationToken stoppingToken)
     {
         var interval = TimeSpan.FromSeconds(1.0 / _options.LookupsPerSecond);
+        var backlogInterval = TimeSpan.FromSeconds(1.0 / _options.BacklogLookupsPerSecond);
+        var lastBacklog = DateTimeOffset.MinValue;
+        Task<bool>? waiting = null; // one wait for a new address at a time, kept across rounds
         try
         {
-            await foreach (var ip in _queue.Reader.ReadAllAsync(stoppingToken).ConfigureAwait(false))
+            while (!stoppingToken.IsCancellationRequested)
             {
-                try
+                if (_queue.Reader.TryRead(out var ip))
                 {
-                    if (await LookupAsync(ip, stoppingToken).ConfigureAwait(false))
+                    if (await RunLookupAsync(ip, backlog: false, stoppingToken).ConfigureAwait(false))
                     {
                         await Task.Delay(interval, _time, stoppingToken).ConfigureAwait(false);
                     }
+
+                    continue;
                 }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+
+                var now = _time.GetUtcNow();
+                if (now - lastBacklog >= backlogInterval && BacklogMayRun(now) && TakeFromBacklog() is { } old)
                 {
-                    return;
+                    lastBacklog = now;
+                    if (await RunLookupAsync(old, backlog: true, stoppingToken).ConfigureAwait(false))
+                    {
+                        await Task.Delay(interval, _time, stoppingToken).ConfigureAwait(false);
+                    }
+
+                    continue;
                 }
-#pragma warning disable CA1031 // One failed lookup never stops the others.
-                catch (Exception ex)
-#pragma warning restore CA1031
+
+                // Nothing to do now: wait for a new address, or until the backlog may take its next one.
+                waiting ??= _queue.Reader.WaitToReadAsync(stoppingToken).AsTask();
+                var pause = _inBacklog.IsEmpty ? TimeSpan.FromSeconds(1) : backlogInterval;
+                await Task.WhenAny(waiting, Task.Delay(pause, _time, stoppingToken)).ConfigureAwait(false);
+                if (waiting.IsCompleted)
                 {
-                    Volatile.Write(ref _lastError, ex.Message);
-                    LogLookupFailed(_logger, ex);
-                }
-                finally
-                {
-                    _queued.TryRemove(ip, out _);
+                    if (!await waiting.ConfigureAwait(false))
+                    {
+                        return; // the queue was closed
+                    }
+
+                    waiting = null;
                 }
             }
         }
@@ -392,8 +478,59 @@ internal sealed partial class IpLocationService : BackgroundService, IClientLoca
         }
     }
 
-    /// <summary>Looks up one queued address; false when nothing was sent (off, paused, budget used, known meanwhile).</summary>
-    private async Task<bool> LookupAsync(string ip, CancellationToken cancellationToken)
+    /// <summary>One lookup, never throwing (except when stopping); true when something was sent.</summary>
+    private async Task<bool> RunLookupAsync(string ip, bool backlog, CancellationToken stoppingToken)
+    {
+        try
+        {
+            return await LookupAsync(ip, stoppingToken, backlog).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // One failed lookup never stops the others.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Volatile.Write(ref _lastError, ex.Message);
+            LogLookupFailed(_logger, ex);
+            return false;
+        }
+        finally
+        {
+            if (backlog)
+            {
+                _inBacklog.TryRemove(ip, out _);
+            }
+            else
+            {
+                _queued.TryRemove(ip, out _);
+            }
+        }
+    }
+
+    /// <summary>The backlog may take an address: lookups are on and not paused, and today's are below its share of the budget.</summary>
+    private bool BacklogMayRun(DateTimeOffset now)
+    {
+        var settings = _settings;
+        if (!settings.Enabled || IsPaused(now) || _inBacklog.IsEmpty)
+        {
+            return false;
+        }
+
+        // Today's count is read again when the day changes (LookupAsync); until then a count of yesterday may be shown.
+        var today = Interlocked.Read(ref _lookupDay) == now.ToUnixTimeSeconds() / 86_400 ? Volatile.Read(ref _lookupsToday) : 0;
+        return today < (long)settings.DailyBudget * _options.BacklogBudgetPercent / 100;
+    }
+
+    private string? TakeFromBacklog() => _backlog.TryDequeue(out var ip) ? ip : null;
+
+    /// <summary>
+    /// Looks up one address; false when nothing was sent (off, paused, budget used, known meanwhile). An address from
+    /// the <paramref name="backlog"/> stays within its share of the budget and never pauses the lookups of new ones.
+    /// </summary>
+    private async Task<bool> LookupAsync(string ip, CancellationToken cancellationToken, bool backlog = false)
     {
         var now = _time.GetUtcNow();
         var settings = _settings;
@@ -419,6 +556,11 @@ internal sealed partial class IpLocationService : BackgroundService, IClientLoca
             return false;
         }
 
+        if (backlog && Volatile.Read(ref _lookupsToday) >= (long)settings.DailyBudget * _options.BacklogBudgetPercent / 100)
+        {
+            return false; // the rest of today's budget is for new addresses
+        }
+
         var result = await _client.LookupAsync(ip, _apiKey, now, cancellationToken).ConfigureAwait(false);
         Interlocked.Increment(ref _lookupsToday);
         Interlocked.Exchange(ref _lastLookupAt, now.ToUnixTimeSeconds());
@@ -439,7 +581,164 @@ internal sealed partial class IpLocationService : BackgroundService, IClientLoca
         await _store.SaveAsync(new StoredLocation(ip, result.Location, result.Status, now, lastSeen), cancellationToken).ConfigureAwait(false);
         _cache[ip] = new CachedLocation(result.Location ?? cached?.Location, result.Status, now, lastSeen);
         TrimCache();
+        if (result.Location?.CountryCode is { } country)
+        {
+            ScheduleCorrection(ip, country, now, now + CorrectionDelay);
+        }
+
         return true;
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Requests logged before their location was known
+    // ---------------------------------------------------------------------------------------------------------------
+
+    /// <summary>The entries of <paramref name="ip"/> before <paramref name="before"/> get <paramref name="country"/>, from <paramref name="due"/> on.</summary>
+    private void ScheduleCorrection(string ip, string country, DateTimeOffset before, DateTimeOffset due)
+    {
+        if (_logCountries is null)
+        {
+            return;
+        }
+
+        _corrections.AddOrUpdate(ip, new Correction(country, before, due), (_, current) =>
+            new Correction(country, before > current.Before ? before : current.Before, due > current.Due ? due : current.Due));
+    }
+
+    private async Task CorrectionLoopAsync(CancellationToken stoppingToken)
+    {
+        if (_logCountries is null)
+        {
+            return;
+        }
+
+        using var timer = new PeriodicTimer(CorrectionInterval, _time);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
+            {
+                try
+                {
+                    await RunCorrectionsAsync(stoppingToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
+#pragma warning disable CA1031 // Retried at the next tick.
+                catch (Exception ex)
+#pragma warning restore CA1031
+                {
+                    LogCorrectionFailed(_logger, ex);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    /// <summary>
+    /// Makes the corrections that are due (the request log entries and the traffic counts of addresses whose location
+    /// is known now), and every few minutes searches the request log for addresses without a location: known ones are
+    /// corrected, the others wait in the backlog for a lookup. Used by the loop and by tests.
+    /// </summary>
+    internal async Task RunCorrectionsAsync(CancellationToken cancellationToken)
+    {
+        if (_logCountries is null)
+        {
+            return;
+        }
+
+        var now = _time.GetUtcNow();
+        if (now - _lastBacklogScan >= TimeSpan.FromMinutes(_options.BacklogScanMinutes))
+        {
+            _lastBacklogScan = now;
+            await ScanRequestLogAsync(now, cancellationToken).ConfigureAwait(false);
+        }
+
+        foreach (var (ip, correction) in _corrections)
+        {
+            if (correction.Due > now)
+            {
+                continue;
+            }
+
+            var moves = await _logCountries.AssignAsync(ip, correction.Country, correction.Before, cancellationToken).ConfigureAwait(false);
+            var requests = moves.Sum(m => m.Count);
+            if (_metrics is not null && moves.Count > 0)
+            {
+                await _metrics.MoveFromUnknownCountryAsync(moves, cancellationToken).ConfigureAwait(false);
+            }
+
+            Interlocked.Add(ref _corrected, requests);
+            if (requests > 0)
+            {
+                LogCorrected(_logger, requests, ip, correction.Country);
+            }
+
+            // Only when nothing newer was scheduled meanwhile.
+            _corrections.TryRemove(new KeyValuePair<string, Correction>(ip, correction));
+        }
+    }
+
+    /// <summary>
+    /// The request log's addresses without a location (older than the correction delay, the most recent first): a known
+    /// country is filled in at once; an address never looked up (or whose lookup failed long enough ago) goes to the
+    /// backlog.
+    /// </summary>
+    private async Task ScanRequestLogAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var before = now - CorrectionDelay;
+        var clients = await _logCountries!.FindUnlocatedAsync(before, BacklogScanLimit, cancellationToken).ConfigureAwait(false);
+        foreach (var client in clients)
+        {
+            if (!IPAddress.TryParse(client.Ip, out var address))
+            {
+                continue;
+            }
+
+            var ip = Normalize(address);
+            if (LocalAddress.IsLocal(ip))
+            {
+                continue;
+            }
+
+            var key = ip.ToString();
+            var cached = await KnownAsync(key, cancellationToken).ConfigureAwait(false);
+            if (cached?.Location?.CountryCode is { } country)
+            {
+                // Logged without its country although it is known (looked up before, but not in memory at the time).
+                ScheduleCorrection(key, country, before, now);
+                continue;
+            }
+
+            if (cached is not null && !NeedsLookup(cached.Status, cached.LookedUpAt, now))
+            {
+                continue; // the service does not know it, or it failed a moment ago
+            }
+
+            if (_inBacklog.Count < _options.QueueLength && !_queued.ContainsKey(key) && _inBacklog.TryAdd(key, 0))
+            {
+                _backlog.Enqueue(key);
+            }
+        }
+    }
+
+    /// <summary>The address's stored location: from memory, else from <c>locations.db</c>.</summary>
+    private async Task<CachedLocation?> KnownAsync(string ip, CancellationToken cancellationToken)
+    {
+        if (_cache.TryGetValue(ip, out var cached))
+        {
+            return cached;
+        }
+
+        if (await _store.GetAsync(ip, cancellationToken).ConfigureAwait(false) is not { } row)
+        {
+            return null;
+        }
+
+        return new CachedLocation(row.Location, row.Status, row.LookedUpAt, row.LastSeenAt);
     }
 
     private void PauseUntilTomorrow(DateTimeOffset now, string? error)
@@ -537,6 +836,9 @@ internal sealed partial class IpLocationService : BackgroundService, IClientLoca
 
     private static IPAddress Normalize(IPAddress address) => address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
 
+    /// <summary>Earlier requests of an address that get <paramref name="Country"/>: those before <paramref name="Before"/>, from <paramref name="Due"/> on.</summary>
+    private sealed record Correction(string Country, DateTimeOffset Before, DateTimeOffset Due);
+
     /// <summary>One address in memory; when a request was last seen from it is updated without locks.</summary>
     private sealed class CachedLocation(ClientLocation? location, LocationStatus status, DateTimeOffset lookedUpAt, DateTimeOffset lastSeen)
     {
@@ -585,4 +887,10 @@ internal sealed partial class IpLocationService : BackgroundService, IClientLoca
 
     [LoggerMessage(EventId = 905, Level = LogLevel.Error, Message = "Client locations: an address could not be queued.")]
     private static partial void LogObserveFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 906, Level = LogLevel.Debug, Message = "Client locations: {Count} earlier requests from {Ip} got their country {Country}.")]
+    private static partial void LogCorrected(ILogger logger, long count, string ip, string country);
+
+    [LoggerMessage(EventId = 907, Level = LogLevel.Warning, Message = "Client locations: giving earlier requests their country failed; tried again in a moment.")]
+    private static partial void LogCorrectionFailed(ILogger logger, Exception exception);
 }

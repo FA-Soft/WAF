@@ -5,6 +5,7 @@
 @inject NavigationManager Navigation
 @inject RequestLogReader LogReader
 @inject AdminDirectory Directory
+@inject IOpenRoutes OpenRoutes
 
 <PageTitle>@(IsNew ? Text.T("Add a route") : Text.T("Edit route {0}", RouteName)) · @ProductInfo.Name</PageTitle>
 
@@ -287,6 +288,18 @@ else if (Model is not null)
         </div>
         <p class="muted">@T("Saving creates a new configuration version and takes effect immediately, without a restart.")</p>
     </EditForm>
+
+    @if (_routeId is { } routeId && (_accessEnabled || OpenRoutes.List(route: routeId).Count > 0))
+    {
+        <section class="section" aria-labelledby="open-now-heading">
+            <h2 id="open-now-heading">
+                @T("Open now")
+                <HelpTip Title="@T("Open now")"><p>@T("Who signed in on this route and still has access. Close an access and the next request needs a new sign-in.")</p></HelpTip>
+            </h2>
+            <OpenRoutesTable Route="@routeId" ShowRoute="false" ReturnPath="@($"routes/{Uri.EscapeDataString(routeId)}/edit")"
+                             EmptyText="@T("Nobody has this route open.")" />
+        </section>
+    }
 }
 
 @code {
@@ -384,7 +397,15 @@ else if (Model is not null)
         }
 
         Model = RouteFormModel.FromRoute(route, version);
+        _accessEnabled = route.Access.Enabled;
+        _routeId = route.Name;
     }
+
+    /// <summary>The route needs a sign-in (as saved): who has it open is shown under the form.</summary>
+    private bool _accessEnabled;
+
+    /// <summary>The route's name as configured (the address may differ in case).</summary>
+    private string? _routeId;
 
     private async Task HandleAsync(EditContext editContext)
     {

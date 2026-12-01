@@ -22,7 +22,7 @@ namespace FASoft.Waf.Host.Hosting;
 /// </remarks>
 internal sealed partial class IdentityRouteAccess(
     IServiceScopeFactory scopes, SignInThrottle throttle, DirectoryChangeNotifier notifier, RouteAccessSessions sessions, TimeProvider time,
-    ILogger<IdentityRouteAccess> logger) : BackgroundService, IRouteAccessDirectory, IRouteSignIn
+    ILogger<IdentityRouteAccess> logger) : BackgroundService, IRouteAccessDirectory, IRouteSignIn, IOpenRoutes
 {
     /// <summary>How often the picture is rebuilt even without a notice.</summary>
     public static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(2);
@@ -63,6 +63,19 @@ internal sealed partial class IdentityRouteAccess(
         entry.Usable
         && string.Equals(entry.Stamp, securityStamp, StringComparison.Ordinal)
         && (policy.Users.Contains(entry.UserName, StringComparer.OrdinalIgnoreCase) || policy.Teams.Any(t => entry.Teams.Contains(t)));
+
+    // ---- Open routes, for the admin UI ----
+
+    public IReadOnlyList<OpenRoute> List(string? userId = null, string? route = null) => [.. sessions.List(userId, route).Select(Named)];
+
+    public OpenRoute? Close(string id, string? userId = null) => sessions.Close(id, userId) is { } closed ? Named(closed) : null;
+
+    public IReadOnlyList<OpenRoute> CloseRoute(string route) => [.. sessions.CloseRoute(route).Select(Named)];
+
+    private OpenRoute Named(RouteAccessSessionInfo session) => new(
+        session.Id, session.Route, session.UserId,
+        _users is { } users && users.TryGetValue(session.UserId, out var user) ? user.UserName : session.UserId,
+        session.SignedIn, session.LastSeen, session.EndsAt);
 
     // ---- The picture ----
 

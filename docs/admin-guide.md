@@ -156,6 +156,13 @@ A route says which requests go to which backend. **Routes → Add a route**:
 
 Save, and the route works immediately. Requests that match no route get `404`.
 
+In the lists of routes, rules, rate limits and targets, the pencil opens the editor and the bin deletes. The switch
+in the Status column turns a route, rule or rate limit on or off at once; that change is saved as a new configuration
+version, like an edit.
+
+A button you press shows it at once: it sinks a little, and while the gateway works on it, it shows a spinner. Clicking
+again in the meantime does nothing, so a change is never sent twice.
+
 ### HTTPS certificates
 
 Each host name needs a certificate for HTTPS. On **Certificates**:
@@ -217,6 +224,16 @@ go on to the page they asked for. When that time is over, they sign in again.
 - Turned-away requests show in the request log as **needs sign-in**; the sign-ins are in the login history and the
   audit log.
 
+**Open routes: who is signed in, and closing it.** A route someone signed in on stays open for them until the idle
+time or the maximum open time is over, they sign out, or it is closed:
+
+- **Users** sign in to the admin UI with the same account. Someone who is not a WAF Administrator sees only **Your
+  open routes**: the routes they opened, when they signed in, their last activity and when the access ends, with a
+  **Close** button for each. Administrators find the same page under **Your account**.
+- **Administrators** see everybody's under **Open routes** in the menu, can narrow it to one route, close one
+  access, or **close all** of a route. A route's page shows the same under **Open now**.
+- Closing takes effect at the next request, in every browser: it needs a new sign-in. Every close is in the audit log.
+
 ### Check it
 
 **Test a request** describes a request (method, host, path, client address, headers) and shows what the gateway would
@@ -269,7 +286,9 @@ only, and watch the request log for "would be blocked" entries for a while. Then
 The **Performance** page shows how much traffic the gateway handles, and how much of it is good, bad or failed:
 
 - **Live** (the default): requests per second for the last five minutes, updated every second, with the current
-  figures (requests per second, the busiest second, % bad, % failed). Choose a route to watch only that route.
+  figures (requests per second, the busiest second, % bad, % failed). Every pie chart on the page (where the traffic
+  comes from, bad traffic by kind, sources, destinations) also shows the last five minutes and is updated every
+  second. Choose a route to watch only that route.
 - **History**: the last hour, 24 hours, 7 days, 30 days, 3 months, year or 3 years, or a custom period. The chart says
   which resolution it shows ("average per minute"): the longer the period, the coarser, as the traffic history keeps
   older data (per second for 3 days, up to per month for 3 years). **Drag across the chart** to zoom in on a range;
@@ -294,11 +313,12 @@ The **Performance** page shows how much traffic the gateway handles, and how muc
   what most of it is and where it comes from, and links to the filtered view and the request log. Past notices are
   listed under the charts; the chart shows the usual level as a dashed line. **Notice settings** sets how many times
   the usual level counts (default 5), the minimum volume (default 60 requests a minute), or switches notices off.
-- **Where the traffic comes from** (history periods): three pie charts of all requests by the country of their
-  client: **all traffic**, **good traffic** and **blocked traffic**. "Unknown" are clients whose location was not
-  known yet, "Local network" those from local addresses. The count links to the request log of that country.
-  **Requests by country (CSV)** downloads the numbers. Needs [client locations](#10-client-locations) or a country
-  file; without them the section says so.
+- **Where the traffic comes from**: three pie charts of all requests by the country of their client: **all
+  traffic**, **good traffic** and **blocked traffic**. "Unknown" are clients whose location was not known yet,
+  "Local network" those from local addresses. Requests logged before their client's location was known get their
+  country afterwards, a few minutes after the lookup, in the history and in the request log. The count links to the
+  request log of that country. **Requests by country (CSV)** downloads the numbers. Needs
+  [client locations](#10-client-locations) or a country file; without them the section says so.
 
   ![Where the traffic comes from](images/admin-performance-origins.png)
 - **Response times**: the median, the 95th and the 99th percentile over the period and over time, and what the
@@ -425,7 +445,16 @@ fe80::… and the like) are never sent; they show as "Local network".
 - **Lookups per day**: without an API key ip2location.io allows 1,000 a day; its free plan with a key 50,000 a
   month (about 1,600 a day). When the number is used, lookups pause until midnight (UTC); requests are never held up.
 - **API key** (optional): stored encrypted on the machine, never shown again, never exported or put in a backup.
-- **Status**: how many lookups are used today, how many addresses are known and waiting, and the last problem.
+  Saving a new key switches the lookups on.
+- **Status**: how many lookups are used today, how many addresses are known and waiting, how many older addresses
+  wait, how many requests got their country afterwards, and the last problem.
+
+**Requests from before the lookup.** The first requests of a new address are logged before its location is known.
+A few minutes after the lookup, they get the country too: in the request log and in the traffic history (the
+Performance page moves them from "Unknown" to the country). Addresses in the request log that were never looked up,
+for example from before you switched this on, are looked up as well, but only when there is time: only while no new
+address waits, at most one a second, and only up to 80 % of the lookups per day, so the rest stays free for new
+visitors. The request log is searched for them every 15 minutes.
 
 ![Client locations](images/admin-client-locations.png)
 
@@ -451,12 +480,25 @@ More than one person can manage the gateway. **Users** lists everyone who can si
 first account (made at the first sign-in) is the first **WAF Administrator**.
 
 - **WAF Administrator** is the role that may use the whole admin UI. A user has it directly, or through a team that
-  has it. Other users can sign in, but see only **no access**, and their own account page.
+  has it. Other users can sign in, but see only their own open routes and their own account page.
 - **E-mail** first: on the **E-mail** page enter your mail server (for example `smtp.example.com`, port 587 with
   STARTTLS), the account and an app password, and the sender address, then **Send a test e-mail**. The password is
   stored encrypted and never shown again.
 
   ![E-mail settings](images/admin-email.png)
+
+  **Microsoft 365:** SMTP with a password usually does not work there (it is switched off by default and does not
+  work with two-factor sign-in). Choose **Microsoft 365 with an app (Microsoft Graph)** instead. The page lists the
+  steps to register the app in Microsoft Entra ID:
+  1. Make a new app registration. Under **API permissions**, add Microsoft Graph, application permission
+     **Mail.Send**, and grant admin consent.
+  2. Enter the directory (tenant) ID, the application (client) ID and the sender's mailbox, and save.
+  3. Click **Make a certificate**, download the `.cer` file and upload it to the app under **Certificates & secrets**.
+     The private key stays on the gateway. You can also upload a PFX file, or use a client secret instead.
+  4. **Send a test e-mail.** If Microsoft refuses, the page says why: for example a wrong ID, a missing permission or a
+     certificate that is not uploaded.
+
+  ![E-mail through Microsoft 365 with an app](images/admin-email-microsoft365.png)
 
 - **Invite a user** (needs e-mail to be set up): enter a user name and an e-mail address, choose the language of the
   e-mail, and tick **WAF Administrator** if the user should have the role. The user gets an e-mail with a **one-time

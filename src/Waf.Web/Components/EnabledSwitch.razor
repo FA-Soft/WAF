@@ -1,0 +1,29 @@
+@* On or off, as a switch: a plain form with one button (no script needed), so switching saves at once like the
+   Enable and Disable buttons did. The page handles the form (FormName, OnToggle). *@
+
+<form method="post" @formname="@FormName" @onsubmit="OnToggle" data-enhance class="switch-form">
+    <AntiforgeryToken />
+    <button type="submit" class="switch" role="switch" aria-checked="@(On ? "true" : "false")"
+            aria-label="@(string.IsNullOrEmpty(Of) ? T("Enabled") : $"{T("Enabled")}: {Of}")" title="@(On ? T("Disable") : T("Enable"))">
+        <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+        <span class="switch-text">@(On ? T("On") : T("Off"))</span>
+    </button>
+</form>
+
+@code {
+    /// <summary>Switched on now.</summary>
+    [Parameter]
+    public bool On { get; set; }
+
+    /// <summary>What is switched (a name), for screen readers: "Enabled: api".</summary>
+    [Parameter]
+    public string? Of { get; set; }
+
+    /// <summary>The form's name; unique on the page.</summary>
+    [Parameter, EditorRequired]
+    public string FormName { get; set; } = string.Empty;
+
+    /// <summary>Switches it (and saves).</summary>
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+}

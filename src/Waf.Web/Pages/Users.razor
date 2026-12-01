@@ -80,7 +80,7 @@ else
                 </td>
                 <td>@string.Join(", ", user.Teams)</td>
                 <td>@(user.TwoFactor ? Text.T("On") : Text.T("Off"))</td>
-                <td><div class="row-actions"><a href="@($"users/{Uri.EscapeDataString(user.Id)}")">@T("Edit")</a></div></td>
+                <td><div class="row-actions"><ActionIcon Kind="ActionIconKind.Edit" Of="@user.UserName" Href="@($"users/{Uri.EscapeDataString(user.Id)}")" /></div></td>
             </tr>
         }
     </tbody>

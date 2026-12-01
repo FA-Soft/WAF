@@ -64,6 +64,31 @@ public sealed class MetricsRollupTests : IDisposable
     }
 
     [Fact]
+    public async Task Every_tier_counts_the_whole_period_also_the_running_day_week_and_month()
+    {
+        await _store.InitializeAsync(Ct);
+        // Ten days up to now (Wednesday 23:58): the running day, week (since Monday) and month are not complete, so
+        // they are not rolled up yet; the last request is from half a minute ago, so it is only kept per second.
+        long total = 0;
+        for (var day = 10; day >= 0; day--)
+        {
+            await WriteAsync(Count(Start.AddDays(-day).AddMinutes(-5), 7));
+            total += 7;
+        }
+
+        await WriteAsync(Count(Start.AddSeconds(-30), 3));
+        total += 3;
+        await MaintainAsync(Start);
+
+        foreach (var tier in new[] { MetricsTier.Hour, MetricsTier.Day, MetricsTier.Week, MetricsTier.Month })
+        {
+            var series = await _store.ReadSeriesAsync(new TrafficQuery(Start.AddDays(-30), Start, tier), Ct);
+            Assert.True(total == series.Sum(b => b.Total), $"{tier}: {series.Sum(b => b.Total)} of {total}");
+            Assert.True(series.Last(b => b.Total > 0).Peak >= 3, $"{tier}: the busiest second of the newest part counts too");
+        }
+    }
+
+    [Fact]
     public void Month_buckets_follow_the_calendar()
     {
         var january = Unix(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));

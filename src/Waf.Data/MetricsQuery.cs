@@ -154,9 +154,11 @@ public sealed partial class SqliteMetricsStore
         if (File.Exists(DatabasePath))
         {
             await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
+            var state = await ReadStateAsync(connection, cancellationToken).ConfigureAwait(false);
+            var segments = Segments(state, tier, query.ByTop ? MetricsTier.Minute : MetricsTier.Second, from, to);
             await using (var command = connection.CreateCommand())
             {
-                var (table, where) = Filter(command, query, tier, from, to);
+                var (table, where) = Filter(command, query, RangeSql(command, segments));
                 command.CommandText = $"SELECT BucketStart, Outcome, SUM(Count) FROM {table} WHERE {where} GROUP BY BucketStart, Outcome";
                 await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -164,9 +166,11 @@ public sealed partial class SqliteMetricsStore
                     var outcome = reader.GetInt32(1);
                     if (outcome is >= 0 and <= 2)
                     {
-                        if (!sums.TryGetValue(reader.GetInt64(0), out var row))
+                        // Rows of a finer tier (the part not rolled up yet) count in the bucket of this tier that holds them.
+                        var bucket = MetricsBuckets.Start(tier, reader.GetInt64(0));
+                        if (!sums.TryGetValue(bucket, out var row))
                         {
-                            sums[reader.GetInt64(0)] = row = new long[3];
+                            sums[bucket] = row = new long[3];
                         }
 
                         row[outcome] += reader.GetInt64(2);
@@ -176,15 +180,32 @@ public sealed partial class SqliteMetricsStore
 
             if (IsUnfiltered(query) && tier != MetricsTier.Second)
             {
-                await using var command = connection.CreateCommand();
-                command.CommandText = "SELECT BucketStart, Total FROM TrafficPeaks WHERE Tier = $tier AND BucketStart >= $from AND BucketStart < $to";
-                command.Parameters.AddWithValue("$tier", (int)tier);
-                command.Parameters.AddWithValue("$from", from);
-                command.Parameters.AddWithValue("$to", to);
-                await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                // The busiest second: from the peaks of the rolled-up tiers, and counted per second for the newest part.
+                void Peak(long start, long value)
                 {
-                    peaks[reader.GetInt64(0)] = reader.GetInt64(1);
+                    var bucket = MetricsBuckets.Start(tier, start);
+                    peaks[bucket] = Math.Max(peaks.GetValueOrDefault(bucket), value);
+                }
+
+                await using (var command = connection.CreateCommand())
+                {
+                    command.CommandText = $"SELECT BucketStart, Total FROM TrafficPeaks WHERE {RangeSql(command, [.. segments.Where(s => s.Tier != MetricsTier.Second)])}";
+                    await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    {
+                        Peak(reader.GetInt64(0), reader.GetInt64(1));
+                    }
+                }
+
+                if (segments.Any(s => s.Tier == MetricsTier.Second))
+                {
+                    await using var command = connection.CreateCommand();
+                    command.CommandText = $"SELECT BucketStart, SUM(Count) FROM TrafficCounts WHERE {RangeSql(command, [.. segments.Where(s => s.Tier == MetricsTier.Second)])} GROUP BY BucketStart";
+                    await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    {
+                        Peak(reader.GetInt64(0), reader.GetInt64(1));
+                    }
                 }
             }
         }
@@ -215,7 +236,8 @@ public sealed partial class SqliteMetricsStore
         var tier = EffectiveTier(unfiltered);
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
-        var (table, where) = Filter(command, unfiltered, tier, MetricsBuckets.Start(tier, query.From.ToUnixTimeSeconds()), EndSeconds(query.To));
+        var range = await RangeAsync(connection, command, unfiltered, tier, unfiltered.ByTop ? MetricsTier.Minute : MetricsTier.Second, cancellationToken).ConfigureAwait(false);
+        var (table, where) = Filter(command, unfiltered, range);
         var name = table == "TrafficCounts" ? "Name" : "''";
         command.CommandText = $"SELECT Kind, {name}, SUM(Count) FROM {table} WHERE {where} GROUP BY Kind, {name} ORDER BY 3 DESC";
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -272,10 +294,7 @@ public sealed partial class SqliteMetricsStore
         var tier = query.Tier == MetricsTier.Second ? MetricsTier.Minute : query.Tier;
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
-        var where = new StringBuilder("Tier = $tier AND BucketStart >= $from AND BucketStart < $to");
-        command.Parameters.AddWithValue("$tier", (int)tier);
-        command.Parameters.AddWithValue("$from", MetricsBuckets.Start(tier, query.From.ToUnixTimeSeconds()));
-        command.Parameters.AddWithValue("$to", EndSeconds(query.To));
+        var where = new StringBuilder(await RangeAsync(connection, command, query, tier, MetricsTier.Minute, cancellationToken).ConfigureAwait(false));
         AddKinds(command, where, query.TypeFilter);
         command.CommandText = $"""
             SELECT Country,
@@ -317,10 +336,7 @@ public sealed partial class SqliteMetricsStore
         var tier = query.Tier == MetricsTier.Second ? MetricsTier.Minute : query.Tier;
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
-        var where = new StringBuilder("Tier = $tier AND BucketStart >= $from AND BucketStart < $to");
-        command.Parameters.AddWithValue("$tier", (int)tier);
-        command.Parameters.AddWithValue("$from", MetricsBuckets.Start(tier, query.From.ToUnixTimeSeconds()));
-        command.Parameters.AddWithValue("$to", EndSeconds(query.To));
+        var where = new StringBuilder(await RangeAsync(connection, command, query, tier, MetricsTier.Minute, cancellationToken).ConfigureAwait(false));
         AddKinds(command, where, query.TypeFilter);
         command.CommandText = $"SELECT COALESCE(SUM(Count), 0) FROM {top.Table} WHERE {where}";
         return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
@@ -339,10 +355,8 @@ public sealed partial class SqliteMetricsStore
         var tier = query.Tier == MetricsTier.Second ? MetricsTier.Minute : query.Tier;
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
-        var where = new StringBuilder($"Tier = $tier AND BucketStart >= $from AND BucketStart < $to AND {top.Column} <> $other");
-        command.Parameters.AddWithValue("$tier", (int)tier);
-        command.Parameters.AddWithValue("$from", MetricsBuckets.Start(tier, query.From.ToUnixTimeSeconds()));
-        command.Parameters.AddWithValue("$to", EndSeconds(query.To));
+        var where = new StringBuilder(await RangeAsync(connection, command, query, tier, MetricsTier.Minute, cancellationToken).ConfigureAwait(false));
+        where.Append(" AND ").Append(top.Column).Append(" <> $other");
         command.Parameters.AddWithValue("$other", TrafficCounter.OtherSource);
         command.Parameters.AddWithValue("$limit", limit);
         AddKinds(command, where, query.TypeFilter);
@@ -356,6 +370,67 @@ public sealed partial class SqliteMetricsStore
         return result;
     }
 
+    /// <summary>
+    /// The parts of [<paramref name="from"/>, <paramref name="to"/>) to read for a period shown per
+    /// <paramref name="tier"/>: that tier as far as it is rolled up, then every finer tier for the rest, down to
+    /// <paramref name="finest"/> (which holds everything up to now). A coarse tier only holds complete buckets, so
+    /// without the finer ones the newest part of the period (the running day, week or month) would be missing.
+    /// </summary>
+    internal static List<(MetricsTier Tier, long From, long To)> Segments(
+        Dictionary<MetricsTier, (long DoneUntil, long DeletedBefore)> state, MetricsTier tier, MetricsTier finest, long from, long to)
+    {
+        var segments = new List<(MetricsTier, long, long)>();
+        var start = from;
+        var current = tier;
+        while (start < to)
+        {
+            var end = current == finest ? to : Math.Min(to, state[current].DoneUntil);
+            if (end > start)
+            {
+                segments.Add((current, start, end));
+                start = end;
+            }
+
+            if (current == finest || MetricsBuckets.FinerOf(current) is not { } finer)
+            {
+                break;
+            }
+
+            current = finer;
+        }
+
+        return segments;
+    }
+
+    /// <summary>The SQL condition of <paramref name="segments"/> (parameters added to <paramref name="command"/>); never true when there are none.</summary>
+    internal static string RangeSql(SqliteCommand command, List<(MetricsTier Tier, long From, long To)> segments)
+    {
+        if (segments.Count == 0)
+        {
+            return "0";
+        }
+
+        var parts = new List<string>();
+        for (var i = 0; i < segments.Count; i++)
+        {
+            var (tier, from, to) = segments[i];
+            parts.Add($"(Tier = $rt{i} AND BucketStart >= $rf{i} AND BucketStart < $re{i})");
+            command.Parameters.AddWithValue("$rt" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), (int)tier);
+            command.Parameters.AddWithValue("$rf" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), from);
+            command.Parameters.AddWithValue("$re" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), to);
+        }
+
+        return "(" + string.Join(" OR ", parts) + ")";
+    }
+
+    /// <summary>The range condition of a query on <paramref name="tier"/> from the query's start to its end, in the tiers down to <paramref name="finest"/>.</summary>
+    private static async Task<string> RangeAsync(
+        SqliteConnection connection, SqliteCommand command, TrafficQuery query, MetricsTier tier, MetricsTier finest, CancellationToken cancellationToken)
+    {
+        var state = await ReadStateAsync(connection, cancellationToken).ConfigureAwait(false);
+        return RangeSql(command, Segments(state, tier, finest, MetricsBuckets.Start(tier, query.From.ToUnixTimeSeconds()), EndSeconds(query.To)));
+    }
+
     /// <summary>The exclusive end in Unix seconds, rounded up: "until now" includes the second that is still running.</summary>
     private static long EndSeconds(DateTimeOffset to) => (to.ToUnixTimeMilliseconds() + 999) / 1000;
 
@@ -367,12 +442,9 @@ public sealed partial class SqliteMetricsStore
         query.ByTop && query.Tier == MetricsTier.Second ? MetricsTier.Minute : query.Tier;
 
     /// <summary>The table and WHERE clause of the query's filters (parameters added to <paramref name="command"/>).</summary>
-    private static (string Table, string Where) Filter(SqliteCommand command, TrafficQuery query, MetricsTier tier, long from, long to)
+    private static (string Table, string Where) Filter(SqliteCommand command, TrafficQuery query, string range)
     {
-        var where = new StringBuilder("Tier = $tier AND BucketStart >= $from AND BucketStart < $to");
-        command.Parameters.AddWithValue("$tier", (int)tier);
-        command.Parameters.AddWithValue("$from", from);
-        command.Parameters.AddWithValue("$to", to);
+        var where = new StringBuilder(range);
 
         if (query.ByTop)
         {

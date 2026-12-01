@@ -98,6 +98,62 @@ public class LiveTrafficTests
         Assert.Empty(quiet.Kinds);
     }
 
+    [Fact]
+    public void The_window_of_the_last_five_minutes_is_kept_while_nobody_watches_and_broken_down_like_the_history()
+    {
+        var time = new ManualTimeProvider { Now = Start };
+        var live = new LiveTraffic(time);
+        live.Record(Entry(RequestAction.Forwarded, ip: "8.8.8.8"), failed: false, origin: "US");
+        live.Record(Entry(RequestAction.Forwarded, ip: "8.8.8.8"), failed: false, origin: "US");
+        live.Record(Entry(RequestAction.Blocked, ip: "31.13.64.1", status: 403, rule: "block-de"), failed: false, origin: "DE");
+        live.Record(Entry(RequestAction.Blocked, route: "api", ip: "31.13.64.9", status: 403, rule: "block-de"), failed: false, origin: "DE");
+        time.Advance(TimeSpan.FromSeconds(30));
+        live.Record(Entry(RequestAction.Forwarded, ip: "192.168.1.7"), failed: false, origin: TrafficCounter.LocalCountry);
+        live.Record(Entry(RequestAction.NoRoute, route: null, ip: "9.9.9.9", status: 404), failed: false); // no origin: unknown
+
+        Assert.False(live.IsWatched);
+        Assert.Empty(live.TakeCompleted(long.MaxValue).Counts); // the per-second counts still wait for a viewer
+        var now = time.GetUtcNow().ToUnixTimeSeconds();
+        var all = live.Breakdown(now, null);
+
+        Assert.Equal(300, all.Seconds);
+        Assert.Equal([new LiveOrigin("DE", 0, 2, 0), new LiveOrigin("US", 2, 0, 0)], all.Origins.Take(2)); // most first, then by code
+        Assert.Contains(new LiveOrigin(TrafficCounter.LocalCountry, 1, 0, 0), all.Origins);
+        Assert.Contains(new LiveOrigin(TrafficCounter.UnknownCountry, 0, 1, 0), all.Origins);
+        Assert.Contains(new LiveKindCount(TrafficKind.RuleBlocked, TrafficOutcome.Bad, "block-de", 2), all.Kinds);
+        Assert.Equal((3L, 3L, 3L), (all.SourceTotal, all.NetworkTotal, all.DestinationTotal));
+        Assert.Equal(["31.13.64.1", "31.13.64.9", "9.9.9.9"], all.Sources.Select(s => s.Source).Order(StringComparer.Ordinal));
+        Assert.Equal(new LiveSourceCount("31.13.64.0/24", 2), all.Networks[0]);
+        Assert.Equal([new LiveSourceCount("DE", 2)], all.Countries); // bad requests by source country: codes only
+        Assert.Equal((2L, new LiveSourceCount("www.example.com/", 3)), (all.CountryTotal, all.Destinations[0]));
+
+        var api = live.Breakdown(now, "api");
+        Assert.Equal([new LiveOrigin("DE", 0, 1, 0)], api.Origins);
+
+        // After five minutes the first requests leave the window, and trimming forgets them.
+        time.Advance(TimeSpan.FromMinutes(4.5));
+        now = time.GetUtcNow().ToUnixTimeSeconds();
+        live.TrimWindow(now);
+        var later = live.Breakdown(now, null);
+        Assert.Equal(2, later.Origins.Sum(o => o.Good + o.Bad + o.Failed));
+        Assert.DoesNotContain(later.Origins, o => o.Country == "US");
+        time.Advance(TimeSpan.FromMinutes(1));
+        live.TrimWindow(time.GetUtcNow().ToUnixTimeSeconds());
+        Assert.Equal(LiveBreakdown.Empty with { Seconds = 300 }, live.Breakdown(time.GetUtcNow().ToUnixTimeSeconds(), null), new BreakdownComparer());
+    }
+
+    /// <summary>Compares breakdowns by their contents (records compare lists by reference).</summary>
+    private sealed class BreakdownComparer : IEqualityComparer<LiveBreakdown>
+    {
+        public bool Equals(LiveBreakdown? x, LiveBreakdown? y) =>
+            x is not null && y is not null && x.Seconds == y.Seconds
+            && x.Origins.SequenceEqual(y.Origins) && x.Kinds.SequenceEqual(y.Kinds) && x.Sources.SequenceEqual(y.Sources)
+            && x.Networks.SequenceEqual(y.Networks) && x.Countries.SequenceEqual(y.Countries) && x.Destinations.SequenceEqual(y.Destinations)
+            && (x.SourceTotal, x.NetworkTotal, x.CountryTotal, x.DestinationTotal) == (y.SourceTotal, y.NetworkTotal, y.CountryTotal, y.DestinationTotal);
+
+        public int GetHashCode(LiveBreakdown obj) => obj.Seconds;
+    }
+
     [Theory]
     [InlineData(null, true)]
     [InlineData("http://127.0.0.1:9000", true)]

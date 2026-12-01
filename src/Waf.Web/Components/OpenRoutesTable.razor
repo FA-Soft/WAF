@@ -1,0 +1,149 @@
+@* The open routes of one user, of one route, or all of them, each with a button to close it; closing is audited. *@
+@inject IOpenRoutes OpenRoutes
+@inject AuditLogStore Audit
+@inject NavigationManager Navigation
+
+@if (_closed is { } closed)
+{
+    <div class="alert alert-ok" role="status">@Plural(closed, "{0} access was closed: the next request needs a new sign-in.", "{0} accesses were closed: the next request needs a new sign-in.")</div>
+}
+
+@if (_open.Count == 0)
+{
+    <p class="muted">@EmptyText</p>
+}
+else
+{
+    <div class="table-scroll">
+        <table class="open-routes">
+            <thead>
+                <tr>
+                    @if (ShowRoute)
+                    {
+                        <th scope="col">@T("Route")</th>
+                    }
+                    @if (ShowUser)
+                    {
+                        <th scope="col">@T("User")</th>
+                    }
+                    <th scope="col">@T("Signed in")</th>
+                    <th scope="col">@T("Last activity")</th>
+                    <th scope="col">@T("Ends")</th>
+                    <th scope="col"><span class="visually-hidden">@T("Actions")</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var open in _open)
+                {
+                    var id = open.Id;
+                    <tr>
+                        @if (ShowRoute)
+                        {
+                            <th scope="row">@if (LinkRoutes) { <a href="@($"routes/{Uri.EscapeDataString(open.Route)}/edit")">@open.Route</a> } else { @open.Route }</th>
+                        }
+                        @if (ShowUser)
+                        {
+                            <td>@open.UserName</td>
+                        }
+                        <td>@Describe.Time(open.SignedIn)</td>
+                        <td>@Describe.Time(open.LastActivity)</td>
+                        <td>@(open.EndsAt is { } ends ? Describe.Time(ends) : T("not set"))</td>
+                        <td>
+                            <form method="post" @formname="@($"close-open-route-{id}")" @onsubmit="() => CloseAsync(id)" data-enhance class="inline-form">
+                                <AntiforgeryToken />
+                                <button type="submit" class="button button-secondary">@T("Close")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Route is not null && UserId is null && _open.Count > 1)
+    {
+        <form method="post" @formname="close-open-route-all" @onsubmit="CloseRouteAsync" data-enhance class="actions">
+            <AntiforgeryToken />
+            <button type="submit" class="button button-danger">@T("Close all {0} on this route", _open.Count)</button>
+        </form>
+    }
+}
+
+@code {
+    private IReadOnlyList<OpenRoute> _open = [];
+    private int? _closed;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    /// <summary>Only this user's open routes; closing then only closes theirs.</summary>
+    [Parameter]
+    public string? UserId { get; set; }
+
+    /// <summary>Only this route's.</summary>
+    [Parameter]
+    public string? Route { get; set; }
+
+    [Parameter]
+    public bool ShowRoute { get; set; } = true;
+
+    [Parameter]
+    public bool ShowUser { get; set; } = true;
+
+    /// <summary>The route names link to the route's page (administrators).</summary>
+    [Parameter]
+    public bool LinkRoutes { get; set; }
+
+    [Parameter]
+    public string EmptyText { get; set; } = string.Empty;
+
+    /// <summary>Where to go after closing (this page), without a query string.</summary>
+    [Parameter, EditorRequired]
+    public string ReturnPath { get; set; } = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _open = OpenRoutes.List(UserId, Route);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+        if (query.TryGetValue("closed", out var value) && int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var count))
+        {
+            _closed = count;
+        }
+    }
+
+    private async Task CloseAsync(string id)
+    {
+        var closed = OpenRoutes.Close(id, UserId);
+        if (closed is not null)
+        {
+            await AuditAsync([closed]);
+        }
+
+        Done(closed is null ? 0 : 1);
+    }
+
+    private async Task CloseRouteAsync()
+    {
+        if (Route is null || UserId is not null)
+        {
+            return;
+        }
+
+        var closed = OpenRoutes.CloseRoute(Route);
+        await AuditAsync(closed);
+        Done(closed.Count);
+    }
+
+    private async Task AuditAsync(IReadOnlyList<OpenRoute> closed)
+    {
+        var actor = AdminActor.From(HttpContext);
+        foreach (var open in closed)
+        {
+            var own = string.Equals(open.UserName, actor.UserName, StringComparison.OrdinalIgnoreCase);
+            await Audit.RecordAsync(AuditCategory.Security, AuditActions.RouteClosed, actor,
+                own ? $"Closed own access to route '{open.Route}'." : $"Closed the access of {open.UserName} to route '{open.Route}'.");
+        }
+    }
+
+    private void Done(int count) =>
+        Navigation.NavigateTo(ReturnPath + (ReturnPath.Contains('?', StringComparison.Ordinal) ? "&" : "?") + "closed=" + count.ToString(CultureInfo.InvariantCulture));
+}

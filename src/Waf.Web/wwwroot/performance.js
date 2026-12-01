@@ -86,21 +86,50 @@
         return { data, good, bad, failed };
     };
 
-    // Time axis labels in the admin's language: dates for long periods, times (with seconds for short ones) otherwise.
-    const timeLabels = (u, ticks) => {
-        const span = u.scales.x.max - u.scales.x.min;
-        return ticks.map((tick) => {
-            const moment = new Date(tick * 1000);
-            if (span > 2 * 86400) {
-                return moment.toLocaleDateString(lang(), span > 400 * 86400
-                    ? { year: 'numeric', month: 'short' }
-                    : { month: 'short', day: 'numeric' });
-            }
-            return moment.toLocaleTimeString(lang(), span < 600
-                ? { hour: '2-digit', minute: '2-digit', second: '2-digit' }
-                : { hour: '2-digit', minute: '2-digit' });
-        });
+    // Times in 24-hour notation, whatever the language's habit (no AM/PM): shorter, and the same everywhere.
+    const clock = { hourCycle: 'h23' };
+
+    // A moment as an axis label for a chart spanning `span` seconds: a date for long periods, a time (with seconds for
+    // short ones) otherwise.
+    const timeLabel = (seconds, span) => {
+        const moment = new Date(seconds * 1000);
+        if (span > 2 * 86400) {
+            return moment.toLocaleDateString(lang(), span > 400 * 86400
+                ? { year: 'numeric', month: 'short' }
+                : { month: 'short', day: 'numeric' });
+        }
+        return moment.toLocaleTimeString(lang(), span < 600
+            ? { ...clock, hour: '2-digit', minute: '2-digit', second: '2-digit' }
+            : { ...clock, hour: '2-digit', minute: '2-digit' });
     };
+
+    const moment = (seconds) => new Date(seconds * 1000).toLocaleString(lang(), clock);
+
+    // The width of the widest label of a span, in pixels, measured in the axis font.
+    const axisFont = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+    let measure = null;
+    const labelWidth = (min, max) => {
+        measure = measure || document.createElement('canvas').getContext('2d');
+        measure.font = axisFont;
+        const span = max - min;
+        return Math.max(...[min, (min + max) / 2, max].map((s) => measure.measureText(timeLabel(s, span)).width));
+    };
+
+    // Two rows of labels (every other one a line lower) when fewer than ten fit next to each other: twice the room.
+    const twoRows = (u, min, max) => u.width < 10 * (labelWidth(min, max) + 16);
+
+    // The time axis: ticks far enough apart that their labels never overlap, in one or two rows.
+    const timeAxis = (axis) => ({
+        ...axis,
+        font: axisFont,
+        space: (u, axisIndex, min, max) => (labelWidth(min, max) + 16) / (twoRows(u, min, max) ? 2 : 1),
+        values: (u, ticks) => {
+            const { min, max } = u.scales.x;
+            const labels = ticks.map((tick) => timeLabel(tick, max - min));
+            return twoRows(u, min, max) ? labels.map((label, i) => (i % 2 ? '\n' + label : label)) : labels;
+        },
+        size: (u, values) => (values && values.some((v) => typeof v === 'string' && v.startsWith('\n')) ? 66 : 50),
+    });
 
     const options = (width, values) => {
         const ok = css('--ok', '#1d7a46');
@@ -116,7 +145,7 @@
         const shown = (list) => (u, v, si, i) => (i === null || i === undefined ? '–' : number(list[i]));
 
         const s = [
-            { value: (u, v) => (v === null ? '–' : new Date(v * 1000).toLocaleString(lang())) },
+            { value: (u, v) => (v === null ? '–' : moment(v)) },
             { label: text('Good'), stroke: ok, width: 1, fill: okBg, value: shown(values.good) },
             { label: text('Bad'), stroke: danger, width: 1, fill: fill(dangerBg, danger, 'hatch'), value: shown(values.bad) },
             { label: text('Failed'), stroke: warn, width: 1, fill: fill(warnBg, warn, 'dots'), value: shown(values.failed) },
@@ -136,7 +165,7 @@
             width,
             height: chartHeight(width, 220, 300),
             series: s,
-            axes: [{ ...axis, values: timeLabels }, { ...axis, values: (u, ticks) => ticks.map((t) => number(t)) }],
+            axes: [timeAxis(axis), { ...axis, values: (u, ticks) => ticks.map((t) => number(t)) }],
             scales: { x: { time: true }, y: { range: (u, min, max) => [0, Math.max(1, max * 1.1)] } },
             cursor: { drag: { x: !state.live, y: false, setScale: false } },
             legend: { live: true },
@@ -259,14 +288,14 @@
             width,
             height: chartHeight(width, 200, 260),
             series: [
-                { value: (u, v) => (v === null ? '–' : new Date(v * 1000).toLocaleString(lang())) },
+                { value: (u, v) => (v === null ? '–' : moment(v)) },
                 { label: label('P50'), stroke: css('--ok', '#1d7a46'), width: 2, value: ms, spanGaps: false },
                 { label: label('P95'), stroke: css('--warn', '#8a5a00'), width: 1.5, value: ms },
                 { label: label('P99'), stroke: css('--danger', '#b3261e'), width: 1.5, dash: [4, 3], value: ms },
                 { label: label('Gateway'), stroke: css('--accent', '#1f5fbf'), width: 1.5, dash: [2, 3], value: ms },
             ],
             axes: [
-                { ...axis, values: timeLabels },
+                timeAxis(axis),
                 {
                     ...axis,
                     // Only the powers of ten (0.1, 1, 10, 100 ms …): a line at every 2, 3 … 9 is too busy.
@@ -342,6 +371,9 @@
         setFigure('failed-share', percent(failed, good + bad + failed));
         setStatus('Live', 'live');
         update();
+        if (snapshot.window) {
+            showWindow(snapshot.window);
+        }
     };
 
     const retry = {
@@ -392,7 +424,7 @@
         document.querySelectorAll('time[data-local]').forEach((element) => {
             const moment = new Date(element.getAttribute('datetime'));
             if (!Number.isNaN(moment.getTime())) {
-                element.textContent = moment.toLocaleString(lang());
+                element.textContent = moment.toLocaleString(lang(), clock);
             }
         });
         document.querySelectorAll('[data-tz]').forEach((element) => {
@@ -541,57 +573,212 @@
         return list;
     };
 
-    let pieViews = [];
+    // Each breakdown table's pie: its switch, block, canvas and legend, so a live update redraws it in place.
+    let pies = new Map();
+    let currentView = 'pie';
+
+    const showView = (pie) => {
+        const empty = pie.empty;
+        pie.switcher.hidden = empty;
+        pie.block.hidden = empty || currentView !== 'pie';
+        pie.scroll.hidden = empty || currentView === 'pie';
+        if (pie.emptyNote) {
+            pie.emptyNote.hidden = !empty;
+        }
+        pie.buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === currentView)));
+    };
+
+    const createPie = (table) => {
+        const scroll = table.closest('.table-scroll') || table;
+        const section = scroll.parentElement;
+        section.querySelectorAll(':scope > .view-switch, :scope > .pie-block').forEach((old) => old.remove());
+
+        const block = document.createElement('div');
+        block.className = 'pie-block';
+        const canvas = document.createElement('canvas');
+        canvas.setAttribute('role', 'img');
+        const legend = document.createElement('ul');
+        block.append(canvas, legend);
+
+        const switcher = document.createElement('div');
+        switcher.className = 'view-switch';
+        switcher.setAttribute('role', 'group');
+        switcher.setAttribute('aria-label', text('ShowAs'));
+        const buttons = ['pie', 'table'].map((view) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'button button-secondary';
+            button.dataset.view = view;
+            button.textContent = text(view === 'pie' ? 'Pie' : 'Table');
+            return button;
+        });
+        switcher.append(...buttons);
+        buttons.forEach((button) => button.addEventListener('click', () => {
+            saveView(button.dataset.view);
+            currentView = button.dataset.view;
+            pies.forEach(showView); // every breakdown follows the same choice
+        }));
+
+        scroll.before(switcher, block);
+        const pie = {
+            table, scroll, block, canvas, legend, switcher, buttons, empty: true,
+            heading: section.querySelector('h2, h3'),
+            emptyNote: section.querySelector(':scope > [data-pie-empty]'),
+        };
+        pies.set(table, pie);
+        return pie;
+    };
+
+    // Draws (or redraws) the pie of a table from its rows.
+    const renderPie = (table) => {
+        const pie = pies.get(table) || createPie(table);
+        const { slices, total } = slicesOf(table);
+        pie.empty = slices.length === 0;
+        if (!pie.empty) {
+            const heading = pie.heading ? pie.heading.textContent.trim() : '';
+            pie.canvas.setAttribute('aria-label', `${heading}: ${slices.map((s) => `${s.label} ${percent(s.count, total)}`).join(', ')}`);
+            drawPie(pie.canvas, slices, total);
+            const legend = legendOf(slices, total);
+            pie.legend.replaceWith(legend);
+            pie.legend = legend;
+        }
+        showView(pie);
+    };
 
     const setupPies = () => {
-        pieViews = [];
+        pies = new Map();
+        currentView = savedView();
         document.querySelectorAll('table[data-pie]').forEach((table) => {
-            const scroll = table.closest('.table-scroll') || table;
-            const section = scroll.parentElement;
-            section.querySelectorAll(':scope > .view-switch, :scope > .pie-block').forEach((old) => old.remove());
             table.dataset.pieReady = '1'; // removed by Blazor when it replaces the content (see init)
-
-            const { slices, total } = slicesOf(table);
-            if (slices.length === 0) {
-                return;
+            // A history table without rows keeps its "none" text; a live one gets its pie when rows arrive.
+            if (table.querySelector('tbody tr[data-count]') || table.dataset.livePie) {
+                renderPie(table);
             }
+        });
+    };
 
-            const heading = section.querySelector('h2, h3');
-            const block = document.createElement('div');
-            block.className = 'pie-block';
-            const canvas = document.createElement('canvas');
-            canvas.setAttribute('role', 'img');
-            canvas.setAttribute('aria-label', `${heading ? heading.textContent.trim() : ''}: ${slices.map((s) => `${s.label} ${percent(s.count, total)}`).join(', ')}`);
-            block.append(canvas, legendOf(slices, total));
-            drawPie(canvas, slices, total);
+    // ---- Live breakdowns: the window of the last minutes, sent with every snapshot ----
 
-            const switcher = document.createElement('div');
-            switcher.className = 'view-switch';
-            switcher.setAttribute('role', 'group');
-            switcher.setAttribute('aria-label', text('ShowAs'));
-            const buttons = ['pie', 'table'].map((view) => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.className = 'button button-secondary';
-                button.dataset.view = view;
-                button.textContent = text(view === 'pie' ? 'Pie' : 'Table');
-                return button;
-            });
-            switcher.append(...buttons);
+    let labels = null;
+    const readLabels = () => {
+        const element = document.getElementById('perf-labels');
+        try {
+            labels = element ? JSON.parse(element.textContent || '{}') : {};
+        } catch {
+            labels = {};
+        }
+    };
+    const label = (group, key) => (labels && labels[group] && labels[group][key]) || key;
 
-            const show = (view) => {
-                block.hidden = view !== 'pie';
-                scroll.hidden = view === 'pie';
-                buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
-            };
-            buttons.forEach((button) => button.addEventListener('click', () => {
-                saveView(button.dataset.view);
-                pieViews.forEach((apply) => apply(button.dataset.view)); // every breakdown follows the same choice
-            }));
-            pieViews.push(show);
+    const originName = (country) => {
+        if (country === 'unknown') {
+            return labels.unknown || country;
+        }
+        if (country === 'local') {
+            return labels.local || country;
+        }
+        if (country === 'other') {
+            return labels.otherCountries || country;
+        }
+        return label('countries', country);
+    };
 
-            scroll.before(switcher, block);
-            show(savedView());
+    const kindName = (kind, name) => {
+        const base = label('kinds', kind);
+        if (!name) {
+            return base;
+        }
+        const named = (kind === 'AttackBlocked' || kind === 'WouldBeBlocked') ? label('names', name) : name;
+        return `${base}: ${named}`;
+    };
+
+    const actionLink = (template, source, textValue, title) => {
+        const link = document.createElement('a');
+        link.href = template.split('__SOURCE__').join(encodeURIComponent(source));
+        link.textContent = textValue;
+        link.title = title;
+        return link;
+    };
+
+    // Replaces a live table's rows: [{ label, count, code (shown as code), source (for the action links) }].
+    const fillTable = (table, rows, total, shareOf) => {
+        const columns = table.querySelectorAll('thead th').length;
+        const body = table.tBodies[0] || table.createTBody();
+        body.replaceChildren(...rows.map((row) => {
+            const tr = document.createElement('tr');
+            tr.dataset.count = String(row.count);
+            const th = document.createElement('th');
+            th.scope = 'row';
+            if (row.code) {
+                const code = document.createElement('code');
+                code.textContent = row.label;
+                th.append(code);
+            } else {
+                th.textContent = row.label;
+            }
+            const count = document.createElement('td');
+            count.textContent = number(row.count, 0);
+            const share = document.createElement('td');
+            share.textContent = percent(row.count, shareOf);
+            tr.append(th, count, share);
+            if (columns > 3) {
+                const actions = document.createElement('td');
+                if (row.source && table.dataset.blockUrl) {
+                    actions.className = 'source-actions';
+                    actions.append(
+                        actionLink(table.dataset.blockUrl, row.source, labels.block || 'Block', labels.blockTitle || ''),
+                        ' ',
+                        actionLink(table.dataset.rateLimitUrl, row.source, labels.rateLimit || 'Rate limit', labels.rateLimitTitle || ''));
+                }
+                tr.append(actions);
+            }
+            return tr;
+        }));
+        table.dataset.total = String(total);
+        renderPie(table);
+    };
+
+    const showWindow = (breakdown) => {
+        if (!labels) {
+            readLabels();
+        }
+        const live = (name) => document.querySelector(`table[data-live-pie="${name}"]`);
+        const origins = breakdown.origins || [];
+        const all = origins.reduce((sum, o) => sum + o.good + o.bad + o.failed, 0);
+        const byCount = (a, b) => b.count - a.count || String(a.label).localeCompare(String(b.label));
+
+        [['origins-all', (o) => o.good + o.bad + o.failed], ['origins-good', (o) => o.good], ['origins-blocked', (o) => o.bad]].forEach(([name, select]) => {
+            const table = live(name);
+            if (table) {
+                const rows = origins.map((o) => ({ label: originName(o.country), count: select(o) })).filter((r) => r.count > 0).sort(byCount);
+                const total = rows.reduce((sum, r) => sum + r.count, 0);
+                fillTable(table, rows, total, total);
+            }
+        });
+
+        const kinds = live('kinds');
+        if (kinds) {
+            const rows = (breakdown.kinds || [])
+                .filter((k) => k.outcome === 'Bad' || k.kind === 'WouldBeBlocked')
+                .map((k) => ({ label: kindName(k.kind, k.name), count: k.count }))
+                .sort(byCount);
+            fillTable(kinds, rows, rows.reduce((sum, r) => sum + r.count, 0), all);
+        }
+
+        [['sources-address', breakdown.sources, breakdown.sourceTotal, true, true],
+            ['sources-network', breakdown.networks, breakdown.networkTotal, true, true],
+            ['sources-country', breakdown.countries, breakdown.countryTotal, false, false],
+            ['destinations', breakdown.destinations, breakdown.destinationTotal, true, false]].forEach(([name, list, total, code, actions]) => {
+            const table = live(name);
+            if (table) {
+                const rows = (list || []).map((s) => ({
+                    label: name === 'sources-country' ? label('countries', s.source) : s.source,
+                    count: s.count,
+                    code,
+                    source: actions ? s.source : null,
+                }));
+                fillTable(table, rows, total || 0, Math.max(1, total || 0));
+            }
         });
     };
 
@@ -624,6 +811,7 @@
             return;
         }
         teardown();
+        labels = null; // read again from this page
         if (!found) {
             return;
         }

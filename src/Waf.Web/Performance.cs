@@ -316,6 +316,28 @@ internal sealed record PerformanceReport(
         };
     }
 
+    /// <summary>
+    /// This report with the breakdowns of the live window instead of those of the stored history (which arrive a few
+    /// minutes late): kinds, sources, networks, source countries, destinations and all requests by country.
+    /// </summary>
+    public PerformanceReport WithLive(LiveBreakdown window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        return this with
+        {
+            Kinds = [.. window.Kinds.Select(k => new TrafficKindTotal(k.Kind, k.Name, k.Count))],
+            Sources = window.Sources,
+            SourceTotal = window.SourceTotal,
+            Destinations = window.Destinations,
+            DestinationTotal = window.DestinationTotal,
+            TopNetworks = window.Networks,
+            NetworkTotal = window.NetworkTotal,
+            TopCountries = window.Countries,
+            CountryTotal = window.CountryTotal,
+            CountryTraffic = [.. window.Origins.Select(o => new CountryTraffic(o.Country, o.Good, o.Bad, o.Failed))],
+        };
+    }
+
     /// <summary>The chart's data, for the page's script: buckets as [start, good, bad, failed, peak], the previous period shifted onto this one.</summary>
     public string ChartJson(bool live, string? route, IReadOnlyList<(double Usual, double Alarm)>? usual = null)
     {

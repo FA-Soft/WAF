@@ -65,6 +65,7 @@
         <NavLink href="performance">@T("Performance")</NavLink>
         <NavLink href="logs">@T("Request log")</NavLink>
         <NavLink href="routes">@T("Routes")</NavLink>
+        <NavLink href="open-routes">@T("Open routes")</NavLink>
         <NavLink href="targets">@T("Targets")</NavLink>
         <NavLink href="rules">@T("Rules")</NavLink>
         <NavLink href="rate-limits">@T("Rate limits")</NavLink>
@@ -82,6 +83,16 @@
         <NavLink href="ai">@T("AI assistant")</NavLink>
     </nav>
     </Authorized>
+    <NotAuthorized>
+        @* Signed in without the role: only one's own open routes and account. *@
+        @if (context.User.Identity?.IsAuthenticated == true)
+        {
+            <nav class="sidenav" aria-label="@T("Main navigation")">
+                <NavLink href="account/routes">@T("Your open routes")</NavLink>
+                <NavLink href="account" Match="NavLinkMatch.All">@T("Your account")</NavLink>
+            </nav>
+        }
+    </NotAuthorized>
     </AuthorizeView>
 
     <main id="main" class="content" tabindex="-1">

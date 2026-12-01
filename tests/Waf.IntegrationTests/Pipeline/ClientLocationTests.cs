@@ -355,7 +355,98 @@ public sealed class ClientLocationTests
         Assert.Contains("DE,0,3,0,3", lines);
         Assert.Contains("local,1,0,0,1", lines);
 
-        // Live has no history by country.
-        Assert.DoesNotContain("origins-heading", await gateway.GetPageAsync("/performance"), StringComparison.Ordinal);
+        // Live shows the last minutes by country from memory (as the requests were classified then), and its tables are
+        // marked for the updates every second.
+        var live = WebUtility.HtmlDecode(await gateway.GetPageAsync("/performance"));
+        var liveAll = Chart(live, "origins-all");
+        Assert.Equal((4, 3, 2, 1), (CountOf(liveAll, "United States (US)"), CountOf(liveAll, "Germany (DE)"), CountOf(liveAll, "Unknown"), CountOf(liveAll, "Local network")));
+        Assert.Contains("data-live-pie=\"origins-all\"", live, StringComparison.Ordinal);
+        Assert.Contains("data-live-pie=\"kinds\"", live, StringComparison.Ordinal);
+        Assert.Contains("data-live-pie=\"sources-address\"", live, StringComparison.Ordinal);
+        Assert.Contains("data-live-pie=\"destinations\"", live, StringComparison.Ordinal);
+        Assert.Contains("id=\"perf-labels\"", live, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-live-pie", WebUtility.HtmlDecode(await gateway.GetPageAsync("/performance?period=1h")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task In_live_every_pie_chart_follows_the_traffic_every_second()
+    {
+        var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
+        var browser = await LayoutTests.LaunchAsync(playwright);
+        if (browser is null)
+        {
+            playwright.Dispose();
+            Assert.Skip("No browser for Playwright on this machine.");
+            return;
+        }
+
+        using var _ = playwright;
+        await using var __ = browser;
+        // Development: the page's scripts are served from the source folder.
+        await using var gateway = new ClientLocationGateway("--environment=Development");
+        await gateway.InitializeAsync();
+        var locations = gateway.App.Services.GetRequiredService<IClientLocations>();
+        await SaveSettingsAsync(gateway, enabled: true);
+        await StatusFromAsync(gateway, "5.6.7.8");
+        await WaitUntilAsync(() => locations.Find(IPAddress.Parse("5.6.7.8"))?.CountryCode == "NL", "5.6.7.8 is located");
+
+        await using var context = await browser.NewContextAsync(new() { ViewportSize = new() { Width = 1400, Height = 1000 } });
+        await context.AddCookiesAsync(gateway.AdminCookies.GetAllCookies()
+            .Select(c => new Microsoft.Playwright.Cookie { Name = c.Name, Value = c.Value, Domain = "127.0.0.1", Path = "/", HttpOnly = c.HttpOnly }));
+        var page = await context.NewPageAsync();
+        var errors = new List<string>();
+        page.Console += (_, message) =>
+        {
+            if (message.Type == "error")
+            {
+                errors.Add(message.Text);
+            }
+        };
+        page.PageError += (_, error) => errors.Add(error);
+        await page.GotoAsync($"http://127.0.0.1:{gateway.AdminPort}/performance", new() { WaitUntil = Microsoft.Playwright.WaitUntilState.Load });
+        await page.WaitForSelectorAsync("#perf-chart canvas", new() { Timeout = 30_000 });
+
+        // Traffic after the page was opened: the pies of all, good and bad traffic, and of the bad traffic's kinds,
+        // sources and destinations, show it within seconds.
+        for (var i = 0; i < 3; i++)
+        {
+            await StatusFromAsync(gateway, "5.6.7.8");
+        }
+
+        await StatusFromAsync(gateway, "5.6.7.9"); // not located yet: unknown
+        using (var scan = new HttpRequestMessage(HttpMethod.Get, new Uri($"http://127.0.0.1:{gateway.HttpPort}/wp-login.php")))
+        {
+            scan.Headers.Host = "unknown.example";
+            scan.Headers.Add("X-Forwarded-For", "5.6.7.8");
+            using var response = await gateway.Public.SendAsync(scan, Ct); // no route: bad
+        }
+
+        static string Legend(string id) => $"[...document.querySelectorAll('#{id} .pie-legend li')].map(e => e.textContent).join('|')";
+
+        // The page's Content-Security-Policy forbids eval, which WaitForFunction uses: poll with Evaluate instead.
+        async Task WaitForPageAsync(string condition, string what)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!await page.EvaluateAsync<bool>($"(() => !!({condition}))()"))
+            {
+                Assert.True(DateTime.UtcNow < deadline, $"Timed out waiting until {what}.");
+                await Task.Delay(100, Ct);
+            }
+        }
+
+        await WaitForPageAsync(
+            "document.querySelector('#origins-all .pie-legend')?.textContent.includes('Netherlands') && document.querySelector('#origins-blocked .pie-legend')?.textContent.includes('Netherlands')",
+            "the countries' pies show the new traffic");
+        await WaitForPageAsync(
+            "document.querySelector('table[data-live-pie=\"sources-address\"] tbody')?.textContent.includes('5.6.7.8')"
+            + " && document.querySelector('table[data-live-pie=\"destinations\"] tbody')?.textContent.includes('unknown.example/wp-login.php')"
+            + " && document.querySelector('table[data-live-pie=\"kinds\"] tbody tr') !== null",
+            "the bad traffic's pies show the new traffic");
+
+        var all = await page.EvaluateAsync<string>(Legend("origins-all"));
+        Assert.Contains("Netherlands (NL)", all, StringComparison.Ordinal);
+        Assert.Contains("Unknown", all, StringComparison.Ordinal);
+        Assert.False(await page.EvaluateAsync<bool>("document.querySelector('#origins-blocked .pie-block').hidden"));
+        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
     }
 }

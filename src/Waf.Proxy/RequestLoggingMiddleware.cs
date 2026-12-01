@@ -106,17 +106,24 @@ public sealed class RequestLoggingMiddleware(
         finally
         {
             var entry = CreateEntry(context, feature, failed, time.GetElapsedTime(feature.StartTimestamp));
+            var origin = TrafficCounter.UnknownCountry;
             if (IPAddress.TryParse(entry.ClientIp, out var client))
             {
                 locations.Observe(client); // queues a lookup when the address is new; returns at once
-                if (locations.Find(client)?.CountryCode is { } country)
+                var location = locations.Find(client);
+                if (location?.CountryCode is { } country)
                 {
                     entry = entry with { Country = country }; // for the request log's country filter
+                    origin = country;
+                }
+                else if (location?.IsLocal == true)
+                {
+                    origin = TrafficCounter.LocalCountry;
                 }
             }
 
             metrics.Record(entry, failed);
-            live.Record(entry, failed); // returns at once when no dashboard watches
+            live.Record(entry, failed, origin); // the live window; per second only while a dashboard watches
             log.Write(entry);
         }
     }

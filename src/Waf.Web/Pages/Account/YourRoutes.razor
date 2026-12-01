@@ -1,0 +1,45 @@
+@page "/account/routes"
+@inject UserManager<IdentityUser> Users
+@inject AdminDirectory Directory
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Your open routes") · @ProductInfo.Name</PageTitle>
+
+<h1>
+    @T("Your open routes")
+    <HelpTip Title="@T("Your open routes")">
+        <p>@T("The protected routes you signed in on and whose access has not ended yet. Close one when you are done: the next request to it needs a new sign-in, also in another browser.")</p>
+    </HelpTip>
+</h1>
+
+@if (_userId is not null)
+{
+    @if (!_administrator)
+    {
+        <p>@T("This account is not a WAF Administrator: here you see the routes you opened, and you can close them.")</p>
+    }
+
+    <OpenRoutesTable UserId="@_userId" ShowUser="false" LinkRoutes="@_administrator" ReturnPath="account/routes"
+                     EmptyText="@T("You have no open routes.")" />
+}
+
+@code {
+    private string? _userId;
+    private bool _administrator;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await Users.GetUserAsync(HttpContext.User);
+        if (user is null)
+        {
+            Navigation.NavigateTo(AdminIdentity.LoginPath.TrimStart('/'));
+            return;
+        }
+
+        _userId = user.Id;
+        _administrator = await Directory.IsAdministratorAsync(user.Id);
+    }
+}

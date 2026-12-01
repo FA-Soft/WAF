@@ -17,6 +17,8 @@
     <Routes />
     @* Enhanced navigation and forms; no inline scripts, so a strict Content-Security-Policy applies. *@
     <script src="@Assets["_framework/blazor.web.js"]"></script>
+    @* A sent form's button shows it is busy, and the form takes no second click until the answer has come. *@
+    <script src="@Assets["_content/Waf.Web/busy.js"]"></script>
     @* Filter forms (data-auto-apply) apply as soon as a field changes; does nothing on other pages. *@
     <script src="@Assets["_content/Waf.Web/auto-apply.js"]"></script>
     @* Live view of the request log; does nothing on other pages. *@

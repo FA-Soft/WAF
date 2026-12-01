@@ -37,5 +37,10 @@ else
             // Invited, setup not finished: that comes first.
             Navigation.NavigateTo(AdministratorAuthorization.WelcomePath.TrimStart('/'));
         }
+        else if (user is not null)
+        {
+            // Someone who is not an administrator uses the admin UI for their own routes: what they opened, to close it.
+            Navigation.NavigateTo(AdminIdentity.OpenRoutesPath.TrimStart('/'));
+        }
     }
 }

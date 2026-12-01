@@ -121,7 +121,7 @@ public static class TrafficHubExtensions
 /// <summary>
 /// Sends the live traffic snapshot to every watching dashboard once a second, and closes connections whose session
 /// ended. One snapshot is built per watched view (all traffic, or one route), not per viewer; with nobody watching,
-/// nothing is counted or built.
+/// nothing is built, and only the live window's breakdowns are kept (and trimmed here every second).
 /// </summary>
 public sealed partial class LiveTrafficBroadcaster(
     LiveTraffic live,
@@ -223,6 +223,7 @@ public sealed partial class LiveTrafficBroadcaster(
         }
 
         var current = now.ToUnixTimeSeconds();
+        live.TrimWindow(current);
         if (!live.IsWatched)
         {
             _lastSent = 0;
@@ -252,7 +253,9 @@ public sealed partial class LiveTrafficBroadcaster(
             var secondCounts = _pending.Remove(second, out var list) ? list : [];
             foreach (var (group, route) in groups)
             {
-                var snapshot = LiveTraffic.Build(second, route, secondCounts, _sourceWindow);
+                // The breakdowns of the last minutes (up to now) go with the newest second only.
+                var window = second == current - 1 ? live.Breakdown(current, route) : null;
+                var snapshot = LiveTraffic.Build(second, route, secondCounts, _sourceWindow, window);
                 Interlocked.Increment(ref _snapshotsBuilt);
                 await hub.Clients.Group(group!).SendAsync("snapshot", snapshot, cancellationToken).ConfigureAwait(false);
             }
