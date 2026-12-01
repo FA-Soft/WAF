@@ -86,21 +86,50 @@
         return { data, good, bad, failed };
     };
 
-    // Time axis labels in the admin's language: dates for long periods, times (with seconds for short ones) otherwise.
-    const timeLabels = (u, ticks) => {
-        const span = u.scales.x.max - u.scales.x.min;
-        return ticks.map((tick) => {
-            const moment = new Date(tick * 1000);
-            if (span > 2 * 86400) {
-                return moment.toLocaleDateString(lang(), span > 400 * 86400
-                    ? { year: 'numeric', month: 'short' }
-                    : { month: 'short', day: 'numeric' });
-            }
-            return moment.toLocaleTimeString(lang(), span < 600
-                ? { hour: '2-digit', minute: '2-digit', second: '2-digit' }
-                : { hour: '2-digit', minute: '2-digit' });
-        });
+    // Times in 24-hour notation, whatever the language's habit (no AM/PM): shorter, and the same everywhere.
+    const clock = { hourCycle: 'h23' };
+
+    // A moment as an axis label for a chart spanning `span` seconds: a date for long periods, a time (with seconds for
+    // short ones) otherwise.
+    const timeLabel = (seconds, span) => {
+        const moment = new Date(seconds * 1000);
+        if (span > 2 * 86400) {
+            return moment.toLocaleDateString(lang(), span > 400 * 86400
+                ? { year: 'numeric', month: 'short' }
+                : { month: 'short', day: 'numeric' });
+        }
+        return moment.toLocaleTimeString(lang(), span < 600
+            ? { ...clock, hour: '2-digit', minute: '2-digit', second: '2-digit' }
+            : { ...clock, hour: '2-digit', minute: '2-digit' });
     };
+
+    const moment = (seconds) => new Date(seconds * 1000).toLocaleString(lang(), clock);
+
+    // The width of the widest label of a span, in pixels, measured in the axis font.
+    const axisFont = '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+    let measure = null;
+    const labelWidth = (min, max) => {
+        measure = measure || document.createElement('canvas').getContext('2d');
+        measure.font = axisFont;
+        const span = max - min;
+        return Math.max(...[min, (min + max) / 2, max].map((s) => measure.measureText(timeLabel(s, span)).width));
+    };
+
+    // Two rows of labels (every other one a line lower) when fewer than ten fit next to each other: twice the room.
+    const twoRows = (u, min, max) => u.width < 10 * (labelWidth(min, max) + 16);
+
+    // The time axis: ticks far enough apart that their labels never overlap, in one or two rows.
+    const timeAxis = (axis) => ({
+        ...axis,
+        font: axisFont,
+        space: (u, axisIndex, min, max) => (labelWidth(min, max) + 16) / (twoRows(u, min, max) ? 2 : 1),
+        values: (u, ticks) => {
+            const { min, max } = u.scales.x;
+            const labels = ticks.map((tick) => timeLabel(tick, max - min));
+            return twoRows(u, min, max) ? labels.map((label, i) => (i % 2 ? '\n' + label : label)) : labels;
+        },
+        size: (u, values) => (values && values.some((v) => typeof v === 'string' && v.startsWith('\n')) ? 66 : 50),
+    });
 
     const options = (width, values) => {
         const ok = css('--ok', '#1d7a46');
@@ -116,7 +145,7 @@
         const shown = (list) => (u, v, si, i) => (i === null || i === undefined ? '–' : number(list[i]));
 
         const s = [
-            { value: (u, v) => (v === null ? '–' : new Date(v * 1000).toLocaleString(lang())) },
+            { value: (u, v) => (v === null ? '–' : moment(v)) },
             { label: text('Good'), stroke: ok, width: 1, fill: okBg, value: shown(values.good) },
             { label: text('Bad'), stroke: danger, width: 1, fill: fill(dangerBg, danger, 'hatch'), value: shown(values.bad) },
             { label: text('Failed'), stroke: warn, width: 1, fill: fill(warnBg, warn, 'dots'), value: shown(values.failed) },
@@ -136,7 +165,7 @@
             width,
             height: chartHeight(width, 220, 300),
             series: s,
-            axes: [{ ...axis, values: timeLabels }, { ...axis, values: (u, ticks) => ticks.map((t) => number(t)) }],
+            axes: [timeAxis(axis), { ...axis, values: (u, ticks) => ticks.map((t) => number(t)) }],
             scales: { x: { time: true }, y: { range: (u, min, max) => [0, Math.max(1, max * 1.1)] } },
             cursor: { drag: { x: !state.live, y: false, setScale: false } },
             legend: { live: true },
@@ -259,14 +288,14 @@
             width,
             height: chartHeight(width, 200, 260),
             series: [
-                { value: (u, v) => (v === null ? '–' : new Date(v * 1000).toLocaleString(lang())) },
+                { value: (u, v) => (v === null ? '–' : moment(v)) },
                 { label: label('P50'), stroke: css('--ok', '#1d7a46'), width: 2, value: ms, spanGaps: false },
                 { label: label('P95'), stroke: css('--warn', '#8a5a00'), width: 1.5, value: ms },
                 { label: label('P99'), stroke: css('--danger', '#b3261e'), width: 1.5, dash: [4, 3], value: ms },
                 { label: label('Gateway'), stroke: css('--accent', '#1f5fbf'), width: 1.5, dash: [2, 3], value: ms },
             ],
             axes: [
-                { ...axis, values: timeLabels },
+                timeAxis(axis),
                 {
                     ...axis,
                     // Only the powers of ten (0.1, 1, 10, 100 ms …): a line at every 2, 3 … 9 is too busy.
@@ -395,7 +424,7 @@
         document.querySelectorAll('time[data-local]').forEach((element) => {
             const moment = new Date(element.getAttribute('datetime'));
             if (!Number.isNaN(moment.getTime())) {
-                element.textContent = moment.toLocaleString(lang());
+                element.textContent = moment.toLocaleString(lang(), clock);
             }
         });
         document.querySelectorAll('[data-tz]').forEach((element) => {
