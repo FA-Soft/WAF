@@ -68,8 +68,10 @@ public sealed class ConfigurationStoreTests : IDisposable
 
         await Store.InitializeAsync(Ct);
 
-        Assert.Equal([UpgradeNotices.AllHeadersInspected], await Store.GetPendingNoticesAsync(Ct));
+        Assert.Equal([UpgradeNotices.AllHeadersInspected, UpgradeNotices.BodyInspectionOff], await Store.GetPendingNoticesAsync(Ct));
         Assert.True(await Store.DismissNoticeAsync(UpgradeNotices.AllHeadersInspected, Ct));
+        Assert.Equal([UpgradeNotices.BodyInspectionOff], await Store.GetPendingNoticesAsync(Ct));
+        Assert.True(await Store.DismissNoticeAsync(UpgradeNotices.BodyInspectionOff, Ct));
         Assert.Empty(await Store.GetPendingNoticesAsync(Ct));
         Assert.False(await Store.DismissNoticeAsync(UpgradeNotices.AllHeadersInspected, Ct));
         Assert.Equal("x", await Store.GetAppSettingsFingerprintAsync(Ct));

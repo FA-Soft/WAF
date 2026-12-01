@@ -92,6 +92,10 @@ public static class VisitorTexts
             "Verboden. Het verzoek is geblokkeerd door de webapplicatiefirewall.",
             "Interdit. La requête a été bloquée par le pare-feu applicatif web.",
             "Verboten. Die Anfrage wurde von der Web Application Firewall blockiert."),
+        ["Request too large. The web application firewall cannot inspect a body of this size."] = (
+            "Verzoek te groot. De webapplicatiefirewall kan een body van deze grootte niet controleren.",
+            "Requête trop volumineuse. Le pare-feu applicatif web ne peut pas inspecter un corps de cette taille.",
+            "Anfrage zu groß. Die Web Application Firewall kann einen Body dieser Größe nicht prüfen."),
         ["Too many requests. Please slow down."] = (
             "Te veel verzoeken. Doe het wat rustiger aan.", "Trop de requêtes. Veuillez ralentir.", "Zu viele Anfragen. Bitte etwas langsamer."),
         ["Service unavailable. The web application firewall is not ready."] = (

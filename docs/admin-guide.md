@@ -254,6 +254,8 @@ The quickest start is **Templates and presets**:
 | **Block anonymous proxies** | Refuses addresses known as proxies, VPNs or anonymizers; needs client locations. |
 | **Protect a login page** | Limits login attempts (POST to the login path) per client address. |
 | **Limit requests per client** | A fair number of requests per minute per client address, against aggressive bots. |
+| **Inspect request bodies** | Switches on body inspection: forms, JSON, multipart forms and uploads are checked for attacks too. |
+| **Refuse bodies that cannot be inspected** | For APIs that only take small JSON: a body larger than the inspection limit gets `413` instead of being partly inspected; on the routes you tick, or everywhere. |
 
 A preset first shows a preview of exactly what it will change; applying it twice changes nothing. Templates open the
 route, rule or rate-limit editor pre-filled for common cases.
@@ -275,8 +277,14 @@ addresses and ranges, one per line.
 **Rate limits** allow a number of requests per time window, counted per client address, per client and route, or for a
 whole route. Clients over the limit get `429` until they slow down.
 
-**Attack detection** (on the Rules page) can be switched off per category. **Inspect request bodies** also checks form
-posts and JSON (up to 64 KB); it costs some time per request, so switch it on where the site takes input.
+**Attack detection** can be switched off per category. It also checks request bodies (forms, JSON, multipart forms and
+uploads, up to 64 KB): on by default for new installations. An installation from before step 63 keeps its setting; while
+bodies are not inspected there, the dashboard says so and links to the **Inspect request bodies** preset. Each route has
+its own **Inspection** section in the route editor: body inspection as the global setting, on or off (off for a route
+that only takes uploads or streams), its own largest size, and what happens to a larger body: inspect the first part
+and forward it (the default), **refuse it** with `413` (for an API that only takes small JSON), or inspect the first
+part, forward and **log** it. Refusals show in the request log as blocked (413) and on the Performance page as "Refused:
+body too large to inspect"; logged ones as "body partly inspected".
 
 **Try before you enforce.** Mark a new rule or rate limit **Detection only**, or switch the whole firewall to detection
 only, and watch the request log for "would be blocked" entries for a while. Then switch enforcement on.

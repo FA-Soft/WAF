@@ -28,6 +28,15 @@ public enum WafEventKind
 
     /// <summary>The WAF could not judge the request (unavailable or failed); it was rejected (HTTP 503).</summary>
     FailClosed,
+
+    /// <summary>The body was larger than the inspection limit and the route refuses such bodies (HTTP 413).</summary>
+    BodyTooLarge,
+
+    /// <summary>As <see cref="BodyTooLarge"/>, in detection-only mode; the request was let through.</summary>
+    BodyTooLargeDetected,
+
+    /// <summary>The body was larger than the inspection limit; the first part was inspected, the request forwarded and logged.</summary>
+    BodyTooLargeLogged,
 }
 
 /// <summary>A security event, e.g. a request rejected by a rule.</summary>

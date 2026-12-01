@@ -412,6 +412,7 @@ internal static class PerformanceText
         TrafficKind.Forwarded => Text.T("Forwarded"),
         TrafficKind.Redirected => Text.T("Redirected to HTTPS"),
         TrafficKind.AccessRequired => Text.T("Needs sign-in"),
+        TrafficKind.BodyNotFullyInspected => Text.T("Forwarded, body partly inspected"),
         TrafficKind.Answered => Text.T("Answered by the gateway"),
         TrafficKind.WouldBeBlocked => Text.T("Would be blocked"),
         TrafficKind.RuleBlocked => Text.T("Blocked by a rule"),
@@ -419,6 +420,7 @@ internal static class PerformanceText
         TrafficKind.RateLimited => Text.T("Rate limited"),
         TrafficKind.FailClosed => Text.T("Refused (WAF unavailable)"),
         TrafficKind.NoRoute => Text.T("No route"),
+        TrafficKind.BodyTooLarge => Text.T("Refused: body too large to inspect (413)"),
         TrafficKind.NoBackend => Text.T("No backend (503)"),
         TrafficKind.BackendError => Text.T("Backend error (502)"),
         TrafficKind.BackendTimeout => Text.T("Backend timeout (504)"),
@@ -497,6 +499,13 @@ internal static class PerformanceText
                 case TrafficKind.RuleBlocked or TrafficKind.RateLimited:
                     parameters["show"] = nameof(LogView.Blocked);
                     parameters["rule"] = type.Name;
+                    break;
+                case TrafficKind.BodyTooLarge:
+                    parameters["show"] = nameof(LogView.Blocked);
+                    parameters["rule"] = BodyInspectionPolicy.RuleName;
+                    break;
+                case TrafficKind.BodyNotFullyInspected:
+                    parameters["rule"] = BodyInspectionPolicy.RuleName;
                     break;
                 case TrafficKind.AttackBlocked:
                     parameters["show"] = nameof(LogView.Blocked);

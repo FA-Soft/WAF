@@ -25,19 +25,35 @@ public sealed class AttackDetectionSettings
     public bool BadUserAgents { get; set; } = true;
 
     /// <summary>
-    /// Also inspect request bodies (form fields, JSON string values, plain text). Off by default because it
-    /// costs time and memory per request.
+    /// Also inspect request bodies (form fields, JSON, multipart forms and uploads, text). On by default since step 63;
+    /// a configuration stored before keeps its own value. Routes can override it (<c>Inspection</c> of a route).
     /// </summary>
-    public bool InspectBody { get; set; }
+    public bool InspectBody { get; set; } = true;
 
-    /// <summary>Largest part of a body that is inspected, in bytes; anything beyond is not inspected.</summary>
+    /// <summary>Largest part of a body that is inspected, in bytes (after decompression); see <see cref="WhenBodyTooLarge"/>.</summary>
     public int MaxBodyBytes { get; set; } = DefaultMaxBodyBytes;
 
     /// <summary>Default for <see cref="MaxBodyBytes"/>: 64 KB.</summary>
     public const int DefaultMaxBodyBytes = 64 * 1024;
 
+    /// <summary>What happens to a body larger than <see cref="MaxBodyBytes"/>. Routes can override it.</summary>
+    public BodyTooLargeAction WhenBodyTooLarge { get; set; } = BodyTooLargeAction.InspectFirstPart;
+
     /// <summary>Places where detection is switched off, e.g. to allow a known false positive.</summary>
     public IList<DetectionExclusion> Exclusions { get; } = [];
+}
+
+/// <summary>What happens to a request body larger than the inspection limit.</summary>
+public enum BodyTooLargeAction
+{
+    /// <summary>Inspect the first part (up to the limit) and forward the request; the rest is not inspected.</summary>
+    InspectFirstPart,
+
+    /// <summary>Refuse the request with 413: nothing that was not inspected reaches the backend.</summary>
+    Refuse,
+
+    /// <summary>Inspect the first part, forward the request and record in the request log that the rest was not inspected.</summary>
+    LogOnly,
 }
 
 /// <summary>Turns detection off for matching requests, for all or some categories.</summary>

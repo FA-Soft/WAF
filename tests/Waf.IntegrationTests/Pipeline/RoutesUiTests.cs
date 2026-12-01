@@ -299,6 +299,53 @@ public sealed partial class RoutesUiTests
         Assert.Contains(audit.Items, e => e.Action == FASoft.Waf.Data.AuditActions.NoticeDismissed);
     }
 
+    [Fact]
+    public async Task The_body_inspection_notice_shows_only_while_inspection_is_off()
+    {
+        const string Title = "Request bodies are not inspected.";
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+        var database = Path.Combine(gateway.DataDirectory, FASoft.Waf.Data.StoragePaths.ConfigDatabaseFileName);
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={database}"))
+        {
+            await connection.OpenAsync(Ct);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE ConfigurationState SET PendingNotices = 'body-inspection-off'";
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(Ct));
+        }
+
+        // A new installation inspects bodies: no notice even with the flag.
+        Assert.DoesNotContain(Title, await gateway.GetPageAsync("/"), StringComparison.Ordinal);
+
+        var configurations = gateway.App.Services.GetRequiredService<FASoft.Waf.Web.IGatewayConfigurationService>();
+        var configuration = (await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration;
+        configuration.Settings.AttackDetection.InspectBody = false;
+        Assert.True((await configurations.ActivateAsync(configuration, FASoft.Waf.Data.AuditActor.System("test"), null, Ct)).Succeeded);
+
+        var dashboard = await gateway.GetPageAsync("/");
+        Assert.Contains(Title, dashboard, StringComparison.Ordinal);
+        Assert.Contains("href=\"presets/inspect-request-bodies\"", dashboard, StringComparison.Ordinal);
+        Assert.Contains("Inspect request bodies", await gateway.GetPageAsync("/presets/inspect-request-bodies"), StringComparison.Ordinal);
+
+        configuration.Settings.AttackDetection.InspectBody = true;
+        Assert.True((await configurations.ActivateAsync(configuration, FASoft.Waf.Data.AuditActor.System("test"), null, Ct)).Succeeded);
+        Assert.DoesNotContain(Title, await gateway.GetPageAsync("/"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_route_editor_shows_the_inspection_settings_with_the_global_values()
+    {
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+
+        var page = await gateway.GetPageAsync("/routes/new");
+
+        Assert.Contains("id=\"inspection\"", page, StringComparison.Ordinal);
+        Assert.Contains("As the global setting (on)", page, StringComparison.Ordinal);
+        Assert.Contains("Empty: the global setting (64 KB).", page, StringComparison.Ordinal);
+        Assert.Contains("As the global setting (Inspect the first part and forward)", page, StringComparison.Ordinal);
+    }
+
     [GeneratedRegex("""name="__RequestVerificationToken" value="(?<token>[^"]+)""")]
     private static partial Regex AntiforgeryPattern();
 }

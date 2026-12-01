@@ -66,8 +66,8 @@ public sealed class RequestLogFeature(DateTimeOffset startedAt, long startTimest
     /// <summary>Decisions first, then "would have blocked", then log-only matches.</summary>
     private static int Importance(WafEventKind kind) => kind switch
     {
-        WafEventKind.FailClosed or WafEventKind.RuleBlocked or WafEventKind.AttackBlocked or WafEventKind.RateLimited => 3,
-        WafEventKind.RuleDetected or WafEventKind.AttackDetected or WafEventKind.RateLimitDetected => 2,
+        WafEventKind.FailClosed or WafEventKind.RuleBlocked or WafEventKind.AttackBlocked or WafEventKind.RateLimited or WafEventKind.BodyTooLarge => 3,
+        WafEventKind.RuleDetected or WafEventKind.AttackDetected or WafEventKind.RateLimitDetected or WafEventKind.BodyTooLargeDetected => 2,
         _ => 1,
     };
 }
@@ -137,7 +137,7 @@ public sealed class RequestLoggingMiddleware(
 
         var action = feature.Event switch
         {
-            WafEventKind.RuleBlocked or WafEventKind.AttackBlocked => RequestAction.Blocked,
+            WafEventKind.RuleBlocked or WafEventKind.AttackBlocked or WafEventKind.BodyTooLarge => RequestAction.Blocked,
             WafEventKind.RateLimited => RequestAction.RateLimited,
             WafEventKind.FailClosed => RequestAction.FailClosed,
             _ when context.Items.ContainsKey(HttpsEnforcementMiddleware.RedirectedItemKey) => RequestAction.Redirected,

@@ -126,8 +126,35 @@ internal static class RequestTester
             return new TestRequestResult(false, Text.T("Allowed by rule '{0}'. Attack detection and rate limits are skipped for this request.", decision.DecidingRule.RuleName), details);
         }
 
-        var body = string.IsNullOrEmpty(model.Body) ? null : new RequestBody(model.ContentType ?? "text/plain", Encoding.UTF8.GetBytes(model.Body));
-        var finding = engine.Detector.Inspect(request, body);
+        var policy = engine.BodyPolicyFor(request.RouteName);
+        var bytes = string.IsNullOrEmpty(model.Body) ? null : Encoding.UTF8.GetBytes(model.Body);
+        var body = bytes is null || !policy.InspectBody
+            ? null
+            : new RequestBody(model.ContentType ?? "text/plain", bytes.AsMemory(0, Math.Min(bytes.Length, policy.MaxBodyBytes)), IsTruncated: bytes.Length > policy.MaxBodyBytes);
+        if (bytes is not null && !policy.InspectBody)
+        {
+            details.Add(Text.T("The body is not inspected: body inspection is off for this route."));
+        }
+
+        if (body is not null && engine.Detector.InspectsAnything(request) && AttackDetector.IsTooLarge(body, policy.MaxBodyBytes))
+        {
+            switch (policy.WhenBodyTooLarge)
+            {
+                case BodyTooLargeAction.Refuse when !engine.DetectionOnly:
+                    return new TestRequestResult(true, Text.T("Refused (413): the body is larger than the inspection limit of {0} bytes.", policy.MaxBodyBytes), details);
+                case BodyTooLargeAction.Refuse:
+                    details.Add(Text.T("The body is larger than the inspection limit of {0} bytes: it would be refused, but detection-only mode is on.", policy.MaxBodyBytes));
+                    break;
+                case BodyTooLargeAction.LogOnly:
+                    details.Add(Text.T("The body is larger than the inspection limit of {0} bytes: only the first part is inspected, and that is logged.", policy.MaxBodyBytes));
+                    break;
+                default:
+                    details.Add(Text.T("The body is larger than the inspection limit of {0} bytes: only the first part is inspected.", policy.MaxBodyBytes));
+                    break;
+            }
+        }
+
+        var finding = engine.Detector.Inspect(request, body, policy);
         if (finding is not null)
         {
             var where = finding.Name is null ? finding.Location.ToString() : $"{finding.Location} '{finding.Name}'";

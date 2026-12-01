@@ -16,7 +16,7 @@ low or informational points are accepted and documented.
 | SR-3 | Low | Headers | No HSTS for remote admin access | Fixed |
 | SR-4 | Low | Headers | Admin UI without Permissions-Policy and cross-origin isolation headers | Fixed |
 | SR-5 | Low | Secrets | Data protection keys are not encrypted at rest on Linux | Accepted |
-| SR-6 | Low | Detection | Request bodies are inspected only up to `MaxBodyBytes`, and only when switched on | Accepted |
+| SR-6 | Low | Detection | Request bodies are inspected only up to `MaxBodyBytes` | Accepted; on by default and with a refuse option since step 63 |
 | SR-7 | Info | Availability | No gateway-wide connection limit | Accepted |
 | SR-8 | Info | Secrets | The first-run setup token is written to the service log | Accepted |
 
@@ -74,8 +74,14 @@ event, or at shutdown. The request log (`events.db`) still records every request
     permissions: the folder is mode 0750 and owned by the `wafgateway` user. Only root and the service user can read
     it, and they can read the data anyway.
   - Use disk encryption if the machine can be stolen.
-- **SR-6 Body inspection limits.** Attack detection inspects request bodies only when `InspectBody` is on (off by
-  default, because of cost) and only the first `MaxBodyBytes` (64 KB). A payload placed after that is not inspected.
+- **SR-6 Body inspection limits.** Attack detection inspects request bodies when `InspectBody` is on, and only the
+  first `MaxBodyBytes` (64 KB). A payload placed after that is not inspected. Since step 63 body inspection is on by
+  default for new installations (an existing configuration keeps its value; the dashboard offers to switch it on), and
+  `WhenBodyTooLarge` (global and per route) can **refuse** larger bodies with 413, so nothing uninspected reaches a
+  backend that only takes small requests, or **log** them. The default stays "inspect the first part", because refusing
+  would break uploads. Memory stays bounded: the reader keeps at most `MaxBodyBytes` (plus one byte) in memory and the
+  rest of a body spills to a temporary file while it is forwarded; measured with 1 MB and 8 MB uploads on 32
+  connections ([performance.md](performance.md)).
   Both settings are documented; switch inspection on for routes that take form or JSON input. Since step 62 the
   limit also applies after decompression, so a compression bomb costs no more than a 64 KB body; multipart bodies
   and bodies with a misleading Content-Type are inspected (see [detection.md](detection.md)).

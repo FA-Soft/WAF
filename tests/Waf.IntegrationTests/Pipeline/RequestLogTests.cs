@@ -145,6 +145,44 @@ public sealed class RequestLogTests
         Assert.DoesNotContain("key-secret", bytes, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(BodyTooLargeAction.Refuse, HttpStatusCode.RequestEntityTooLarge, "Blocked", "BodyTooLarge")]
+    [InlineData(BodyTooLargeAction.LogOnly, HttpStatusCode.OK, "Forwarded", "BodyTooLargeLogged")]
+    public async Task A_route_handles_a_body_over_its_limit_by_its_own_setting(BodyTooLargeAction action, HttpStatusCode expected, string logAction, string logEvent)
+    {
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+        var configuration = (await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration;
+        configuration.Settings.AttackDetection.InspectBody = false; // the route's own settings must win
+        configuration.Routes.Single(r => r.Name == "website").Inspection = new FASoft.Waf.Core.Routing.RouteInspectionOptions
+        {
+            InspectBody = true,
+            MaxBodyBytes = 64 * 1024,
+            WhenBodyTooLarge = action,
+        };
+        Assert.True((await gateway.App.Services.GetRequiredService<IGatewayConfigurationService>().ActivateAsync(configuration, AuditActor.System("test"), null, Ct)).Succeeded);
+
+        async Task<HttpStatusCode> PostAsync(int size)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"http://127.0.0.1:{gateway.HttpPort}/upload"))
+            {
+                Content = new StringContent(new string('a', size), Encoding.UTF8, "text/plain"),
+            };
+            request.Headers.Host = "www.example.com";
+            using var response = await gateway.Public.SendAsync(request, Ct);
+            return response.StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.OK, await PostAsync(64 * 1024));  // at the limit
+        Assert.Equal(expected, await PostAsync(65 * 1024));            // 1 KB over
+
+        await WaitUntilAsync(() => Statistics(gateway).Written >= 2);
+        var rows = await RowsAsync(gateway);
+        Assert.Null(rows[0].Event);
+        Assert.Equal((logAction, logEvent, "body-too-large", (int)expected), (rows[1].Action, rows[1].Event, rows[1].RuleName, rows[1].StatusCode));
+        Assert.Contains("65,536 bytes", rows[1].Detail, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// A file's raw contents as text, while SQLite (the log writer, the retention job) may have it open for writing;
     /// empty when it does not exist.

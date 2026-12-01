@@ -61,8 +61,21 @@ public sealed class WafEngine
         {
             SecretHeaders = ConfigurationSecrets.HeaderNames(configuration).Union(AlwaysSecretHeaders, StringComparer.OrdinalIgnoreCase)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase),
+            GlobalBodyPolicy = BodyInspectionPolicy.For(configuration.Settings.AttackDetection, null),
+            _routeBodyPolicies = configuration.Routes
+                .Where(r => r.Inspection is { IsEmpty: false })
+                .ToDictionary(r => r.Name, r => BodyInspectionPolicy.For(configuration.Settings.AttackDetection, r.Inspection), StringComparer.OrdinalIgnoreCase),
         };
     }
+
+    private Dictionary<string, BodyInspectionPolicy> _routeBodyPolicies = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The body inspection settings of <c>Settings.AttackDetection</c>, for requests without a route of their own.</summary>
+    public BodyInspectionPolicy GlobalBodyPolicy { get; private init; } = BodyInspectionPolicy.Default;
+
+    /// <summary>How the bodies of <paramref name="routeName"/>'s requests are inspected: its own settings, else the global ones.</summary>
+    public BodyInspectionPolicy BodyPolicyFor(string? routeName) =>
+        routeName is not null && _routeBodyPolicies.TryGetValue(routeName, out var policy) ? policy : GlobalBodyPolicy;
 
     /// <summary>Headers that carry credentials in any configuration; their values are never logged.</summary>
     public static IReadOnlySet<string> AlwaysSecretHeaders { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -126,4 +139,27 @@ public sealed class WafEngineHolder
     }
 
     private sealed record State(WafEngine? Engine, WafEngine? Previous, string? Reason);
+}
+
+/// <summary>How request bodies are inspected for one route (or globally): the global settings with the route's own on top.</summary>
+/// <param name="InspectBody">Inspect bodies at all.</param>
+/// <param name="MaxBodyBytes">Largest part of a body that is inspected, after decompression.</param>
+/// <param name="WhenBodyTooLarge">What happens to a larger body.</param>
+public sealed record BodyInspectionPolicy(bool InspectBody, int MaxBodyBytes, BodyTooLargeAction WhenBodyTooLarge)
+{
+    /// <summary>The "rule" name of body-size events in the request log and the traffic counts.</summary>
+    public const string RuleName = "body-too-large";
+
+    /// <summary>The defaults of <see cref="AttackDetectionSettings"/>.</summary>
+    public static BodyInspectionPolicy Default { get; } = For(new AttackDetectionSettings(), null);
+
+    /// <summary>The effective policy: every value the route sets, the global setting for the rest.</summary>
+    public static BodyInspectionPolicy For(AttackDetectionSettings global, FASoft.Waf.Core.Routing.RouteInspectionOptions? route)
+    {
+        ArgumentNullException.ThrowIfNull(global);
+        return new BodyInspectionPolicy(
+            route?.InspectBody ?? global.InspectBody,
+            route?.MaxBodyBytes ?? global.MaxBodyBytes,
+            route?.WhenBodyTooLarge ?? global.WhenBodyTooLarge);
+    }
 }

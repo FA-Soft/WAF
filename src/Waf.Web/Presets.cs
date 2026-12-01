@@ -377,7 +377,53 @@ internal static class Presets
                 Upsert(configuration.RateLimits, Limit("per-client", Text.T("Fair use per visitor."), m));
                 return [];
             }),
+
+        new(
+            InspectBodiesId,
+            Text.N("Inspect request bodies"),
+            Text.N("Check forms, JSON, multipart forms and uploads for attacks, not only the address and the headers."),
+            Text.N("Switches on body inspection for every route that does not set its own. Only the first part of a body is inspected (64 KB unless changed); images and other binary uploads are skipped. Most attacks on forms and APIs are in the body."),
+            PresetInputs.None,
+            _ => { },
+            (_, configuration) =>
+            {
+                configuration.Settings.AttackDetection.Enabled = true;
+                configuration.Settings.AttackDetection.InspectBody = true;
+                return [];
+            }),
+
+        new(
+            "refuse-uninspectable-bodies",
+            Text.N("Refuse bodies that cannot be inspected"),
+            Text.N("For APIs that only take small JSON: a body larger than the inspection limit is refused (413) instead of partly inspected."),
+            Text.N("Tick the routes it is for; with none ticked it applies to every route that does not set its own. Body inspection is switched on for them too. Do not use it for routes that take uploads or other large bodies: those would be refused."),
+            PresetInputs.Routes,
+            _ => { },
+            (m, configuration) =>
+            {
+                if (m.SelectedRoutes.Count == 0)
+                {
+                    configuration.Settings.AttackDetection.InspectBody = true;
+                    configuration.Settings.AttackDetection.WhenBodyTooLarge = BodyTooLargeAction.Refuse;
+                    return [];
+                }
+
+                foreach (var name in m.SelectedRoutes)
+                {
+                    if (configuration.Routes.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)) is { } route)
+                    {
+                        route.Inspection ??= new RouteInspectionOptions();
+                        route.Inspection.InspectBody = true;
+                        route.Inspection.WhenBodyTooLarge = BodyTooLargeAction.Refuse;
+                    }
+                }
+
+                return [];
+            }),
     ];
+
+    /// <summary>The preset that switches body inspection on (the dashboard links to it while inspection is off).</summary>
+    public const string InspectBodiesId = "inspect-request-bodies";
 
     public static Preset? Find(string? id) =>
         id is null ? null : All.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));

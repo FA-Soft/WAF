@@ -222,6 +222,12 @@ public static class UpgradeNotices
 {
     /// <summary>Attack detection inspects every request header and every cookie for every category (step 61).</summary>
     public const string AllHeadersInspected = "all-headers-inspected";
+
+    /// <summary>
+    /// Request bodies are not inspected (body inspection was off by default before step 63): shown while the running
+    /// configuration keeps it off, with a link to the preset that switches it on.
+    /// </summary>
+    public const string BodyInspectionOff = "body-inspection-off";
 }
 
 /// <summary>Used by <c>dotnet ef</c> to create migrations; not used at runtime.</summary>

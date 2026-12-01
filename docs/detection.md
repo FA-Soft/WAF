@@ -23,7 +23,7 @@ Attack detection (`Settings.AttackDetection`, [README](../README.md#full-configu
   checked by Kestrel), and `X-Forwarded-For`, `-Proto`, `-Host`, `-Prefix` and `Forwarded` (always overwritten or
   removed before the request reaches a backend). Header names of only letters, digits and hyphens are not matched,
   because no signature can match them;
-- with `InspectBody` on (off by default), the first `MaxBodyBytes` (64 KB) of the body, after undoing gzip, deflate or
+- with `InspectBody` on (on by default since step 63; per route in the route editor), the first `MaxBodyBytes` (64 KB) of the body, after undoing gzip, deflate or
   Brotli compression (`Content-Encoding`; at most 64 KB of output, so a compression bomb costs no more than a normal
   body) and decoding its character set (`charset`, or a byte-order mark):
   - form fields and JSON string values one by one, other text and XML as a whole;

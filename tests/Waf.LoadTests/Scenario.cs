@@ -4,7 +4,8 @@ using System.Text;
 namespace FASoft.Waf.LoadTests;
 
 /// <summary>One kind of request, sent over and over: what it is, and the answer it must get.</summary>
-internal sealed record Scenario(string Name, string Description, HttpMethod Method, string PathAndQuery, byte[]? JsonBody, HttpStatusCode Expected)
+internal sealed record Scenario(
+    string Name, string Description, HttpMethod Method, string PathAndQuery, byte[]? JsonBody, HttpStatusCode Expected, string ContentType = "application/json")
 {
     /// <summary>A normal page request: forwarded to the backend after the rules and detectors found nothing.</summary>
     public static readonly Scenario Clean = new(
@@ -18,7 +19,17 @@ internal sealed record Scenario(string Name, string Description, HttpMethod Meth
     public static readonly Scenario Attack = new(
         "attack", "GET, SQL injection (blocked)", HttpMethod.Get, "/api/items?id=1%27%20OR%20%271%27%3D%271", null, HttpStatusCode.Forbidden);
 
-    public static readonly IReadOnlyList<Scenario> All = [Clean, Post, Attack];
+    /// <summary>
+    /// A 1 MB upload: the gateway inspects only the first 64 KB and spills the rest to a temporary file while it forwards
+    /// the body, so its memory must stay bounded with many uploads at once.
+    /// </summary>
+    public static readonly Scenario Upload = UploadOf(1);
+
+    /// <summary>The upload scenario with a body of <paramref name="megabytes"/> MB.</summary>
+    public static Scenario UploadOf(int megabytes) => new(
+        "upload", $"POST, {megabytes} MB upload", HttpMethod.Post, "/api/upload", UploadPayload(megabytes * 1024 * 1024), HttpStatusCode.OK, "application/octet-stream");
+
+    public static readonly IReadOnlyList<Scenario> All = [Clean, Post, Attack, Upload];
 
     public static Scenario Find(string name) =>
         All.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase))
@@ -67,10 +78,22 @@ internal sealed record Scenario(string Name, string Description, HttpMethod Meth
         if (JsonBody is not null)
         {
             request.Content = new ByteArrayContent(JsonBody);
-            request.Content.Headers.TryAddWithoutValidation("Content-Type", "application/json");
+            request.Content.Headers.TryAddWithoutValidation("Content-Type", ContentType);
         }
 
         return request;
+    }
+
+    /// <summary>Text (log lines) of <paramref name="size"/> bytes, so the inspected first part is read as text, not skipped as binary.</summary>
+    private static byte[] UploadPayload(int size)
+    {
+        var text = new StringBuilder(size + 100);
+        for (var i = 0; text.Length < size; i++)
+        {
+            text.Append("2026-12-01T10:00:00Z INFO request ").Append(i).AppendLine(" served in 12 ms by node-3");
+        }
+
+        return Encoding.UTF8.GetBytes(text.ToString(0, size));
     }
 
     private static byte[] JsonPayload()

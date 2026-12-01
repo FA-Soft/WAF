@@ -28,6 +28,9 @@ public sealed partial class WafMiddleware(
     /// <summary>Body of 429 responses (in English; visitors get it in their language).</summary>
     public const string TooManyRequestsMessage = "Too many requests. Please slow down.";
 
+    /// <summary>Body of 413 responses, when a route refuses bodies larger than its inspection limit.</summary>
+    public const string BodyTooLargeMessage = "Request too large. The web application firewall cannot inspect a body of this size.";
+
     public async Task InvokeAsync(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -116,17 +119,39 @@ public sealed partial class WafMiddleware(
             Publish(request, WafEventKind.RateLimitDetected, rate.RuleName!, StatusCodes.Status200OK);
         }
 
-        // 3. Attack detection.
-        if (!engine.Detector.IsEnabled)
+        // 3. Attack detection (nothing to do when every category is off or excluded for this request).
+        if (!engine.Detector.InspectsAnything(request))
         {
             return true;
         }
 
-        var body = engine.Detector.Settings.InspectBody && MayHaveBody(context.Request)
-            ? await RequestBodyReader.ReadAsync(context.Request, engine.Detector.Settings.MaxBodyBytes, context.RequestAborted).ConfigureAwait(false)
+        // The body, by the route's settings (or the global ones).
+        var policy = engine.BodyPolicyFor(request.RouteName);
+        var body = policy.InspectBody && MayHaveBody(context.Request)
+            ? await RequestBodyReader.ReadAsync(context.Request, policy.MaxBodyBytes, context.RequestAborted).ConfigureAwait(false)
             : null;
 
-        var finding = engine.Detector.Inspect(request, body);
+        if (body is not null && policy.WhenBodyTooLarge != BodyTooLargeAction.InspectFirstPart && AttackDetector.IsTooLarge(body, policy.MaxBodyBytes))
+        {
+            var tooLarge = string.Create(CultureInfo.InvariantCulture, $"Body larger than the inspection limit of {policy.MaxBodyBytes:N0} bytes.");
+            if (policy.WhenBodyTooLarge == BodyTooLargeAction.LogOnly)
+            {
+                Publish(request, WafEventKind.BodyTooLargeLogged, BodyInspectionPolicy.RuleName, StatusCodes.Status200OK, tooLarge + " Only that part was inspected.");
+            }
+            else if (engine.DetectionOnly)
+            {
+                Publish(request, WafEventKind.BodyTooLargeDetected, BodyInspectionPolicy.RuleName, StatusCodes.Status200OK, tooLarge);
+            }
+            else
+            {
+                Publish(request, WafEventKind.BodyTooLarge, BodyInspectionPolicy.RuleName, StatusCodes.Status413PayloadTooLarge, tooLarge);
+                context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+                await VisitorTexts.WritePlainAsync(context, BodyTooLargeMessage).ConfigureAwait(false);
+                return false;
+            }
+        }
+
+        var finding = engine.Detector.Inspect(request, body, policy);
         if (finding is null)
         {
             return true;

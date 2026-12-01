@@ -24,7 +24,8 @@ public enum RequestLocation
 public sealed record AttackFinding(AttackCategory Category, string SignatureId, RequestLocation Location, string? Name, string Snippet);
 
 /// <summary>A request body to inspect: its content type, (already size-limited) bytes and Content-Encoding, if any.</summary>
-public sealed record RequestBody(string? ContentType, ReadOnlyMemory<byte> Content, string? ContentEncoding = null);
+/// <param name="IsTruncated">True when the body is longer than <paramref name="Content"/>: it was read only up to the limit.</param>
+public sealed record RequestBody(string? ContentType, ReadOnlyMemory<byte> Content, string? ContentEncoding = null, bool IsTruncated = false);
 
 /// <summary>
 /// Inspects requests for attack payloads using <see cref="AttackSignatures"/>. Immutable and thread-safe;
@@ -70,6 +71,7 @@ public sealed class AttackDetector
         ArgumentNullException.ThrowIfNull(settings);
 
         Settings = settings;
+        _globalBodyPolicy = BodyInspectionPolicy.For(settings, null);
         var enabled = new HashSet<AttackCategory>();
         if (settings.Enabled)
         {
@@ -95,6 +97,8 @@ public sealed class AttackDetector
 
     private readonly Regex? _anySignature;
 
+    private readonly BodyInspectionPolicy _globalBodyPolicy;
+
     /// <summary>The settings this detector was built from.</summary>
     public AttackDetectionSettings Settings { get; }
 
@@ -110,8 +114,16 @@ public sealed class AttackDetector
     /// other type, or without one, is read by what it contains: known binary formats (images, archives, PDF, …) and
     /// binary data are skipped, text is inspected as JSON, form or text, so a wrong Content-Type does not hide it.
     /// </remarks>
-    public AttackFinding? Inspect(IWafRequest request, RequestBody? body = null)
+    public AttackFinding? Inspect(IWafRequest request, RequestBody? body = null) =>
+        Inspect(request, body, _globalBodyPolicy);
+
+    /// <summary>
+    /// Inspects a request, and its body when <paramref name="policy"/> (the route's body settings, see
+    /// <see cref="WafEngine.BodyPolicyFor"/>) says so; returns the first finding or null.
+    /// </summary>
+    public AttackFinding? Inspect(IWafRequest request, RequestBody? body, BodyInspectionPolicy policy)
     {
+        ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(request);
 
         if (!IsEnabled)
@@ -128,7 +140,7 @@ public sealed class AttackDetector
         return InspectValue(request.Path, RequestLocation.Path, null, active, ContentCategories, plusIsSpace: false)
             ?? InspectPairs(request.QueryString, '&', RequestLocation.QueryString, active, ContentCategories, plusIsSpace: true)
             ?? InspectHeaders(request, active)
-            ?? (body is not null && Settings.InspectBody ? InspectBody(body, active) : null);
+            ?? (body is not null && policy.InspectBody ? InspectBody(body, policy.MaxBodyBytes, active) : null);
     }
 
     /// <summary>
@@ -256,9 +268,35 @@ public sealed class AttackDetector
         return null;
     }
 
-    private AttackFinding? InspectBody(RequestBody body, HashSet<AttackCategory> active)
+    /// <summary>
+    /// True when at least one category is enabled and not excluded for this request (see
+    /// <see cref="AttackDetectionSettings.Exclusions"/>): when false, nothing of it is inspected, its body neither.
+    /// </summary>
+    public bool InspectsAnything(IWafRequest request)
     {
-        var content = BodyContent.Decompress(body.Content, body.ContentEncoding, Settings.MaxBodyBytes);
+        ArgumentNullException.ThrowIfNull(request);
+        return IsEnabled && ActiveCategories(request).Count > 0;
+    }
+
+    /// <summary>
+    /// True when <paramref name="body"/> is larger than <paramref name="maxBytes"/>: it was read only in part, or it
+    /// decompresses (gzip, deflate, Brotli) to more than that.
+    /// </summary>
+    public static bool IsTooLarge(RequestBody body, int maxBytes)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        if (body.IsTruncated)
+        {
+            return true;
+        }
+
+        return !string.IsNullOrWhiteSpace(body.ContentEncoding)
+            && BodyContent.Decompress(body.Content, body.ContentEncoding, maxBytes + 1).Length > maxBytes;
+    }
+
+    private AttackFinding? InspectBody(RequestBody body, int maxBytes, HashSet<AttackCategory> active)
+    {
+        var content = BodyContent.Decompress(body.Content, body.ContentEncoding, maxBytes);
         return content.IsEmpty ? null : InspectContent(content, body.ContentType, null, active, depth: 0);
     }
 

@@ -22,14 +22,49 @@
     </div>
 }
 
+@if (_pending.Contains(UpgradeNotices.BodyInspectionOff) && _bodyInspectionOff)
+{
+    <div class="alert alert-warning" role="status">
+        <strong>@T("Request bodies are not inspected.")</strong>
+        <p>@T("Attack detection checks the address and the headers of every request, but not what forms, APIs and uploads send in the body, where most attacks on them are. Body inspection is on for new installations; this configuration was made when it was off by default.")</p>
+        <div class="actions">
+            <a class="button" href="@($"presets/{Presets.InspectBodiesId}")">@T("Switch on body inspection")</a>
+            <form method="post" @formname="notice-body-inspection" @onsubmit="DismissBodyInspectionAsync" data-enhance>
+                <AntiforgeryToken />
+                <button type="submit" class="button button-secondary">@T("Dismiss")</button>
+            </form>
+        </div>
+    </div>
+}
+
 @code {
     [CascadingParameter]
     public HttpContext? HttpContext { get; set; }
 
     private IReadOnlyList<string> _pending = [];
+    private bool _bodyInspectionOff;
 
-    protected override async Task OnInitializedAsync() =>
+    protected override async Task OnInitializedAsync()
+    {
         _pending = await Store.GetPendingNoticesAsync(CancellationToken.None);
+        if (_pending.Contains(UpgradeNotices.BodyInspectionOff))
+        {
+            var running = await Store.GetLastKnownGoodAsync(CancellationToken.None);
+            _bodyInspectionOff = running?.Configuration.Settings.AttackDetection.InspectBody == false;
+        }
+    }
+
+    private async Task DismissBodyInspectionAsync()
+    {
+        if (await Store.DismissNoticeAsync(UpgradeNotices.BodyInspectionOff, CancellationToken.None))
+        {
+            await Audit.RecordAsync(
+                AuditCategory.Configuration, AuditActions.NoticeDismissed, AdminActor.From(HttpContext),
+                "Notice dismissed: request bodies are not inspected.");
+        }
+
+        Navigation.NavigateTo(Navigation.Uri, forceLoad: false);
+    }
 
     private async Task DismissAllHeadersAsync()
     {

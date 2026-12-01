@@ -37,6 +37,9 @@ public enum TrafficKind
     /// <summary>The route needs a sign-in and the visitor had none (not an attack).</summary>
     AccessRequired = 5,
 
+    /// <summary>Forwarded, but its body was larger than the inspection limit: only the first part was inspected (policy "log only").</summary>
+    BodyNotFullyInspected = 6,
+
     /// <summary>Blocked by a rule (403). Name: the rule.</summary>
     RuleBlocked = 10,
 
@@ -51,6 +54,9 @@ public enum TrafficKind
 
     /// <summary>No route matched (404).</summary>
     NoRoute = 14,
+
+    /// <summary>Refused because the body was larger than the inspection limit (413).</summary>
+    BodyTooLarge = 15,
 
     /// <summary>A route matched, but it had no available backend (503).</summary>
     NoBackend = 20,
@@ -173,6 +179,7 @@ public static class TrafficClassifier
         return entry.Action switch
         {
             RequestAction.Blocked when entry.Event == WafEventKind.AttackBlocked => (TrafficKind.AttackBlocked, AttackCategoryOf(entry.Detail)),
+            RequestAction.Blocked when entry.Event == WafEventKind.BodyTooLarge => (TrafficKind.BodyTooLarge, string.Empty),
             RequestAction.Blocked => (TrafficKind.RuleBlocked, Name(entry.RuleName)),
             RequestAction.RateLimited => (TrafficKind.RateLimited, Name(entry.RuleName)),
             RequestAction.FailClosed => (TrafficKind.FailClosed, string.Empty),
@@ -189,7 +196,8 @@ public static class TrafficClassifier
             RequestAction.Answered => (TrafficKind.Answered, string.Empty),
             _ => entry.Event switch
             {
-                WafEventKind.RuleDetected or WafEventKind.RateLimitDetected => (TrafficKind.WouldBeBlocked, Name(entry.RuleName)),
+                WafEventKind.RuleDetected or WafEventKind.RateLimitDetected or WafEventKind.BodyTooLargeDetected => (TrafficKind.WouldBeBlocked, Name(entry.RuleName)),
+                WafEventKind.BodyTooLargeLogged => (TrafficKind.BodyNotFullyInspected, string.Empty),
                 WafEventKind.AttackDetected => (TrafficKind.WouldBeBlocked, AttackCategoryOf(entry.Detail)),
                 _ => (TrafficKind.Forwarded, string.Empty),
             },

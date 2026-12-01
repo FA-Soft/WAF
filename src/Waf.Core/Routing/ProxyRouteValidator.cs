@@ -51,6 +51,16 @@ public static class ProxyRouteValidator
 
             ValidateErrorMessageTranslations(label, route, errors);
             ValidateAccess(label, route.Access, errors);
+
+            if (route.Inspection?.MaxBodyBytes is { } maxBody && maxBody is < 1 or > FASoft.Waf.Core.Configuration.GatewayConfigurationValidator.MaxInspectedBodyBytes)
+            {
+                errors.Add($"{label}: the largest body inspected must be between 1 and {FASoft.Waf.Core.Configuration.GatewayConfigurationValidator.MaxInspectedBodyBytes} bytes (10 MB).");
+            }
+
+            if (route.Inspection?.WhenBodyTooLarge is { } action && !Enum.IsDefined(action))
+            {
+                errors.Add($"{label}: unknown choice for bodies larger than the inspection limit.");
+            }
         }
 
         return errors;

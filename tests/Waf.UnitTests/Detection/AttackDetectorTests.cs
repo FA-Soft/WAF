@@ -200,7 +200,7 @@ public class AttackDetectorTests
     [Fact]
     public void Body_is_ignored_unless_enabled()
     {
-        Assert.Null(Detector().Inspect(Request(), Body("text/plain", "<script>alert(1)</script>")));
+        Assert.Null(Detector(s => s.InspectBody = false).Inspect(Request(), Body("text/plain", "<script>alert(1)</script>")));
     }
 
     [Fact]

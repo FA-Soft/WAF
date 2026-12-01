@@ -192,8 +192,9 @@ internal static class LogFormat
 
         return entry.Event switch
         {
-            "RuleDetected" or "AttackDetected" or "RateLimitDetected" => (Text.T("Would block"), "badge-warning"),
+            "RuleDetected" or "AttackDetected" or "RateLimitDetected" or "BodyTooLargeDetected" => (Text.T("Would block"), "badge-warning"),
             "RuleLogged" => (Text.T("Logged"), "badge-muted"),
+            "BodyTooLargeLogged" => (Text.T("Body partly inspected"), "badge-warning"),
             _ => null,
         };
     }

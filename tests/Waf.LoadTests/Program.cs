@@ -26,7 +26,7 @@ internal static class Program
         waf-loadtest backend [--address 127.0.0.1|any] [--port 18500]
             Runs only the backend, until Ctrl+C.
 
-        waf-loadtest run --url http://gateway:80/ [--host name] [--scenario clean|post|attack] [--direct]
+        waf-loadtest run --url http://gateway:80/ [--host name] [--scenario clean|post|attack|upload] [--upload-mb 1] [--direct]
                          [--seconds 20] [--warmup 5] [--concurrency 32]
             Sends one scenario to a running gateway (--direct: to the backend, every answer 200).
 
@@ -107,6 +107,11 @@ internal static class Program
     {
         var url = new Uri(options.Required("url"));
         var scenario = Scenario.Find(options.Get("scenario", "clean"));
+        if (scenario.Name == Scenario.Upload.Name && options.Value("upload-mb") is not null)
+        {
+            scenario = Scenario.UploadOf(options.Int("upload-mb", 1));
+        }
+
         if (options.Flag("direct"))
         {
             scenario = scenario.Direct();

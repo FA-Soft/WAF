@@ -84,6 +84,13 @@
             "MaxBodyBytes": {
               "type": "integer"
             },
+            "WhenBodyTooLarge": {
+              "enum": [
+                "InspectFirstPart",
+                "Refuse",
+                "LogOnly"
+              ]
+            },
             "Exclusions": {
               "type": "array",
               "items": {
@@ -307,6 +314,35 @@
               },
               "Hsts": {
                 "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "Inspection": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "InspectBody": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "MaxBodyBytes": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "WhenBodyTooLarge": {
+                "enum": [
+                  "InspectFirstPart",
+                  "Refuse",
+                  "LogOnly",
+                  null
+                ]
               }
             },
             "additionalProperties": false

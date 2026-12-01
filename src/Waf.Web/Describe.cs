@@ -318,6 +318,7 @@ internal static class Describe
         ["AttackDetection.BadUserAgents"] = Text.N("Attack tool detection"),
         ["AttackDetection.InspectBody"] = Text.N("Inspect request bodies"),
         ["AttackDetection.MaxBodyBytes"] = Text.N("Largest body inspected (bytes)"),
+        ["AttackDetection.WhenBodyTooLarge"] = Text.N("Bodies larger than that"),
         ["AttackDetection.Exclusions"] = Text.N("Detection exclusions"),
     };
 
@@ -329,6 +330,9 @@ internal static class Describe
         null => Text.T("(not set)"),
         "true" => Text.T("on"),
         "false" => Text.T("off"),
+        "\"InspectFirstPart\"" => Text.T("inspect the first part"),
+        "\"Refuse\"" => Text.T("refuse (413)"),
+        "\"LogOnly\"" => Text.T("inspect the first part and log"),
         _ => json,
     };
 

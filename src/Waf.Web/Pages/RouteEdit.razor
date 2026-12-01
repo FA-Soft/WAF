@@ -176,6 +176,41 @@ else if (Model is not null)
             </div>
         </fieldset>
 
+        <fieldset id="inspection">
+            <legend>
+                @T("Inspection")
+                <HelpTip Title="@T("Inspection")">
+                    <p>@T("Attack detection also checks request bodies: forms, JSON, multipart forms and uploads. Only the first part of a body is inspected, up to the largest size.")</p>
+                    <p>@T("Switch body inspection off for a route that only takes uploads or streams, where inspecting costs time and finds nothing. Choose to refuse larger bodies for an API that only takes small JSON: then nothing that was not inspected reaches it.")</p>
+                </HelpTip>
+            </legend>
+
+            <div class="field">
+                <label for="body-inspection">@T("Inspect request bodies")</label>
+                <InputSelect id="body-inspection" @bind-Value="Model.BodyInspection">
+                    <option value="">@T("As the global setting ({0})", _globalBody.InspectBody ? T("on") : T("off"))</option>
+                    <option value="on">@T("On")</option>
+                    <option value="off">@T("Off")</option>
+                </InputSelect>
+            </div>
+
+            <FormField Id="max-body" Label="@T("Largest body inspected (KB)")" Optional Help="@T("Empty: the global setting ({0} KB).", _globalBody.MaxBodyBytes / 1024)" For="() => Model.MaxBodyKilobytes">
+                <InputNumber id="max-body" aria-describedby="max-body-help" @bind-Value="Model.MaxBodyKilobytes" min="1" max="@RouteFormModel.MaxBodyKilobytesLimit" />
+            </FormField>
+
+            <div class="field">
+                <label for="when-too-large">@T("Bodies larger than that")</label>
+                <InputSelect id="when-too-large" aria-describedby="when-too-large-help" @bind-Value="Model.WhenBodyTooLarge">
+                    <option value="">@T("As the global setting ({0})", TooLargeLabel(_globalBody.WhenBodyTooLarge))</option>
+                    @foreach (var action in Enum.GetValues<BodyTooLargeAction>())
+                    {
+                        <option value="@action.ToString()">@TooLargeLabel(action)</option>
+                    }
+                </InputSelect>
+                <p class="field-help" id="when-too-large-help">@T("Inspecting the first part lets large uploads through, but an attack placed after that part is not seen. Refusing answers 413.")</p>
+            </div>
+        </fieldset>
+
         <fieldset id="sign-in">
             <legend>
                 @T("Sign-in")
@@ -309,6 +344,15 @@ else if (Model is not null)
     private IReadOnlyList<string> _errors = [];
     private bool _notFound;
     private IReadOnlyList<string> _certificateHosts = [];
+    private AttackDetectionSettings _globalBody = new();
+
+    /// <summary>What happens to a body larger than the inspection limit, in plain words.</summary>
+    internal static string TooLargeLabel(BodyTooLargeAction action) => action switch
+    {
+        BodyTooLargeAction.Refuse => Text.T("Refuse them (413)"),
+        BodyTooLargeAction.LogOnly => Text.T("Inspect the first part, forward and log"),
+        _ => Text.T("Inspect the first part and forward"),
+    };
     private IReadOnlyList<string> _userNames = [];
     private IReadOnlyList<string> _teamNames = [];
 
@@ -335,6 +379,7 @@ else if (Model is not null)
     protected override async Task OnParametersSetAsync()
     {
         var configuration = (await Configurations.GetActiveAsync(CancellationToken.None))?.Configuration;
+        _globalBody = configuration?.Settings.AttackDetection ?? new AttackDetectionSettings();
         _certificateHosts = [.. configuration?.Certificates.Select(c => c.HostName) ?? []];
         _userNames = [.. (await Directory.UsersAsync()).Select(u => u.UserName)];
         _teamNames = [.. (await Directory.TeamsAsync()).Select(t => t.Name)];
