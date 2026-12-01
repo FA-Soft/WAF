@@ -168,6 +168,29 @@ public sealed class RequestLogTests
         Assert.StartsWith("JndiInjection in Query", rows[1].Detail, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Every_finding_and_the_score_are_logged_and_a_score_below_the_threshold_is_forwarded()
+    {
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+        var twoAttacks = "/?a=" + Uri.EscapeDataString("<script>alert(1)</script>") + "&b=" + Uri.EscapeDataString("' OR '1'='1");
+
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, twoAttacks));
+
+        var configuration = (await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration;
+        configuration.Settings.AttackDetection.Threshold = 11;
+        Assert.True((await gateway.App.Services.GetRequiredService<IGatewayConfigurationService>().ActivateAsync(configuration, AuditActor.System("test"), null, Ct)).Succeeded);
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(gateway, twoAttacks));
+
+        await WaitUntilAsync(() => Statistics(gateway).Written >= 2);
+        var rows = await RowsAsync(gateway);
+        // Blocked: inspected up to the value that reached the threshold. Below it: every finding.
+        Assert.Equal(("Blocked", "AttackBlocked", "xss-script-tag", 5), (rows[0].Action, rows[0].Event, rows[0].RuleName, rows[0].Score));
+        Assert.Equal(["xss-script-tag"], FASoft.Waf.Engine.Detection.LoggedFindings.Parse(rows[0].Findings).Select(f => f.Signature));
+        Assert.Equal(("Forwarded", "AttackBelowThreshold", 10), (rows[1].Action, rows[1].Event, rows[1].Score));
+        Assert.Equal(["xss-script-tag", "sqli-quoted-tautology"], FASoft.Waf.Engine.Detection.LoggedFindings.Parse(rows[1].Findings).Select(f => f.Signature));
+    }
+
     [Theory]
     [InlineData(BodyTooLargeAction.Refuse, HttpStatusCode.RequestEntityTooLarge, "Blocked", "BodyTooLarge")]
     [InlineData(BodyTooLargeAction.LogOnly, HttpStatusCode.OK, "Forwarded", "BodyTooLargeLogged")]

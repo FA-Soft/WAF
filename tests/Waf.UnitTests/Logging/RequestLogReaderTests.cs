@@ -116,6 +116,21 @@ public sealed class RequestLogReaderTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Attack_scores_and_findings_are_stored_and_filtered()
+    {
+        var reader = await WithAsync(
+            Entry(3, "/low") with { Score = 4, Findings = "[{\"c\":\"CrossSiteScripting\",\"s\":\"xss-html-tag\"}]" },
+            Entry(2, "/high") with { Score = 15 },
+            Entry(1, "/none"));
+
+        Assert.Equal(["/high"], await PathsAsync(reader, new RequestLogFilter { MinScore = 5 }));
+        Assert.Equal(["/high", "/low"], await PathsAsync(reader, new RequestLogFilter { MinScore = 4 }));
+        Assert.Equal(["/low"], await PathsAsync(reader, new RequestLogFilter { Search = "xss-html-tag" })); // findings are searched
+        var page = await reader.ReadPageAsync(new RequestLogFilter(), null, null, 10, Ct);
+        Assert.Equal((4, true), (page.Items.Single(i => i.Path == "/low").Score, page.Items.Single(i => i.Path == "/low").Findings!.Contains("xss", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public async Task Search_is_case_insensitive_and_literal()
     {
         var reader = await WithAsync(

@@ -337,6 +337,8 @@ internal static class Describe
         ["AttackDetection.InspectBody"] = Text.N("Inspect request bodies"),
         ["AttackDetection.MaxBodyBytes"] = Text.N("Largest body inspected (bytes)"),
         ["AttackDetection.WhenBodyTooLarge"] = Text.N("Bodies larger than that"),
+        ["AttackDetection.Threshold"] = Text.N("Attack score to block"),
+        ["AttackDetection.SensitivityLevel"] = Text.N("Sensitivity level"),
         ["AttackDetection.Exclusions"] = Text.N("Detection exclusions"),
     };
 

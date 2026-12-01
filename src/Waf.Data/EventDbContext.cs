@@ -39,6 +39,12 @@ public sealed class RequestEvent
 
     /// <summary>The client's country (ISO 3166-1 alpha-2) when its location was known; indexed for the country filter.</summary>
     public string? Country { get; set; }
+
+    /// <summary>The anomaly score of attack detection (step 67); null when it found nothing.</summary>
+    public int? Score { get; set; }
+
+    /// <summary>Every attack finding as JSON (<c>FASoft.Waf.Engine.Detection.LoggedFindings</c>); null when there were none.</summary>
+    public string? Findings { get; set; }
 }
 
 /// <summary>EF Core context for <c>events.db</c>: the schema and (later) queries of the log viewer.</summary>

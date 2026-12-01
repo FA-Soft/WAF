@@ -1702,7 +1702,7 @@
   <data name="operator {0} cannot be used with {1} (use {2})." xml:space="preserve"><value>vergelijking {0} kan niet worden gebruikt met {1} (gebruik {2}).</value></data>
   <data name="or" xml:space="preserve"><value>of</value></data>
   <data name="path traversal" xml:space="preserve"><value>path traversal</value></data>
-  <data name="path, host, IP, rule or detail" xml:space="preserve"><value>pad, host, IP, regel of detail</value></data>
+  <data name="path, host, IP, rule, detail or finding" xml:space="preserve"><value>pad, host, IP, regel, detail of vondst</value></data>
   <data name="per client IP" xml:space="preserve"><value>per client-IP</value></data>
   <data name="per client IP and route" xml:space="preserve"><value>per client-IP en route</value></data>
   <data name="per day" xml:space="preserve"><value>per dag</value></data>
@@ -1898,4 +1898,31 @@
   <data name="Remote file inclusion" xml:space="preserve"><value>Remote file inclusion</value></data>
   <data name="server-side request forgery (SSRF)" xml:space="preserve"><value>server-side request forgery (SSRF)</value></data>
   <data name="remote file inclusion" xml:space="preserve"><value>remote file inclusion</value></data>
+  <data name="Attack score to block" xml:space="preserve"><value>Aanvalsscore om te blokkeren</value></data>
+  <data name="Sensitivity level" xml:space="preserve"><value>Gevoeligheidsniveau</value></data>
+  <data name="Below the threshold" xml:space="preserve"><value>Onder de drempel</value></data>
+  <data name="Attack score {0}, threshold {1} (sensitivity level {2})." xml:space="preserve"><value>Aanvalsscore {0}, drempel {1} (gevoeligheidsniveau {2}).</value></data>
+  <data name="Allowed: the attack score {0} is below the threshold of {1}, so it would only be logged." xml:space="preserve"><value>Toegelaten: de aanvalsscore {0} ligt onder de drempel van {1}, dus het verzoek zou alleen gelogd worden.</value></data>
+  <data name="Attack findings" xml:space="preserve"><value>Gevonden aanvallen</value></data>
+  <data name="Attack score {0} of {1} needed to block." xml:space="preserve"><value>Aanvalsscore {0}; {1} nodig om te blokkeren.</value></data>
+  <data name="Attack score {0}." xml:space="preserve"><value>Aanvalsscore {0}.</value></data>
+  <data name="How is the score made?" xml:space="preserve"><value>Hoe wordt de score berekend?</value></data>
+  <data name="Every finding adds the score of its signature: 5 for a critical one, 4 for an error, 3 for a warning, 2 for a notice. The request is blocked when the total reaches the threshold (5 by default, so one critical finding is enough). Findings of a check in &quot;log only&quot; mode are shown but do not count." xml:space="preserve"><value>Elke vondst telt de score van zijn signatuur op: 5 voor een kritieke, 4 voor een fout, 3 voor een waarschuwing, 2 voor een melding. Het verzoek wordt geblokkeerd wanneer het totaal de drempel bereikt (standaard 5, dus één kritieke vondst volstaat). Vondsten van een controle in de modus "alleen loggen" worden getoond maar tellen niet mee.</value></data>
+  <data name="Attack" xml:space="preserve"><value>Aanval</value></data>
+  <data name="Signature" xml:space="preserve"><value>Signatuur</value></data>
+  <data name="Matching text" xml:space="preserve"><value>Gevonden tekst</value></data>
+  <data name="Score" xml:space="preserve"><value>Score</value></data>
+  <data name="{0} (log only, not counted)" xml:space="preserve"><value>{0} (alleen loggen, telt niet mee)</value></data>
+  <data name="Inspection stops at {0} findings, so the request may contain more." xml:space="preserve"><value>De inspectie stopt bij {0} vondsten; het verzoek kan er dus meer bevatten.</value></data>
+  <data name="Attack score" xml:space="preserve"><value>Aanvalsscore</value></data>
+  <data name="all requests with at least this score" xml:space="preserve"><value>alle verzoeken met minstens deze score</value></data>
+  <data name="Attack score at least" xml:space="preserve"><value>Aanvalsscore minstens</value></data>
+  <data name="Sensitivity" xml:space="preserve"><value>Gevoeligheid</value></data>
+  <data name="A higher level uses broader signatures: it catches more attacks, but also flags more normal requests, so you will need more exclusions. Try a higher level in detection-only mode first and look at the request log." xml:space="preserve"><value>Een hoger niveau gebruikt ruimere signaturen: het vangt meer aanvallen, maar markeert ook meer gewone verzoeken, dus je hebt meer uitzonderingen nodig. Probeer een hoger niveau eerst in de modus alleen detecteren en bekijk het verzoekenlogboek.</value></data>
+  <data name="Empty: the global setting ({0}). One critical finding scores 5; a lower number blocks on weaker findings, a higher one needs several findings together." xml:space="preserve"><value>Leeg: de algemene instelling ({0}). Eén kritieke vondst scoort 5; een lager getal blokkeert al bij zwakkere vondsten, een hoger getal vraagt meerdere vondsten samen.</value></data>
+  <data name="Level 1: precise (few false alarms)" xml:space="preserve"><value>Niveau 1: nauwkeurig (weinig vals alarm)</value></data>
+  <data name="Level 2: broader" xml:space="preserve"><value>Niveau 2: ruimer</value></data>
+  <data name="Level 3: strict (needs exclusions)" xml:space="preserve"><value>Niveau 3: streng (vraagt uitzonderingen)</value></data>
+  <data name="Level 4: paranoid (many false alarms)" xml:space="preserve"><value>Niveau 4: paranoïde (veel vals alarm)</value></data>
+  <data name="A request that is blocked is inspected up to the part that made its score reach the threshold; the rest of it is not in this list. In detection-only mode, and in &quot;Test a request&quot;, every part is inspected." xml:space="preserve"><value>Een geblokkeerd verzoek wordt geïnspecteerd tot het deel waardoor de score de drempel bereikte; de rest ervan staat niet in deze lijst. In de modus alleen detecteren, en in "Een verzoek testen", wordt elk deel geïnspecteerd.</value></data>
 </root>

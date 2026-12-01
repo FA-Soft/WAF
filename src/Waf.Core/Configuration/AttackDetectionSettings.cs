@@ -111,6 +111,27 @@ public sealed class AttackDetectionSettings
     /// </summary>
     public bool InspectBody { get; set; } = true;
 
+    /// <summary>
+    /// Anomaly score at which a request is blocked (step 67): every finding adds the score of its signature's severity
+    /// (critical 5, error 4, warning 3, notice 2). With the default of 5 one critical finding blocks, as before. Findings
+    /// of a category in "log only" mode, and all findings in detection-only mode, are logged and do not count. Routes
+    /// can override it.
+    /// </summary>
+    public int Threshold { get; set; } = DefaultThreshold;
+
+    /// <summary>
+    /// How many signatures are used, 1 to 4 (step 67). Level 1 (default) is the precise set; every higher level adds
+    /// broader signatures that catch more attacks and also flag more normal traffic, so they need more exclusions.
+    /// Routes can override it.
+    /// </summary>
+    public int SensitivityLevel { get; set; } = MinSensitivityLevel;
+
+    public const int DefaultThreshold = 5;
+    public const int MinThreshold = 1;
+    public const int MaxThreshold = 100;
+    public const int MinSensitivityLevel = 1;
+    public const int MaxSensitivityLevel = 4;
+
     /// <summary>Largest part of a body that is inspected, in bytes (after decompression); see <see cref="WhenBodyTooLarge"/>.</summary>
     public int MaxBodyBytes { get; set; } = DefaultMaxBodyBytes;
 

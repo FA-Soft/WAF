@@ -104,6 +104,10 @@
                 }
             </ul>
         }
+        @if (_result.Detection is { } detection)
+        {
+            <AttackFindingsTable Findings="@FASoft.Waf.Engine.Detection.LoggedFindings.From(detection.Findings, f => f.Snippet)" Score="@detection.Score" Threshold="@detection.Threshold" />
+        }
     </section>
 }
 else if (_unavailable)

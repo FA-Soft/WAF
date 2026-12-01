@@ -20,10 +20,11 @@ public class DetectionCorpusTests
     [Fact]
     public void Detection_is_not_worse_than_the_baseline()
     {
-        var results = DetectionRun.Run(Corpus.Load());
+        var corpus = Corpus.Load();
+        var results = DetectionRun.Run(corpus);
         var current = Baseline.From(results);
         var changes = Baseline.Load().Compare(current);
-        WriteReport(DetectionReport.Write(results, changes));
+        WriteReport(DetectionReport.Write(results, changes, DetectionRun.Levels(corpus)));
 
         var worse = changes.Where(c => c.Kind == ChangeKind.Worse).ToList();
         var mode = Environment.GetEnvironmentVariable(BaselineVariable);
@@ -44,6 +45,21 @@ public class DetectionCorpusTests
         Assert.True(changes.Count == 0,
             $"The numbers differ from tests/Waf.DetectionTests/baseline.json. Run the tests with {BaselineVariable}=update and commit the file:" +
             Lines(changes));
+    }
+
+    [Fact]
+    public void A_higher_level_or_a_lower_threshold_catches_more()
+    {
+        var levels = DetectionRun.Levels(Corpus.Load());
+
+        // Each level catches more than the one below; level 4 with a lower threshold catches more than with the default.
+        for (var i = 1; i < 4; i++)
+        {
+            Assert.True(levels[i].Caught > levels[i - 1].Caught, $"level {levels[i].Level}: {levels[i].Caught}, level {levels[i - 1].Level}: {levels[i - 1].Caught}");
+            Assert.True(levels[i].FalsePositives >= levels[i - 1].FalsePositives);
+        }
+
+        Assert.True(levels[4].Caught > levels[3].Caught, $"threshold {levels[4].Threshold}: {levels[4].Caught}, threshold {levels[3].Threshold}: {levels[3].Caught}");
     }
 
     [Fact]

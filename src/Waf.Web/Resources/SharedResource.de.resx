@@ -1702,7 +1702,7 @@
   <data name="operator {0} cannot be used with {1} (use {2})." xml:space="preserve"><value>der Operator {0} kann nicht mit {1} verwendet werden (verwenden Sie {2}).</value></data>
   <data name="or" xml:space="preserve"><value>oder</value></data>
   <data name="path traversal" xml:space="preserve"><value>Path Traversal</value></data>
-  <data name="path, host, IP, rule or detail" xml:space="preserve"><value>Pfad, Host, IP, Regel oder Detail</value></data>
+  <data name="path, host, IP, rule, detail or finding" xml:space="preserve"><value>Pfad, Host, IP, Regel, Detail oder Fund</value></data>
   <data name="per client IP" xml:space="preserve"><value>pro Client-IP</value></data>
   <data name="per client IP and route" xml:space="preserve"><value>pro Client-IP und Route</value></data>
   <data name="per day" xml:space="preserve"><value>pro Tag</value></data>
@@ -1898,4 +1898,31 @@
   <data name="Remote file inclusion" xml:space="preserve"><value>Remote File Inclusion</value></data>
   <data name="server-side request forgery (SSRF)" xml:space="preserve"><value>Server-Side Request Forgery (SSRF)</value></data>
   <data name="remote file inclusion" xml:space="preserve"><value>Remote File Inclusion</value></data>
+  <data name="Attack score to block" xml:space="preserve"><value>Angriffswert zum Blockieren</value></data>
+  <data name="Sensitivity level" xml:space="preserve"><value>Empfindlichkeitsstufe</value></data>
+  <data name="Below the threshold" xml:space="preserve"><value>Unter der Schwelle</value></data>
+  <data name="Attack score {0}, threshold {1} (sensitivity level {2})." xml:space="preserve"><value>Angriffswert {0}, Schwelle {1} (Empfindlichkeitsstufe {2}).</value></data>
+  <data name="Allowed: the attack score {0} is below the threshold of {1}, so it would only be logged." xml:space="preserve"><value>Zugelassen: Der Angriffswert {0} liegt unter der Schwelle von {1}, die Anfrage würde also nur protokolliert.</value></data>
+  <data name="Attack findings" xml:space="preserve"><value>Gefundene Angriffe</value></data>
+  <data name="Attack score {0} of {1} needed to block." xml:space="preserve"><value>Angriffswert {0}; {1} nötig zum Blockieren.</value></data>
+  <data name="Attack score {0}." xml:space="preserve"><value>Angriffswert {0}.</value></data>
+  <data name="How is the score made?" xml:space="preserve"><value>Wie wird der Wert berechnet?</value></data>
+  <data name="Every finding adds the score of its signature: 5 for a critical one, 4 for an error, 3 for a warning, 2 for a notice. The request is blocked when the total reaches the threshold (5 by default, so one critical finding is enough). Findings of a check in &quot;log only&quot; mode are shown but do not count." xml:space="preserve"><value>Jeder Fund addiert den Wert seiner Signatur: 5 für einen kritischen, 4 für einen Fehler, 3 für eine Warnung, 2 für einen Hinweis. Die Anfrage wird blockiert, wenn die Summe die Schwelle erreicht (standardmäßig 5, ein kritischer Fund genügt also). Funde einer Prüfung im Modus „nur protokollieren“ werden angezeigt, zählen aber nicht.</value></data>
+  <data name="Attack" xml:space="preserve"><value>Angriff</value></data>
+  <data name="Signature" xml:space="preserve"><value>Signatur</value></data>
+  <data name="Matching text" xml:space="preserve"><value>Gefundener Text</value></data>
+  <data name="Score" xml:space="preserve"><value>Wert</value></data>
+  <data name="{0} (log only, not counted)" xml:space="preserve"><value>{0} (nur protokollieren, zählt nicht)</value></data>
+  <data name="Inspection stops at {0} findings, so the request may contain more." xml:space="preserve"><value>Die Prüfung endet nach {0} Funden; die Anfrage kann also mehr enthalten.</value></data>
+  <data name="Attack score" xml:space="preserve"><value>Angriffswert</value></data>
+  <data name="all requests with at least this score" xml:space="preserve"><value>alle Anfragen mit mindestens diesem Wert</value></data>
+  <data name="Attack score at least" xml:space="preserve"><value>Angriffswert mindestens</value></data>
+  <data name="Sensitivity" xml:space="preserve"><value>Empfindlichkeit</value></data>
+  <data name="A higher level uses broader signatures: it catches more attacks, but also flags more normal requests, so you will need more exclusions. Try a higher level in detection-only mode first and look at the request log." xml:space="preserve"><value>Eine höhere Stufe verwendet breitere Signaturen: Sie erkennt mehr Angriffe, markiert aber auch mehr normale Anfragen, daher brauchen Sie mehr Ausnahmen. Probieren Sie eine höhere Stufe zuerst im Nur-Erkennen-Modus und sehen Sie sich das Anfrageprotokoll an.</value></data>
+  <data name="Empty: the global setting ({0}). One critical finding scores 5; a lower number blocks on weaker findings, a higher one needs several findings together." xml:space="preserve"><value>Leer: die globale Einstellung ({0}). Ein kritischer Fund ergibt 5; eine niedrigere Zahl blockiert schon bei schwächeren Funden, eine höhere braucht mehrere Funde zusammen.</value></data>
+  <data name="Level 1: precise (few false alarms)" xml:space="preserve"><value>Stufe 1: genau (wenig Fehlalarme)</value></data>
+  <data name="Level 2: broader" xml:space="preserve"><value>Stufe 2: breiter</value></data>
+  <data name="Level 3: strict (needs exclusions)" xml:space="preserve"><value>Stufe 3: streng (braucht Ausnahmen)</value></data>
+  <data name="Level 4: paranoid (many false alarms)" xml:space="preserve"><value>Stufe 4: paranoid (viele Fehlalarme)</value></data>
+  <data name="A request that is blocked is inspected up to the part that made its score reach the threshold; the rest of it is not in this list. In detection-only mode, and in &quot;Test a request&quot;, every part is inspected." xml:space="preserve"><value>Eine blockierte Anfrage wird bis zu dem Teil geprüft, durch den ihr Wert die Schwelle erreichte; der Rest steht nicht in dieser Liste. Im Nur-Erkennen-Modus und unter „Anfrage testen“ wird jeder Teil geprüft.</value></data>
 </root>

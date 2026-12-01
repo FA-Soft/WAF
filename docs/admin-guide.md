@@ -277,6 +277,18 @@ addresses and ranges, one per line.
 **Rate limits** allow a number of requests per time window, counted per client address, per client and route, or for a
 whole route. Clients over the limit get `429` until they slow down.
 
+**Attack score and sensitivity.** Attack detection adds up a score for everything it finds in a request: 5 for a
+critical finding, 4 for an error, 3 for a warning, 2 for a notice. The request is blocked when the score reaches the
+threshold, 5 by default, so one critical finding blocks, as before. The **sensitivity level** (1 to 4) chooses how
+broad the signatures are: level 1 (default) is precise; level 2 catches about five percent more attacks with hardly
+more false alarms; levels 3 and 4 also flag ordinary text and HTML and need exclusions. Both are set globally
+(`Settings.AttackDetection.Threshold` and `SensitivityLevel`) and per route, in the **Inspection** section of the route
+editor. To tune: switch on detection-only mode (or try it on one route), raise the level, and use the request log's
+**Attack score at least** filter to see what normal traffic triggers; every entry lists all findings with their score.
+Add exclusions for those, then switch blocking on. **Test a request** shows every finding, its score, the total, the
+threshold and the decision. A request whose findings stay below the threshold is forwarded and logged as "Below the
+threshold".
+
 **Attack detection** can be switched off per category. The checks added in steps 64 and 65 (Log4Shell/JNDI, template injection, NoSQL injection, header injection, XML external entities, unsafe deserialization, server-side request forgery and remote file inclusion) can also be set to **log only**. On an installation from before the update that added them they start in log only: they show up in the request log as "would block", the dashboard says "New attack checks are in test mode", and the **Block common attacks** preset switches them to blocking once the log shows no unwanted matches. It also checks request bodies (forms, JSON, multipart forms and
 uploads, up to 64 KB): on by default for new installations. An installation from before step 63 keeps its setting; while
 bodies are not inspected there, the dashboard says so and links to the **Inspect request bodies** preset. Each route has

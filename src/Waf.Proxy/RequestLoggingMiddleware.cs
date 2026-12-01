@@ -22,6 +22,12 @@ public sealed class RequestLogFeature(DateTimeOffset startedAt, long startTimest
 
     public string? Detail { get; private set; }
 
+    /// <summary>The anomaly score of attack detection, when it found something.</summary>
+    public int? Score { get; private set; }
+
+    /// <summary>Every attack finding (<see cref="FASoft.Waf.Engine.Detection.LoggedFindings"/>), when attack detection found something.</summary>
+    public string? Findings { get; private set; }
+
     /// <summary>Why no backend answered, e.g. "Backend timeout"; null when one did.</summary>
     public string? BackendError { get; private set; }
 
@@ -54,6 +60,8 @@ public sealed class RequestLogFeature(DateTimeOffset startedAt, long startTimest
         Event = wafEvent.Kind;
         RuleName = string.IsNullOrEmpty(wafEvent.RuleName) ? null : wafEvent.RuleName;
         Detail = wafEvent.Detail;
+        Score = wafEvent.Score;
+        Findings = wafEvent.Findings;
     }
 
     /// <summary>Records <paramref name="wafEvent"/> on the request's log feature, if request logging is on.</summary>
@@ -163,7 +171,9 @@ public sealed class RequestLoggingMiddleware(
             Truncate(destination, MaxDestinationLength),
             status,
             Math.Round(elapsed.TotalMilliseconds, 3),
-            feature.BackendTime is { } backend ? Math.Round(backend.TotalMilliseconds, 3) : null);
+            feature.BackendTime is { } backend ? Math.Round(backend.TotalMilliseconds, 3) : null,
+            Score: feature.Score,
+            Findings: feature.Findings);
     }
 
     private static string? Truncate(string? text, int max) =>

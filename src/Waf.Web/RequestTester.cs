@@ -86,7 +86,8 @@ internal sealed class TestRequestModel : IValidatableObject
 /// <param name="Blocked">True when the request would be rejected.</param>
 /// <param name="Summary">One sentence, e.g. "Blocked by rule 'no-admin'."</param>
 /// <param name="Details">Further observations (log-only matches, detection-only blocks, …).</param>
-internal sealed record TestRequestResult(bool Blocked, string Summary, IReadOnlyList<string> Details);
+/// <param name="Detection">What attack detection found: every finding, the score and the threshold (step 67).</param>
+internal sealed record TestRequestResult(bool Blocked, string Summary, IReadOnlyList<string> Details, DetectionResult? Detection = null);
 
 /// <summary>
 /// Runs a test request through the active WAF engine without sending it anywhere: rules and attack detection
@@ -154,25 +155,28 @@ internal static class RequestTester
             }
         }
 
-        var finding = engine.Detector.Inspect(request, body, policy);
-        if (finding is not null)
+        var detection = engine.Detector.Analyze(request, body, policy, complete: true);
+        if (detection.Deciding is { } finding)
         {
             var where = finding.Name is null ? finding.Location.ToString() : $"{finding.Location} '{finding.Name}'";
-            var text = Text.T("{0} detected in {1} (signature {2}): {3}", Category(finding.Category), where, finding.SignatureId, finding.Snippet);
-            if (engine.DetectionOnly)
+            details.Add(Text.T("{0} detected in {1} (signature {2}): {3}", Category(finding.Category), where, finding.SignatureId, finding.Snippet));
+            details.Add(Text.T("Attack score {0}, threshold {1} (sensitivity level {2}).", detection.Score, detection.Threshold, policy.SensitivityLevel));
+            if (detection.Blocks && !engine.DetectionOnly)
             {
-                details.Add(text);
-                return new TestRequestResult(false, Text.T("Allowed: an attack was detected, but detection-only mode is on, so it would only be logged."), details);
+                return new TestRequestResult(true, Text.T("Blocked (403): {0} detected.", Category(finding.Category).ToLowerInvariant()), details, detection);
             }
 
-            if (finding.LogOnly)
+            if (detection.Blocks)
             {
-                details.Add(text);
-                return new TestRequestResult(false, Text.T("Allowed: {0} was detected, but that check is set to log only, so it would only be logged.", Category(finding.Category).ToLowerInvariant()), details);
+                return new TestRequestResult(false, Text.T("Allowed: an attack was detected, but detection-only mode is on, so it would only be logged."), details, detection);
             }
 
-            details.Add(text);
-            return new TestRequestResult(true, Text.T("Blocked (403): {0} detected.", Category(finding.Category).ToLowerInvariant()), details);
+            if (detection.WouldBlock)
+            {
+                return new TestRequestResult(false, Text.T("Allowed: {0} was detected, but that check is set to log only, so it would only be logged.", Category(finding.Category).ToLowerInvariant()), details, detection);
+            }
+
+            return new TestRequestResult(false, Text.T("Allowed: the attack score {0} is below the threshold of {1}, so it would only be logged.", detection.Score, detection.Threshold), details, detection);
         }
 
         details.Add(Text.T("Rate limits are not counted in a test; a real client could still get 429 when sending too many requests."));
@@ -185,7 +189,7 @@ internal static class RequestTester
         return new TestRequestResult(false, model.Route is null or "" ? Text.T("Allowed by the firewall. No route matches, so the gateway would answer 404.") : Text.T("Allowed: the request would be forwarded."), details);
     }
 
-    private static string Category(AttackCategory category) => category switch
+    internal static string Category(AttackCategory category) => category switch
     {
         AttackCategory.SqlInjection => Text.T("SQL injection"),
         AttackCategory.CrossSiteScripting => Text.T("Cross-site scripting"),

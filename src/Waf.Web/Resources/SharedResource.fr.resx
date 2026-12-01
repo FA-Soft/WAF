@@ -1702,7 +1702,7 @@
   <data name="operator {0} cannot be used with {1} (use {2})." xml:space="preserve"><value>l'opérateur {0} ne peut pas être utilisé avec {1} (utilisez {2}).</value></data>
   <data name="or" xml:space="preserve"><value>ou</value></data>
   <data name="path traversal" xml:space="preserve"><value>traversée de chemin</value></data>
-  <data name="path, host, IP, rule or detail" xml:space="preserve"><value>chemin, hôte, IP, règle ou détail</value></data>
+  <data name="path, host, IP, rule, detail or finding" xml:space="preserve"><value>chemin, hôte, IP, règle, détail ou détection</value></data>
   <data name="per client IP" xml:space="preserve"><value>par IP de client</value></data>
   <data name="per client IP and route" xml:space="preserve"><value>par IP de client et par route</value></data>
   <data name="per day" xml:space="preserve"><value>par jour</value></data>
@@ -1898,4 +1898,31 @@
   <data name="Remote file inclusion" xml:space="preserve"><value>Inclusion de fichier distant</value></data>
   <data name="server-side request forgery (SSRF)" xml:space="preserve"><value>falsification de requête côté serveur (SSRF)</value></data>
   <data name="remote file inclusion" xml:space="preserve"><value>inclusion de fichier distant</value></data>
+  <data name="Attack score to block" xml:space="preserve"><value>Score d'attaque pour bloquer</value></data>
+  <data name="Sensitivity level" xml:space="preserve"><value>Niveau de sensibilité</value></data>
+  <data name="Below the threshold" xml:space="preserve"><value>Sous le seuil</value></data>
+  <data name="Attack score {0}, threshold {1} (sensitivity level {2})." xml:space="preserve"><value>Score d'attaque {0}, seuil {1} (niveau de sensibilité {2}).</value></data>
+  <data name="Allowed: the attack score {0} is below the threshold of {1}, so it would only be logged." xml:space="preserve"><value>Autorisée : le score d'attaque {0} est sous le seuil de {1}, la requête serait donc seulement journalisée.</value></data>
+  <data name="Attack findings" xml:space="preserve"><value>Attaques détectées</value></data>
+  <data name="Attack score {0} of {1} needed to block." xml:space="preserve"><value>Score d'attaque {0} ; {1} nécessaire pour bloquer.</value></data>
+  <data name="Attack score {0}." xml:space="preserve"><value>Score d'attaque {0}.</value></data>
+  <data name="How is the score made?" xml:space="preserve"><value>Comment le score est-il calculé ?</value></data>
+  <data name="Every finding adds the score of its signature: 5 for a critical one, 4 for an error, 3 for a warning, 2 for a notice. The request is blocked when the total reaches the threshold (5 by default, so one critical finding is enough). Findings of a check in &quot;log only&quot; mode are shown but do not count." xml:space="preserve"><value>Chaque détection ajoute le score de sa signature : 5 pour une critique, 4 pour une erreur, 3 pour un avertissement, 2 pour une remarque. La requête est bloquée quand le total atteint le seuil (5 par défaut, une détection critique suffit donc). Les détections d'un contrôle en mode « journaliser seulement » sont affichées mais ne comptent pas.</value></data>
+  <data name="Attack" xml:space="preserve"><value>Attaque</value></data>
+  <data name="Signature" xml:space="preserve"><value>Signature</value></data>
+  <data name="Matching text" xml:space="preserve"><value>Texte trouvé</value></data>
+  <data name="Score" xml:space="preserve"><value>Score</value></data>
+  <data name="{0} (log only, not counted)" xml:space="preserve"><value>{0} (journaliser seulement, non compté)</value></data>
+  <data name="Inspection stops at {0} findings, so the request may contain more." xml:space="preserve"><value>L'inspection s'arrête à {0} détections ; la requête peut donc en contenir davantage.</value></data>
+  <data name="Attack score" xml:space="preserve"><value>Score d'attaque</value></data>
+  <data name="all requests with at least this score" xml:space="preserve"><value>toutes les requêtes avec au moins ce score</value></data>
+  <data name="Attack score at least" xml:space="preserve"><value>Score d'attaque au moins</value></data>
+  <data name="Sensitivity" xml:space="preserve"><value>Sensibilité</value></data>
+  <data name="A higher level uses broader signatures: it catches more attacks, but also flags more normal requests, so you will need more exclusions. Try a higher level in detection-only mode first and look at the request log." xml:space="preserve"><value>Un niveau plus élevé utilise des signatures plus larges : il détecte plus d'attaques, mais signale aussi plus de requêtes normales, il faudra donc plus d'exclusions. Essayez d'abord un niveau plus élevé en mode détection seule et consultez le journal des requêtes.</value></data>
+  <data name="Empty: the global setting ({0}). One critical finding scores 5; a lower number blocks on weaker findings, a higher one needs several findings together." xml:space="preserve"><value>Vide : le réglage global ({0}). Une détection critique vaut 5 ; un nombre plus bas bloque déjà sur des détections plus faibles, un nombre plus haut exige plusieurs détections ensemble.</value></data>
+  <data name="Level 1: precise (few false alarms)" xml:space="preserve"><value>Niveau 1 : précis (peu de fausses alertes)</value></data>
+  <data name="Level 2: broader" xml:space="preserve"><value>Niveau 2 : plus large</value></data>
+  <data name="Level 3: strict (needs exclusions)" xml:space="preserve"><value>Niveau 3 : strict (exige des exclusions)</value></data>
+  <data name="Level 4: paranoid (many false alarms)" xml:space="preserve"><value>Niveau 4 : paranoïaque (beaucoup de fausses alertes)</value></data>
+  <data name="A request that is blocked is inspected up to the part that made its score reach the threshold; the rest of it is not in this list. In detection-only mode, and in &quot;Test a request&quot;, every part is inspected." xml:space="preserve"><value>Une requête bloquée est inspectée jusqu'à la partie qui a fait atteindre le seuil à son score ; le reste n'est pas dans cette liste. En mode détection seule, et dans « Tester une requête », chaque partie est inspectée.</value></data>
 </root>

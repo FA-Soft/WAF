@@ -107,6 +107,12 @@ internal sealed class RouteFormModel : IValidatableObject
     /// <summary>What happens to a larger body: empty (as the global setting) or a <see cref="BodyTooLargeAction"/> name.</summary>
     public string? WhenBodyTooLarge { get; set; }
 
+    /// <summary>Sensitivity level 1 to 4 for this route; empty: the global setting (step 67).</summary>
+    public int? SensitivityLevel { get; set; }
+
+    /// <summary>Attack score at which this route's requests are blocked; empty: the global setting (step 67).</summary>
+    public int? Threshold { get; set; }
+
     /// <summary>The largest size the form takes, in KB (the configuration's limit of 10 MB).</summary>
     public const int MaxBodyKilobytesLimit = GatewayConfigurationValidator.MaxInspectedBodyBytes / 1024;
 
@@ -118,6 +124,8 @@ internal sealed class RouteFormModel : IValidatableObject
             InspectBody = BodyInspection switch { "on" => true, "off" => false, _ => null },
             MaxBodyBytes = MaxBodyKilobytes * 1024,
             WhenBodyTooLarge = Enum.TryParse<BodyTooLargeAction>(WhenBodyTooLarge, out var action) && Enum.IsDefined(action) ? action : null,
+            SensitivityLevel = SensitivityLevel,
+            Threshold = Threshold,
         };
         return inspection.IsEmpty ? null : inspection;
     }
@@ -192,6 +200,16 @@ internal sealed class RouteFormModel : IValidatableObject
         if (MaxBodyKilobytes is < 1 or > MaxBodyKilobytesLimit)
         {
             yield return new ValidationResult($"Enter a size from 1 to {MaxBodyKilobytesLimit} KB, or leave it empty for the global setting.", [nameof(MaxBodyKilobytes)]);
+        }
+
+        if (SensitivityLevel is < AttackDetectionSettings.MinSensitivityLevel or > AttackDetectionSettings.MaxSensitivityLevel)
+        {
+            yield return new ValidationResult("Choose a sensitivity level from 1 to 4, or leave it as the global setting.", [nameof(SensitivityLevel)]);
+        }
+
+        if (Threshold is < AttackDetectionSettings.MinThreshold or > AttackDetectionSettings.MaxThreshold)
+        {
+            yield return new ValidationResult($"Enter a score from {AttackDetectionSettings.MinThreshold} to {AttackDetectionSettings.MaxThreshold}, or leave it empty for the global setting.", [nameof(Threshold)]);
         }
 
         var line = 0;
@@ -304,6 +322,8 @@ internal sealed class RouteFormModel : IValidatableObject
             BodyInspection = route.Inspection?.InspectBody switch { true => "on", false => "off", null => null },
             MaxBodyKilobytes = route.Inspection?.MaxBodyBytes is { } maxBytes ? Math.Max(1, maxBytes / 1024) : null,
             WhenBodyTooLarge = route.Inspection?.WhenBodyTooLarge?.ToString(),
+            SensitivityLevel = route.Inspection?.SensitivityLevel,
+            Threshold = route.Inspection?.Threshold,
             AccessEnabled = route.Access.Enabled,
             AccessUsers = [.. route.Access.Users],
             AccessTeams = [.. route.Access.Teams],

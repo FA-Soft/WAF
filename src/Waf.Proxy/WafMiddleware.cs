@@ -151,31 +151,37 @@ public sealed partial class WafMiddleware(
             }
         }
 
-        var finding = engine.Detector.Inspect(request, body, policy);
-        if (finding is null)
+        // Detection-only mode is for tuning: every finding. Otherwise inspection stops once the request is blocked.
+        var result = engine.Detector.Analyze(request, body, policy, complete: engine.DetectionOnly);
+        if (result.Deciding is not { } finding)
         {
             return true;
         }
 
         // Cookie values are session secrets and some headers carry credentials or API keys: name the cookie or header,
         // but never record (part of) its value.
-        var snippet = finding.Location switch
+        string Snippet(AttackFinding f) => f.Location switch
         {
             RequestLocation.Cookie => "(cookie value not logged)",
-            RequestLocation.Header when finding.Name is not null && engine.SecretHeaders.Contains(finding.Name) => "(header value not logged)",
-            _ => finding.Snippet,
+            RequestLocation.Header when f.Name is not null && engine.SecretHeaders.Contains(f.Name) => "(header value not logged)",
+            _ => f.Snippet,
         };
-        var detail = $"{finding.Category} in {finding.Location}{(finding.Name is null ? string.Empty : $" '{finding.Name}'")}: {snippet}";
-        // Detection-only mode, or a category in "log only" mode (new checks of an upgraded installation): record, let through.
-        if (engine.DetectionOnly || finding.LogOnly)
+        var detail = $"{finding.Category} in {finding.Location}{(finding.Name is null ? string.Empty : $" '{finding.Name}'")}: {Snippet(finding)}";
+        var findings = LoggedFindings.Serialize(result.Findings, Snippet);
+
+        // The score reaches the threshold: block, unless the gateway is in detection-only mode.
+        if (result.Blocks && !engine.DetectionOnly)
         {
-            Publish(request, WafEventKind.AttackDetected, finding.SignatureId, StatusCodes.Status200OK, detail);
-            return true;
+            Publish(request, WafEventKind.AttackBlocked, finding.SignatureId, StatusCodes.Status403Forbidden, detail, result.Score, findings);
+            await RespondForbiddenAsync(context).ConfigureAwait(false);
+            return false;
         }
 
-        Publish(request, WafEventKind.AttackBlocked, finding.SignatureId, StatusCodes.Status403Forbidden, detail);
-        await RespondForbiddenAsync(context).ConfigureAwait(false);
-        return false;
+        // Detection-only mode, or categories in "log only" mode that would make it reach the threshold: "would block".
+        // Below the threshold: logged, so the findings can be seen when tuning.
+        var kind = result.WouldBlock ? WafEventKind.AttackDetected : WafEventKind.AttackBelowThreshold;
+        Publish(request, kind, finding.SignatureId, StatusCodes.Status200OK, detail, result.Score, findings);
+        return true;
     }
 
     private static bool MayHaveBody(HttpRequest request) =>
@@ -188,10 +194,10 @@ public sealed partial class WafMiddleware(
         return VisitorTexts.WritePlainAsync(context, ForbiddenMessage);
     }
 
-    private void Publish(HttpContextWafRequest request, WafEventKind kind, string ruleName, int status, string? detail = null)
+    private void Publish(HttpContextWafRequest request, WafEventKind kind, string ruleName, int status, string? detail = null, int? score = null, string? findings = null)
     {
         var wafEvent = new WafEvent(
-            time.GetUtcNow(), kind, request.ClientIp, request.Method, request.Host, request.Path, request.RouteName, ruleName, status, detail);
+            time.GetUtcNow(), kind, request.ClientIp, request.Method, request.Host, request.Path, request.RouteName, ruleName, status, detail, score, findings);
         RequestLogFeature.Record(request.Context, wafEvent);
         events.Publish(wafEvent);
     }

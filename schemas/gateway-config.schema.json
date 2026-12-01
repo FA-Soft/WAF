@@ -137,6 +137,12 @@
             "InspectBody": {
               "type": "boolean"
             },
+            "Threshold": {
+              "type": "integer"
+            },
+            "SensitivityLevel": {
+              "type": "integer"
+            },
             "MaxBodyBytes": {
               "type": "integer"
             },
@@ -406,6 +412,18 @@
                   "Refuse",
                   "LogOnly",
                   null
+                ]
+              },
+              "SensitivityLevel": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "Threshold": {
+                "type": [
+                  "integer",
+                  "null"
                 ]
               }
             },

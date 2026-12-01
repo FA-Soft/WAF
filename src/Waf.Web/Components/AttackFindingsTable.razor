@@ -1,0 +1,88 @@
+@* Every attack finding of a request with its score (step 67): on a request log entry and in "Test a request". *@
+@using FASoft.Waf.Engine.Detection
+
+@if (Findings.Count > 0)
+{
+    <section class="section" aria-labelledby="@HeadingId">
+        <h2 id="@HeadingId">@T("Attack findings")</h2>
+        <p>
+            @if (Threshold is { } threshold)
+            {
+                @T("Attack score {0} of {1} needed to block.", Score, threshold)
+            }
+            else
+            {
+                @T("Attack score {0}.", Score)
+            }
+            <HelpTip Title="@T("How is the score made?")">
+                <p>@T("Every finding adds the score of its signature: 5 for a critical one, 4 for an error, 3 for a warning, 2 for a notice. The request is blocked when the total reaches the threshold (5 by default, so one critical finding is enough). Findings of a check in \"log only\" mode are shown but do not count.")</p>
+            </HelpTip>
+        </p>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">@T("Attack")</th>
+                        <th scope="col">@T("Signature")</th>
+                        <th scope="col">@T("Where")</th>
+                        <th scope="col">@T("Matching text")</th>
+                        <th scope="col">@T("Score")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var finding in Findings)
+                    {
+                        <tr>
+                            <td>@CategoryLabel(finding.Category)</td>
+                            <td><code>@finding.Signature</code></td>
+                            <td>@finding.Location@(finding.Name is null ? null : $" '{finding.Name}'")</td>
+                            <td><code>@finding.Snippet</code></td>
+                            <td>
+                                @if (finding.Counted)
+                                {
+                                    @finding.Score
+                                }
+                                else
+                                {
+                                    <span class="muted">@T("{0} (log only, not counted)", finding.Score)</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Findings.Count >= AttackDetector.MaxFindings)
+        {
+            <p class="muted">@T("Inspection stops at {0} findings, so the request may contain more.", AttackDetector.MaxFindings)</p>
+        }
+        else if (Blocked)
+        {
+            <p class="muted">@T("A request that is blocked is inspected up to the part that made its score reach the threshold; the rest of it is not in this list. In detection-only mode, and in \"Test a request\", every part is inspected.")</p>
+        }
+    </section>
+}
+
+@code {
+    /// <summary>The findings, in request order.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<LoggedFinding> Findings { get; set; } = [];
+
+    /// <summary>The anomaly score (the findings that count).</summary>
+    [Parameter]
+    public int Score { get; set; }
+
+    /// <summary>The threshold the score was held to; null when not known (log entries do not keep it).</summary>
+    [Parameter]
+    public int? Threshold { get; set; }
+
+    /// <summary>The request was blocked: inspection stopped at the threshold (see <c>AttackDetector.Analyze</c>).</summary>
+    [Parameter]
+    public bool Blocked { get; set; }
+
+    [Parameter]
+    public string HeadingId { get; set; } = "findings-heading";
+
+    private static string CategoryLabel(string category) =>
+        Enum.TryParse<AttackCategory>(category, out var known) && Enum.IsDefined(known) ? RequestTester.Category(known) : category;
+}

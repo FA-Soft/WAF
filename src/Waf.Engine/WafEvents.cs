@@ -37,6 +37,11 @@ public enum WafEventKind
 
     /// <summary>The body was larger than the inspection limit; the first part was inspected, the request forwarded and logged.</summary>
     BodyTooLargeLogged,
+
+    /// <summary>
+    /// Attack detection found something, but the anomaly score stayed below the threshold (step 67): forwarded and logged.
+    /// </summary>
+    AttackBelowThreshold,
 }
 
 /// <summary>A security event, e.g. a request rejected by a rule.</summary>
@@ -50,6 +55,8 @@ public enum WafEventKind
 /// <param name="RuleName">Rule, rate limit or signature responsible; empty for fail-closed events.</param>
 /// <param name="StatusCode">Status code sent (200 when the request was let through).</param>
 /// <param name="Detail">Extra information, e.g. attack category, location and matching snippet.</param>
+/// <param name="Score">Attack events: the anomaly score (step 67).</param>
+/// <param name="Findings">Attack events: every finding, as <see cref="Detection.LoggedFindings.Serialize"/> wrote them.</param>
 public sealed record WafEvent(
     DateTimeOffset Timestamp,
     WafEventKind Kind,
@@ -60,7 +67,9 @@ public sealed record WafEvent(
     string? RouteName,
     string RuleName,
     int StatusCode,
-    string? Detail = null);
+    string? Detail = null,
+    int? Score = null,
+    string? Findings = null);
 
 /// <summary>
 /// Receives security events. Implementations must be fast and must not throw; slow work (e.g. writing to a

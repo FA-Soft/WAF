@@ -82,6 +82,40 @@ larger automaton than .NET allows by default (about 15,000 nodes against 10,000)
 (`REGEX_NONBACKTRACKING_MAX_AUTOMATA_SIZE`, unless the process sets it) and falls back to splitting the pattern if it
 cannot. Matching stays linear in the input.
 
+### Anomaly scoring and sensitivity levels (step 67)
+
+Detection no longer stops at the first match. Every value gets one finding per category (its most severe matching
+signature), and each finding adds the score of its signature's severity: critical 5, error 4, warning 3, notice 2. The
+request is blocked when the total reaches the threshold (`Settings.AttackDetection.Threshold`, default 5, 1 to 100;
+routes can override it in their `Inspection`). Findings of a category in "log only" mode are logged but do not count.
+At most 20 findings are collected per request.
+
+Every signature also has a **sensitivity level** (`SensitivityLevel`, 1 to 4, default 1, per route as well). Level 1
+is the precise set from before: all critical, so with the default threshold one finding blocks, and decisions are
+exactly as before step 67 (the corpus baseline did not change). Higher levels add broader signatures:
+
+| Level | Adds | Examples |
+|---:|---|---|
+| 2 | Attack-specific constructs that level 1 misses (critical) | `' ORDER BY`, `version()`, `<svg`, any `on…=` handler, `../` anywhere, `;id`, `$gt`, `'-'`, `alert(1)`, `/bin/ls`, `netstat`, `{{self}}`; a Log4j `${env:…}` lookup (error) |
+| 3 | Constructs that also occur in normal text | `SELECT … FROM`, `<img`, `<a`, `cat /…`, `OR TRUE`, `etc/passwd` (critical); a quote before `OR`, a trailing `--`, `/etc/`, template braces with operators (warning) |
+| 4 | Single characters and tags (notice), only a few together block | `<` before a letter, `\|`, backquote, `$(`, `&&`, a quote before `;` or `=`; and a value that starts with two quotes |
+
+`;` is not a level 4 metacharacter: browser headers are full of it (`;q=0.9`, `Windows NT 10.0; Win64`), so every
+request would collect notices.
+
+When a request is blocked, inspection stops after the value whose findings made the score reach the threshold (every
+category of that value is still reported): a blocked request is cheap, and inspecting its other headers as well would
+add about 30% to it (measured with the load test), which an attack flood could use. In detection-only mode, below the
+threshold and in "Test a request", the whole request is inspected. The request log keeps every finding with the score
+(`Findings` and `Score` columns of `events.db`), the log can be filtered by "attack score at least", and its search also
+looks in the findings. A request with findings below the threshold is forwarded and logged as "below the threshold"
+(`AttackBelowThreshold`), so the findings can be seen while tuning. The traffic counts name the deciding category: the
+finding with the highest score.
+
+**Tuning:** start in detection-only mode (or on one route), raise the level, and look at the request log with the
+score filter: add exclusions for what normal traffic triggers, then switch blocking on. A threshold above 5 needs
+several findings together; below 5 a single error or warning blocks.
+
 ## Corpus run
 
 `tests/Waf.DetectionTests` sends every corpus value through `AttackDetector.Inspect`, built into the request the
@@ -195,7 +229,8 @@ folding refuses it).
 
 ### Current numbers
 
-From `baseline.json` (December 2026). The full report, with the missed payloads, is on every CI run.
+From `baseline.json` (December 2026), at sensitivity level 1 with threshold 5 (the defaults). The full report, with
+the missed payloads, is on every CI run.
 
 | Category | path | query | header | cookie | form | json | multipart |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -227,6 +262,21 @@ a multipart field, a mislabelled or compressed body; code in an uploaded text fi
 code in a form field does. A `Referer` carries the
 query string of the previous page, so it is flagged for what that query string would be flagged for
 (`?ref=../related`).
+
+**Per sensitivity level** (the report's "Sensitivity levels" table; a value counts when its score reaches the
+threshold):
+
+| Level | Threshold | Attacks caught | False positives |
+|---:|---:|---:|---:|
+| 1 | 5 | 11,214 of 14,229 (79%) | 54 of 1,892 (3%) |
+| 2 | 5 | 11,892 of 14,229 (84%) | 57 of 1,892 (3%) |
+| 3 | 5 | 12,009 of 14,229 (84%) | 107 of 1,892 (6%) |
+| 4 | 5 | 12,027 of 14,229 (85%) | 108 of 1,892 (6%) |
+| 4 | 3 | 12,639 of 14,229 (89%) | 136 of 1,892 (7%) |
+
+Level 2 is the step worth taking for most sites: five points more caught for three more false positives. Levels 3 and 4
+mostly add false positives on prose and HTML (`<a href>`, "select a size from the list"), so they need exclusions. In
+the corpus each value is sent alone; in real traffic level 4 notices add up over the values of one request.
 
 ## GoTestWAF scan
 

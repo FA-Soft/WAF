@@ -95,6 +95,16 @@ public static class GatewayConfigurationValidator
             return;
         }
 
+        if (detection.Threshold is < AttackDetectionSettings.MinThreshold or > AttackDetectionSettings.MaxThreshold)
+        {
+            errors.Add($"Settings.AttackDetection.Threshold must be between {AttackDetectionSettings.MinThreshold} and {AttackDetectionSettings.MaxThreshold} (was {detection.Threshold}).");
+        }
+
+        if (detection.SensitivityLevel is < AttackDetectionSettings.MinSensitivityLevel or > AttackDetectionSettings.MaxSensitivityLevel)
+        {
+            errors.Add($"Settings.AttackDetection.SensitivityLevel must be between {AttackDetectionSettings.MinSensitivityLevel} and {AttackDetectionSettings.MaxSensitivityLevel} (was {detection.SensitivityLevel}).");
+        }
+
         if (detection.MaxBodyBytes is < 1 or > MaxInspectedBodyBytes)
         {
             errors.Add($"Settings.AttackDetection.MaxBodyBytes must be between 1 and {MaxInspectedBodyBytes} (10 MB; was {detection.MaxBodyBytes}).");

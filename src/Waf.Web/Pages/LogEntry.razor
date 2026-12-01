@@ -79,11 +79,17 @@ else
             <dt>@T("Detail")</dt>
             <dd><code>@_entry.Detail</code></dd>
         }
+        @if (_entry.Score is { } score)
+        {
+            <dt>@T("Attack score")</dt>
+            <dd>@score <a href="@($"logs?range=all&score={score.ToString(CultureInfo.InvariantCulture)}")">@T("all requests with at least this score")</a></dd>
+        }
         <dt>@T("Status")</dt>
         <dd>@_entry.StatusCode</dd>
         <dt>@T("Latency")</dt>
         <dd>@LogFormat.Latency(_entry.LatencyMs)</dd>
     </dl>
+    <AttackFindingsTable Findings="@FASoft.Waf.Engine.Detection.LoggedFindings.Parse(_entry.Findings)" Score="@(_entry.Score ?? 0)" Blocked="@(_entry.Event == nameof(WafEventKind.AttackBlocked))" />
     @if (_configuration is not null)
     {
         <section class="card section" aria-labelledby="actions-heading">
