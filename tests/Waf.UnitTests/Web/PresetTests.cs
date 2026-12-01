@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using FASoft.Waf.Core.Configuration;
+using FASoft.Waf.Core.Routing;
 using FASoft.Waf.Web;
 
 namespace FASoft.Waf.UnitTests.Web;
@@ -38,6 +39,7 @@ public class PresetTests
         var preset = Presets.Find(id)!;
         var running = Example();
         running.Settings.AttackDetection.CommandInjection = false;
+        running.Settings.AttackDetection.InspectBody = false; // as an installation from before step 63
 
         var preview = Presets.Preview(preset, Inputs(preset, running), running);
 
@@ -132,6 +134,42 @@ public class PresetTests
         Assert.True(rule.DetectionOnly);
         Assert.Equal(["website"], rule.Routes);
         Assert.Equal((RuleAction.Block, 10), (rule.Action, rule.Priority));
+    }
+
+    [Fact]
+    public void Refusing_uninspectable_bodies_on_chosen_routes_leaves_the_global_setting_alone()
+    {
+        var preset = Presets.Find("refuse-uninspectable-bodies")!;
+        var model = Presets.NewModel(preset, ["website", "api"]);
+        model.RouteChoices[1].Selected = true;
+        var running = Example();
+        running.Settings.AttackDetection.InspectBody = false;
+
+        var candidate = Presets.Preview(preset, model, running).Candidate!;
+
+        var api = candidate.Routes.Single(r => r.Name == "api").Inspection!;
+        Assert.Equal((true, BodyTooLargeAction.Refuse), (api.InspectBody, api.WhenBodyTooLarge));
+        Assert.Equal(16384, api.MaxBodyBytes); // kept from the example
+        Assert.Null(candidate.Routes.Single(r => r.Name == "website").Inspection);
+        Assert.Equal((false, BodyTooLargeAction.InspectFirstPart),
+            (candidate.Settings.AttackDetection.InspectBody, candidate.Settings.AttackDetection.WhenBodyTooLarge));
+    }
+
+    [Fact]
+    public void Route_form_round_trips_the_inspection_settings()
+    {
+        var route = new ProxyRouteOptions { Name = "api", Inspection = new RouteInspectionOptions { InspectBody = false, MaxBodyBytes = 16 * 1024, WhenBodyTooLarge = BodyTooLargeAction.LogOnly } };
+        route.Destinations.Add(new ProxyDestinationOptions { Address = "10.0.0.5", Port = 80 });
+
+        var form = RouteFormModel.FromRoute(route, 1);
+        Assert.Equal(("off", 16, "LogOnly"), (form.BodyInspection, form.MaxBodyKilobytes, form.WhenBodyTooLarge));
+
+        var inspection = form.ToRoute().Inspection!;
+        Assert.Equal((false, 16 * 1024, BodyTooLargeAction.LogOnly), (inspection.InspectBody, inspection.MaxBodyBytes, inspection.WhenBodyTooLarge));
+
+        form.BodyInspection = form.WhenBodyTooLarge = string.Empty;
+        form.MaxBodyKilobytes = null;
+        Assert.Null(form.ToRoute().Inspection); // everything as the global setting: no section at all
     }
 
     [Fact]

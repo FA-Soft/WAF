@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?><order><id>42</id><customer>O'Brien</customer><note>Leave at the door</note></order>
+<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetPrice xmlns="http://example.com/shop"><Item>42</Item></GetPrice></soap:Body></soap:Envelope>
+<?xml version="1.0"?><rss version="2.0"><channel><title>News</title><item><title>Select a size &amp; colour</title><link>https://www.example.com/news/1</link></item></channel></rss>
+<?xml version="1.0" encoding="UTF-8"?><methodCall><methodName>examples.getStateName</methodName><params><param><value><i4>41</i4></value></param></params></methodCall>
+<note><to>Tove</to><from>Jani</from><heading>Reminder</heading><body>Don't forget me this weekend!</body></note>
+<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#c00"/></svg>
+<!DOCTYPE html><html lang="en"><head><title>Hi</title></head><body><p>Hello</p></body></html>
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE note SYSTEM "note.dtd"><note><to>Tove</to></note>

@@ -113,6 +113,78 @@ public sealed class PipelineTests(PipelineFixture gateway) : IClassFixture<Pipel
     }
 
     [Fact]
+    public async Task Attack_in_a_multipart_form_field_is_blocked()
+    {
+        using var content = new MultipartFormDataContent { { new StringContent("admin"), "user" }, { new StringContent("x' or '1'='1"), "pass" } };
+
+        using var response = await _http.PostAsync(Public("/login"), content, Ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Upload_of_a_server_script_is_blocked()
+    {
+        using var file = new ByteArrayContent("<?php system($_GET['c']); ?>"u8.ToArray());
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+        using var content = new MultipartFormDataContent { { file, "avatar", "photo.php.jpg" } };
+
+        using var response = await _http.PostAsync(Public("/profile"), content, Ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Attack_in_json_sent_as_an_image_is_blocked()
+    {
+        using var content = new StringContent("""{"q":"<script>alert(1)</script>"}""");
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+
+        using var response = await _http.PostAsync(Public("/api/search"), content, Ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Attack_in_a_gzip_compressed_body_is_blocked()
+    {
+        using var compressed = new MemoryStream();
+        using (var gzip = new System.IO.Compression.GZipStream(compressed, System.IO.Compression.CompressionLevel.Fastest))
+        {
+            gzip.Write("user=admin&pass=x%27+or+%271%27%3D%271"u8);
+        }
+
+        using var content = new ByteArrayContent(compressed.ToArray());
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/x-www-form-urlencoded");
+        content.Headers.ContentEncoding.Add("gzip");
+
+        using var response = await _http.PostAsync(Public("/login"), content, Ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_binary_upload_is_forwarded_byte_for_byte()
+    {
+        var image = new byte[1024 * 1024];
+        new Random(62).NextBytes(image);
+        byte[] png = [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A];
+        png.CopyTo(image, 0);
+        "<script>alert(1)</script>"u8.CopyTo(image.AsSpan(1000)); // inside the image data: not an attack
+        using var file = new ByteArrayContent(image);
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+        using var content = new MultipartFormDataContent { { new StringContent("Holiday"), "title" }, { file, "photo", "holiday.png" } };
+        var sent = await content.ReadAsByteArrayAsync(Ct);
+
+        using var response = await _http.PostAsync(Public("/upload"), content, Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var echo = (await response.Content.ReadFromJsonAsync<BackendEcho>(Ct))!;
+        Assert.Equal(sent.Length, echo.BodyLength);
+        Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(sent)), echo.BodySha256);
+    }
+
+    [Fact]
     public async Task Clean_body_is_forwarded_in_full_even_beyond_the_inspection_limit()
     {
         var large = new string('a', 200_000); // larger than the 64 KB inspection limit

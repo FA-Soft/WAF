@@ -98,6 +98,30 @@ internal sealed class RouteFormModel : IValidatableObject
 
     public bool Hsts { get; set; }
 
+    /// <summary>Body inspection for this route: empty (as the global setting), "on" or "off".</summary>
+    public string? BodyInspection { get; set; }
+
+    /// <summary>Largest body inspected for this route, in KB; empty: the global setting.</summary>
+    public int? MaxBodyKilobytes { get; set; }
+
+    /// <summary>What happens to a larger body: empty (as the global setting) or a <see cref="BodyTooLargeAction"/> name.</summary>
+    public string? WhenBodyTooLarge { get; set; }
+
+    /// <summary>The largest size the form takes, in KB (the configuration's limit of 10 MB).</summary>
+    public const int MaxBodyKilobytesLimit = GatewayConfigurationValidator.MaxInspectedBodyBytes / 1024;
+
+    /// <summary>The route's body inspection settings from the form; null when everything follows the global settings.</summary>
+    public RouteInspectionOptions? ToInspection()
+    {
+        var inspection = new RouteInspectionOptions
+        {
+            InspectBody = BodyInspection switch { "on" => true, "off" => false, _ => null },
+            MaxBodyBytes = MaxBodyKilobytes * 1024,
+            WhenBodyTooLarge = Enum.TryParse<BodyTooLargeAction>(WhenBodyTooLarge, out var action) && Enum.IsDefined(action) ? action : null,
+        };
+        return inspection.IsEmpty ? null : inspection;
+    }
+
     /// <summary>The route needs a sign-in (see <see cref="RouteAccessOptions"/>).</summary>
     public bool AccessEnabled { get; set; }
 
@@ -163,6 +187,11 @@ internal sealed class RouteFormModel : IValidatableObject
         if (!string.IsNullOrEmpty(PathPrefix) && PathPrefix.Trim()[0] != '/')
         {
             yield return new ValidationResult("The path prefix must start with /, e.g. /api.", [nameof(PathPrefix)]);
+        }
+
+        if (MaxBodyKilobytes is < 1 or > MaxBodyKilobytesLimit)
+        {
+            yield return new ValidationResult($"Enter a size from 1 to {MaxBodyKilobytesLimit} KB, or leave it empty for the global setting.", [nameof(MaxBodyKilobytes)]);
         }
 
         var line = 0;
@@ -272,6 +301,9 @@ internal sealed class RouteFormModel : IValidatableObject
             AllowInvalidBackendCertificate = route.AllowInvalidBackendCertificate,
             RedirectHttp = route.Https.RedirectHttp,
             Hsts = route.Https.Hsts,
+            BodyInspection = route.Inspection?.InspectBody switch { true => "on", false => "off", null => null },
+            MaxBodyKilobytes = route.Inspection?.MaxBodyBytes is { } maxBytes ? Math.Max(1, maxBytes / 1024) : null,
+            WhenBodyTooLarge = route.Inspection?.WhenBodyTooLarge?.ToString(),
             AccessEnabled = route.Access.Enabled,
             AccessUsers = [.. route.Access.Users],
             AccessTeams = [.. route.Access.Teams],
@@ -297,6 +329,7 @@ internal sealed class RouteFormModel : IValidatableObject
             PreserveHost = PreserveHost,
             AllowInvalidBackendCertificate = AllowInvalidBackendCertificate,
             Https = new RouteHttpsOptions { RedirectHttp = RedirectHttp, Hsts = Hsts },
+            Inspection = ToInspection(),
             ErrorMessage = string.IsNullOrWhiteSpace(ErrorMessage) ? null : ErrorMessage.Trim(),
             // Only the languages that are filled in; none: no translations at all (the configuration stays as it was).
             ErrorMessageTranslations = ErrorMessageTranslations().Any()

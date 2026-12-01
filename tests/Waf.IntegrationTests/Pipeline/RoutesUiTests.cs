@@ -266,6 +266,120 @@ public sealed partial class RoutesUiTests
         Assert.Equal("edited-fingerprint", await gateway.Store.GetAppSettingsFingerprintAsync(Ct));
     }
 
+    [Fact]
+    public async Task The_all_headers_notice_shows_after_an_upgrade_until_it_is_dismissed()
+    {
+        const string Title = "Attack detection now inspects every request header.";
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+
+        // A new installation: no notice.
+        Assert.DoesNotContain(Title, await gateway.GetPageAsync("/"), StringComparison.Ordinal);
+
+        // As the migration does for an installation that existed before the update.
+        var database = Path.Combine(gateway.DataDirectory, FASoft.Waf.Data.StoragePaths.ConfigDatabaseFileName);
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={database}"))
+        {
+            await connection.OpenAsync(Ct);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE ConfigurationState SET PendingNotices = 'all-headers-inspected'";
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(Ct));
+        }
+
+        var dashboard = await gateway.GetPageAsync("/");
+        Assert.Contains(Title, dashboard, StringComparison.Ordinal);
+        Assert.Contains("href=\"logs?show=blocked&amp;q=in%20Header\"", dashboard, StringComparison.Ordinal);
+
+        var after = await gateway.PostAsync("/", "notice-all-headers", []);
+
+        Assert.DoesNotContain(Title, after, StringComparison.Ordinal);
+        Assert.Empty(await gateway.Store.GetPendingNoticesAsync(Ct));
+        var audit = await gateway.App.Services.GetRequiredService<FASoft.Waf.Data.AuditLogStore>()
+            .ReadPageAsync(new FASoft.Waf.Data.AuditFilter(), null, null, 5, Ct);
+        Assert.Contains(audit.Items, e => e.Action == FASoft.Waf.Data.AuditActions.NoticeDismissed);
+    }
+
+    [Fact]
+    public async Task The_body_inspection_notice_shows_only_while_inspection_is_off()
+    {
+        const string Title = "Request bodies are not inspected.";
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+        var database = Path.Combine(gateway.DataDirectory, FASoft.Waf.Data.StoragePaths.ConfigDatabaseFileName);
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={database}"))
+        {
+            await connection.OpenAsync(Ct);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE ConfigurationState SET PendingNotices = 'body-inspection-off'";
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(Ct));
+        }
+
+        // A new installation inspects bodies: no notice even with the flag.
+        Assert.DoesNotContain(Title, await gateway.GetPageAsync("/"), StringComparison.Ordinal);
+
+        var configurations = gateway.App.Services.GetRequiredService<FASoft.Waf.Web.IGatewayConfigurationService>();
+        var configuration = (await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration;
+        configuration.Settings.AttackDetection.InspectBody = false;
+        Assert.True((await configurations.ActivateAsync(configuration, FASoft.Waf.Data.AuditActor.System("test"), null, Ct)).Succeeded);
+
+        var dashboard = await gateway.GetPageAsync("/");
+        Assert.Contains(Title, dashboard, StringComparison.Ordinal);
+        Assert.Contains("href=\"presets/inspect-request-bodies\"", dashboard, StringComparison.Ordinal);
+        Assert.Contains("Inspect request bodies", await gateway.GetPageAsync("/presets/inspect-request-bodies"), StringComparison.Ordinal);
+
+        configuration.Settings.AttackDetection.InspectBody = true;
+        Assert.True((await configurations.ActivateAsync(configuration, FASoft.Waf.Data.AuditActor.System("test"), null, Ct)).Succeeded);
+        Assert.DoesNotContain(Title, await gateway.GetPageAsync("/"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_new_checks_notice_shows_while_a_new_check_only_logs()
+    {
+        const string Title = "New attack checks are in test mode.";
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+        var database = Path.Combine(gateway.DataDirectory, FASoft.Waf.Data.StoragePaths.ConfigDatabaseFileName);
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={database}"))
+        {
+            await connection.OpenAsync(Ct);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE ConfigurationState SET PendingNotices = 'new-checks-log-only'";
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(Ct));
+        }
+
+        // A new installation blocks with the new checks: no notice even with the flag.
+        Assert.DoesNotContain(Title, await gateway.GetPageAsync("/"), StringComparison.Ordinal);
+
+        var configurations = gateway.App.Services.GetRequiredService<FASoft.Waf.Web.IGatewayConfigurationService>();
+        var configuration = (await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration;
+        configuration.Settings.AttackDetection.JndiInjection = FASoft.Waf.Core.Configuration.DetectionMode.LogOnly;
+        configuration.Settings.AttackDetection.Deserialization = FASoft.Waf.Core.Configuration.DetectionMode.LogOnly;
+        Assert.True((await configurations.ActivateAsync(configuration, FASoft.Waf.Data.AuditActor.System("test"), null, Ct)).Succeeded);
+
+        var dashboard = await gateway.GetPageAsync("/");
+        Assert.Contains(Title, dashboard, StringComparison.Ordinal);
+        Assert.Contains("JNDI lookup (Log4Shell), unsafe deserialization", dashboard, StringComparison.Ordinal);
+        Assert.Contains("href=\"presets/block-common-attacks\"", dashboard, StringComparison.Ordinal);
+        Assert.Contains("JNDI lookup (Log4Shell) (log only)", dashboard, StringComparison.Ordinal); // the attack detection summary
+
+        var after = await gateway.PostAsync("/", "notice-new-checks", []);
+        Assert.DoesNotContain(Title, after, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_route_editor_shows_the_inspection_settings_with_the_global_values()
+    {
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+
+        var page = await gateway.GetPageAsync("/routes/new");
+
+        Assert.Contains("id=\"inspection\"", page, StringComparison.Ordinal);
+        Assert.Contains("As the global setting (on)", page, StringComparison.Ordinal);
+        Assert.Contains("Empty: the global setting (64 KB).", page, StringComparison.Ordinal);
+        Assert.Contains("As the global setting (Inspect the first part and forward)", page, StringComparison.Ordinal);
+    }
+
     [GeneratedRegex("""name="__RequestVerificationToken" value="(?<token>[^"]+)""")]
     private static partial Regex AntiforgeryPattern();
 }

@@ -1,0 +1,222 @@
+# Detection quality
+
+How well attack detection works, measured: how many real attack payloads are caught (detection rate) and how many
+normal values are wrongly flagged (false positives), per attack category and per place in the request. Every change to
+detection is measured against these numbers, and CI does not let them get worse unnoticed.
+
+Two measurements:
+
+| | What | Where | Gate |
+|---|---|---|---|
+| **Corpus run** | Our own corpus, in process, through the attack detector | `tests/Waf.DetectionTests`, part of `dotnet test` | Yes: may not get worse than `baseline.json` |
+| **GoTestWAF scan** | [GoTestWAF](https://github.com/wallarm/gotestwaf)'s payloads, over HTTP, against the published `linux-x64` package | CI job *GoTestWAF scan* | No, a report for now |
+
+## What is inspected
+
+Attack detection (`Settings.AttackDetection`, [README](../README.md#full-configuration-model-and-json-schema)) inspects:
+
+- the path;
+- every query parameter name and value;
+- every request header, name and value, up to 8 KB per value (since step 61; before, only `Referer`, `Cookie` and
+  `User-Agent`). The `Cookie` header is inspected cookie by cookie, and attack tools are only looked for in `User-Agent`.
+  Not inspected: `Host` (matched against the routes), `Content-Length`, `Transfer-Encoding` and `Connection` (parsed and
+  checked by Kestrel), and `X-Forwarded-For`, `-Proto`, `-Host`, `-Prefix` and `Forwarded` (always overwritten or
+  removed before the request reaches a backend). Header names of only letters, digits and hyphens are not matched,
+  because no signature can match them;
+- with `InspectBody` on (on by default since step 63; per route in the route editor), the first `MaxBodyBytes` (64 KB) of the body, after undoing gzip, deflate or
+  Brotli compression (`Content-Encoding`; at most 64 KB of output, so a compression bomb costs no more than a normal
+  body) and decoding its character set (`charset`, or a byte-order mark):
+  - form fields and JSON string values one by one, other text and XML as a whole;
+  - multipart bodies part by part (since step 62): field names and values, the file name of each upload, the content
+    of uploaded files that are text, one level of nested `multipart/mixed`. A file name a web server would run as code
+    (`shell.php`, `image.php.jpg`, `shell.asp;.jpg`; signature `upload-script-filename`) is blocked; executables for a
+    computer (`.exe`, `.sh`) are not, because file-sharing sites take them. A body that is not well-formed multipart
+    (no boundary, boundary not found, more than 1,000 parts) is inspected as text as a whole;
+  - a body whose type does not say how to read it (`application/octet-stream`, `image/png`, or none) by what it
+    contains (since step 62): known binary formats (PNG, JPEG, GIF, WebP, PDF, ZIP and Office files, gzip, 7-Zip, RAR,
+    MP4, Ogg, web fonts) and other binary data are skipped; text that parses as JSON is inspected as JSON, text that
+    looks like `a=1&b=2` as a form, other text as a whole. So a wrong Content-Type does not hide a payload from the
+    detector while a backend still reads it.
+
+Every value is normalized first (`InputNormalizer`): percent-decoding up to three times (also `%uXXXX`), HTML entities,
+Unicode compatibility folding (full-width `＜` becomes `<`), control characters and backslashes, SQL block comments,
+whitespace and case.
+
+The categories and their signatures are in `src/Waf.Engine/Detection/AttackSignatures.cs`: SQL injection (8
+signatures), cross-site scripting (8), path traversal (3), command injection (4) and attack-tool user agents (1), and
+since step 64 JNDI/Log4Shell (2), template injection (3), NoSQL injection (3), XML external entities (2) and
+deserialization (4). Header (CRLF) injection is a check in code: it needs the line breaks that normalizing turns into
+spaces, so it looks at the decoded value, and only in the path, query, headers and cookies (text areas in a body have
+line breaks and lines such as "Location: Antwerp" of their own). Before matching, Log4j lookups that only produce text
+(`${lower:j}`, `${::-j}`, `${env:X:-j}`, `${date:'j'}`) are resolved, so obfuscated JNDI strings read plainly.
+
+All signatures are combined into one non-backtracking pattern, so a clean value is scanned once. Together they need a
+larger automaton than .NET allows by default (about 15,000 nodes against 10,000); the gateway raises the limit
+(`REGEX_NONBACKTRACKING_MAX_AUTOMATA_SIZE`, unless the process sets it) and falls back to splitting the pattern if it
+cannot. Matching stays linear in the input.
+
+## Corpus run
+
+`tests/Waf.DetectionTests` sends every corpus value through `AttackDetector.Inspect`, built into the request the
+gateway would see (`HttpContextWafRequest` over a real `HttpContext`, with ordinary browser headers around it). Each
+value is encoded once, as a client must send it: percent-encoded in the path, query, cookie and form; escaped in JSON;
+as is in a header, the User-Agent and multipart fields and files. The path is decoded the way Kestrel decodes it. Values Kestrel
+would refuse (line breaks or non-ASCII in a header, a null byte in the path) are left out of that place.
+
+The detector runs with the default settings plus `InspectBody`, so the numbers show what the product can catch when
+body inspection is on. A value counts as **caught** when the detector reports any finding, in any category: that is
+what blocks the request.
+
+### Places
+
+| Place | Request |
+|---|---|
+| `path` | `GET /p/<value>` |
+| `query` | `GET /?page=2&q=<value>` |
+| `header` | `GET /` with `X-Request-Info: <value>`: a header the detector does not look at by name |
+| `cookie` | `Cookie: session=…; pref=<value>` |
+| `form` | `POST`, `application/x-www-form-urlencoded`, field `comment` |
+| `json` | `POST`, `application/json`, `{"name":"Anna","comment":"<value>"}` |
+| `multipart` | `POST`, `multipart/form-data`, text field `comment` |
+| `multipart-file` | `POST`, `multipart/form-data`, the content of an uploaded `note.txt` (`text/plain`) |
+| `json-mislabelled` | as `json`, but sent with `Content-Type: image/png` |
+| `form-gzip` | as `form`, compressed with gzip (`Content-Encoding: gzip`) |
+| `xml` | `POST`, `application/xml`, the value is the whole body |
+| `user-agent` | the `User-Agent` header |
+| `raw-path`, `raw-header`, `raw-cookie`, `raw-json`, `raw-xml` | normal traffic only: the value is the whole path, header line (`Name: value`), Cookie header or body |
+
+### The corpus
+
+`tests/Waf.DetectionTests/Corpus/`, listed in `corpus.json`. Each file has one value per line, exactly as written:
+leading spaces count, and there are no comments (some payloads start with `#`). For each file, `corpus.json` gives
+the category it counts towards (`name`), its source and the places it is sent to (attacks without `locations` go to
+`path`, `query`, `header`, `cookie`, `form`, `json` and `multipart`). A test fails when a file is not listed, or a listed
+file is missing.
+
+**Attacks:**
+
+- `patt/`: lists from [PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings) (MIT, `patt/LICENSE.txt`),
+  unchanged, from commit `08ea40e77db3f42ef8f20c65196f3936a19b6c86` (30 October 2026): SQL injection (authentication
+  bypass, error-based, time-based, UNION, polyglots), XSS (quick payloads, Brute Logic, polyglots), directory traversal,
+  local file inclusion, Unix command execution, server-side template injection, XXE, NoSQL injection and CRLF injection.
+  Lists that are fuzzing fragments rather than attacks (event-handler names alone, iconv charset names, single
+  characters) were left out.
+- `attacks/`: written for this project, for categories without a usable list: Log4Shell/JNDI lookups (with the usual
+  obfuscations), server-side request forgery (cloud metadata, loopback and private addresses in decimal, hex, octal and
+  IPv6 forms, dangerous schemes), remote file inclusion and PHP stream wrappers, deserialization payloads (Java, .NET,
+  PHP, YAML, Node) and attack-tool user agents.
+
+SSRF and remote file inclusion have no signatures yet (planned). They are measured anyway, so the numbers show the
+gap and later work shows its effect.
+
+**Normal traffic** (`benign/`, written for this project): names and prose with quotes and SQL or shell words, CMS
+HTML and Markdown, code snippets, URLs, file names, paths, browser and tool user agents, browser headers, real-world
+cookies (analytics, consent, session), JSON API bodies and XML documents.
+
+To add payloads, add lines to a file (or a new file plus its entry in `corpus.json`), then update the baseline (below).
+
+### Report
+
+Every run writes a Markdown report: caught/sent per category and place, false positives per kind and place, the
+differences with the baseline, every false positive with the signature that matched, up to five missed payloads per
+category and place, and the corpus files. In CI it is on the summary page of *Build & test (ubuntu-latest)* and in the
+`test-results-*` artifact (`detection-report.md`).
+
+```bash
+dotnet test --project tests/Waf.DetectionTests
+# report: tests/Waf.DetectionTests/bin/Debug/net11.0/detection-report.md, or set WAF_DETECTION_REPORT=<file>
+```
+
+### The baseline (ratchet)
+
+`tests/Waf.DetectionTests/baseline.json` holds, per category and place, the number of values sent (`total`) and caught
+or wrongly flagged (`flagged`). The test `Detection_is_not_worse_than_the_baseline` compares every run with it:
+
+- **Worse** (same values, fewer attacks caught or more false positives): the test fails, with the cells concerned. The
+  report lists the payloads.
+- **Better**, **corpus changed** (a different number of values), **added** or **removed** places: the test fails too,
+  until the baseline is updated, so the file always shows the current numbers and an improvement is locked in.
+
+Update it in the same change as the code or corpus change:
+
+```bash
+WAF_DETECTION_BASELINE=update dotnet test --project tests/Waf.DetectionTests
+```
+
+`update` refuses to write numbers that got worse. When that is intended (for example a signature removed because of
+false positives), use `WAF_DETECTION_BASELINE=accept-worse` and explain why in the pull request. The diff of
+`baseline.json` shows reviewers exactly what changed.
+
+### Robustness tests
+
+`DetectionFuzzTests` (seeded, so a failure can be repeated) checks that random and mutated input (encodings, case,
+HTML entities, full-width characters, comments, inserted fragments, null bytes, lone surrogates):
+
+- never makes the normalizer or detector throw, in any place; neither do random, cut and corrupted bodies with every
+  declared type and content encoding (`Random_and_corrupted_bodies_never_throw`);
+- never takes more than 250 ms for one value, and large hostile values (64 KB of `%25`, `<`, `' or '`, `../`, …) stay
+  well under 2 seconds: linear time;
+- normalizes stably: normalizing a normalized value changes nothing. The exception is a value with more encoding layers
+  than the three that are decoded: a backend decodes once, so the deeper layers stay inert text.
+
+These tests found three problems in the normalizer, now fixed: a lone surrogate (`%uD800`) made Unicode folding throw,
+so the request got 503 and an error with a stack trace in the application log for each such request; `%d` followed by a
+null character was decoded as `%0D`; and a comment written with backslashes (`\* … *\`) was only removed by a second
+pass. The body fuzz test of step 62 found two more, with the same effect as the lone surrogate: a corrupt Brotli body
+(`BrotliStream` throws `InvalidOperationException`), and U+FFFE from UTF-16 read in the wrong byte order (Unicode
+folding refuses it).
+
+### Current numbers
+
+From `baseline.json` (December 2026). The full report, with the missed payloads, is on every CI run.
+
+| Category | path | query | header | cookie | form | json | multipart |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| SQL injection | 72% | 73% | 73% | 73% | 73% | 73% | 73% |
+| Cross-site scripting | 94% | 96% | 96% | 96% | 96% | 96% | 96% |
+| Path traversal | 97% | 95% | 95% | 95% | 95% | 95% | 95% |
+| Command injection | 63% | 63% | 63% | 63% | 63% | 63% | 63% |
+| JNDI / Log4Shell | 97% | 97% | 97% | 97% | 97% | 97% | 97% |
+| Template injection | 75% | 75% | 75% | 75% | 75% | 75% | 75% |
+| NoSQL injection | – | 92% | 92% | 92% | 92% | 92% | 92% |
+| CRLF / header injection | 94% | 88% | 94% | 88% | 6% | 6% | 6% |
+| Deserialization | – | 96% | 96% | 96% | 96% | 96% | 96% |
+| SSRF | – | 6% | 6% | 6% | 6% | 6% | 6% |
+| Remote file inclusion | – | 8% | 8% | 8% | 8% | 8% | 8% |
+
+Header injection is checked in the path, query, headers and cookies, not in bodies (see above), hence the low body
+numbers. Multipart fields, uploaded text files, JSON sent as `image/png` and gzip-compressed forms (`multipart-file`,
+`json-mislabelled`, `form-gzip`) each catch what a plain form or JSON body catches. XXE in XML bodies: 63% (the misses
+are documents without entities in the PayloadsAllTheThings list). Attack-tool user agents: 97%. Overall: 10,649 of
+14,229 attack values caught (75%; 65% before step 64, 45% before step 61).
+
+**False positives:** 54 of 1,747 normal values (3%); none from the step 64 signatures, also not for 140 normal values that look like them (template syntax, `$` prices and JSON Schema keys, .NET `$type`, an HTML doctype). Most come from `sqli-comment-terminator`, which flags a quote
+followed by `#` or by `;` at the end: `href="#top"` in HTML, `fill="#c00"` in SVG, and code such as
+`console.log("done");`. The others are prose that mentions an attack-like construct (`sleep(8 hours)`, `$(pwd)`,
+`../ is the parent folder`, `/etc/hosts`), wherever it is sent: since step 61 also in a cookie, since step 62 also in
+a multipart field, a mislabelled or compressed body; code in an uploaded text file trips `sqli-comment-terminator` as
+code in a form field does. A `Referer` carries the
+query string of the previous page, so it is flagged for what that query string would be flagged for
+(`?ref=../related`).
+
+## GoTestWAF scan
+
+The CI job *GoTestWAF scan (linux-x64)* builds the `linux-x64` package, starts it with `waf-loadtest serve` (the
+load-test backend behind it, body inspection on, ports 18080 and 18500) and runs `wallarm/gotestwaf:0.5.8` against it.
+GoTestWAF sends its own attack payloads in many encodings and places (URL, headers, body, JSON, XML, multipart) and a
+set of normal requests; 403 counts as blocked, 200 and 404 as passed. The summary page shows the overall score and the
+results per test set; the JSON and HTML reports are in the `gotestwaf-linux-x64` artifact.
+
+It is a report, not a gate: the scan step may fail without failing the job. It complements the corpus run because it
+goes through the real HTTP stack (Kestrel, routing, body reading) and uses payloads we did not choose.
+
+To run it yourself (Linux, or Docker with Linux containers):
+
+```bash
+dotnet build tests/Waf.LoadTests -c Release
+tests/Waf.LoadTests/bin/Release/net11.0/waf-loadtest serve --gateway "$PWD/artifacts/linux/wafgateway-linux-x64/WafGateway" &
+mkdir -p gotestwaf && chmod 777 gotestwaf
+docker run --rm --network host -v "$PWD/gotestwaf:/app/reports" wallarm/gotestwaf:0.5.8 \
+  --url=http://127.0.0.1:18080/ --noEmailReport --skipWAFIdentification --reportFormat=json,html --reportName=gotestwaf
+python3 .github/scripts/gotestwaf_summary.py gotestwaf/gotestwaf.json
+```

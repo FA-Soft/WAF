@@ -1,6 +1,6 @@
 {
   "$schema": "./gateway-config.schema.json",
-  "SchemaVersion": 1,
+  "SchemaVersion": 2,
   "Settings": {
     "DetectionOnly": false,
     "TrustedProxies": [ "10.0.0.1", "192.168.10.0/24" ],
@@ -12,6 +12,7 @@
     "AttackDetection": {
       "InspectBody": true,
       "MaxBodyBytes": 65536,
+      "WhenBodyTooLarge": "InspectFirstPart",
       "Exclusions": [
         {
           "PathPrefix": "/cms/editor",
@@ -64,7 +65,8 @@
         { "Scheme": "https", "Address": "10.0.1.5", "Port": 8443, "Failover": 1 }
       ],
       "AllowInvalidBackendCertificate": true,
-      "HealthCheck": { "Path": "/health", "IntervalSeconds": 10, "TimeoutSeconds": 5 }
+      "HealthCheck": { "Path": "/health", "IntervalSeconds": 10, "TimeoutSeconds": 5 },
+      "Inspection": { "MaxBodyBytes": 16384, "WhenBodyTooLarge": "Refuse" }
     }
   ],
   "Rules": [

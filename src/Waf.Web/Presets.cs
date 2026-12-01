@@ -141,7 +141,7 @@ internal static class Presets
             "block-common-attacks",
             Text.N("Block common attacks"),
             Text.N("Switch on every attack detector and block probes for hidden files and unusual methods."),
-            Text.N("Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers."),
+            Text.N("Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, sets JNDI lookups (Log4Shell), template injection, NoSQL injection, header injection, XML external entities and unsafe deserialization to blocking, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers."),
             PresetInputs.None,
             _ => { },
             (_, configuration) =>
@@ -153,6 +153,10 @@ internal static class Presets
                 detection.PathTraversal = true;
                 detection.CommandInjection = true;
                 detection.BadUserAgents = true;
+                foreach (var category in AttackDetectionSettings.ModeCategories)
+                {
+                    detection.SetMode(category, DetectionMode.Block);
+                }
 
                 Upsert(configuration.Rules, Rule(
                     "block-sensitive-files", Text.T("Hidden files, backup copies and dumps must never be public."), 20,
@@ -377,7 +381,53 @@ internal static class Presets
                 Upsert(configuration.RateLimits, Limit("per-client", Text.T("Fair use per visitor."), m));
                 return [];
             }),
+
+        new(
+            InspectBodiesId,
+            Text.N("Inspect request bodies"),
+            Text.N("Check forms, JSON, multipart forms and uploads for attacks, not only the address and the headers."),
+            Text.N("Switches on body inspection for every route that does not set its own. Only the first part of a body is inspected (64 KB unless changed); images and other binary uploads are skipped. Most attacks on forms and APIs are in the body."),
+            PresetInputs.None,
+            _ => { },
+            (_, configuration) =>
+            {
+                configuration.Settings.AttackDetection.Enabled = true;
+                configuration.Settings.AttackDetection.InspectBody = true;
+                return [];
+            }),
+
+        new(
+            "refuse-uninspectable-bodies",
+            Text.N("Refuse bodies that cannot be inspected"),
+            Text.N("For APIs that only take small JSON: a body larger than the inspection limit is refused (413) instead of partly inspected."),
+            Text.N("Tick the routes it is for; with none ticked it applies to every route that does not set its own. Body inspection is switched on for them too. Do not use it for routes that take uploads or other large bodies: those would be refused."),
+            PresetInputs.Routes,
+            _ => { },
+            (m, configuration) =>
+            {
+                if (m.SelectedRoutes.Count == 0)
+                {
+                    configuration.Settings.AttackDetection.InspectBody = true;
+                    configuration.Settings.AttackDetection.WhenBodyTooLarge = BodyTooLargeAction.Refuse;
+                    return [];
+                }
+
+                foreach (var name in m.SelectedRoutes)
+                {
+                    if (configuration.Routes.FirstOrDefault(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)) is { } route)
+                    {
+                        route.Inspection ??= new RouteInspectionOptions();
+                        route.Inspection.InspectBody = true;
+                        route.Inspection.WhenBodyTooLarge = BodyTooLargeAction.Refuse;
+                    }
+                }
+
+                return [];
+            }),
     ];
+
+    /// <summary>The preset that switches body inspection on (the dashboard links to it while inspection is off).</summary>
+    public const string InspectBodiesId = "inspect-request-bodies";
 
     public static Preset? Find(string? id) =>
         id is null ? null : All.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));

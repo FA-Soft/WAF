@@ -31,6 +31,28 @@ public class ConfigurationSecretsTests
         GatewayConfigurationJson.Parse(GatewayConfigurationJson.Serialize(configuration)).Configuration!;
 
     [Fact]
+    public void Headers_named_in_header_conditions_carry_secrets()
+    {
+        var names = ConfigurationSecrets.HeaderNames(WithSecrets());
+
+        Assert.Equal(["X-Api-Key", "X-Partner"], names.Order(StringComparer.Ordinal));
+        Assert.Contains("x-partner", names); // header names are case-insensitive
+    }
+
+    [Fact]
+    public void The_engine_never_quotes_credential_headers_or_configured_secret_headers()
+    {
+        var engine = FASoft.Waf.Engine.WafEngine.Build(WithSecrets());
+
+        foreach (var name in new[] { "Authorization", "proxy-authorization", "Cookie", "X-Api-Key", "X-Partner" })
+        {
+            Assert.Contains(name, engine.SecretHeaders);
+        }
+
+        Assert.DoesNotContain("Referer", engine.SecretHeaders);
+    }
+
+    [Fact]
     public void Header_condition_values_are_the_secrets()
     {
         var configuration = WithSecrets();

@@ -1,0 +1,33 @@
+sqlmap/1.8.4#stable (https://sqlmap.org)
+sqlmap/1.7.2#dev (http://sqlmap.org)
+Mozilla/5.00 (Nikto/2.5.0) (Evasions:None) (Test:000001)
+Mozilla/5.0 (compatible; Nmap Scripting Engine; https://nmap.org/book/nse.html)
+masscan/1.3 (https://github.com/robertdavidgraham/masscan)
+Mozilla/5.0 zgrab/0.x
+Nuclei - Open-source project (github.com/projectdiscovery/nuclei)
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/90.0.4430.85 Safari/537.36 Acunetix-Product
+Mozilla/5.0 (compatible; Netsparker)
+Mozilla/5.0 (compatible; w3af.org)
+DirBuster-1.0-RC1 (http://www.owasp.org/index.php/Category:OWASP_DirBuster_Project)
+gobuster/3.6
+WPScan v3.8.25 (https://wpscan.com/wordpress-security-scanner)
+JoomScan/0.0.7
+Havij
+Fuzz Faster U Fool v2.1.0
+feroxbuster/2.10.4
+Mozilla/5.0 (X11; Linux x86_64) Wfuzz/3.1.0
+commix/v3.9 (https://commixproject.com)
+WhatWeb/0.5.5
+ZmEu
+Morfeus Fucking Scanner
+Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 5.1; Trident/4.0) Paros/3.2.13
+Hydra
+Mozilla/5.0 (Windows NT 10.0) interactsh-client
+Mozilla/5.0 (compatible; OpenVAS-VT 21.4.4)
+Mozilla/5.0 [en] (X11, U; OpenVAS 8.0.9)
+Arachni/v1.6.1.3
+Mozilla/5.0 (compatible; Nessus)
+Jaeles - The Swiss Army knife for automated Web Application Testing
+xsstrike
+fimap.googlecode.com
+skipfish/2.10b

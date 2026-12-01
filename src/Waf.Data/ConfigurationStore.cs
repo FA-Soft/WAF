@@ -94,6 +94,40 @@ public sealed class ConfigurationStore(IDbContextFactory<ConfigDbContext> contex
             .ConfigureAwait(false);
     }
 
+    /// <summary>The upgrade notices not dismissed yet (<see cref="UpgradeNotices"/>).</summary>
+    public async Task<IReadOnlyList<string>> GetPendingNoticesAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var pending = await db.ConfigurationState.AsNoTracking()
+            .Where(s => s.Id == ConfigurationState.SingletonId)
+            .Select(s => s.PendingNotices)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return SplitNotices(pending);
+    }
+
+    /// <summary>Removes an upgrade notice; returns false when it was not pending.</summary>
+    public async Task<bool> DismissNoticeAsync(string notice, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(notice);
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        var state = await db.ConfigurationState.FirstOrDefaultAsync(s => s.Id == ConfigurationState.SingletonId, cancellationToken).ConfigureAwait(false);
+        var pending = SplitNotices(state?.PendingNotices);
+        if (state is null || !pending.Contains(notice, StringComparer.Ordinal))
+        {
+            return false;
+        }
+
+        var rest = pending.Where(n => !string.Equals(n, notice, StringComparison.Ordinal)).ToList();
+        state.PendingNotices = rest.Count == 0 ? null : string.Join(',', rest);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    private static List<string> SplitNotices(string? pending) =>
+        [.. (pending ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+
     /// <summary>Records the fingerprint of the appsettings Gateway section (after an import or dismissal).</summary>
     public async Task SetAppSettingsFingerprintAsync(string fingerprint, CancellationToken cancellationToken)
     {

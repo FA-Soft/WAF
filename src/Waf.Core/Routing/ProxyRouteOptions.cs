@@ -42,6 +42,9 @@ public sealed class ProxyRouteOptions
     /// <summary>HTTPS enforcement: redirect plain HTTP and send HSTS. Both off by default (plain HTTP routes work).</summary>
     public RouteHttpsOptions Https { get; set; } = new();
 
+    /// <summary>Body inspection for this route, where it differs from the global settings; null: as the global settings.</summary>
+    public RouteInspectionOptions? Inspection { get; set; }
+
     /// <summary>
     /// Who may open the route: when enabled, visitors must sign in as one of the listed users or a member of one of the
     /// listed teams. Off by default (the route is public).
@@ -102,6 +105,26 @@ public sealed class RouteAccessOptions
 }
 
 /// <summary>How a route enforces HTTPS.</summary>
+/// <summary>
+/// How this route's request bodies are inspected, where it differs from <c>Settings.AttackDetection</c>. Every value
+/// left empty (null) follows the global setting.
+/// </summary>
+public sealed class RouteInspectionOptions
+{
+    /// <summary>Inspect request bodies (true), do not (false), or as the global setting (null).</summary>
+    public bool? InspectBody { get; set; }
+
+    /// <summary>Largest part of a body that is inspected, in bytes; null: the global setting.</summary>
+    public int? MaxBodyBytes { get; set; }
+
+    /// <summary>What happens to a larger body; null: the global setting.</summary>
+    public FASoft.Waf.Core.Configuration.BodyTooLargeAction? WhenBodyTooLarge { get; set; }
+
+    /// <summary>True when nothing is set: the route follows the global settings.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsEmpty => InspectBody is null && MaxBodyBytes is null && WhenBodyTooLarge is null;
+}
+
 public sealed class RouteHttpsOptions
 {
     /// <summary>

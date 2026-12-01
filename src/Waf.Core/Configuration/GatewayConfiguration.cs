@@ -10,8 +10,32 @@ namespace FASoft.Waf.Core.Configuration;
 /// <remarks>Listener ports are host settings (<c>Gateway:Endpoints</c>) and not part of this model.</remarks>
 public sealed class GatewayConfiguration
 {
-    /// <summary>The schema version this code reads and writes.</summary>
-    public const int CurrentSchemaVersion = 1;
+    /// <summary>
+    /// The schema version this code writes. Version 2 (step 64) added the attack categories with a mode; a version-1
+    /// configuration is upgraded when it is read (<see cref="Upgrade"/>).
+    /// </summary>
+    public const int CurrentSchemaVersion = 2;
+
+    /// <summary>
+    /// Brings a configuration of an older schema version up to <see cref="CurrentSchemaVersion"/>: version 1 did not
+    /// know the attack categories of step 64, so an installation from before starts them in "log only", to be switched
+    /// to blocking after a look at the request log. Returns true when something was upgraded.
+    /// </summary>
+    public bool Upgrade()
+    {
+        if (SchemaVersion != 1)
+        {
+            return false;
+        }
+
+        foreach (var category in AttackDetectionSettings.ModeCategories)
+        {
+            Settings.AttackDetection.SetMode(category, DetectionMode.LogOnly);
+        }
+
+        SchemaVersion = CurrentSchemaVersion;
+        return true;
+    }
 
     /// <summary>Optional reference to the JSON schema, for editor validation and completion.</summary>
     [JsonPropertyName("$schema")]

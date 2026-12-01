@@ -100,6 +100,11 @@ public static class GatewayConfigurationValidator
             errors.Add($"Settings.AttackDetection.MaxBodyBytes must be between 1 and {MaxInspectedBodyBytes} (10 MB; was {detection.MaxBodyBytes}).");
         }
 
+        if (!Enum.IsDefined(detection.WhenBodyTooLarge))
+        {
+            errors.Add("Settings.AttackDetection.WhenBodyTooLarge must be InspectFirstPart, Refuse or LogOnly.");
+        }
+
         for (var i = 0; i < detection.Exclusions.Count; i++)
         {
             var exclusion = detection.Exclusions[i];

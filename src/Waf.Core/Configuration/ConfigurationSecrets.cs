@@ -36,6 +36,17 @@ public static class ConfigurationSecrets
         return count;
     }
 
+    /// <summary>
+    /// The headers whose values are secrets in <paramref name="configuration"/>: every header named in a header condition
+    /// of a rule or rate limit (an API key header, for example).
+    /// </summary>
+    public static IReadOnlySet<string> HeaderNames(GatewayConfiguration configuration) =>
+        SecretConditions(configuration)
+            .Select(c => c.Condition.HeaderName)
+            .OfType<string>()
+            .Where(name => name.Length > 0)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>True when <paramref name="configuration"/> still contains placeholders.</summary>
     public static bool HasPlaceholders(GatewayConfiguration configuration) =>
         SecretConditions(configuration).Any(c => c.Condition.Values.Contains(Placeholder));

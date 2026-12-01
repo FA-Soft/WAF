@@ -208,6 +208,32 @@ public sealed class ConfigurationState
     /// the source of truth; a different fingerprint means appsettings was edited since and is not applied.
     /// </summary>
     public string? AppSettingsFingerprint { get; set; }
+
+    /// <summary>
+    /// Notices about a change of behaviour in an update, shown on the dashboard until an administrator dismisses them:
+    /// their ids (<see cref="UpgradeNotices"/>), separated by commas. A migration adds an id to existing installations
+    /// only, so a new installation never shows it.
+    /// </summary>
+    public string? PendingNotices { get; set; }
+}
+
+/// <summary>The notices of <see cref="ConfigurationState.PendingNotices"/>.</summary>
+public static class UpgradeNotices
+{
+    /// <summary>Attack detection inspects every request header and every cookie for every category (step 61).</summary>
+    public const string AllHeadersInspected = "all-headers-inspected";
+
+    /// <summary>
+    /// Request bodies are not inspected (body inspection was off by default before step 63): shown while the running
+    /// configuration keeps it off, with a link to the preset that switches it on.
+    /// </summary>
+    public const string BodyInspectionOff = "body-inspection-off";
+
+    /// <summary>
+    /// The attack checks of step 64 (JNDI, template injection, NoSQL, header injection, XXE, deserialization) only log on
+    /// an installation from before: shown while one of them is in "log only" mode, with a link to switch them to blocking.
+    /// </summary>
+    public const string NewChecksLogOnly = "new-checks-log-only";
 }
 
 /// <summary>Used by <c>dotnet ef</c> to create migrations; not used at runtime.</summary>

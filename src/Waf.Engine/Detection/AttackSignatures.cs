@@ -98,12 +98,144 @@ public static class AttackSignatures
             @"/bin/(ba|z|da|k)?sh\b|/dev/(tcp|udp)/|\bcmd(\.exe)?\s*/[ck]\b|\bpowershell(\.exe)?\s+-(e|enc|encodedcommand|c|command|nop|w)\b|\$\{ifs\}|\bnc\s+-[a-z]*e\b",
             "Shell binaries, reverse-shell devices or encoded PowerShell."),
 
+        // ---- JNDI / Log4Shell (step 64). Lookups that only produce text are resolved first (InputNormalizer). ----
+        new("jndi-lookup", AttackCategory.JndiInjection,
+            @"\$\{\s*jndi\s*:",
+            "JNDI lookup (Log4Shell, CVE-2021-44228): ${jndi:ldap://…}, also when hidden with ${lower:j} or ${::-j}."),
+        new("jndi-base64-lookup", AttackCategory.JndiInjection,
+            @"\$\{\s*base64\s*:\s*[a-z0-9+/=]{8,}\s*\}",
+            "Log4j base64 lookup that decodes to a hidden payload."),
+
+        // ---- Server-side template injection (step 64) ----
+        new("ssti-expression", AttackCategory.TemplateInjection,
+            @"(\{\{|\$\{|#\{|\[\[|<%=?|@\()\s*[0-9'""]+\s*[*+/-]\s*[0-9'""]+\s*(\}\}|\}|\]\]|%>|\))",
+            "A template expression that computes something, e.g. {{7*7}}, ${7*7}, <%= 7*7 %>: the classic probe."),
+        new("ssti-object-access", AttackCategory.TemplateInjection,
+            @"\b__(class|globals|builtins|subclasses|mro|init|import|base)__\b|\{\{\s*(config|self|request|lipsum|cycler|joiner|namespace|settings|app|range)\b[^}]*(\.|\[|\||\()|\{%\s*(import|include|extends|debug|macro)\b|\{\{[^}]*(\.\s*(class|mro|subclasses|base|iteritems|getclass|touppercase)\s*[(.\[]|\bdump\s*\(|\bconfig\.)|\{%[^%]*\bconfig\.",
+            "Template access to the interpreter's objects (__class__, {{config.items()}}, {{self.__init__}}) or file includes."),
+        new("ssti-method-call", AttackCategory.TemplateInjection,
+            @"[$#]\{[^}]*(\.\s*(getclass|forname|getruntime|getmethod|newinstance|invoke)\s*\(|\bruntime\b|java\.lang\.|processbuilder)|\bt\s*\(\s*java\.lang|freemarker\.template\.utility\.execute|<#assign\b|\$class\.inspect|#set\s*\(\s*\$",
+            "Template expression calling into the runtime (Java EL, Spring, FreeMarker, Velocity)."),
+
+        // ---- NoSQL injection (step 64) ----
+        new("nosql-operator-name", AttackCategory.NoSqlInjection,
+            @"\[\s*\$(ne|eq|gt|gte|lt|lte|in|nin|regex|where|exists|expr|or|and|not|nor|elemmatch|function|accumulator)\s*\]",
+            "MongoDB operator in a parameter name, e.g. user[$ne]=x or password[$regex]=.*"),
+        new("nosql-operator-key", AttackCategory.NoSqlInjection,
+            @"^\$(ne|gt|gte|lt|lte|nin|regex|where|exists|expr|elemmatch|function|accumulator)$|(^|[{,\s'""])\$(ne|gt|gte|lt|lte|nin|regex|where|exists|expr|function|accumulator)['""]?\s*:|[{,'""]\s*\$(or|and|nor)\s*:\s*\[",
+            "MongoDB operator as a JSON key or in injected query text, e.g. {\"$gt\": \"\"} or , $where: '1 == 1'."),
+        new("nosql-where-javascript", AttackCategory.NoSqlInjection,
+            @"['""\d]\s*;\s*(return\s*\(?\s*(true|1)\b|while\s*\(\s*true|it\s*=\s*new\s+date)|\bthis\.[a-z_]+\.(match|length)\b|\bdb\.[a-z_]+\.(find|drop|insert|remove)\s*\(|\|\|\s*(\d+)\s*==\s*\d+\b",
+            "JavaScript for a MongoDB $where clause, e.g. '; return true; or this.password.match(…)."),
+
+        // ---- XML external entities (step 64) ----
+        new("xxe-entity", AttackCategory.XmlExternalEntity,
+            @"<!entity\s+(%\s*)?[a-z0-9_.:-]+\s+(system|public)\b|<!entity\s+%|<!doctype[^>]*\[\s*<!(entity|element)",
+            "XML entity declaration: external (SYSTEM/PUBLIC), a parameter entity, or a DOCTYPE with its own entities."),
+        new("xxe-xinclude", AttackCategory.XmlExternalEntity,
+            @"<\s*xi\s*:\s*include\b|xmlns\s*:\s*xi\s*=",
+            "XInclude, which makes an XML parser read another file."),
+
+        // ---- Deserialization (step 64) ----
+        new("deser-java", AttackCategory.Deserialization,
+            // Distinctive class names only (not the full package), to keep the combined pattern small.
+            @"(^|[^a-z0-9+/])ro0ab|(^|[^0-9a-f])aced0005|\.(processbuilder|eventhandler|jdbcrowsetimpl|jndiconverter|jndiconnectionsource|scriptenginemanager|urlclassloader)\b|collections\d?\.functors|\bserialization\s*=\s*['""]custom['""]",
+            "Java serialized object (rO0AB…, aced0005…) or a known gadget class."),
+        new("deser-dotnet", AttackCategory.Deserialization,
+            @"\b(objectdataprovider|assemblyinstaller|workflowdesigner|xamlreader|objectstateformatter|losformatter|typeconfusedelegate|activitysurrogateselector)\b|diagnostics\.process\s*,|d/////aqa{9}m",
+            ".NET gadget type (ObjectDataProvider, AssemblyInstaller, …) or a BinaryFormatter stream (…AAAAD/////AQAAAAAAAAAM…, also inside a ViewState)."),
+        new("deser-php", AttackCategory.Deserialization,
+            // Backslashes of namespaces (Monolog\Handler) are slashes after normalizing.
+            @"(^|[;{\s])[oc]:\d+:""[a-z_/][a-z0-9_/]*"":\d+:\{",
+            "PHP serialized object, e.g. O:8:\"stdClass\":1:{…}."),
+        new("deser-yaml-node", AttackCategory.Deserialization,
+            @"!!python/(object|name|module)|!!(javax|java)\.|!ruby/(object|hash|struct)|_\$\$nd_func\$\$_",
+            "YAML tag that builds an object (!!python/object, !!javax.script…, !ruby/object) or a node-serialize function."),
+
         // ---- Bad user agents ----
         new("ua-attack-tool", AttackCategory.BadUserAgent,
             @"\b(sqlmap|nikto|nmap|masscan|zgrab|nuclei|acunetix|netsparker|w3af|dirbuster|dirb|gobuster|wpscan|joomscan|havij|fimap|nessus|openvas|arachni|skipfish|wfuzz|ffuf|feroxbuster|commix|jaeles|xsstrike|whatweb|zmeu|morfeus|paros|webinspect|appscan|hydra|medusa|interactsh)\b",
             "User-Agent of a known attack or vulnerability-scanning tool."),
     ];
 
-    internal static Regex Compile(string pattern) =>
-        new(pattern, RegexOptions.NonBacktracking | RegexOptions.CultureInvariant);
+    /// <summary>
+    /// Checked only on the file names of uploads (multipart file parts), not on other values: <c>/index.php</c> in a URL
+    /// is ordinary, an uploaded <c>shell.php</c> is a web shell. Matches the extensions a web server runs as code, also
+    /// as a double extension (<c>image.php.jpg</c>) or followed by a null byte, <c>;</c> or <c>::$DATA</c> (IIS). Server
+    /// configuration files (<c>.htaccess</c>, <c>web.config</c>) are already caught by <c>traversal-sensitive-file</c>,
+    /// which every file name goes through first. Executables for a computer (<c>.exe</c>, <c>.sh</c>) are not matched:
+    /// a web server does not run them, and file-sharing sites take them.
+    /// </summary>
+    public static AttackSignature UploadScriptFileName { get; } = new("upload-script-filename", AttackCategory.PathTraversal,
+        @"\.(php[3-8]?|phtml|pht|phar|phps|asp|aspx|ascx|ashx|asmx|asa|axd|cer|jsp|jspx|jspf|cfm|cfc|cgi|pl|shtml)(\.|$|[\s;:\x00])",
+        "Upload with a name a web server would run as code (shell.php, image.php.jpg).");
+
+    /// <summary>Most patterns kept in <see cref="Compiled"/>: the signatures, their categories and a few combinations.</summary>
+    private const int MaxCompiled = 256;
+
+    /// <summary>
+    /// Compiled patterns, shared by every detector: the signatures never change, and compiling them costs tens of
+    /// milliseconds each, so a new engine (after every configuration change) reuses them. A <see cref="Regex"/> is
+    /// immutable and safe to use from many threads.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Regex> Compiled = new(StringComparer.Ordinal);
+
+    internal static Regex Compile(string pattern)
+    {
+        if (Compiled.TryGetValue(pattern, out var regex))
+        {
+            return regex;
+        }
+
+        if (Compiled.Count >= MaxCompiled)
+        {
+            Compiled.Clear(); // many different category combinations: start over rather than grow
+        }
+
+        return Compiled.GetOrAdd(pattern, p => new Regex(p, RegexOptions.NonBacktracking | RegexOptions.CultureInvariant));
+    }
+
+    /// <summary>The .NET setting for the largest automaton the non-backtracking engine builds (default 10,000 nodes).</summary>
+    internal const string AutomatonLimitSetting = "REGEX_NONBACKTRACKING_MAX_AUTOMATA_SIZE";
+
+    /// <summary>The limit set when the process has none of its own: room for every signature in one pattern.</summary>
+    internal const int AutomatonLimit = 40_000;
+
+    /// <summary>
+    /// Raises the non-backtracking engine's automaton limit (a .NET runtime setting) unless the process set one itself.
+    /// All signatures together (since step 64) need about 15,000 nodes: one combined pattern scans a clean value once,
+    /// where the split fallback of <see cref="CompileCombined"/> would scan it twice (measured: +48% detection time).
+    /// Matching stays linear in the input; only the fixed signatures can grow the automaton.
+    /// </summary>
+    internal static void EnsureAutomatonLimit()
+    {
+        if (AppContext.GetData(AutomatonLimitSetting) is null)
+        {
+            AppContext.SetData(AutomatonLimitSetting, AutomatonLimit);
+        }
+    }
+
+    /// <summary>
+    /// One pattern matching any of <paramref name="patterns"/>, or as few as possible when one would be larger than the
+    /// non-backtracking engine allows (its automaton limit): the list is split in halves until each part compiles. A
+    /// value matches none of the signatures when it matches none of the returned patterns.
+    /// </summary>
+    internal static IReadOnlyList<Regex> CompileCombined(IReadOnlyList<string> patterns)
+    {
+        EnsureAutomatonLimit();
+        if (patterns.Count == 0)
+        {
+            return [];
+        }
+
+        try
+        {
+            return [Compile(string.Join('|', patterns.Select(p => $"(?:{p})")))];
+        }
+        catch (NotSupportedException) when (patterns.Count > 1)
+        {
+            var half = patterns.Count / 2;
+            return [.. CompileCombined([.. patterns.Take(half)]), .. CompileCombined([.. patterns.Skip(half)])];
+        }
+    }
 }

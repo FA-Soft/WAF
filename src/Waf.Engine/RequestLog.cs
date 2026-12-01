@@ -6,7 +6,7 @@ public enum RequestAction
     /// <summary>Forwarded to a backend.</summary>
     Forwarded,
 
-    /// <summary>Rejected by a rule or by attack detection (403).</summary>
+    /// <summary>Rejected by a rule or by attack detection (403), or because the body was too large to inspect (413).</summary>
     Blocked,
 
     /// <summary>Rejected by a rate limit (429).</summary>

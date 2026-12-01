@@ -72,6 +72,7 @@ public static class AuditActions
     public const string BackupDownloaded = "backup.downloaded";
     public const string ConfigDownloaded = "config.downloaded";
     public const string AppSettingsDismissed = "appsettings.dismissed";
+    public const string NoticeDismissed = "notice.dismissed";
     public const string LogsCleaned = "logs.cleaned";
     public const string SignedIn = "signin.succeeded";
     public const string SignedInWithRecoveryCode = "signin.recovery-code";

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Detection quality: runs the attack and normal-traffic corpus (Corpus/) through the attack detector, writes a Markdown
+    report and compares the numbers with baseline.json (docs/detection.md).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Waf.Core/Waf.Core.csproj" />
+    <ProjectReference Include="../../src/Waf.Engine/Waf.Engine.csproj" />
+    <ProjectReference Include="../../src/Waf.Proxy/Waf.Proxy.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,21 @@
+const total = items.reduce((a, b) => a + b, 0);
+for (int i = 0; i < count; i++) { sum += values[i]; }
+if (x > 0 && y < 10) { return true; }
+var name = user?.Name ?? "unknown";
+def greet(name): return f"Hello {name}"
+SELECT name, price FROM products WHERE price < 10
+import os
+git commit -m "Fix the login page"
+npm install --save-dev typescript
+docker run -p 8080:80 nginx
+x = [1, 2, 3]; y = x.map(n => n * 2)
+public static void Main(string[] args)
+let s = `Hello ${name}`;
+a ?? b
+list.Where(x => x.Active).Select(x => x.Id)
+console.log("done");
+Math.max(a, b)
+return a == b ? c : d;
+#include <stdio.h>
+SELECT * FROM table
+echo "hello"

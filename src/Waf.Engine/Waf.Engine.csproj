@@ -8,4 +8,9 @@
     <ProjectReference Include="../Waf.Core/Waf.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The body parsers (multipart, content sniffing) are tested directly. -->
+    <InternalsVisibleTo Include="Waf.UnitTests" />
+  </ItemGroup>
+
 </Project>

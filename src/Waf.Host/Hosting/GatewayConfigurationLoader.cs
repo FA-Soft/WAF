@@ -80,6 +80,7 @@ internal static class GatewayConfigurationLoader
             if (int.TryParse(schemaVersion, System.Globalization.CultureInfo.InvariantCulture, out var version))
             {
                 result.SchemaVersion = version;
+                result.Upgrade(); // an appsettings section written for schema version 1
             }
             else
             {

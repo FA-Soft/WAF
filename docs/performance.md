@@ -9,9 +9,10 @@ request, including the hop to the backend.
 
 | Scenario | Request | Expected answer |
 |---|---|---|
-| GET, clean | `GET /api/items/42?sort=name&page=2&q=blue+shoes`, browser-like headers; the backend answers with 1 KB of JSON | 200, forwarded |
+| GET, clean | `GET /api/items/42?sort=name&page=2&q=blue+shoes`, the 16 headers Chrome sends (with cookies and a referer, all inspected by attack detection; the results below, from before step 61, were measured with 3); the backend answers with 1 KB of JSON | 200, forwarded |
 | POST, 2 KB JSON | `POST /api/items` with a 2 KB JSON body, inspected by attack detection | 200, forwarded |
 | GET, SQL injection | `GET /api/items?id=1' OR '1'='1`; blocked by attack detection, never reaches the backend | 403 |
+| POST, 1 MB upload | `POST /api/upload` with 1 MB of text (`application/octet-stream`); the first 64 KB is inspected, the rest is forwarded without being held in memory (`--upload-mb` sets another size). Added in step 63 | 200, forwarded |
 
 Each scenario also runs directly against the backend: the difference is the cost of the gateway. Any other answer
 counts as an error.
@@ -72,6 +73,32 @@ One connection, 10 s per scenario after 3 s warm-up. This shows the latency the 
 - **CPU:** `waf-loadtest` also reports the gateway's CPU time. On a machine with many cores it mostly shows .NET's
   thread pool spinning while it waits for work: even the single-connection run showed more than 2 cores busy. So it
   is left out of the tables; compare throughput and latency instead.
+
+### Large uploads and memory: 2026-12-01, same desktop, framework-dependent build
+
+Step 63 added the upload scenario to check that memory stays bounded: the gateway reads at most `MaxBodyBytes` of a body
+(plus one byte, to tell whether it is longer) into memory, and the rest spills to a temporary file while the body is
+forwarded. Measured with `waf-loadtest serve` and `run --scenario upload` against `WafGateway.dll` from a Release build
+(not the single-file package, so absolute numbers are lower than above), each size on a freshly started gateway:
+
+| Uploads | Connections | Requests/s | p50 ms | p99 ms | Errors | Gateway memory, peak |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 MB | 32 | 568 | 53.6 | 112.9 | 0 | 405 MB |
+| 8 MB | 32 | 103 | 302.5 | 485.5 | 0 | 344 MB |
+| 1 MB | 128 | 554 | 225.2 | 415.8 | 0 | 599 MB |
+
+**What these numbers say:**
+
+- **Memory does not grow with the body size.** Eight times larger bodies used *less* memory (fewer requests per second,
+  so less garbage). If bodies were held in memory, 32 bodies of 8 MB alone would have added about 250 MB.
+- **More connections at once use more memory**, about 2 MB per extra connection here: the server garbage collector
+  grows its heaps with the allocation rate, and every connection has its own buffers. On a Raspberry Pi the
+  workstation collector keeps this much lower; `install.sh --memory-max` caps it.
+- **Throughput** is about 560 MB/s of uploads through the gateway, with the load generator and the backend on the same
+  machine.
+
+The whole suite on the same build (all scenarios, 32 connections, 10 s each): clean GET 11,410/s, 2 KB JSON POST
+12,812/s, blocked SQL injection 63,699/s, 1 MB upload 591/s, no errors; gateway memory 237 MB after start, peak 448 MB.
 
 ### Linux (CI)
 

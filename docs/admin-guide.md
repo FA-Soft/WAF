@@ -102,7 +102,9 @@ The dashboard also shows the active configuration version and who made it, your 
 detection in plain language, the counters of the request log and of the traffic counts (requests counted per second
 for the performance dashboard), and warnings: certificates that expire within 30 days,
 dropped log entries or counts, two-factor sign-in still off, a route running on its failover backend, a target that is not
-found, or an `appsettings.json` that was edited after the first start.
+found, or an `appsettings.json` that was edited after the first start. After an update that changes what the
+firewall blocks, a notice says so once (for example "Attack detection now inspects every request header"), with links
+to the request log, until you dismiss it; a new installation does not get it.
 
 ## 4. Put a site behind the gateway
 
@@ -246,12 +248,14 @@ The quickest start is **Templates and presets**:
 
 | Preset | What it does |
 |---|---|
-| **Block common attacks** | Switches on every attack detector (SQL injection, cross-site scripting, path traversal, command injection, attack tools) and blocks probes for hidden files and unusual methods. |
+| **Block common attacks** | Switches on every attack detector (SQL injection, cross-site scripting, path traversal, command injection, attack tools), sets the newer checks (Log4Shell/JNDI, template injection, NoSQL injection, header injection, XML external entities, unsafe deserialization) to blocking, and blocks probes for hidden files and unusual methods. |
 | **Lock a path to your IP addresses** | Only your addresses may open a path such as `/admin`; everyone else gets `403`. |
 | **Allow only some countries** | Only visitors from the countries you choose (for example BE, NL) may open a path or the whole site; needs [client locations](#10-client-locations). |
 | **Block anonymous proxies** | Refuses addresses known as proxies, VPNs or anonymizers; needs client locations. |
 | **Protect a login page** | Limits login attempts (POST to the login path) per client address. |
 | **Limit requests per client** | A fair number of requests per minute per client address, against aggressive bots. |
+| **Inspect request bodies** | Switches on body inspection: forms, JSON, multipart forms and uploads are checked for attacks too. |
+| **Refuse bodies that cannot be inspected** | For APIs that only take small JSON: a body larger than the inspection limit gets `413` instead of being partly inspected; on the routes you tick, or everywhere. |
 
 A preset first shows a preview of exactly what it will change; applying it twice changes nothing. Templates open the
 route, rule or rate-limit editor pre-filled for common cases.
@@ -273,8 +277,14 @@ addresses and ranges, one per line.
 **Rate limits** allow a number of requests per time window, counted per client address, per client and route, or for a
 whole route. Clients over the limit get `429` until they slow down.
 
-**Attack detection** (on the Rules page) can be switched off per category. **Inspect request bodies** also checks form
-posts and JSON (up to 64 KB); it costs some time per request, so switch it on where the site takes input.
+**Attack detection** can be switched off per category. The checks added in step 64 (Log4Shell/JNDI, template injection, NoSQL injection, header injection, XML external entities and unsafe deserialization) can also be set to **log only**. On an installation from before that update they start in log only: they show up in the request log as "would block", the dashboard says "New attack checks are in test mode", and the **Block common attacks** preset switches them to blocking once the log shows no unwanted matches. It also checks request bodies (forms, JSON, multipart forms and
+uploads, up to 64 KB): on by default for new installations. An installation from before step 63 keeps its setting; while
+bodies are not inspected there, the dashboard says so and links to the **Inspect request bodies** preset. Each route has
+its own **Inspection** section in the route editor: body inspection as the global setting, on or off (off for a route
+that only takes uploads or streams), its own largest size, and what happens to a larger body: inspect the first part
+and forward it (the default), **refuse it** with `413` (for an API that only takes small JSON), or inspect the first
+part, forward and **log** it. Refusals show in the request log as blocked (413) and on the Performance page as "Refused:
+body too large to inspect"; logged ones as "body partly inspected".
 
 **Try before you enforce.** Mark a new rule or rate limit **Detection only**, or switch the whole firewall to detection
 only, and watch the request log for "would be blocked" entries for a while. Then switch enforcement on.

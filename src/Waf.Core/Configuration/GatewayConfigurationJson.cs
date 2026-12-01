@@ -66,6 +66,8 @@ public static partial class GatewayConfigurationJson
             return new ConfigurationParseResult(null, ["The configuration is empty (null)."]);
         }
 
+        // An older schema version (a stored version, a backup or an export from before) is brought up to date.
+        configuration.Upgrade();
         return new ConfigurationParseResult(configuration, GatewayConfigurationValidator.Validate(configuration));
     }
 

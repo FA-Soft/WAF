@@ -2,7 +2,7 @@ namespace FASoft.Waf.Core.Configuration;
 
 /// <summary>
 /// Built-in detection of common attack payloads (SQL injection, XSS, path traversal, command injection,
-/// scanner user agents) in the path, query string, selected headers and optionally the body.
+/// scanner user agents) in the path, query string, every request header (cookie by cookie) and optionally the body.
 /// </summary>
 public sealed class AttackDetectionSettings
 {
@@ -24,20 +24,96 @@ public sealed class AttackDetectionSettings
     /// <summary>Block known attack and scanner tools by User-Agent (e.g. sqlmap, nikto).</summary>
     public bool BadUserAgents { get; set; } = true;
 
-    /// <summary>
-    /// Also inspect request bodies (form fields, JSON string values, plain text). Off by default because it
-    /// costs time and memory per request.
-    /// </summary>
-    public bool InspectBody { get; set; }
+    // The categories added in step 64 have a mode instead of a switch: an installation from before starts them in
+    // "log only" (see GatewayConfiguration.Upgrade), a new one blocks.
 
-    /// <summary>Largest part of a body that is inspected, in bytes; anything beyond is not inspected.</summary>
+    /// <summary>Log4Shell and other JNDI lookups (<c>${jndi:ldap://…}</c>, also obfuscated).</summary>
+    public DetectionMode JndiInjection { get; set; } = DetectionMode.Block;
+
+    /// <summary>Server-side template injection (<c>{{7*7}}</c>, <c>__class__</c>, <c>${…getClass()}</c>).</summary>
+    public DetectionMode TemplateInjection { get; set; } = DetectionMode.Block;
+
+    /// <summary>NoSQL (MongoDB) operator injection (<c>user[$ne]=</c>, <c>{"$where": …}</c>).</summary>
+    public DetectionMode NoSqlInjection { get; set; } = DetectionMode.Block;
+
+    /// <summary>CRLF / header injection: a line break followed by a header (<c>%0d%0aSet-Cookie:</c>).</summary>
+    public DetectionMode HeaderInjection { get; set; } = DetectionMode.Block;
+
+    /// <summary>XML external entities and XInclude (<c>&lt;!ENTITY x SYSTEM "file:///etc/passwd"&gt;</c>).</summary>
+    public DetectionMode XmlExternalEntity { get; set; } = DetectionMode.Block;
+
+    /// <summary>Serialized objects and gadget types (Java, .NET, PHP, YAML, Node).</summary>
+    public DetectionMode Deserialization { get; set; } = DetectionMode.Block;
+
+    /// <summary>The mode of a category: <see cref="DetectionMode.Block"/> or <see cref="DetectionMode.Off"/> for the switches.</summary>
+    public DetectionMode ModeOf(AttackCategory category) => category switch
+    {
+        AttackCategory.SqlInjection => SqlInjection ? DetectionMode.Block : DetectionMode.Off,
+        AttackCategory.CrossSiteScripting => CrossSiteScripting ? DetectionMode.Block : DetectionMode.Off,
+        AttackCategory.PathTraversal => PathTraversal ? DetectionMode.Block : DetectionMode.Off,
+        AttackCategory.CommandInjection => CommandInjection ? DetectionMode.Block : DetectionMode.Off,
+        AttackCategory.BadUserAgent => BadUserAgents ? DetectionMode.Block : DetectionMode.Off,
+        AttackCategory.JndiInjection => JndiInjection,
+        AttackCategory.TemplateInjection => TemplateInjection,
+        AttackCategory.NoSqlInjection => NoSqlInjection,
+        AttackCategory.HeaderInjection => HeaderInjection,
+        AttackCategory.XmlExternalEntity => XmlExternalEntity,
+        AttackCategory.Deserialization => Deserialization,
+        _ => DetectionMode.Off,
+    };
+
+    /// <summary>The categories that have a <see cref="DetectionMode"/> (added in step 64).</summary>
+    public static IReadOnlyList<AttackCategory> ModeCategories { get; } =
+    [
+        AttackCategory.JndiInjection, AttackCategory.TemplateInjection, AttackCategory.NoSqlInjection,
+        AttackCategory.HeaderInjection, AttackCategory.XmlExternalEntity, AttackCategory.Deserialization,
+    ];
+
+    /// <summary>Sets the mode of one of <see cref="ModeCategories"/>.</summary>
+    public void SetMode(AttackCategory category, DetectionMode mode)
+    {
+        switch (category)
+        {
+            case AttackCategory.JndiInjection: JndiInjection = mode; break;
+            case AttackCategory.TemplateInjection: TemplateInjection = mode; break;
+            case AttackCategory.NoSqlInjection: NoSqlInjection = mode; break;
+            case AttackCategory.HeaderInjection: HeaderInjection = mode; break;
+            case AttackCategory.XmlExternalEntity: XmlExternalEntity = mode; break;
+            case AttackCategory.Deserialization: Deserialization = mode; break;
+            default: throw new ArgumentOutOfRangeException(nameof(category), category, "This category is switched on or off, it has no mode.");
+        }
+    }
+
+    /// <summary>
+    /// Also inspect request bodies (form fields, JSON, multipart forms and uploads, text). On by default since step 63;
+    /// a configuration stored before keeps its own value. Routes can override it (<c>Inspection</c> of a route).
+    /// </summary>
+    public bool InspectBody { get; set; } = true;
+
+    /// <summary>Largest part of a body that is inspected, in bytes (after decompression); see <see cref="WhenBodyTooLarge"/>.</summary>
     public int MaxBodyBytes { get; set; } = DefaultMaxBodyBytes;
 
     /// <summary>Default for <see cref="MaxBodyBytes"/>: 64 KB.</summary>
     public const int DefaultMaxBodyBytes = 64 * 1024;
 
+    /// <summary>What happens to a body larger than <see cref="MaxBodyBytes"/>. Routes can override it.</summary>
+    public BodyTooLargeAction WhenBodyTooLarge { get; set; } = BodyTooLargeAction.InspectFirstPart;
+
     /// <summary>Places where detection is switched off, e.g. to allow a known false positive.</summary>
     public IList<DetectionExclusion> Exclusions { get; } = [];
+}
+
+/// <summary>What happens to a request body larger than the inspection limit.</summary>
+public enum BodyTooLargeAction
+{
+    /// <summary>Inspect the first part (up to the limit) and forward the request; the rest is not inspected.</summary>
+    InspectFirstPart,
+
+    /// <summary>Refuse the request with 413: nothing that was not inspected reaches the backend.</summary>
+    Refuse,
+
+    /// <summary>Inspect the first part, forward the request and record in the request log that the rest was not inspected.</summary>
+    LogOnly,
 }
 
 /// <summary>Turns detection off for matching requests, for all or some categories.</summary>
@@ -64,4 +140,23 @@ public enum AttackCategory
     PathTraversal,
     CommandInjection,
     BadUserAgent,
+    JndiInjection,
+    TemplateInjection,
+    NoSqlInjection,
+    HeaderInjection,
+    XmlExternalEntity,
+    Deserialization,
+}
+
+/// <summary>What attack detection does with a category.</summary>
+public enum DetectionMode
+{
+    /// <summary>Block the request (403).</summary>
+    Block,
+
+    /// <summary>Only record the finding ("would be blocked"); the request is let through.</summary>
+    LogOnly,
+
+    /// <summary>Do not look for this category.</summary>
+    Off,
 }

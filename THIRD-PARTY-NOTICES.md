@@ -28,6 +28,14 @@ The .NET runtime and ASP.NET Core contain third-party code of their own; their n
 
 SQLite is in the public domain: <https://sqlite.org/copyright.html>.
 
+## Test data (not in the release packages)
+
+The detection tests (`tests/Waf.DetectionTests/Corpus/patt/`) use payload lists from
+[PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings), unchanged, under the MIT License
+(Copyright (c) 2019 Swissky; full text in `tests/Waf.DetectionTests/Corpus/patt/LICENSE.txt`). They are only used to
+measure detection and are not part of any package. The CI job *GoTestWAF scan* runs the
+[GoTestWAF](https://github.com/wallarm/gotestwaf) Docker image (MIT, Wallarm) as a tool; nothing of it is included.
+
 ## MIT License
 
 Applies to the components marked MIT above, with the copyright holder named for each.

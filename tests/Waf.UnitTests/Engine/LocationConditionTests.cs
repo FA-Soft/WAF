@@ -106,5 +106,6 @@ public class LocationConditionTests
         public string Method => "GET";
         public string? RouteName => null;
         public string? GetHeader(string name) => null;
+        public IEnumerable<KeyValuePair<string, string>> Headers => [];
     }
 }

@@ -28,6 +28,9 @@ public sealed partial class WafMiddleware(
     /// <summary>Body of 429 responses (in English; visitors get it in their language).</summary>
     public const string TooManyRequestsMessage = "Too many requests. Please slow down.";
 
+    /// <summary>Body of 413 responses, when a route refuses bodies larger than its inspection limit.</summary>
+    public const string BodyTooLargeMessage = "Request too large. The web application firewall cannot inspect a body of this size.";
+
     public async Task InvokeAsync(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -116,26 +119,55 @@ public sealed partial class WafMiddleware(
             Publish(request, WafEventKind.RateLimitDetected, rate.RuleName!, StatusCodes.Status200OK);
         }
 
-        // 3. Attack detection.
-        if (!engine.Detector.IsEnabled)
+        // 3. Attack detection (nothing to do when every category is off or excluded for this request).
+        if (!engine.Detector.InspectsAnything(request))
         {
             return true;
         }
 
-        var body = engine.Detector.Settings.InspectBody && MayHaveBody(context.Request)
-            ? await RequestBodyReader.ReadAsync(context.Request, engine.Detector.Settings.MaxBodyBytes, context.RequestAborted).ConfigureAwait(false)
+        // The body, by the route's settings (or the global ones).
+        var policy = engine.BodyPolicyFor(request.RouteName);
+        var body = policy.InspectBody && MayHaveBody(context.Request)
+            ? await RequestBodyReader.ReadAsync(context.Request, policy.MaxBodyBytes, context.RequestAborted).ConfigureAwait(false)
             : null;
 
-        var finding = engine.Detector.Inspect(request, body);
+        if (body is not null && policy.WhenBodyTooLarge != BodyTooLargeAction.InspectFirstPart && AttackDetector.IsTooLarge(body, policy.MaxBodyBytes))
+        {
+            var tooLarge = string.Create(CultureInfo.InvariantCulture, $"Body larger than the inspection limit of {policy.MaxBodyBytes:N0} bytes.");
+            if (policy.WhenBodyTooLarge == BodyTooLargeAction.LogOnly)
+            {
+                Publish(request, WafEventKind.BodyTooLargeLogged, BodyInspectionPolicy.RuleName, StatusCodes.Status200OK, tooLarge + " Only that part was inspected.");
+            }
+            else if (engine.DetectionOnly)
+            {
+                Publish(request, WafEventKind.BodyTooLargeDetected, BodyInspectionPolicy.RuleName, StatusCodes.Status200OK, tooLarge);
+            }
+            else
+            {
+                Publish(request, WafEventKind.BodyTooLarge, BodyInspectionPolicy.RuleName, StatusCodes.Status413PayloadTooLarge, tooLarge);
+                context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+                await VisitorTexts.WritePlainAsync(context, BodyTooLargeMessage).ConfigureAwait(false);
+                return false;
+            }
+        }
+
+        var finding = engine.Detector.Inspect(request, body, policy);
         if (finding is null)
         {
             return true;
         }
 
-        // Cookie values are session secrets: name the cookie, but never record (part of) its value.
-        var snippet = finding.Location == RequestLocation.Cookie ? "(cookie value not logged)" : finding.Snippet;
+        // Cookie values are session secrets and some headers carry credentials or API keys: name the cookie or header,
+        // but never record (part of) its value.
+        var snippet = finding.Location switch
+        {
+            RequestLocation.Cookie => "(cookie value not logged)",
+            RequestLocation.Header when finding.Name is not null && engine.SecretHeaders.Contains(finding.Name) => "(header value not logged)",
+            _ => finding.Snippet,
+        };
         var detail = $"{finding.Category} in {finding.Location}{(finding.Name is null ? string.Empty : $" '{finding.Name}'")}: {snippet}";
-        if (engine.DetectionOnly)
+        // Detection-only mode, or a category in "log only" mode (new checks of an upgraded installation): record, let through.
+        if (engine.DetectionOnly || finding.LogOnly)
         {
             Publish(request, WafEventKind.AttackDetected, finding.SignatureId, StatusCodes.Status200OK, detail);
             return true;

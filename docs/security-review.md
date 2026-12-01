@@ -16,7 +16,7 @@ low or informational points are accepted and documented.
 | SR-3 | Low | Headers | No HSTS for remote admin access | Fixed |
 | SR-4 | Low | Headers | Admin UI without Permissions-Policy and cross-origin isolation headers | Fixed |
 | SR-5 | Low | Secrets | Data protection keys are not encrypted at rest on Linux | Accepted |
-| SR-6 | Low | Detection | Request bodies are inspected only up to `MaxBodyBytes`, and only when switched on | Accepted |
+| SR-6 | Low | Detection | Request bodies are inspected only up to `MaxBodyBytes` | Accepted; on by default and with a refuse option since step 63 |
 | SR-7 | Info | Availability | No gateway-wide connection limit | Accepted |
 | SR-8 | Info | Secrets | The first-run setup token is written to the service log | Accepted |
 
@@ -74,9 +74,17 @@ event, or at shutdown. The request log (`events.db`) still records every request
     permissions: the folder is mode 0750 and owned by the `wafgateway` user. Only root and the service user can read
     it, and they can read the data anyway.
   - Use disk encryption if the machine can be stolen.
-- **SR-6 Body inspection limits.** Attack detection inspects request bodies only when `InspectBody` is on (off by
-  default, because of cost) and only the first `MaxBodyBytes` (64 KB). A payload placed after that is not inspected.
-  Both settings are documented; switch inspection on for routes that take form or JSON input.
+- **SR-6 Body inspection limits.** Attack detection inspects request bodies when `InspectBody` is on, and only the
+  first `MaxBodyBytes` (64 KB). A payload placed after that is not inspected. Since step 63 body inspection is on by
+  default for new installations (an existing configuration keeps its value; the dashboard offers to switch it on), and
+  `WhenBodyTooLarge` (global and per route) can **refuse** larger bodies with 413, so nothing uninspected reaches a
+  backend that only takes small requests, or **log** them. The default stays "inspect the first part", because refusing
+  would break uploads. Memory stays bounded: the reader keeps at most `MaxBodyBytes` (plus one byte) in memory and the
+  rest of a body spills to a temporary file while it is forwarded; measured with 1 MB and 8 MB uploads on 32
+  connections ([performance.md](performance.md)).
+  Both settings are documented; switch inspection on for routes that take form or JSON input. Since step 62 the
+  limit also applies after decompression, so a compression bomb costs no more than a 64 KB body; multipart bodies
+  and bodies with a misleading Content-Type are inspected (see [detection.md](detection.md)).
 - **SR-7 Connections.** The gateway sets no limit on simultaneous connections.
   - Kestrel's defaults limit what one connection can do: 32 KB of headers, 30 MB per body, 30 s to send the headers,
     and a minimum body rate of 240 bytes/s against slow clients.
@@ -165,6 +173,10 @@ event, or at shutdown. The request log (`events.db`) still records every request
 - **Secrets.**
   - Authorization headers, cookie values, request bodies and query strings are not logged; the request log stores the
     path without the query.
+  - Since attack detection inspects every header (step 61), a finding in a header could quote part of its value. It
+    never does for cookies, `Authorization`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and every header named
+    in a header condition of the configuration (API keys): the request log names the header and records
+    "(header value not logged)" (`WafEngine.SecretHeaders`; `RequestLogTests`).
   - Exports and backups replace header-condition values (API keys) with a placeholder unless "Include secrets" is
     chosen.
   - The AI API key never leaves the machine.
@@ -205,6 +217,37 @@ event, or at shutdown. The request log (`events.db`) still records every request
     `ProtectSystem=strict` with only its data folder writable (checked by `deploy/linux/test-install.sh`).
   - Windows: a virtual service account, with the data folder restricted to SYSTEM, Administrators and the service.
 
+## Detection quality
+
+How well attack detection works is measured since step 60 ([detection.md](detection.md)): an attack corpus and a
+normal-traffic corpus run through the detector in every place of a request, with a committed baseline that CI holds the
+numbers to, and a GoTestWAF scan of the published package. The current numbers show the known gaps that later steps
+address: SSRF and remote file inclusion have no signatures yet. Every header and every cookie are inspected since step
+61; multipart bodies, compressed bodies and bodies with a misleading Content-Type since step 62; Log4Shell/JNDI,
+template injection, NoSQL injection, header (CRLF) injection, XML external entities and unsafe deserialization since
+step 64. Those six start in "log only" on an installation from before step 64 (its configuration is upgraded from
+schema version 1), so an update never blocks traffic that worked before without the administrator choosing it.
+
+Fuzz tests added with it found three normalizer problems, fixed in the same step:
+
+- **A lone surrogate made detection throw** (low). `?q=%uD800` decoded to a lone UTF-16 surrogate, which Unicode
+  normalization refuses. The request was refused with 503 (fail-closed, never forwarded), but each such request also
+  wrote an error with a stack trace to the application log, which is not throttled: the same flooding as SR-2. Lone
+  surrogates now become U+FFFD before normalization (`InputNormalizer.ReplaceInvalidCodePoints`; since step 62 also U+FFFE, which UTF-16 read in the wrong byte order produces).
+- **`%d` followed by a null character was decoded as `%0D`**, because `byte.TryParse` accepts trailing null characters.
+  Hex digits are now checked first.
+- **Comments written with backslashes** (`\* … *\`) were only removed by a second pass. Backslashes now become slashes
+  before comments are removed, as documented.
+
+The body fuzz test of step 62 (random, cut and corrupted bodies with every type and content encoding) found two more,
+fixed in that step. Both had the same effect as the lone surrogate above: a 503 and an unthrottled error per request.
+
+- **A corrupt Brotli body made detection throw** (low). `BrotliStream` reports invalid data with
+  `InvalidOperationException`, not `InvalidDataException` as gzip and deflate do. A request with
+  `Content-Encoding: br` and a corrupt body now has its bytes inspected as they are.
+- **U+FFFE made Unicode normalization throw** (low). It appears when UTF-16 is read in the wrong byte order (a body
+  declared `charset=utf-16` without a byte-order mark). It now becomes U+FFFD like a lone surrogate.
+
 ## Scanning (automated)
 
 | What | Where | Fails on |
@@ -216,6 +259,8 @@ event, or at shutdown. The request log (`events.db`) still records every request
 | ShellCheck (`deploy/linux/*.sh`) | CI job *Security scan* | errors; warnings are listed |
 | PSScriptAnalyzer (`deploy/windows/*.ps1`) | CI job *Security scan* | errors; warnings are listed |
 | Dependency updates | Dependabot (`.github/dependabot.yml`), weekly | pull requests, tested by CI |
+| Detection corpus and fuzz tests (`tests/Waf.DetectionTests`) | every test run | detection worse than `baseline.json`; any exception or slow value |
+| GoTestWAF scan of the `linux-x64` package | CI job *GoTestWAF scan* | report only |
 
 At the time of the review all of these passed locally: no package with a known vulnerability and no analyzer
 findings. ShellCheck and PSScriptAnalyzer were added for CI and first ran there. GitHub's CodeQL and dependency review
