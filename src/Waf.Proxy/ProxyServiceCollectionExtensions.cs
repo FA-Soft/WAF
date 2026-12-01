@@ -39,6 +39,13 @@ public static class ProxyServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         // Client locations: the host registers its location service; without one, locations are unknown.
         services.TryAddSingleton<IClientLocations>(NoClientLocations.Instance);
+        // Search engine verification (step 71): the host registers its DNS verifier; without one no client is verified.
+        services.TryAddSingleton<ISearchEngineVerifier>(NoSearchEngineVerifier.Instance);
+
+        // The browser check (step 71): passes signed with the gateway's Data Protection keys.
+        services.AddDataProtection();
+        services.TryAddSingleton<ChallengePasses>();
+        services.TryAddSingleton<ChallengeThrottle>();
 
         // The sign-in of protected routes: the sessions are here; who may sign in and the account picture come from the host
         // (without them protected routes fail closed).

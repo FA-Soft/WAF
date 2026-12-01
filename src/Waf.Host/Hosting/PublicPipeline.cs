@@ -31,7 +31,8 @@ internal static class PublicPipeline
         // a proxy route would be selected for admin requests too and the admin branch's routing skipped.
         app.UseRouting();
 
-        // 4. WAF: rules (403), rate limits (429), attack detection (403); 503 on any evaluation failure.
+        // 4. WAF: rules (403 or the browser check), rate limits (429 or the browser check), attack detection (403); 503 on
+        //    any evaluation failure.
         app.UseWaf();
 
         // 5. HTTPS per route: plain HTTP redirected (308) where configured, HSTS on HTTPS responses.
@@ -40,9 +41,10 @@ internal static class PublicPipeline
         // 6. The sign-in of protected routes: a request without a valid session is sent to the sign-in page.
         app.UseRouteAccess();
 
-        // 7. The gateway's own sign-in pages (under /.waf/access), then the reverse proxy. Requests that match no
-        //    route fall through to the default 404.
+        // 7. The gateway's own pages (the sign-in under /.waf/access, the browser check at /.waf/challenge), then the
+        //    reverse proxy. Requests that match no route fall through to the default 404.
         app.MapRouteAccess();
+        app.MapChallenge();
         app.MapWafProxy();
 
         // Security events also go to IWafEventSink (the application log); every request ends up in events.db.

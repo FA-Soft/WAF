@@ -5,7 +5,8 @@ namespace FASoft.Waf.Core.Configuration;
 /// </summary>
 /// <remarks>
 /// Rules are evaluated in <see cref="Priority"/> order (lowest first, then by name); the first matching
-/// Allow or Block rule decides. LogOnly rules only record a match and evaluation continues.
+/// Allow, Block or Challenge rule decides. LogOnly rules only record a match and evaluation continues; so does a
+/// Challenge rule for a client that already passed the browser check (step 71).
 /// </remarks>
 public sealed class WafRule
 {
@@ -29,6 +30,12 @@ public sealed class WafRule
     /// <see cref="GatewaySettings.DetectionOnly"/> setting applies to all rules.
     /// </summary>
     public bool DetectionOnly { get; set; }
+
+    /// <summary>
+    /// <see cref="RuleAction.Challenge"/> only: the answer for a client that cannot run the browser check (it does not
+    /// accept <c>text/html</c>: an API client or a fetch call). Null means <see cref="ChallengeFallback.Forbidden"/>.
+    /// </summary>
+    public ChallengeFallback? NonBrowserAnswer { get; set; }
 
     /// <summary>Names of the routes this rule applies to. Empty means all routes.</summary>
     public IList<string> Routes { get; } = [];
@@ -79,6 +86,23 @@ public enum RuleAction
 
     /// <summary>Only record the match; evaluation continues with the next rule.</summary>
     LogOnly,
+
+    /// <summary>
+    /// Ask the client to prove it runs a real browser (a proof-of-work page at <c>/.waf/challenge</c>, step 71). A client
+    /// with a valid pass continues with the next rule; one without gets the check, or the
+    /// <see cref="WafRule.NonBrowserAnswer"/> when it is not a browser.
+    /// </summary>
+    Challenge,
+}
+
+/// <summary>What a Challenge rule answers a client that cannot run the browser check.</summary>
+public enum ChallengeFallback
+{
+    /// <summary>403 Forbidden with a JSON body saying a browser check is needed.</summary>
+    Forbidden,
+
+    /// <summary>429 Too Many Requests with a JSON body saying a browser check is needed.</summary>
+    TooManyRequests,
 }
 
 /// <summary>The part of a request a condition tests.</summary>
@@ -122,6 +146,13 @@ public enum ConditionField
     /// <see cref="GatewayConfiguration.IpLists"/>, step 70). Operator: Equals.
     /// </summary>
     IpList,
+
+    /// <summary>
+    /// Whether the client is a search engine crawler (Googlebot, Bingbot, …) whose address was verified by a reverse
+    /// and forward DNS lookup: <c>true</c> or <c>false</c> (step 71). Operator: Equals. A client that is not verified
+    /// (yet) is not a known search engine.
+    /// </summary>
+    VerifiedSearchEngine,
 }
 
 /// <summary>Helpers for <see cref="ConditionField"/>.</summary>

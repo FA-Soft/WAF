@@ -78,46 +78,12 @@ public sealed class RouteAccessMiddleware(RequestDelegate next, IRouteAccessDire
     }
 
     /// <summary>A browser asking for a page: <c>Accept</c> names text/html.</summary>
-    private static bool WantsPage(HttpRequest request) =>
-        request.Headers.Accept.Any(value => value is not null && value.Contains("text/html", StringComparison.OrdinalIgnoreCase));
+    private static bool WantsPage(HttpRequest request) => GatewayPages.WantsPage(request);
 
     /// <summary>The gateway's own cookies (the sessions and the sign-in form's token) are not for the backend.</summary>
-    private static void RemoveOwnCookies(HttpRequest request)
-    {
-        if (!request.Headers.TryGetValue("Cookie", out var values))
-        {
-            return;
-        }
-
-        var kept = new List<string>();
-        var changed = false;
-        foreach (var value in values)
-        {
-            foreach (var pair in (value ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                if (pair.StartsWith(RouteAccessPolicy.CookiePrefix, StringComparison.Ordinal) || pair.StartsWith(RouteAccessEndpoints.CsrfCookie, StringComparison.Ordinal))
-                {
-                    changed = true;
-                }
-                else
-                {
-                    kept.Add(pair);
-                }
-            }
-        }
-
-        if (changed)
-        {
-            if (kept.Count == 0)
-            {
-                request.Headers.Remove("Cookie");
-            }
-            else
-            {
-                request.Headers["Cookie"] = new StringValues(string.Join("; ", kept));
-            }
-        }
-    }
+    private static void RemoveOwnCookies(HttpRequest request) =>
+        GatewayPages.RemoveCookies(request, pair =>
+            pair.StartsWith(RouteAccessPolicy.CookiePrefix, StringComparison.Ordinal) || pair.StartsWith(RouteAccessEndpoints.CsrfCookie, StringComparison.Ordinal));
 }
 
 /// <summary>The gateway's own sign-in pages for protected routes, under <see cref="RouteAccessMiddleware.ReservedPath"/> on the hosts of those routes.</summary>
@@ -167,20 +133,7 @@ public static class RouteAccessEndpoints
     }
 
     /// <summary>The path to go back to after signing in: a path on this site, never another address, never the sign-in pages.</summary>
-    internal static string SafeReturn(string? returnUrl, RouteAccessPolicy policy)
-    {
-        if (string.IsNullOrEmpty(returnUrl)
-            || returnUrl[0] != '/'
-            || (returnUrl.Length > 1 && returnUrl[1] is '/' or '\\')
-            || returnUrl.Any(char.IsControl)
-            || returnUrl.Contains('\\', StringComparison.Ordinal)
-            || returnUrl.StartsWith(RouteAccessMiddleware.ReservedPath, StringComparison.OrdinalIgnoreCase))
-        {
-            return policy.PathPrefix;
-        }
-
-        return returnUrl;
-    }
+    internal static string SafeReturn(string? returnUrl, RouteAccessPolicy policy) => GatewayPages.SafeReturn(returnUrl, policy.PathPrefix);
 
     private static async Task Page(HttpContext context, IServiceProvider services)
     {
@@ -354,19 +307,19 @@ internal static class AccessPages
     /// </summary>
     private const string Csp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 
-    public static async Task WriteAsync(HttpContext context, string html)
+    public static async Task WriteAsync(HttpContext context, string html, string csp = Csp)
     {
         context.Response.ContentType = "text/html; charset=utf-8";
         context.Response.Headers.CacheControl = "no-store";
-        context.Response.Headers.ContentSecurityPolicy = Csp;
+        context.Response.Headers.ContentSecurityPolicy = csp;
         context.Response.Headers["X-Content-Type-Options"] = "nosniff";
         context.Response.Headers["Referrer-Policy"] = "no-referrer";
         await context.Response.WriteAsync(html, context.RequestAborted).ConfigureAwait(false);
     }
 
-    private static string E(string text) => WebUtility.HtmlEncode(text);
+    internal static string E(string text) => WebUtility.HtmlEncode(text);
 
-    private static string Shell(string language, string title, string body) =>
+    internal static string Shell(string language, string title, string body) =>
         $$"""
         <!DOCTYPE html>
         <html lang="{{E(language)}}">

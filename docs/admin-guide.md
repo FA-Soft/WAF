@@ -252,8 +252,10 @@ The quickest start is **Templates and presets**:
 | **Lock a path to your IP addresses** | Only your addresses may open a path such as `/admin`; everyone else gets `403`. |
 | **Allow only some countries** | Only visitors from the countries you choose (for example BE, NL) may open a path or the whole site; needs [client locations](#10-client-locations). |
 | **Block anonymous proxies** | Refuses addresses known as proxies, VPNs or anonymizers; needs client locations. |
+| **Challenge visitors from other countries** | Visitors from other countries must pass a short [browser check](#browser-check) before a path such as `/login`; verified search engines are left out; needs client locations. |
 | **Protect a login page** | Limits login attempts (POST to the login path) per client address. |
 | **Limit requests per client** | A fair number of requests per minute per client address, against aggressive bots. |
+| **Challenge instead of refusing over the rate limit** | The same limit, but a browser over it gets the [browser check](#browser-check) instead of `429` at once. |
 | **Inspect request bodies** | Switches on body inspection: forms, JSON, multipart forms and uploads are checked for attacks too. |
 | **Refuse bodies that cannot be inspected** | For APIs that only take small JSON: a body larger than the inspection limit gets `413` instead of being partly inspected; on the routes you tick, or everywhere. |
 
@@ -268,6 +270,8 @@ route, rule or rate-limit editor pre-filled for common cases.
   detection. Use it sparingly, for trusted sources.
 - A **Block** rule answers `403`.
 - A **Log only** rule just records the match.
+- A **Challenge** rule sends a browser to the [browser check](#browser-check) first; once it has passed, the next rules
+  are checked. Clients that are not a browser get `403` or `429`.
 
 Conditions look at the client address (with ranges such as `203.0.113.0/24`), method, host, path, query string, user
 agent or any header, and, with [client locations](#10-client-locations), at the client's **country**, **region**,
@@ -275,7 +279,8 @@ agent or any header, and, with [client locations](#10-client-locations), at the 
 addresses and ranges, one per line.
 
 **Rate limits** allow a number of requests per time window, counted per client address, per client and route, or for a
-whole route. Clients over the limit get `429` until they slow down.
+whole route. Clients over the limit get `429` until they slow down, or, with **When over the limit: Challenge**, the
+[browser check](#browser-check) first.
 
 **Attack score and sensitivity.** Attack detection adds up a score for everything it finds in a request: 5 for a
 critical finding, 4 for an error, 3 for a warning, 2 for a notice. The request is blocked when the score reaches the
@@ -388,6 +393,36 @@ normal editor, pre-filled; nothing changes until you save.
 - **Block this country**: a new rule that blocks every request from the client's country (with client locations).
 
 The entry also shows where the client is: country, region, city, network and whether it is a known proxy.
+
+#### Browser check
+
+A **Challenge** rule or rate limit tells browsers from bots without blocking real visitors. A browser asking for a page
+is sent to `/.waf/challenge` on the same site; its browser solves a small puzzle (a proof-of-work) without any action
+from the visitor, usually in about a second, and is sent back to the page it wanted. It then has a **pass** for an hour
+and is not asked again on the same network and browser.
+
+- **Settings** (Rules → Browser check settings): the **difficulty** (8 to 24 bits; each step doubles the work; 18 is
+  about a second on a phone) and how long a **pass** is valid (5 to 1440 minutes, default 60).
+- **Clients that are not a browser** (they do not ask for `text/html`: API clients, scripts, `fetch` calls) cannot run
+  the check. They get `403`, or `429` if the rule says so, with a short JSON body
+  (`{"error":"browser check required", …}`), and never reach the backend. Do not challenge an API path that real
+  programs call; exclude it with a condition or limit the rule to the website's routes.
+- **A form that was posted** is not sent again after the check: the visitor goes back to the page that showed the
+  form and sends it again.
+- **Rate limits** with *When over the limit: Challenge* send a browser without a pass to the check; a visitor who
+  already passed and is still over the limit gets `429`, so a bot that solves one check cannot flood.
+- **Search engines.** The condition **is a known search engine (verified)** is true for Googlebot, Bingbot, Applebot,
+  DuckDuckBot, YandexBot, Baiduspider and a few others, but only after the gateway checked that the address's reverse
+  DNS name is under the search engine's own domain and resolves back to the same address (a User-Agent alone proves
+  nothing). The check runs in the background after the first request; until it is done, the crawler counts as not
+  verified. Add *is a known search engine (verified) is false* to a Challenge rule to leave them out (the preset does).
+- **Test a request** says *Challenged* for a request that would get the check, and can simulate a visitor with a pass or
+  a verified search engine.
+- The **request log** shows *Browser check asked*, *passed* and *failed* (filter **Browser check**); the Performance
+  page counts a pass as good traffic and a failed check as bad.
+- **Privacy:** the page loads nothing from another site and uses no CAPTCHA service. The pass cookie holds only an
+  encrypted expiry time, the client's network (/24 or /64), a hash of its User-Agent and the host name; it is never sent
+  to the backend. The search engine check asks your DNS resolver for the names of addresses that claim to be a crawler.
 
 #### Blocklists (IP reputation lists)
 

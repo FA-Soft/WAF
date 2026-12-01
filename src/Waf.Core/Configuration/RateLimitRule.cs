@@ -2,7 +2,8 @@ namespace FASoft.Waf.Core.Configuration;
 
 /// <summary>
 /// A rate limit: at most <see cref="PermitLimit"/> requests per <see cref="WindowSeconds"/> for each
-/// <see cref="Key"/> (e.g. per client IP). Requests over the limit get HTTP 429.
+/// <see cref="Key"/> (e.g. per client IP). Requests over the limit get HTTP 429, or a browser check
+/// (<see cref="WhenOverLimit"/>, step 71).
 /// </summary>
 /// <remarks>
 /// Uses a sliding window. Rejected requests count too, so a client that keeps sending stays limited until
@@ -32,6 +33,13 @@ public sealed class RateLimitRule
     /// <summary>Log requests over the limit instead of rejecting them.</summary>
     public bool DetectionOnly { get; set; }
 
+    /// <summary>
+    /// What a client over the limit gets. Null means <see cref="RateLimitAnswer.Refuse"/> (429). With
+    /// <see cref="RateLimitAnswer.Challenge"/> a client without a browser pass gets the browser check; a client that
+    /// already has a pass and is still over the limit gets 429.
+    /// </summary>
+    public RateLimitAnswer? WhenOverLimit { get; set; }
+
     /// <summary>Names of the routes this limit applies to. Empty means all requests, including unrouted ones.</summary>
     public IList<string> Routes { get; } = [];
 
@@ -50,4 +58,14 @@ public enum RateLimitKey
 
     /// <summary>One counter per route for all clients together, to protect a backend.</summary>
     Route,
+}
+
+/// <summary>What a rate limit answers a client over the limit.</summary>
+public enum RateLimitAnswer
+{
+    /// <summary>429 Too Many Requests with Retry-After.</summary>
+    Refuse,
+
+    /// <summary>The browser check (step 71); a client that already passed it gets 429.</summary>
+    Challenge,
 }

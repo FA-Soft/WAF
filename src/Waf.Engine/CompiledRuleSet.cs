@@ -7,9 +7,11 @@ namespace FASoft.Waf.Engine;
 /// <see cref="RuleSetProvider"/>. Safe for concurrent use.
 /// </summary>
 /// <remarks>
-/// Evaluation order: priority (lowest first), then name. The first matching Allow or Block rule decides.
-/// LogOnly rules record a match and evaluation continues. A Block rule in detection-only mode (per rule,
-/// or globally) is recorded as a would-be block and evaluation continues as if it had not matched.
+/// Evaluation order: priority (lowest first), then name. The first matching Allow, Block or Challenge rule decides.
+/// LogOnly rules record a match and evaluation continues. A Block or Challenge rule in detection-only mode (per rule,
+/// or globally) is recorded as a would-be block and evaluation continues as if it had not matched. A Challenge rule
+/// for a client with a valid pass, or for the gateway's own pages under <c>/.waf/</c>, is recorded and evaluation
+/// continues too (step 71).
 /// When no rule decides, the request is allowed.
 /// </remarks>
 public sealed class CompiledRuleSet
@@ -77,21 +79,42 @@ public sealed class CompiledRuleSet
                     (matches ??= []).Add(rule.Match(detectionOnly: false));
                     break;
 
-                case RuleAction.Block when rule.DetectionOnly || DetectionOnly:
+                case RuleAction.Block or RuleAction.Challenge when rule.DetectionOnly || DetectionOnly:
                     (matches ??= []).Add(rule.Match(detectionOnly: true));
                     break;
+
+                case RuleAction.Challenge when IsGatewayPage(request.Path) || request.HasChallengePass:
+                    (matches ??= []).Add(rule.PassedMatch);
+                    break;
+
+                case RuleAction.Challenge:
 
                 case RuleAction.Block:
                 case RuleAction.Allow:
                     var deciding = rule.Match(detectionOnly: false);
                     (matches ??= []).Add(deciding);
-                    var verdict = rule.Action == RuleAction.Block ? WafVerdict.Block : WafVerdict.Allow;
+                    var verdict = rule.Action switch
+                    {
+                        RuleAction.Block => WafVerdict.Block,
+                        RuleAction.Challenge => WafVerdict.Challenge,
+                        _ => WafVerdict.Allow,
+                    };
                     return new WafDecision(verdict, deciding, matches);
             }
         }
 
         return matches is null ? WafDecision.AllowedByDefault : new WafDecision(WafVerdict.Allow, null, matches);
     }
+
+    /// <summary>
+    /// The prefix of the gateway's own pages (route sign-in, browser check). A Challenge never applies to them: the
+    /// visitor could otherwise never reach the check itself.
+    /// </summary>
+    public const string GatewayPathPrefix = "/.waf/";
+
+    /// <summary>True for a path under <see cref="GatewayPathPrefix"/>.</summary>
+    public static bool IsGatewayPage(string path) =>
+        path is not null && path.StartsWith(GatewayPathPrefix, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// The IP list that made rule <paramref name="ruleName"/> match <paramref name="request"/> (step 70), for the request
@@ -125,8 +148,10 @@ public sealed class CompiledRuleSet
             DetectionOnly = rule.DetectionOnly;
             _conditions = [.. rule.Conditions.Select(c => CompiledCondition.Compile(c, lists))];
             _routes = rule.Routes.Count == 0 ? null : new HashSet<string>(rule.Routes, StringComparer.OrdinalIgnoreCase);
-            _match = new RuleMatch(Name, Action, DetectionOnly: false);
-            _detectionOnlyMatch = new RuleMatch(Name, Action, DetectionOnly: true);
+            var fallback = rule.NonBrowserAnswer ?? ChallengeFallback.Forbidden;
+            _match = new RuleMatch(Name, Action, DetectionOnly: false, fallback);
+            _detectionOnlyMatch = new RuleMatch(Name, Action, DetectionOnly: true, fallback);
+            PassedMatch = new RuleMatch(Name, Action, DetectionOnly: false, fallback, Passed: true);
         }
 
         public string Name { get; }
@@ -134,6 +159,9 @@ public sealed class CompiledRuleSet
         public RuleAction Action { get; }
 
         public bool DetectionOnly { get; }
+
+        /// <summary>The match of a Challenge rule the client already passed, or a gateway page.</summary>
+        public RuleMatch PassedMatch { get; }
 
         public string? IpListOf(IWafRequest request)
         {

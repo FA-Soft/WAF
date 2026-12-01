@@ -30,6 +30,7 @@ internal sealed record LogQuery
         (LogView.Forwarded, Text.N("Forwarded")),
         (LogView.NoRoute, Text.N("No route (404)")),
         (LogView.Errors, Text.N("Server errors (5xx)")),
+        (LogView.Challenged, Text.N("Browser check (challenged, passed, failed)")),
     ];
 
     public static readonly int[] PageSizes = [25, 50, 100, 200];
@@ -187,6 +188,9 @@ internal static class LogFormat
             "NoRoute" => (Text.T("No route"), "badge-muted"),
             "BackendUnavailable" => (Text.T("Backend unavailable"), "badge-warning"),
             "Redirected" => (Text.T("Redirected to HTTPS"), "badge-muted"),
+            "Challenged" => (Text.T("Browser check asked"), "badge-warning"),
+            "ChallengePassed" => (Text.T("Browser check passed"), "badge-ok"),
+            "ChallengeFailed" => (Text.T("Browser check failed"), "badge-danger"),
             _ => (Text.T("Answered by the gateway"), "badge-muted"),
         };
     }

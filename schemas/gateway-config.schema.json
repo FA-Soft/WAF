@@ -345,6 +345,21 @@
           },
           "additionalProperties": false
         },
+        "Challenge": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "Difficulty": {
+              "type": "integer"
+            },
+            "PassMinutes": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
         "RateLimitMaxTrackedClients": {
           "type": "integer"
         }
@@ -617,11 +632,19 @@
             "enum": [
               "Allow",
               "Block",
-              "LogOnly"
+              "LogOnly",
+              "Challenge"
             ]
           },
           "DetectionOnly": {
             "type": "boolean"
+          },
+          "NonBrowserAnswer": {
+            "enum": [
+              "Forbidden",
+              "TooManyRequests",
+              null
+            ]
           },
           "Routes": {
             "type": "array",
@@ -647,7 +670,8 @@
                     "Region",
                     "Asn",
                     "IsProxy",
-                    "IpList"
+                    "IpList",
+                    "VerifiedSearchEngine"
                   ]
                 },
                 "HeaderName": {
@@ -721,6 +745,13 @@
           },
           "DetectionOnly": {
             "type": "boolean"
+          },
+          "WhenOverLimit": {
+            "enum": [
+              "Refuse",
+              "Challenge",
+              null
+            ]
           },
           "Routes": {
             "type": "array",

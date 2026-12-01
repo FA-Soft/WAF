@@ -53,7 +53,7 @@
         </FormField>
     </div>
 
-    <details class="advanced" open="@(!string.IsNullOrEmpty(Model!.Country) || !string.IsNullOrEmpty(Model.Region) || !string.IsNullOrEmpty(Model.Asn) || Model.IsProxy)">
+    <details class="advanced" open="@(!string.IsNullOrEmpty(Model!.Country) || !string.IsNullOrEmpty(Model.Region) || !string.IsNullOrEmpty(Model.Asn) || Model.IsProxy || Model.VerifiedSearchEngine || Model.HasChallengePass)">
         <summary>@T("Location of the client")</summary>
         <p class="field-help">@T("For rules on the country, region, network or proxy. Leave everything empty for a client whose location is not known yet.")</p>
         <div class="field-row">
@@ -70,6 +70,14 @@
         <div class="field checkbox-field">
             <InputCheckbox id="test-proxy" @bind-Value="Model!.IsProxy" />
             <label for="test-proxy">@T("The client is a known proxy, VPN or anonymizer")</label>
+        </div>
+        <div class="field checkbox-field">
+            <InputCheckbox id="test-crawler" @bind-Value="Model!.VerifiedSearchEngine" />
+            <label for="test-crawler">@T("The client is a verified search engine (e.g. Googlebot)")</label>
+        </div>
+        <div class="field checkbox-field">
+            <InputCheckbox id="test-pass" @bind-Value="Model!.HasChallengePass" />
+            <label for="test-pass">@T("The visitor already passed the browser check")</label>
         </div>
     </details>
 
@@ -92,8 +100,8 @@
 
 @if (_result is not null)
 {
-    <section class="result @(_result.Blocked ? "result-blocked" : "result-allowed")" aria-live="polite" aria-labelledby="result-heading">
-        <h2 id="result-heading">@(_result.Blocked ? Text.T("Blocked") : Text.T("Allowed"))</h2>
+    <section class="result @(_result.Blocked ? "result-blocked" : _result.Challenged ? "result-challenged" : "result-allowed")" aria-live="polite" aria-labelledby="result-heading">
+        <h2 id="result-heading">@(_result.Blocked ? Text.T("Blocked") : _result.Challenged ? Text.T("Challenged") : Text.T("Allowed"))</h2>
         <p>@_result.Summary</p>
         @if (_result.Details.Count > 0)
         {

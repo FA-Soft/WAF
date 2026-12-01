@@ -28,6 +28,11 @@ internal abstract class CompiledCondition(bool negate)
             return new IpCondition(condition);
         }
 
+        if (condition.Field == ConditionField.VerifiedSearchEngine)
+        {
+            return new VerifiedSearchEngineCondition(condition);
+        }
+
         if (condition.Field.IsLocation())
         {
             return new LocationCondition(condition);
@@ -272,4 +277,16 @@ internal sealed class LocationCondition : CompiledCondition
         ConditionField.IsProxy => location.LookedUpAt is null ? null : location.IsProxy ? "true" : "false",
         _ => null,
     };
+}
+
+/// <summary>
+/// Whether the client is a verified search engine crawler (step 71). A client that is not verified (yet) counts as
+/// "false": a crawler is only trusted after its reverse and forward DNS lookups agree.
+/// </summary>
+internal sealed class VerifiedSearchEngineCondition(RuleCondition condition) : CompiledCondition(condition.Negate)
+{
+    private readonly bool[] _wanted =
+        [.. condition.Values.Select(v => v.Trim().Equals("true", StringComparison.OrdinalIgnoreCase)).Distinct()];
+
+    protected override bool Test(IWafRequest request) => Array.IndexOf(_wanted, request.IsVerifiedSearchEngine == true) >= 0;
 }

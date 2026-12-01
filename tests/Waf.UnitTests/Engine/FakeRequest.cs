@@ -14,6 +14,8 @@ internal sealed record FakeRequest : IWafRequest
     public string? RouteName { get; init; } = "website";
     public Dictionary<string, string> Headers { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public ClientLocation? Location { get; init; }
+    public bool HasChallengePass { get; init; }
+    public bool? IsVerifiedSearchEngine { get; init; }
 
     public string? GetHeader(string name) => Headers.TryGetValue(name, out var value) ? value : null;
 

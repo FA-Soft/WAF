@@ -29,6 +29,18 @@ public enum RequestAction
 
     /// <summary>The route needs a sign-in and the visitor had none: sent to the sign-in page (302) or refused (401).</summary>
     AccessRequired,
+
+    /// <summary>
+    /// A Challenge rule or rate limit asked for the browser check (step 71): sent to the check page (302), or refused
+    /// (403 or 429) when the client is not a browser.
+    /// </summary>
+    Challenged,
+
+    /// <summary>The visitor solved the browser check and got a pass (step 71).</summary>
+    ChallengePassed,
+
+    /// <summary>The visitor's answer to the browser check was wrong, expired, reused or from another client (step 71).</summary>
+    ChallengeFailed,
 }
 
 /// <summary>

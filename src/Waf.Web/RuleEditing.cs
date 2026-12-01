@@ -37,7 +37,7 @@ public sealed class ConditionFormModel
         // Lists of addresses, codes and numbers: also separated by commas or spaces.
         ConditionField.ClientIp or ConditionField.Asn or ConditionField.IpList => Split(Values),
         ConditionField.Country => [.. Split(Values).Select(v => v.ToUpperInvariant())],
-        ConditionField.IsProxy => [.. Split(Values).Select(v => v.ToLowerInvariant())],
+        ConditionField.IsProxy or ConditionField.VerifiedSearchEngine => [.. Split(Values).Select(v => v.ToLowerInvariant())],
         _ => [.. (Values ?? string.Empty).Split('\n').Select(v => v.TrimEnd('\r')).Where(v => v.Trim().Length > 0)],
     };
 
@@ -66,7 +66,8 @@ public sealed class ConditionFormModel
         {
             Field = Field,
             HeaderName = Field == ConditionField.Header ? HeaderName?.Trim() : null,
-            Operator = Field == ConditionField.IpList ? ConditionOperator.Equals : Operator, // "is on the list": the only comparison
+            // "is on the list" and "is a verified search engine": the only comparison.
+            Operator = Field is ConditionField.IpList or ConditionField.VerifiedSearchEngine ? ConditionOperator.Equals : Operator,
             Negate = Negate,
             CaseSensitive = CaseSensitive,
             MatchUnknownLocation = Field.IsLocation() && MatchUnknownLocation,
@@ -136,6 +137,7 @@ internal static class ConditionLabels
         (ConditionField.Asn, Text.N("the network (ASN)")),
         (ConditionField.IsProxy, Text.N("is a proxy")),
         (ConditionField.IpList, Text.N("the client IP is on the IP list")),
+        (ConditionField.VerifiedSearchEngine, Text.N("is a known search engine (verified)")),
     ];
 
     public static readonly (ConditionOperator Value, string Label)[] Operators =
@@ -153,6 +155,19 @@ internal static class ConditionLabels
         (RuleAction.Block, Text.N("Block the request (403)")),
         (RuleAction.Allow, Text.N("Allow it and skip the other checks")),
         (RuleAction.LogOnly, Text.N("Only log it")),
+        (RuleAction.Challenge, Text.N("Challenge: check that it is a real browser")),
+    ];
+
+    public static readonly (ChallengeFallback Value, string Label)[] NonBrowserAnswers =
+    [
+        (ChallengeFallback.Forbidden, Text.N("Refuse with 403 Forbidden")),
+        (ChallengeFallback.TooManyRequests, Text.N("Refuse with 429 Too Many Requests")),
+    ];
+
+    public static readonly (RateLimitAnswer Value, string Label)[] OverLimitAnswers =
+    [
+        (RateLimitAnswer.Refuse, Text.N("Refuse (429 Too Many Requests)")),
+        (RateLimitAnswer.Challenge, Text.N("Challenge: check that it is a real browser")),
     ];
 }
 
@@ -180,6 +195,9 @@ internal sealed class RuleFormModel : IValidatableObject
     public int Priority { get; set; } = 100;
 
     public RuleAction Action { get; set; } = RuleAction.Block;
+
+    /// <summary>Challenge rules: what a client that is not a browser gets.</summary>
+    public ChallengeFallback NonBrowserAnswer { get; set; } = ChallengeFallback.Forbidden;
 
     // The form binder sets lists to null when nothing was posted for them (e.g. there are no routes).
     public List<RouteChoice> RouteChoices { get => field; set => field = value ?? []; } = [];
@@ -238,6 +256,7 @@ internal sealed class RuleFormModel : IValidatableObject
             DetectionOnly = rule.DetectionOnly,
             Priority = rule.Priority,
             Action = rule.Action,
+            NonBrowserAnswer = rule.NonBrowserAnswer ?? ChallengeFallback.Forbidden,
             RouteChoices = [.. routeNames.Select(r => new RouteChoice { Name = r, Selected = scoped.Contains(r) })],
             Conditions = [.. rule.Conditions.Select(ConditionFormModel.From)],
         };
@@ -253,6 +272,8 @@ internal sealed class RuleFormModel : IValidatableObject
             DetectionOnly = DetectionOnly,
             Priority = Priority,
             Action = Action,
+            // Only written when it is not the default, so other rules keep their configuration text.
+            NonBrowserAnswer = Action == RuleAction.Challenge && NonBrowserAnswer != ChallengeFallback.Forbidden ? NonBrowserAnswer : null,
         };
 
         foreach (var route in RouteChoices.Where(r => r.Selected))
@@ -305,6 +326,9 @@ internal sealed class RateLimitFormModel : IValidatableObject
     public int WindowUnitSeconds { get; set; } = 60;
 
     public RateLimitKey Key { get; set; } = RateLimitKey.ClientIp;
+
+    /// <summary>What a client over the limit gets: 429, or the browser check (step 71).</summary>
+    public RateLimitAnswer WhenOverLimit { get; set; } = RateLimitAnswer.Refuse;
 
     // The form binder sets lists to null when nothing was posted for them (e.g. there are no routes).
     public List<RouteChoice> RouteChoices { get => field; set => field = value ?? []; } = [];
@@ -369,6 +393,7 @@ internal sealed class RateLimitFormModel : IValidatableObject
             WindowAmount = limit.WindowSeconds / unit,
             WindowUnitSeconds = unit,
             Key = limit.Key,
+            WhenOverLimit = limit.WhenOverLimit ?? RateLimitAnswer.Refuse,
             RouteChoices = [.. routeNames.Select(r => new RouteChoice { Name = r, Selected = scoped.Contains(r) })],
             Conditions = limit.Conditions.Count == 0 ? [new ConditionFormModel()] : [.. limit.Conditions.Select(ConditionFormModel.From)],
         };
@@ -385,6 +410,7 @@ internal sealed class RateLimitFormModel : IValidatableObject
             PermitLimit = PermitLimit,
             WindowSeconds = WindowAmount * WindowUnitSeconds,
             Key = Key,
+            WhenOverLimit = WhenOverLimit == RateLimitAnswer.Refuse ? null : WhenOverLimit,
         };
 
         foreach (var route in RouteChoices.Where(r => r.Selected))

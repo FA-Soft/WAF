@@ -40,4 +40,16 @@ public interface IWafRequest
     /// conditions; read from memory, never waiting for a lookup.
     /// </summary>
     ClientLocation? Location => null;
+
+    /// <summary>
+    /// True when the request carries a valid browser-check pass for this client (step 71): Challenge rules then let it
+    /// continue. Read from memory and the request's cookie, never from a database.
+    /// </summary>
+    bool HasChallengePass => false;
+
+    /// <summary>
+    /// True when the client is a search engine crawler whose address was verified by reverse and forward DNS (step 71);
+    /// false or null when it is not, or not known yet. Read from memory, never waiting for a lookup.
+    /// </summary>
+    bool? IsVerifiedSearchEngine => null;
 }

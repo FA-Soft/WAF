@@ -429,6 +429,7 @@ input.invalid, select.invalid, textarea.invalid { border-color: var(--danger); }
 .result h2 { margin-top: 0; }
 .result-allowed { background: var(--ok-bg); border-color: var(--ok); }
 .result-blocked { background: var(--danger-bg); border-color: var(--danger); }
+.result-challenged { background: var(--warn-bg); border-color: var(--warn); }
 
 /* ---- Editing (routes) ---- */
 

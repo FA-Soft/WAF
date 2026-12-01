@@ -15,6 +15,7 @@ public sealed class HttpContextWafRequest(HttpContext context) : IWafRequest
     private readonly HttpContext _context = context ?? throw new ArgumentNullException(nameof(context));
     private ClientLocation? _location;
     private bool _locationRead;
+    private bool? _hasPass;
 
     /// <summary>The underlying request context.</summary>
     public HttpContext Context => _context;
@@ -45,6 +46,13 @@ public sealed class HttpContextWafRequest(HttpContext context) : IWafRequest
             return _location;
         }
     }
+
+    /// <summary>The browser check's pass (step 71), checked once per request, in memory.</summary>
+    public bool HasChallengePass =>
+        _hasPass ??= _context.RequestServices?.GetService<ChallengePasses>()?.HasValidPass(_context) == true;
+
+    /// <summary>Whether the client is a verified search engine crawler (step 71), from memory.</summary>
+    public bool? IsVerifiedSearchEngine => _context.RequestServices?.GetService<ISearchEngineVerifier>()?.IsVerified(ClientIp);
 
     public string? GetHeader(string name)
     {

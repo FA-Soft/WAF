@@ -98,6 +98,29 @@ public static class VisitorTexts
             "Anfrage zu groß. Die Web Application Firewall kann einen Body dieser Größe nicht prüfen."),
         ["Too many requests. Please slow down."] = (
             "Te veel verzoeken. Doe het wat rustiger aan.", "Trop de requêtes. Veuillez ralentir.", "Zu viele Anfragen. Bitte etwas langsamer."),
+        ["A browser check is needed. Open this address in a web browser."] = (
+            "Een browsercontrole is nodig. Open dit adres in een webbrowser.",
+            "Une vérification du navigateur est nécessaire. Ouvrez cette adresse dans un navigateur web.",
+            "Eine Browserprüfung ist erforderlich. Öffnen Sie diese Adresse in einem Webbrowser."),
+
+        // The browser check (step 71).
+        ["Checking your browser"] = ("Uw browser wordt gecontroleerd", "Vérification de votre navigateur", "Ihr Browser wird geprüft"),
+        ["This site checks that you are a person using a browser. This takes a few seconds and needs no action."] = (
+            "Deze site controleert of u een persoon met een browser bent. Dit duurt enkele seconden en u hoeft niets te doen.",
+            "Ce site vérifie que vous êtes une personne utilisant un navigateur. Cela prend quelques secondes et ne demande aucune action.",
+            "Diese Website prüft, ob Sie eine Person mit einem Browser sind. Das dauert einige Sekunden und erfordert keine Aktion."),
+        ["Turn on JavaScript to continue: the check runs in your browser."] = (
+            "Zet JavaScript aan om verder te gaan: de controle loopt in uw browser.",
+            "Activez JavaScript pour continuer : la vérification s'exécute dans votre navigateur.",
+            "Aktivieren Sie JavaScript, um fortzufahren: Die Prüfung läuft in Ihrem Browser."),
+        ["Done. You are being sent on."] = ("Klaar. U wordt doorgestuurd.", "Terminé. Vous êtes redirigé.", "Fertig. Sie werden weitergeleitet."),
+        ["The browser check failed"] = ("De browsercontrole is mislukt", "La vérification du navigateur a échoué", "Die Browserprüfung ist fehlgeschlagen"),
+        ["The check took too long, was already used, or came from another network or browser."] = (
+            "De controle duurde te lang, was al gebruikt, of kwam van een ander netwerk of een andere browser.",
+            "La vérification a pris trop de temps, a déjà été utilisée, ou provient d'un autre réseau ou navigateur.",
+            "Die Prüfung hat zu lange gedauert, wurde bereits verwendet oder kam aus einem anderen Netzwerk oder Browser."),
+        ["Try again"] = ("Opnieuw proberen", "Réessayer", "Erneut versuchen"),
+
         ["Service unavailable. The web application firewall is not ready."] = (
             "Dienst niet beschikbaar. De webapplicatiefirewall is niet klaar.",
             "Service indisponible. Le pare-feu applicatif web n'est pas prêt.",

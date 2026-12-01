@@ -422,6 +422,9 @@ internal static class PerformanceText
         TrafficKind.NoRoute => Text.T("No route"),
         TrafficKind.BodyTooLarge => Text.T("Refused: body too large to inspect (413)"),
         TrafficKind.IpListBlocked => Text.T("Blocked: on an IP list"),
+        TrafficKind.ChallengeShown => Text.T("Browser check asked"),
+        TrafficKind.ChallengePassed => Text.T("Browser check passed"),
+        TrafficKind.ChallengeFailed => Text.T("Browser check failed"),
         TrafficKind.NoBackend => Text.T("No backend (503)"),
         TrafficKind.BackendError => Text.T("Backend error (502)"),
         TrafficKind.BackendTimeout => Text.T("Backend timeout (504)"),
@@ -511,6 +514,18 @@ internal static class PerformanceText
                     break;
                 case TrafficKind.BodyNotFullyInspected:
                     parameters["rule"] = BodyInspectionPolicy.RuleName;
+                    break;
+                case TrafficKind.ChallengeShown:
+                    parameters["show"] = nameof(LogView.Challenged);
+                    parameters["rule"] = type.Name;
+                    break;
+                case TrafficKind.ChallengePassed:
+                    parameters["show"] = nameof(LogView.Challenged);
+                    parameters["status"] = "303";
+                    break;
+                case TrafficKind.ChallengeFailed:
+                    parameters["show"] = nameof(LogView.Challenged);
+                    parameters["q"] = TrafficClassifier.ChallengeFailedDetailPrefix;
                     break;
                 case TrafficKind.AttackBlocked:
                     parameters["show"] = nameof(LogView.Blocked);

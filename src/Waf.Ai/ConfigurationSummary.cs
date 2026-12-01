@@ -22,7 +22,7 @@ public static class ConfigurationSummary
     /// <summary>Settings sent as they are (and the only settings a proposal may change).</summary>
     internal static readonly string[] AllowedSettings =
         [nameof(GatewaySettings.DetectionOnly), nameof(GatewaySettings.TrustedProxies), nameof(GatewaySettings.AttackDetection),
-         nameof(GatewaySettings.LogRetention), nameof(GatewaySettings.Hsts)];
+         nameof(GatewaySettings.LogRetention), nameof(GatewaySettings.Hsts), nameof(GatewaySettings.Challenge)];
 
     /// <summary>The sanitized summary of <paramref name="configuration"/> as indented JSON.</summary>
     public static string Create(GatewayConfiguration configuration)

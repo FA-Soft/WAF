@@ -34,6 +34,7 @@ public static class GatewayConfigurationValidator
         ValidateAttackDetection(configuration.Settings?.AttackDetection, routeNames, errors);
         ValidateLogRetention(configuration.Settings?.LogRetention, errors);
         ValidateTrafficAlerts(configuration.Settings?.TrafficAlerts, errors);
+        ValidateChallenge(configuration.Settings?.Challenge, errors);
         ValidateCertificates(configuration.Certificates, configuration.Settings, errors);
         ValidateHttps(configuration, errors);
         ValidateIpLists(configuration, errors);
@@ -66,6 +67,24 @@ public static class GatewayConfigurationValidator
         if (alerts.MinimumPerMinute is < 1 or > TrafficAlertSettings.MaxMinimumPerMinute)
         {
             errors.Add($"Settings.TrafficAlerts.MinimumPerMinute must be between 1 and {TrafficAlertSettings.MaxMinimumPerMinute} (was {alerts.MinimumPerMinute}).");
+        }
+    }
+
+    private static void ValidateChallenge(ChallengeSettings? challenge, List<string> errors)
+    {
+        if (challenge is null)
+        {
+            return;
+        }
+
+        if (challenge.Difficulty is < ChallengeSettings.MinDifficulty or > ChallengeSettings.MaxDifficulty)
+        {
+            errors.Add($"Settings.Challenge.Difficulty must be between {ChallengeSettings.MinDifficulty} and {ChallengeSettings.MaxDifficulty} bits (was {challenge.Difficulty}).");
+        }
+
+        if (challenge.PassMinutes is < ChallengeSettings.MinPassMinutes or > ChallengeSettings.MaxPassMinutes)
+        {
+            errors.Add($"Settings.Challenge.PassMinutes must be between {ChallengeSettings.MinPassMinutes} and {ChallengeSettings.MaxPassMinutes} (was {challenge.PassMinutes}).");
         }
     }
 
@@ -204,6 +223,11 @@ public static class GatewayConfigurationValidator
                 errors.Add($"{label}: Key must be ClientIp, ClientIpAndRoute or Route.");
             }
 
+            if (limit.WhenOverLimit is { } answer && !Enum.IsDefined(answer))
+            {
+                errors.Add($"{label}: WhenOverLimit must be Refuse or Challenge.");
+            }
+
             foreach (var route in limit.Routes)
             {
                 if (!routeNames.Contains(route))
@@ -266,7 +290,19 @@ public static class GatewayConfigurationValidator
 
             if (!Enum.IsDefined(rule.Action))
             {
-                errors.Add($"{label}: action must be Allow, Block or LogOnly.");
+                errors.Add($"{label}: action must be Allow, Block, LogOnly or Challenge.");
+            }
+
+            if (rule.NonBrowserAnswer is { } fallback)
+            {
+                if (!Enum.IsDefined(fallback))
+                {
+                    errors.Add($"{label}: NonBrowserAnswer must be Forbidden or TooManyRequests.");
+                }
+                else if (rule.Action != RuleAction.Challenge)
+                {
+                    errors.Add($"{label}: NonBrowserAnswer is only used with the Challenge action.");
+                }
             }
 
             if (rule.Priority < 0)
@@ -443,7 +479,7 @@ public static class GatewayConfigurationValidator
                 {
                     errors.Add($"{where}: '{value}' is not a network number (ASN, e.g. 15169).");
                 }
-                else if (condition.Field == ConditionField.IsProxy && !(value.Equals("true", StringComparison.OrdinalIgnoreCase) || value.Equals("false", StringComparison.OrdinalIgnoreCase)))
+                else if (condition.Field is ConditionField.IsProxy or ConditionField.VerifiedSearchEngine && !(value.Equals("true", StringComparison.OrdinalIgnoreCase) || value.Equals("false", StringComparison.OrdinalIgnoreCase)))
                 {
                     errors.Add($"{where}: '{value}' must be true or false.");
                 }
@@ -475,7 +511,7 @@ public static class GatewayConfigurationValidator
     {
         ConditionField.ClientIp => [ConditionOperator.InCidr],
         ConditionField.Method => [ConditionOperator.Equals],
-        ConditionField.Country or ConditionField.Asn or ConditionField.IsProxy or ConditionField.IpList => [ConditionOperator.Equals],
+        ConditionField.Country or ConditionField.Asn or ConditionField.IsProxy or ConditionField.IpList or ConditionField.VerifiedSearchEngine => [ConditionOperator.Equals],
         _ =>
         [
             ConditionOperator.Equals,

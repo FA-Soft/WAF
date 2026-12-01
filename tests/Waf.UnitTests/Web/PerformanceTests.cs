@@ -84,6 +84,9 @@ public class PerformanceTests
     [InlineData(TrafficKind.NoRoute, null, "show=NoRoute")]
     [InlineData(TrafficKind.FailClosed, null, "show=Blocked&status=503")]
     [InlineData(TrafficKind.BackendTimeout, null, "status=504")]
+    [InlineData(TrafficKind.ChallengeShown, "check-login", "show=Challenged&rule=check-login")]
+    [InlineData(TrafficKind.ChallengePassed, null, "show=Challenged&status=303")]
+    [InlineData(TrafficKind.ChallengeFailed, null, "show=Challenged&q=Browser check failed: ")]
     public void Numbers_link_to_the_same_requests_in_the_request_log(TrafficKind kind, string? name, string expected)
     {
         var url = PerformanceText.LogUrl(Now.AddHours(-1), Now, Now.AddDays(-30), "api", new TrafficType(kind, name))!;

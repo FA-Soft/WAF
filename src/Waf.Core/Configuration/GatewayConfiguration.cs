@@ -108,6 +108,16 @@ public sealed class GatewaySettings
     public TrafficAlertSettings TrafficAlerts { get; set; } = new();
 
     /// <summary>
+    /// The browser check of Challenge rules and rate limits (step 71). Null means the defaults; it is only written when
+    /// changed, so configurations without it keep their hash.
+    /// </summary>
+    public ChallengeSettings? Challenge { get; set; }
+
+    /// <summary>The browser check settings in effect: <see cref="Challenge"/> or the defaults.</summary>
+    [JsonIgnore]
+    public ChallengeSettings ChallengeOrDefault => Challenge ?? ChallengeSettings.Defaults;
+
+    /// <summary>
     /// Upper bound on rate-limit counters kept in memory (all limits together). When full, idle counters
     /// and those with the fewest requests are dropped first.
     /// </summary>
