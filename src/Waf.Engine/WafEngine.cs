@@ -54,7 +54,9 @@ public sealed class WafEngine
             configTag,
             CompiledRuleSet.Compile(configuration),
             new RateLimiter(configuration, timeProvider),
-            new AttackDetector(configuration.Settings.AttackDetection),
+            new AttackDetector(configuration.Settings.AttackDetection,
+                configuration.Routes.SelectMany(r => r.Destinations).Select(d => d.Address)
+                    .Concat(configuration.Targets.Select(t => t.Address)).Where(a => !string.IsNullOrEmpty(a))),
             TrustedProxies.Parse(configuration.Settings.TrustedProxies),
             configuration.Settings.DetectionOnly,
             configuration.Settings.Hsts.HeaderValue())

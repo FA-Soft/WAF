@@ -50,6 +50,33 @@ spaces, so it looks at the decoded value, and only in the path, query, headers a
 line breaks and lines such as "Location: Antwerp" of their own). Before matching, Log4j lookups that only produce text
 (`${lower:j}`, `${::-j}`, `${env:X:-j}`, `${date:'j'}`) are resolved, so obfuscated JNDI strings read plainly.
 
+Server-side request forgery and remote file inclusion (step 65) are also checks in code
+(`src/Waf.Engine/Detection/RemoteRequestInspector.cs`), because an address has to be parsed, not matched. A value is
+looked at when it contains `://`, starts with `//`, or is the value of a URL-like parameter (`url`, `redirect`,
+`callback`, `host`, `next`, names ending in `url` or `uri`, ...). Its host is taken out (after the last `@`, IPv6 in
+brackets, ideographic dots) and read the way `inet_aton` does: `2130706433`, `0x7f000001`, `0177.0.0.1`, `127.1` and
+`::ffff:127.0.0.1` are all 127.0.0.1. Then:
+
+- `ssrf-cloud-metadata`: a cloud metadata service (169.254.169.254, 169.254.170.2, 100.100.100.200, fd00:ec2::254,
+  `metadata.google.internal`);
+- `ssrf-internal-address`: loopback, private, link-local, carrier-grade NAT and unique-local addresses, `localhost`
+  and names that resolve to it (`*.localhost`, `localtest.me`), and DNS names with an internal address in them
+  (`127.0.0.1.nip.io`);
+- `ssrf-backend-address`: an address of a route's backend or a target, and a backend host name that is clearly
+  internal (no dot, or `.internal`, `.local`, `.lan`, `.corp`, `.home`);
+- `ssrf-dangerous-scheme`: `gopher:`, `dict:`, `file:`, `ldap:`, `tftp:`, `netdoc:`, `jar:`, `sftp:`;
+- `rfi-stream-wrapper`: PHP stream wrappers (`php://`, `phar://`, `zip://`, `data://`, `expect://`, `glob://`,
+  `compress.zlib://`, ...);
+- `rfi-remote-script`: a remote URL ending in `?` or a null byte (the classic trick to cut off an appended
+  extension), or a URL to a script (`.php`, `.txt`, `.sh`, ...) in an include-like parameter (`page`, `file`,
+  `include`, `template`, ...).
+
+A bare value (no scheme) only counts in a URL-like parameter and only when it looks like a host (`127.0.0.1`,
+`localhost:8080`), so `next=5` passes. A public URL passes (`returnUrl=https://www.example.com/basket`). `Referer`
+and `Origin` are not checked for these two: browsers fill them in, also with `http://localhost:3000` during
+development. A remote script URL in a parameter with an ordinary name passes as well: it cannot be told apart from
+a link. Both categories have a mode; a configuration of schema version 2 or older gets them in `LogOnly`.
+
 All signatures are combined into one non-backtracking pattern, so a clean value is scanned once. Together they need a
 larger automaton than .NET allows by default (about 15,000 nodes against 10,000); the gateway raises the limit
 (`REGEX_NONBACKTRACKING_MAX_AUTOMATA_SIZE`, unless the process sets it) and falls back to splitting the pattern if it
@@ -106,8 +133,8 @@ file is missing.
   IPv6 forms, dangerous schemes), remote file inclusion and PHP stream wrappers, deserialization payloads (Java, .NET,
   PHP, YAML, Node) and attack-tool user agents.
 
-SSRF and remote file inclusion have no signatures yet (planned). They are measured anyway, so the numbers show the
-gap and later work shows its effect.
+SSRF and remote file inclusion were measured before they had a check (6% and 8%, caught by other categories), so
+the numbers of step 65 show its effect.
 
 **Normal traffic** (`benign/`, written for this project): names and prose with quotes and SQL or shell words, CMS
 HTML and Markdown, code snippets, URLs, file names, paths, browser and tool user agents, browser headers, real-world
@@ -181,16 +208,18 @@ From `baseline.json` (December 2026). The full report, with the missed payloads,
 | NoSQL injection | – | 92% | 92% | 92% | 92% | 92% | 92% |
 | CRLF / header injection | 94% | 88% | 94% | 88% | 6% | 6% | 6% |
 | Deserialization | – | 96% | 96% | 96% | 96% | 96% | 96% |
-| SSRF | – | 6% | 6% | 6% | 6% | 6% | 6% |
-| Remote file inclusion | – | 8% | 8% | 8% | 8% | 8% | 8% |
+| SSRF | – | 100% | 100% | 100% | 100% | 100% | 100% |
+| Remote file inclusion | – | 72% | 72% | 72% | 72% | 72% | 72% |
 
 Header injection is checked in the path, query, headers and cookies, not in bodies (see above), hence the low body
 numbers. Multipart fields, uploaded text files, JSON sent as `image/png` and gzip-compressed forms (`multipart-file`,
 `json-mislabelled`, `form-gzip`) each catch what a plain form or JSON body catches. XXE in XML bodies: 63% (the misses
-are documents without entities in the PayloadsAllTheThings list). Attack-tool user agents: 97%. Overall: 10,649 of
-14,229 attack values caught (75%; 65% before step 64, 45% before step 61).
+are documents without entities in the PayloadsAllTheThings list). Attack-tool user agents: 97%. Overall: 11,214 of
+14,229 attack values caught (79%; 75% before step 65, 65% before step 64, 45% before step 61). The
+remote file inclusion misses are remote script URLs in a parameter with an ordinary name (see above).
 
-**False positives:** 54 of 1,747 normal values (3%); none from the step 64 signatures, also not for 140 normal values that look like them (template syntax, `$` prices and JSON Schema keys, .NET `$type`, an HTML doctype). Most come from `sqli-comment-terminator`, which flags a quote
+**False positives:** 54 of 1,892 normal values (3%); none from the step 64 signatures or the step 65 checks (also
+not for public URLs, IP addresses, `ftp:` links and words such as `data` or `php` in values), also not for 140 normal values that look like them (template syntax, `$` prices and JSON Schema keys, .NET `$type`, an HTML doctype). Most come from `sqli-comment-terminator`, which flags a quote
 followed by `#` or by `;` at the end: `href="#top"` in HTML, `fill="#c00"` in SVG, and code such as
 `console.log("done");`. The others are prose that mentions an attack-like construct (`sleep(8 hours)`, `$(pwd)`,
 `../ is the parent folder`, `/etc/hosts`), wherever it is sent: since step 61 also in a cookie, since step 62 also in

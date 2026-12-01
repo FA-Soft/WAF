@@ -11,26 +11,31 @@ namespace FASoft.Waf.Core.Configuration;
 public sealed class GatewayConfiguration
 {
     /// <summary>
-    /// The schema version this code writes. Version 2 (step 64) added the attack categories with a mode; a version-1
-    /// configuration is upgraded when it is read (<see cref="Upgrade"/>).
+    /// The schema version this code writes. Version 2 (step 64) added the attack categories with a mode, version 3
+    /// (step 65) SSRF and remote file inclusion; an older configuration is upgraded when it is read (<see cref="Upgrade"/>).
     /// </summary>
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     /// <summary>
-    /// Brings a configuration of an older schema version up to <see cref="CurrentSchemaVersion"/>: version 1 did not
-    /// know the attack categories of step 64, so an installation from before starts them in "log only", to be switched
-    /// to blocking after a look at the request log. Returns true when something was upgraded.
+    /// Brings a configuration of an older schema version up to <see cref="CurrentSchemaVersion"/>: the attack categories
+    /// that version did not know yet (<see cref="AttackDetectionSettings.AddedInSchemaVersion"/>) start in "log only" on
+    /// an installation from before, to be switched to blocking after a look at the request log. Returns true when
+    /// something was upgraded.
     /// </summary>
     public bool Upgrade()
     {
-        if (SchemaVersion != 1)
+        if (SchemaVersion is < 1 or >= CurrentSchemaVersion)
         {
             return false;
         }
 
+        // Every category a version did not know yet starts in "log only".
         foreach (var category in AttackDetectionSettings.ModeCategories)
         {
-            Settings.AttackDetection.SetMode(category, DetectionMode.LogOnly);
+            if (AttackDetectionSettings.AddedInSchemaVersion(category) > SchemaVersion)
+            {
+                Settings.AttackDetection.SetMode(category, DetectionMode.LogOnly);
+            }
         }
 
         SchemaVersion = CurrentSchemaVersion;

@@ -120,6 +120,20 @@
                 "Off"
               ]
             },
+            "ServerSideRequestForgery": {
+              "enum": [
+                "Block",
+                "LogOnly",
+                "Off"
+              ]
+            },
+            "RemoteFileInclusion": {
+              "enum": [
+                "Block",
+                "LogOnly",
+                "Off"
+              ]
+            },
             "InspectBody": {
               "type": "boolean"
             },
@@ -161,7 +175,9 @@
                         "NoSqlInjection",
                         "HeaderInjection",
                         "XmlExternalEntity",
-                        "Deserialization"
+                        "Deserialization",
+                        "ServerSideRequestForgery",
+                        "RemoteFileInclusion"
                       ]
                     }
                   },

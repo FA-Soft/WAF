@@ -141,7 +141,7 @@ internal static class Presets
             "block-common-attacks",
             Text.N("Block common attacks"),
             Text.N("Switch on every attack detector and block probes for hidden files and unusual methods."),
-            Text.N("Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, sets JNDI lookups (Log4Shell), template injection, NoSQL injection, header injection, XML external entities and unsafe deserialization to blocking, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers."),
+            Text.N("Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, sets JNDI lookups (Log4Shell), template injection, NoSQL injection, header injection, XML external entities, unsafe deserialization, server-side request forgery (SSRF) and remote file inclusion to blocking, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers."),
             PresetInputs.None,
             _ => { },
             (_, configuration) =>

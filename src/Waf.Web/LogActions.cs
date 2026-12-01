@@ -331,6 +331,8 @@ internal static class LogActions
         AttackCategory.HeaderInjection => Text.T("header injection (CRLF)"),
         AttackCategory.XmlExternalEntity => Text.T("XML external entity"),
         AttackCategory.Deserialization => Text.T("unsafe deserialization"),
+        AttackCategory.ServerSideRequestForgery => Text.T("server-side request forgery (SSRF)"),
+        AttackCategory.RemoteFileInclusion => Text.T("remote file inclusion"),
         _ => Text.T("attack tool"),
     };
 

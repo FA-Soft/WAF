@@ -198,6 +198,8 @@ internal static class RequestTester
         AttackCategory.HeaderInjection => Text.T("Header injection (CRLF)"),
         AttackCategory.XmlExternalEntity => Text.T("XML external entity"),
         AttackCategory.Deserialization => Text.T("Unsafe deserialization"),
+        AttackCategory.ServerSideRequestForgery => Text.T("Server-side request forgery (SSRF)"),
+        AttackCategory.RemoteFileInclusion => Text.T("Remote file inclusion"),
         _ => category.ToString(),
     };
 

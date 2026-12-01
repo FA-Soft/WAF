@@ -254,7 +254,8 @@ public class AttackDetectorTests
         Assert.All(AttackSignatures.All, s => Assert.NotNull(new System.Text.RegularExpressions.Regex(s.Pattern, System.Text.RegularExpressions.RegexOptions.NonBacktracking)));
         // Every category has signatures, except header injection: a code check (it needs the line breaks).
         Assert.Equal(
-            Enum.GetValues<AttackCategory>().Where(c => c != AttackCategory.HeaderInjection).Order(),
+            Enum.GetValues<AttackCategory>()
+                .Where(c => c is not (AttackCategory.HeaderInjection or AttackCategory.ServerSideRequestForgery or AttackCategory.RemoteFileInclusion)).Order(),
             AttackSignatures.All.Select(s => s.Category).Distinct().Order());
     }
 

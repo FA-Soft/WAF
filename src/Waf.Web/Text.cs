@@ -104,7 +104,26 @@ public static partial class Text
     private static string? Lookup(string english)
     {
         var culture = CultureInfo.CurrentUICulture;
-        return culture.TwoLetterISOLanguageName == "en" ? null : Resources.GetString(english, culture);
+        if (culture.TwoLetterISOLanguageName == "en")
+        {
+            return null;
+        }
+
+        if (Resources.GetString(english, culture) is { } text)
+        {
+            return text;
+        }
+
+        // A resx file cannot hold two keys that differ only in case ("Path traversal" and "path traversal"): the build
+        // keeps the first. A lower-case key is then translated from its capitalized twin, starting lower case as well,
+        // except in German, where these names mostly start with a noun.
+        if (english.Length > 1 && char.IsLower(english[0])
+            && Resources.GetString(char.ToUpperInvariant(english[0]) + english[1..], culture) is { Length: > 0 } capitalized)
+        {
+            return culture.TwoLetterISOLanguageName == "de" ? capitalized : char.ToLower(capitalized[0], culture) + capitalized[1..];
+        }
+
+        return null;
     }
 
     /// <summary>The keys with placeholders as patterns, longest literal text first (the most specific wins).</summary>

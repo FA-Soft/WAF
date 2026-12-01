@@ -332,6 +332,8 @@ internal static class Describe
         ["AttackDetection.HeaderInjection"] = Text.N("Header injection (CRLF) detection"),
         ["AttackDetection.XmlExternalEntity"] = Text.N("XML external entity detection"),
         ["AttackDetection.Deserialization"] = Text.N("Unsafe deserialization detection"),
+        ["AttackDetection.ServerSideRequestForgery"] = Text.N("Server-side request forgery (SSRF) detection"),
+        ["AttackDetection.RemoteFileInclusion"] = Text.N("Remote file inclusion detection"),
         ["AttackDetection.InspectBody"] = Text.N("Inspect request bodies"),
         ["AttackDetection.MaxBodyBytes"] = Text.N("Largest body inspected (bytes)"),
         ["AttackDetection.WhenBodyTooLarge"] = Text.N("Bodies larger than that"),
@@ -365,6 +367,8 @@ internal static class Describe
         AttackCategory.HeaderInjection => Text.T("Header injection (CRLF)"),
         AttackCategory.XmlExternalEntity => Text.T("XML external entity"),
         AttackCategory.Deserialization => Text.T("Unsafe deserialization"),
+        AttackCategory.ServerSideRequestForgery => Text.T("Server-side request forgery (SSRF)"),
+        AttackCategory.RemoteFileInclusion => Text.T("Remote file inclusion"),
         _ => category.ToString(),
     };
 

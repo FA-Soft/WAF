@@ -45,6 +45,12 @@ public sealed class AttackDetectionSettings
     /// <summary>Serialized objects and gadget types (Java, .NET, PHP, YAML, Node).</summary>
     public DetectionMode Deserialization { get; set; } = DetectionMode.Block;
 
+    /// <summary>Server-side request forgery: URLs to cloud metadata, internal addresses or the backends, dangerous schemes (step 65).</summary>
+    public DetectionMode ServerSideRequestForgery { get; set; } = DetectionMode.Block;
+
+    /// <summary>Remote file inclusion: PHP stream wrappers, remote scripts in include-like parameters (step 65).</summary>
+    public DetectionMode RemoteFileInclusion { get; set; } = DetectionMode.Block;
+
     /// <summary>The mode of a category: <see cref="DetectionMode.Block"/> or <see cref="DetectionMode.Off"/> for the switches.</summary>
     public DetectionMode ModeOf(AttackCategory category) => category switch
     {
@@ -59,6 +65,8 @@ public sealed class AttackDetectionSettings
         AttackCategory.HeaderInjection => HeaderInjection,
         AttackCategory.XmlExternalEntity => XmlExternalEntity,
         AttackCategory.Deserialization => Deserialization,
+        AttackCategory.ServerSideRequestForgery => ServerSideRequestForgery,
+        AttackCategory.RemoteFileInclusion => RemoteFileInclusion,
         _ => DetectionMode.Off,
     };
 
@@ -67,7 +75,18 @@ public sealed class AttackDetectionSettings
     [
         AttackCategory.JndiInjection, AttackCategory.TemplateInjection, AttackCategory.NoSqlInjection,
         AttackCategory.HeaderInjection, AttackCategory.XmlExternalEntity, AttackCategory.Deserialization,
+        AttackCategory.ServerSideRequestForgery, AttackCategory.RemoteFileInclusion,
     ];
+
+    /// <summary>
+    /// The configuration schema version that introduced a category with a mode: a configuration of an older version
+    /// gets it in "log only" when it is upgraded (see GatewayConfiguration.Upgrade).
+    /// </summary>
+    public static int AddedInSchemaVersion(AttackCategory category) => category switch
+    {
+        AttackCategory.ServerSideRequestForgery or AttackCategory.RemoteFileInclusion => 3, // step 65
+        _ => 2,                                                                              // step 64
+    };
 
     /// <summary>Sets the mode of one of <see cref="ModeCategories"/>.</summary>
     public void SetMode(AttackCategory category, DetectionMode mode)
@@ -80,6 +99,8 @@ public sealed class AttackDetectionSettings
             case AttackCategory.HeaderInjection: HeaderInjection = mode; break;
             case AttackCategory.XmlExternalEntity: XmlExternalEntity = mode; break;
             case AttackCategory.Deserialization: Deserialization = mode; break;
+            case AttackCategory.ServerSideRequestForgery: ServerSideRequestForgery = mode; break;
+            case AttackCategory.RemoteFileInclusion: RemoteFileInclusion = mode; break;
             default: throw new ArgumentOutOfRangeException(nameof(category), category, "This category is switched on or off, it has no mode.");
         }
     }
@@ -146,6 +167,8 @@ public enum AttackCategory
     HeaderInjection,
     XmlExternalEntity,
     Deserialization,
+    ServerSideRequestForgery,
+    RemoteFileInclusion,
 }
 
 /// <summary>What attack detection does with a category.</summary>

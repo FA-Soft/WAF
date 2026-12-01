@@ -51,13 +51,24 @@ public sealed partial class AttackDetector
     [
         AttackCategory.SqlInjection, AttackCategory.CrossSiteScripting, AttackCategory.PathTraversal, AttackCategory.CommandInjection,
         AttackCategory.JndiInjection, AttackCategory.TemplateInjection, AttackCategory.NoSqlInjection, AttackCategory.HeaderInjection,
-        AttackCategory.XmlExternalEntity, AttackCategory.Deserialization,
+        AttackCategory.XmlExternalEntity, AttackCategory.Deserialization, AttackCategory.ServerSideRequestForgery,
+        AttackCategory.RemoteFileInclusion,
     ];
 
     /// <summary>The id of the header injection check (a code check, not a regex signature: it needs the line breaks).</summary>
     public const string HeaderInjectionSignatureId = "crlf-header-injection";
 
     private static readonly AttackCategory[] UserAgentCategories = [AttackCategory.BadUserAgent, .. ContentCategories];
+
+    /// <summary>
+    /// For <c>Referer</c> and <c>Origin</c>: browsers set them to the page the visitor came from, which on a local network
+    /// is often an internal address (a dashboard at http://192.168.1.10). Backends do not fetch them, so they are not
+    /// checked for SSRF or remote file inclusion.
+    /// </summary>
+    private static readonly AttackCategory[] BrowserUrlHeaderCategories =
+        [.. ContentCategories.Where(c => c is not (AttackCategory.ServerSideRequestForgery or AttackCategory.RemoteFileInclusion))];
+
+    private readonly RemoteRequestInspector _remoteRequests;
 
     /// <summary>
     /// Headers that are not inspected, because the gateway checks, rewrites or removes them before anything reaches a
@@ -77,10 +88,18 @@ public sealed partial class AttackDetector
     private readonly CompiledExclusion[] _exclusions;
 
     public AttackDetector(AttackDetectionSettings settings)
+        : this(settings, null)
+    {
+    }
+
+    /// <param name="settings">The attack detection settings.</param>
+    /// <param name="backendHosts">The backends' addresses (route destinations, targets): an SSRF to them is reported as such.</param>
+    public AttackDetector(AttackDetectionSettings settings, IEnumerable<string>? backendHosts)
     {
         ArgumentNullException.ThrowIfNull(settings);
 
         Settings = settings;
+        _remoteRequests = new RemoteRequestInspector(backendHosts);
         _globalBodyPolicy = BodyInspectionPolicy.For(settings, null);
         var enabled = settings.Enabled
             ? Enum.GetValues<AttackCategory>().Where(c => settings.ModeOf(c) != DetectionMode.Off).ToHashSet()
@@ -198,8 +217,7 @@ public sealed partial class AttackDetector
             var finding = string.Equals(name, "Cookie", StringComparison.OrdinalIgnoreCase)
                 ? InspectPairs(limited, ';', RequestLocation.Cookie, active, ContentCategories, plusIsSpace: false)
                 : (IsPlainHeaderName(name) ? null : InspectValue(name, RequestLocation.Header, name, active, ContentCategories, plusIsSpace: false))
-                    ?? InspectValue(limited, RequestLocation.Header, name, active,
-                        string.Equals(name, "User-Agent", StringComparison.OrdinalIgnoreCase) ? UserAgentCategories : ContentCategories, plusIsSpace: false);
+                    ?? InspectValue(limited, RequestLocation.Header, name, active, HeaderCategories(name), plusIsSpace: false);
             if (finding is not null)
             {
                 return finding;
@@ -208,6 +226,11 @@ public sealed partial class AttackDetector
 
         return null;
     }
+
+    private static AttackCategory[] HeaderCategories(string name) =>
+        string.Equals(name, "User-Agent", StringComparison.OrdinalIgnoreCase) ? UserAgentCategories
+        : string.Equals(name, "Referer", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "Origin", StringComparison.OrdinalIgnoreCase) ? BrowserUrlHeaderCategories
+        : ContentCategories;
 
     /// <summary>
     /// True for a header name of only letters, digits and hyphens, as nearly all are. No signature can match such a
@@ -273,10 +296,21 @@ public sealed partial class AttackDetector
             }
         }
 
-        return location != RequestLocation.Body && active.Contains(AttackCategory.HeaderInjection) && categories.Contains(AttackCategory.HeaderInjection)
+        var ssrf = active.Contains(AttackCategory.ServerSideRequestForgery) && Includes(categories, AttackCategory.ServerSideRequestForgery);
+        var rfi = active.Contains(AttackCategory.RemoteFileInclusion) && Includes(categories, AttackCategory.RemoteFileInclusion);
+        if ((ssrf || rfi) && _remoteRequests.Inspect(normalized, name, ssrf, rfi) is { } remote)
+        {
+            return new AttackFinding(remote.Category, remote.Id, location, name, Snip(normalized, remote.Index, remote.Length));
+        }
+
+        return location != RequestLocation.Body && active.Contains(AttackCategory.HeaderInjection) && Includes(categories, AttackCategory.HeaderInjection)
             ? InspectHeaderInjection(decoded, location, name)
             : null;
     }
+
+    /// <summary><c>categories.Contains(category)</c> without the interface call on an array, which runs for every value.</summary>
+    private static bool Includes(IReadOnlyCollection<AttackCategory> categories, AttackCategory category) =>
+        categories is AttackCategory[] array ? Array.IndexOf(array, category) >= 0 : categories.Contains(category);
 
     /// <summary>
     /// CRLF / header injection: a line break (also encoded, %0d%0a) followed by a response header or a status line, in
