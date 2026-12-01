@@ -3,8 +3,27 @@ using FASoft.Waf.Core.Configuration;
 
 namespace FASoft.Waf.Engine.Detection;
 
+/// <summary>How strongly a finding points to an attack: its score in the anomaly total (step 67).</summary>
+public enum AttackSeverity
+{
+    /// <summary>A weak signal: only a few together reach the default threshold.</summary>
+    Notice = 2,
+
+    /// <summary>Suspicious, but common in normal traffic too.</summary>
+    Warning = 3,
+
+    /// <summary>Very likely an attack.</summary>
+    Error = 4,
+
+    /// <summary>An attack: one is enough to reach the default threshold of 5.</summary>
+    Critical = 5,
+}
+
 /// <summary>A named pattern that indicates an attack.</summary>
-public sealed record AttackSignature(string Id, AttackCategory Category, string Pattern, string Description);
+/// <param name="Severity">Its score when it matches (step 67); every signature of level 1 is critical.</param>
+/// <param name="Level">The lowest sensitivity level that uses it (1 to 4, step 67).</param>
+public sealed record AttackSignature(
+    string Id, AttackCategory Category, string Pattern, string Description, AttackSeverity Severity = AttackSeverity.Critical, int Level = 1);
 
 /// <summary>
 /// The built-in signatures. Patterns run against <see cref="InputNormalizer"/> output (decoded,
@@ -156,7 +175,98 @@ public static class AttackSignatures
         new("ua-attack-tool", AttackCategory.BadUserAgent,
             @"\b(sqlmap|nikto|nmap|masscan|zgrab|nuclei|acunetix|netsparker|w3af|dirbuster|dirb|gobuster|wpscan|joomscan|havij|fimap|nessus|openvas|arachni|skipfish|wfuzz|ffuf|feroxbuster|commix|jaeles|xsstrike|whatweb|zmeu|morfeus|paros|webinspect|appscan|hydra|medusa|interactsh)\b",
             "User-Agent of a known attack or vulnerability-scanning tool."),
+
+        // ---- Sensitivity level 2 (step 67): broader, still mostly attack-specific. ----
+        new("sqli-quote-keyword", AttackCategory.SqlInjection,
+            @"['""`]\s*\)*\s*;?\s*(union|select|having|order\s+by|group\s+by|waitfor|exec|execute|insert|delete|update|drop|procedure|limit)\b",
+            "Quote followed by an SQL keyword, e.g. ' UNION or ') ORDER BY.", AttackSeverity.Critical, 2),
+        new("sqli-function-call", AttackCategory.SqlInjection,
+            @"\b(concat|concat_ws|group_concat|substring|substr|mid|ascii|hex|unhex|version|database|schema|current_user|system_user|user|extractvalue|updatexml|load_file|sleep|benchmark|pg_sleep|randomblob)\s*\(",
+            "SQL function used to read data or delay the answer, e.g. version(), extractvalue(…).", AttackSeverity.Critical, 2),
+        new("xss-active-tag", AttackCategory.CrossSiteScripting,
+            @"<\s*(svg|math|body|marquee|isindex|xss|style|link|form|keygen|template|xmp|noscript)\b",
+            "HTML tag that can carry script or change the page (<svg>, <body>, <style>, <form>).", AttackSeverity.Critical, 2),
+        new("xss-any-event-handler", AttackCategory.CrossSiteScripting,
+            @"\bon[a-z]{3,}\s*=",
+            "Any on…= event handler, also without a tag or quote before it.", AttackSeverity.Critical, 2),
+        new("traversal-dot-dot-anywhere", AttackCategory.PathTraversal,
+            @"\.\./|/\.\.",
+            "A parent-directory step anywhere in the value.", AttackSeverity.Critical, 2),
+        new("cmd-weak-command-anywhere", AttackCategory.CommandInjection,
+            $@"(;|\|\|?|&&|`|\$\()\s*({ShellCommandsWeak}|head|tail|more|less|grep|find|uname|env|printenv)\b",
+            "Common shell command after a separator, also without arguments, e.g. ;id or |sh.", AttackSeverity.Critical, 2),
+        new("nosql-operator-anywhere", AttackCategory.NoSqlInjection,
+            @"\$(ne|gt|gte|lt|lte|nin|regex|where|exists|expr|elemmatch)\b",
+            "MongoDB operator anywhere in a value.", AttackSeverity.Critical, 2),
+        new("jndi-any-lookup", AttackCategory.JndiInjection,
+            @"\$\{\s*[a-z]+\s*:",
+            "Any Log4j lookup (${env:…}, ${sys:…}), which can leak secrets in a log line.", AttackSeverity.Error, 2),
+        new("sqli-quote-arithmetic", AttackCategory.SqlInjection,
+            @"['""`]\s*[-+*/^&|%]\s*['""`]",
+            "Two quotes joined by an operator ('-', '&', '^'): probing how the query is built.", AttackSeverity.Critical, 2),
+        new("xss-script-call", AttackCategory.CrossSiteScripting,
+            @"\b(alert|prompt|confirm)\s*[(`]|\bconsole\s*\.\s*log\s*\(",
+            "A script call used to prove cross-site scripting, e.g. alert(1).", AttackSeverity.Critical, 2),
+        new("cmd-binary-path", AttackCategory.CommandInjection,
+            @"(^|[^a-z0-9])/(usr/)?s?bin/[a-z]",
+            "A path to a program in /bin or /usr/bin, also without a separator before it.", AttackSeverity.Critical, 2),
+        new("cmd-recon-command", AttackCategory.CommandInjection,
+            @"(;|\|\|?|&&|`|\$\(|^)\s*(netstat|ifconfig|ipconfig|systeminfo|tasklist|hostname|ps\s+-?a)\b",
+            "A command that looks around the server (netstat, ipconfig, ps aux).", AttackSeverity.Critical, 2),
+        new("ssti-object-probe", AttackCategory.TemplateInjection,
+            @"\{\{\s*(self|request|config|settings|app|_self|this)\s*\}\}|\{\$smarty\.|\{\{[^}]*\|\s*(filter|map|attr|join|reduce)\s*\(|\$\{[^}]*\.(system|exec|popen|eval)\s*\(",
+            "A template expression that probes the engine ({{self}}, {$smarty.version}) or calls the system through a filter.", AttackSeverity.Critical, 2),
+
+        // ---- Sensitivity level 3: weaker signals, also common in normal text. ----
+        new("sqli-or-true", AttackCategory.SqlInjection,
+            @"\b(or|and|\|\||&&)\s+(true|false)\b",
+            "OR TRUE / AND FALSE, an always-true or always-false condition without quotes.", AttackSeverity.Critical, 3),
+        new("traversal-sensitive-name", AttackCategory.PathTraversal,
+            @"\betc/(passwd|shadow|hosts|group)\b|\bglobal\.asa\b|/inetpub/|\bboot\.ini\b",
+            "The name of a sensitive file without a full path (etc/passwd, global.asa).", AttackSeverity.Critical, 3),
+        new("nosql-operator-key-loose", AttackCategory.NoSqlInjection,
+            @"[{,\[]\s*['""]?[$&](exists|ne|gt|gte|lt|lte|nin|regex|where|comment)\b|\$comment\s*:",
+            "A MongoDB operator (also written with &) as a key in injected text.", AttackSeverity.Critical, 3),
+        new("sqli-select-from", AttackCategory.SqlInjection,
+            @"\bselect\b[^;]*\bfrom\b",
+            "SELECT … FROM, also in a sentence.", AttackSeverity.Critical, 3),
+        new("sqli-quote-boolean", AttackCategory.SqlInjection,
+            @"['""`]\s*\)?\s*(or|and|xor|\|\||&&)\b",
+            "Quote followed by OR or AND.", AttackSeverity.Warning, 3),
+        new("sqli-trailing-comment", AttackCategory.SqlInjection,
+            @"--\s*$",
+            "A value ending in an SQL comment (--).", AttackSeverity.Warning, 3),
+        new("xss-html-tag", AttackCategory.CrossSiteScripting,
+            @"<\s*(img|input|details|video|audio|textarea|button|select|a|div|span|image)\b",
+            "Common HTML tag in a value (<img>, <a>, <input>).", AttackSeverity.Critical, 3),
+        new("traversal-system-path", AttackCategory.PathTraversal,
+            @"(^|[^a-z0-9])/(etc|proc|var|usr|bin|boot|root|windows|winnt|sys|dev)/",
+            "A system folder such as /etc/ or /proc/.", AttackSeverity.Warning, 3),
+        new("cmd-read-file", AttackCategory.CommandInjection,
+            @"\b(cat|head|tail|more|less|nl|tac|grep|type)\s+/[a-z]",
+            "A command that prints a file, e.g. cat /…", AttackSeverity.Critical, 3),
+        new("ssti-braces-operator", AttackCategory.TemplateInjection,
+            @"(\{\{|\$\{|#\{|<%)[^}%]*[*+()\[\]|]",
+            "Template braces with an operator, call or filter inside.", AttackSeverity.Warning, 3),
+
+        // ---- Sensitivity level 4: single characters and tags; only several together reach the default threshold. ----
+        new("xss-tag-open", AttackCategory.CrossSiteScripting,
+            @"<\s*/?\s*[a-z!]",
+            "< followed by a letter: the start of any HTML tag.", AttackSeverity.Notice, 4),
+        new("cmd-metacharacter", AttackCategory.CommandInjection,
+            // Not ";": browser headers are full of it (";q=0.9", "Windows NT 10.0; Win64").
+            @"[|`]|\$\(|&&",
+            "A shell metacharacter (| ` $( &&).", AttackSeverity.Notice, 4),
+        new("sqli-quote-space-quote", AttackCategory.SqlInjection,
+            @"^\s*['""`]\s+['""`]",
+            "A value that starts with two quotes and a space between them: a fuzzing probe.", AttackSeverity.Critical, 4),
+        new("sqli-quote-operator", AttackCategory.SqlInjection,
+            @"['""`]\s*(;|\)|=|\+|\|\|)",
+            "Quote followed by ; ) = + or ||.", AttackSeverity.Notice, 4),
     ];
+
+    /// <summary>The signatures used at a sensitivity level: every signature of that level and the levels below.</summary>
+    public static IEnumerable<AttackSignature> AtLevel(int level) => All.Where(s => s.Level <= level);
 
     /// <summary>
     /// Checked only on the file names of uploads (multipart file parts), not on other values: <c>/index.php</c> in a URL

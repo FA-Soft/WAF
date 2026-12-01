@@ -116,6 +116,12 @@ public enum ConditionField
 
     /// <summary>Whether the client is a known proxy, VPN or anonymizer: <c>true</c> or <c>false</c> (ip2location.io).</summary>
     IsProxy,
+
+    /// <summary>
+    /// The client address is on one of the IP lists named in the values (subscriptions of
+    /// <see cref="GatewayConfiguration.IpLists"/>, step 70). Operator: Equals.
+    /// </summary>
+    IpList,
 }
 
 /// <summary>Helpers for <see cref="ConditionField"/>.</summary>

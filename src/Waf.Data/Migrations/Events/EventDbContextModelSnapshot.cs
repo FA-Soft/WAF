@@ -14,7 +14,7 @@ partial class EventDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129114908_AddRequestCountry";
+    public override string LastMigrationId => "20261201195910_AddAttackScore";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -53,6 +53,9 @@ partial class EventDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(32)
                     .HasColumnType("TEXT");
 
+                b.Property<string>("Findings")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("Host")
                     .IsRequired()
                     .HasMaxLength(255)
@@ -78,6 +81,9 @@ partial class EventDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("RuleName")
                     .HasMaxLength(200)
                     .HasColumnType("TEXT");
+
+                b.Property<int?>("Score")
+                    .HasColumnType("INTEGER");
 
                 b.Property<int>("StatusCode")
                     .HasColumnType("INTEGER");

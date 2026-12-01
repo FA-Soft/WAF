@@ -194,6 +194,13 @@ event, or at shutdown. The request log (`events.db`) still records every request
     changes until the admin saves, which creates an audited configuration version.
     Response times are kept as counts per histogram bin, route and minute; backends by the address the request log
     shows; nothing per request.
+  - IP reputation lists (step 70) are downloaded only when an admin subscribes to one: the gateway fetches the list
+    files (https only, no credentials in the address, a generic User-Agent) and sends nothing about its traffic. A list
+    source cannot run code or change the configuration: a list only adds addresses that rules choose to use. A bad or
+    hostile list can at most block the clients on it (availability), which is why local and private addresses never
+    count unless an admin asks for it, why a failed or empty download keeps the last good list, and why the size is
+    limited (10 MB, 500,000 entries). The lists are built off the request path; a lookup is a binary search without
+    allocations.
 - **Traffic counts cannot be used to exhaust memory or disk.** Counts wait in memory up to a fixed limit
   (`Gateway:Metrics:MaxPendingCounts`); beyond it requests are still served but not counted (and that is counted).
   Sources and requested destinations are each limited to 100 per minute plus "other", and in memory to a fifth of
@@ -217,16 +224,43 @@ event, or at shutdown. The request log (`events.db`) still records every request
     `ProtectSystem=strict` with only its data folder writable (checked by `deploy/linux/test-install.sh`).
   - Windows: a virtual service account, with the data folder restricted to SYSTEM, Administrators and the service.
 
+## Signature packs (step 69)
+
+Signature packs let FA-Soft add signatures between releases. What protects a gateway from a bad pack:
+
+- **Only FA-Soft can sign a pack.** The gateway has FA-Soft's public key built in (`SignaturePackKeys.Production`,
+  ECDSA P-256) and installs only packs with a valid signature by it over the exact pack bytes; a pack changed after
+  signing, signed by another key or with an unknown key id is refused, logged and audited (`signatures.refused`). The
+  private key exists only as the `WAF_SIGNATURE_KEY` secret of the release workflow (and an offline backup at FA-Soft);
+  it is not in the repository or in any package. Changing the key needs a gateway release with the new public key.
+- **Every pattern is checked** before a pack is used: it must compile with the non-backtracking engine (no
+  backreferences or lookarounds, linear time, no ReDoS), must not match an empty value, ids must not clash with the
+  built-in ones, and an engine is built with the pack before anything changes. A stored pack is verified again every
+  time it is loaded.
+- **What a compromised key or pack could still do:** add signatures that flag normal traffic (false positives that
+  block legitimate requests: availability, not confidentiality) or that are deliberately weak. It cannot run code, read
+  data, change routes, rules, exclusions or settings, or switch off built-in signatures: a pack only adds patterns. New
+  signatures only log during the test period (7 days by default) unless marked urgent, and an administrator can switch
+  off a single signature or return to the previous pack at once (also with `wafctl signatures rollback`).
+- **Privacy:** updates are off by default. When on, the gateway downloads one file once a day from
+  `Gateway:SignatureUpdates:Url` (https only) with a generic User-Agent; nothing about the gateway is sent.
+
+Custom signatures are part of the configuration: they are validated the same way (non-backtracking patterns, at most
+2,000 characters and 200 signatures), versioned and audited like every other change.
+
 ## Detection quality
 
 How well attack detection works is measured since step 60 ([detection.md](detection.md)): an attack corpus and a
 normal-traffic corpus run through the detector in every place of a request, with a committed baseline that CI holds the
-numbers to, and a GoTestWAF scan of the published package. The current numbers show the known gaps that later steps
-address: SSRF and remote file inclusion have no signatures yet. Every header and every cookie are inspected since step
+numbers to, and a GoTestWAF scan of the published package. Every header and every cookie are inspected since step
 61; multipart bodies, compressed bodies and bodies with a misleading Content-Type since step 62; Log4Shell/JNDI,
 template injection, NoSQL injection, header (CRLF) injection, XML external entities and unsafe deserialization since
-step 64. Those six start in "log only" on an installation from before step 64 (its configuration is upgraded from
-schema version 1), so an update never blocks traffic that worked before without the administrator choosing it.
+step 64; server-side request forgery and remote file inclusion since step 65 (addresses parsed like `inet_aton`, so
+decimal, hex, octal and IPv4-mapped forms of internal addresses are recognized; `Referer` and `Origin` are not checked
+for these). New categories start in "log only" on an installation from before the step that added them (its
+configuration is upgraded to the current schema version), so an update never blocks traffic that worked before without
+the administrator choosing it. The SSRF check looks at the request only: it does not resolve DNS names (a public name
+that resolves to an internal address passes), so backends that fetch URLs should still restrict where they connect.
 
 Fuzz tests added with it found three normalizer problems, fixed in the same step:
 

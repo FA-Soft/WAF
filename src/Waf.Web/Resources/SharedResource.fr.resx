@@ -1702,7 +1702,7 @@
   <data name="operator {0} cannot be used with {1} (use {2})." xml:space="preserve"><value>l'opérateur {0} ne peut pas être utilisé avec {1} (utilisez {2}).</value></data>
   <data name="or" xml:space="preserve"><value>ou</value></data>
   <data name="path traversal" xml:space="preserve"><value>traversée de chemin</value></data>
-  <data name="path, host, IP, rule or detail" xml:space="preserve"><value>chemin, hôte, IP, règle ou détail</value></data>
+  <data name="path, host, IP, rule, detail or finding" xml:space="preserve"><value>chemin, hôte, IP, règle, détail ou détection</value></data>
   <data name="per client IP" xml:space="preserve"><value>par IP de client</value></data>
   <data name="per client IP and route" xml:space="preserve"><value>par IP de client et par route</value></data>
   <data name="per day" xml:space="preserve"><value>par jour</value></data>
@@ -1886,10 +1886,220 @@
   <data name="template injection" xml:space="preserve"><value>injection de modèle</value></data>
   <data name="header injection (CRLF)" xml:space="preserve"><value>injection d'en-tête (CRLF)</value></data>
   <data name="unsafe deserialization" xml:space="preserve"><value>désérialisation non sûre</value></data>
-  <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, sets JNDI lookups (Log4Shell), template injection, NoSQL injection, header injection, XML external entities and unsafe deserialization to blocking, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Active la détection de l'injection SQL, du cross-site scripting, de la traversée de chemin, de l'injection de commandes et des outils d'attaque, règle les recherches JNDI (Log4Shell), l'injection de modèle, l'injection NoSQL, l'injection d'en-tête, les entités externes XML et la désérialisation non sûre sur bloquer, et ajoute deux règles : l'une bloque les requêtes vers des fichiers cachés et des restes qui ne doivent jamais être publics (.git, .env, copies de sauvegarde comme index.php.bak, dumps comme backup.zip), l'autre bloque les méthodes TRACE et TRACK, utilisées seulement pour sonder les serveurs.</value></data>
+  <data name="Switches on detection of SQL injection, cross-site scripting, path traversal, command injection and attack tools, sets JNDI lookups (Log4Shell), template injection, NoSQL injection, header injection, XML external entities, unsafe deserialization, server-side request forgery (SSRF) and remote file inclusion to blocking, and adds two rules: one blocks requests for hidden files and leftovers that should never be public (.git, .env, backup copies such as index.php.bak, dumps such as backup.zip), one blocks the TRACE and TRACK methods that are only used to probe servers." xml:space="preserve"><value>Active la détection de l'injection SQL, du cross-site scripting, de la traversée de chemin, de l'injection de commandes et des outils d'attaque, règle les recherches JNDI (Log4Shell), l'injection de modèle, l'injection NoSQL, l'injection d'en-tête, les entités externes XML, la désérialisation non sûre, la falsification de requête côté serveur (SSRF) et l'inclusion de fichier distant sur bloquer, et ajoute deux règles : l'une bloque les requêtes vers des fichiers cachés et des restes qui ne doivent jamais être publics (.git, .env, copies de sauvegarde comme index.php.bak, dumps comme backup.zip), l'autre bloque les méthodes TRACE et TRACK, utilisées seulement pour sonder les serveurs.</value></data>
   <data name="Allowed: {0} was detected, but that check is set to log only, so it would only be logged." xml:space="preserve"><value>Autorisé : {0} a été détecté, mais ce contrôle est réglé sur journaliser seulement, donc ce serait seulement journalisé.</value></data>
   <data name="New attack checks are in test mode." xml:space="preserve"><value>De nouveaux contrôles d'attaque sont en mode test.</value></data>
   <data name="This update added checks for {0}. On an installation from before, they only log what they find (&quot;would block&quot;), so nothing that worked is blocked by surprise. Check the request log for these entries, then switch the checks to blocking." xml:space="preserve"><value>Cette mise à jour ajoute des contrôles pour {0}. Sur une installation existante, ils ne font que journaliser ce qu'ils trouvent (« bloquerait »), afin que rien de ce qui fonctionnait ne soit bloqué par surprise. Consultez ces entrées dans le journal des requêtes, puis passez les contrôles en blocage.</value></data>
   <data name="Switch the new checks to blocking" xml:space="preserve"><value>Passer les nouveaux contrôles en blocage</value></data>
   <data name="Would-block entries" xml:space="preserve"><value>Entrées qui bloqueraient</value></data>
+  <data name="Server-side request forgery (SSRF) detection" xml:space="preserve"><value>Détection de la falsification de requête côté serveur (SSRF)</value></data>
+  <data name="Remote file inclusion detection" xml:space="preserve"><value>Détection de l'inclusion de fichier distant</value></data>
+  <data name="Server-side request forgery (SSRF)" xml:space="preserve"><value>Falsification de requête côté serveur (SSRF)</value></data>
+  <data name="Remote file inclusion" xml:space="preserve"><value>Inclusion de fichier distant</value></data>
+  <data name="server-side request forgery (SSRF)" xml:space="preserve"><value>falsification de requête côté serveur (SSRF)</value></data>
+  <data name="remote file inclusion" xml:space="preserve"><value>inclusion de fichier distant</value></data>
+  <data name="Attack score to block" xml:space="preserve"><value>Score d'attaque pour bloquer</value></data>
+  <data name="Sensitivity level" xml:space="preserve"><value>Niveau de sensibilité</value></data>
+  <data name="Below the threshold" xml:space="preserve"><value>Sous le seuil</value></data>
+  <data name="Attack score {0}, threshold {1} (sensitivity level {2})." xml:space="preserve"><value>Score d'attaque {0}, seuil {1} (niveau de sensibilité {2}).</value></data>
+  <data name="Allowed: the attack score {0} is below the threshold of {1}, so it would only be logged." xml:space="preserve"><value>Autorisée : le score d'attaque {0} est sous le seuil de {1}, la requête serait donc seulement journalisée.</value></data>
+  <data name="Attack findings" xml:space="preserve"><value>Attaques détectées</value></data>
+  <data name="Attack score {0} of {1} needed to block." xml:space="preserve"><value>Score d'attaque {0} ; {1} nécessaire pour bloquer.</value></data>
+  <data name="Attack score {0}." xml:space="preserve"><value>Score d'attaque {0}.</value></data>
+  <data name="How is the score made?" xml:space="preserve"><value>Comment le score est-il calculé ?</value></data>
+  <data name="Every finding adds the score of its signature: 5 for a critical one, 4 for an error, 3 for a warning, 2 for a notice. The request is blocked when the total reaches the threshold (5 by default, so one critical finding is enough). Findings of a check in &quot;log only&quot; mode are shown but do not count." xml:space="preserve"><value>Chaque détection ajoute le score de sa signature : 5 pour une critique, 4 pour une erreur, 3 pour un avertissement, 2 pour une remarque. La requête est bloquée quand le total atteint le seuil (5 par défaut, une détection critique suffit donc). Les détections d'un contrôle en mode « journaliser seulement » sont affichées mais ne comptent pas.</value></data>
+  <data name="Attack" xml:space="preserve"><value>Attaque</value></data>
+  <data name="Signature" xml:space="preserve"><value>Signature</value></data>
+  <data name="Matching text" xml:space="preserve"><value>Texte trouvé</value></data>
+  <data name="Score" xml:space="preserve"><value>Score</value></data>
+  <data name="{0} (log only, not counted)" xml:space="preserve"><value>{0} (journaliser seulement, non compté)</value></data>
+  <data name="Inspection stops at {0} findings, so the request may contain more." xml:space="preserve"><value>L'inspection s'arrête à {0} détections ; la requête peut donc en contenir davantage.</value></data>
+  <data name="Attack score" xml:space="preserve"><value>Score d'attaque</value></data>
+  <data name="all requests with at least this score" xml:space="preserve"><value>toutes les requêtes avec au moins ce score</value></data>
+  <data name="Attack score at least" xml:space="preserve"><value>Score d'attaque au moins</value></data>
+  <data name="Sensitivity" xml:space="preserve"><value>Sensibilité</value></data>
+  <data name="A higher level uses broader signatures: it catches more attacks, but also flags more normal requests, so you will need more exclusions. Try a higher level in detection-only mode first and look at the request log." xml:space="preserve"><value>Un niveau plus élevé utilise des signatures plus larges : il détecte plus d'attaques, mais signale aussi plus de requêtes normales, il faudra donc plus d'exclusions. Essayez d'abord un niveau plus élevé en mode détection seule et consultez le journal des requêtes.</value></data>
+  <data name="Empty: the global setting ({0}). One critical finding scores 5; a lower number blocks on weaker findings, a higher one needs several findings together." xml:space="preserve"><value>Vide : le réglage global ({0}). Une détection critique vaut 5 ; un nombre plus bas bloque déjà sur des détections plus faibles, un nombre plus haut exige plusieurs détections ensemble.</value></data>
+  <data name="Level 1: precise (few false alarms)" xml:space="preserve"><value>Niveau 1 : précis (peu de fausses alertes)</value></data>
+  <data name="Level 2: broader" xml:space="preserve"><value>Niveau 2 : plus large</value></data>
+  <data name="Level 3: strict (needs exclusions)" xml:space="preserve"><value>Niveau 3 : strict (exige des exclusions)</value></data>
+  <data name="Level 4: paranoid (many false alarms)" xml:space="preserve"><value>Niveau 4 : paranoïaque (beaucoup de fausses alertes)</value></data>
+  <data name="A request that is blocked is inspected up to the part that made its score reach the threshold; the rest of it is not in this list. In detection-only mode, and in &quot;Test a request&quot;, every part is inspected." xml:space="preserve"><value>Une requête bloquée est inspectée jusqu'à la partie qui a fait atteindre le seuil à son score ; le reste n'est pas dans cette liste. En mode détection seule, et dans « Tester une requête », chaque partie est inspectée.</value></data>
+  <data name="signatures {0}" xml:space="preserve"><value>signatures {0}</value></data>
+  <data name="all checks" xml:space="preserve"><value>tous les contrôles</value></data>
+  <data name="anywhere" xml:space="preserve"><value>partout</value></data>
+  <data name="in {0}" xml:space="preserve"><value>dans {0}</value></data>
+  <data name="in {0} named {1}" xml:space="preserve"><value>dans {0} nommé {1}</value></data>
+  <data name="for {0}" xml:space="preserve"><value>pour {0}</value></data>
+  <data name="Allow this here" xml:space="preserve"><value>Autoriser ici</value></data>
+  <data name="Skip only {0} in {1} on {2} and below; every other check stays on." xml:space="preserve"><value>Ignorer seulement {0} dans {1} sur {2} et en dessous ; tous les autres contrôles restent actifs.</value></data>
+  <data name="{0} '{1}'" xml:space="preserve"><value>{0} '{1}'</value></data>
+  <data name="query parameter" xml:space="preserve"><value>paramètre de requête</value></data>
+  <data name="header" xml:space="preserve"><value>en-tête</value></data>
+  <data name="cookie" xml:space="preserve"><value>cookie</value></data>
+  <data name="body field" xml:space="preserve"><value>champ du corps</value></data>
+  <data name="False positive: {0} in {1} (request log {2})." xml:space="preserve"><value>Faux positif : {0} dans {1} (journal des requêtes {2}).</value></data>
+  <data name="Skipped by exclusion {0} ({1} on {2}): {3} in {4} (signature {5})." xml:space="preserve"><value>Ignoré par l'exclusion {0} ({1} sur {2}) : {3} dans {4} (signature {5}).</value></data>
+  <data name="Skip only this check for this field on this path" xml:space="preserve"><value>Ignorer seulement ce contrôle pour ce champ sur ce chemin</value></data>
+  <data name="Keep it narrow: limit it to the field that causes the false positive and to the check that flags it. Then every other field on the page, and every other check on that field, still protects you." xml:space="preserve"><value>Restez précis : limitez-la au champ qui cause le faux positif et au contrôle qui le signale. Ainsi, chaque autre champ de la page, et chaque autre contrôle sur ce champ, vous protège toujours.</value></data>
+  <data name="Only for these methods" xml:space="preserve"><value>Seulement pour ces méthodes</value></data>
+  <data name="For example POST. Empty: every method." xml:space="preserve"><value>Par exemple POST. Vide : toutes les méthodes.</value></data>
+  <data name="Only for this field" xml:space="preserve"><value>Seulement pour ce champ</value></data>
+  <data name="Where in the request: none ticked means everywhere." xml:space="preserve"><value>Où dans la requête : rien de coché signifie partout.</value></data>
+  <data name="Names" xml:space="preserve"><value>Noms</value></data>
+  <data name="Form fields, query parameters, JSON paths, headers or cookies, separated by commas. * stands for any text: content, items[*].html, X-Custom-*, _ga*. Empty: every name." xml:space="preserve"><value>Champs de formulaire, paramètres de requête, chemins JSON, en-têtes ou cookies, séparés par des virgules. * remplace n'importe quel texte : content, items[*].html, X-Custom-*, _ga*. Vide : tous les noms.</value></data>
+  <data name="Only for these checks" xml:space="preserve"><value>Seulement pour ces contrôles</value></data>
+  <data name="Signatures" xml:space="preserve"><value>Signatures</value></data>
+  <data name="The signature ids from the request log, e.g. xss-script-tag, separated by commas: only these are skipped, the other signatures of the same kind still apply. Empty: the kinds of attack ticked below." xml:space="preserve"><value>Les identifiants de signature du journal des requêtes, p. ex. xss-script-tag, séparés par des virgules : seules celles-ci sont ignorées, les autres signatures du même type s'appliquent toujours. Vide : les types d'attaque cochés ci-dessous.</value></data>
+  <data name="Kinds of attack: none ticked means all of them. Tick only what caused the false positive." xml:space="preserve"><value>Types d'attaque : rien de coché signifie tous. Cochez seulement ce qui a causé le faux positif.</value></data>
+  <data name="Cookies" xml:space="preserve"><value>Cookies</value></data>
+  <data name="A name can be at most {0} characters." xml:space="preserve"><value>Un nom peut compter au plus {0} caractères.</value></data>
+  <data name="Unknown signature: {0}. Copy the id from the request log, e.g. xss-script-tag." xml:space="preserve"><value>Signature inconnue : {0}. Copiez l'identifiant depuis le journal des requêtes, p. ex. xss-script-tag.</value></data>
+  <data name="Enter methods as words, e.g. POST or PUT." xml:space="preserve"><value>Saisissez les méthodes comme des mots, p. ex. POST ou PUT.</value></data>
+  <data name="Keep the names under 2000 characters." xml:space="preserve"><value>Gardez les noms sous 2000 caractères.</value></data>
+  <data name="Keep the signatures under 2000 characters." xml:space="preserve"><value>Gardez les signatures sous 2000 caractères.</value></data>
+  <data name="Keep the methods under 200 characters." xml:space="preserve"><value>Gardez les méthodes sous 200 caractères.</value></data>
+  <data name="Choose a sensitivity level from 1 to 4, or leave it as the global setting." xml:space="preserve"><value>Choisissez un niveau de sensibilité de 1 à 4, ou gardez le réglage global.</value></data>
+  <data name="Enter a score from {0} to {1}, or leave it empty for the global setting." xml:space="preserve"><value>Saisissez un score de {0} à {1}, ou laissez vide pour le réglage global.</value></data>
+  <data name="&lt;a class=&quot;button button-secondary&quot; href=&quot;signatures/custom/new&quot;&gt;Add a custom signature&lt;/a&gt;" xml:space="preserve"><value>&lt;a class="button button-secondary" href="signatures/custom/new"&gt;Ajouter une signature personnalisée&lt;/a&gt;</value></data>
+  <data name="A custom signature is a regular expression that marks an attack, for example for a new vulnerability before a signature pack has it. It is matched against every value after decoding: URL and HTML encoding undone, lower case, whitespace collapsed. Write the pattern in lower case." xml:space="preserve"><value>Une signature personnalisée est une expression régulière qui repère une attaque, par exemple pour une nouvelle vulnérabilité avant qu'un pack de signatures ne la couvre. Elle est comparée à chaque valeur après décodage : encodages URL et HTML défaits, minuscules, espaces regroupés. Écrivez le motif en minuscules.</value></data>
+  <data name="A custom signature with this id already exists." xml:space="preserve"><value>Une signature personnalisée avec cet identifiant existe déjà.</value></data>
+  <data name="A regular expression, in lower case, e.g. /api/v1/export\?.*\bformat=\$\{ for a lookup in one parameter." xml:space="preserve"><value>Une expression régulière, en minuscules, p. ex. /api/v1/export\?.*\bformat=\$\{ pour une recherche dans un paramètre.</value></data>
+  <data name="A value the pattern should match (or not). Nothing is saved when you try." xml:space="preserve"><value>Une valeur que le motif doit reconnaître (ou non). Rien n'est enregistré quand vous essayez.</value></data>
+  <data name="Add a custom signature" xml:space="preserve"><value>Ajouter une signature personnalisée</value></data>
+  <data name="Built-in and pack signatures" xml:space="preserve"><value>Signatures intégrées et des packs</value></data>
+  <data name="Check daily and install" xml:space="preserve"><value>Vérifier chaque jour et installer</value></data>
+  <data name="Check daily and tell me" xml:space="preserve"><value>Vérifier chaque jour et me prévenir</value></data>
+  <data name="Check for a new pack now" xml:space="preserve"><value>Rechercher un nouveau pack maintenant</value></data>
+  <data name="Choose a pack file." xml:space="preserve"><value>Choisissez un fichier de pack.</value></data>
+  <data name="Custom signature" xml:space="preserve"><value>Signature personnalisée</value></data>
+  <data name="Custom signature {0} deleted." xml:space="preserve"><value>Signature personnalisée {0} supprimée.</value></data>
+  <data name="Custom signatures" xml:space="preserve"><value>Signatures personnalisées</value></data>
+  <data name="Edit signature {0}" xml:space="preserve"><value>Modifier la signature {0}</value></data>
+  <data name="Every change here is a new configuration version (or, for packs, an entry in the audit log) and takes effect within seconds, without a restart." xml:space="preserve"><value>Chaque modification ici est une nouvelle version de la configuration (ou, pour les packs, une entrée du journal d'audit) et prend effet en quelques secondes, sans redémarrage.</value></data>
+  <data name="FA-Soft publishes signature packs when new attacks appear. A pack is signed by FA-Soft; the gateway checks the signature, its version and every pattern before it uses it, and an invalid pack never replaces the signatures in use." xml:space="preserve"><value>FA-Soft publie des packs de signatures quand de nouvelles attaques apparaissent. Un pack est signé par FA-Soft ; la passerelle vérifie la signature, sa version et chaque motif avant de l'utiliser, et un pack invalide ne remplace jamais les signatures en service.</value></data>
+  <data name="For a gateway without internet access: a signatures-&lt;version&gt;.json file from FA-Soft. It is checked exactly like a downloaded pack." xml:space="preserve"><value>Pour une passerelle sans accès à internet : un fichier signatures-&lt;version&gt;.json de FA-Soft. Il est vérifié exactement comme un pack téléchargé.</value></data>
+  <data name="Header names, separated by commas; * stands for any text. Empty: every header." xml:space="preserve"><value>Noms d'en-tête, séparés par des virgules ; * remplace n'importe quel texte. Vide : tous les en-têtes.</value></data>
+  <data name="History" xml:space="preserve"><value>Historique</value></data>
+  <data name="Id" xml:space="preserve"><value>Identifiant</value></data>
+  <data name="Import" xml:space="preserve"><value>Importer</value></data>
+  <data name="Import a pack file" xml:space="preserve"><value>Importer un fichier de pack</value></data>
+  <data name="Install it" xml:space="preserve"><value>L'installer</value></data>
+  <data name="Installed: pack {0}, {1} signatures, installed {2} by {3}." xml:space="preserve"><value>Installé : pack {0}, {1} signatures, installé {2} par {3}.</value></data>
+  <data name="Kind of attack" xml:space="preserve"><value>Type d'attaque</value></data>
+  <data name="Level" xml:space="preserve"><value>Niveau</value></data>
+  <data name="New signatures of a pack first only log (&quot;would block&quot;) for the test period, so you can see in the request log whether they flag normal traffic; urgent ones block at once. Checking for updates downloads only the pack file: nothing about this gateway is sent." xml:space="preserve"><value>Les nouvelles signatures d'un pack ne font d'abord que journaliser (« bloquerait ») pendant la période de test, pour voir dans le journal des requêtes si elles signalent du trafic normal ; les urgentes bloquent tout de suite. La recherche de mises à jour télécharge seulement le fichier du pack : rien sur cette passerelle n'est envoyé.</value></data>
+  <data name="New signatures of a pack only log for this many days before they block. 0: they block at once." xml:space="preserve"><value>Les nouvelles signatures d'un pack ne font que journaliser pendant ce nombre de jours avant de bloquer. 0 : elles bloquent tout de suite.</value></data>
+  <data name="No pack is installed: the built-in signatures are used." xml:space="preserve"><value>Aucun pack n'est installé : les signatures intégrées sont utilisées.</value></data>
+  <data name="No signature matches this value." xml:space="preserve"><value>Aucune signature ne reconnaît cette valeur.</value></data>
+  <data name="None yet." xml:space="preserve"><value>Aucune pour le moment.</value></data>
+  <data name="Off by default. Only the pack file is downloaded, once a day." xml:space="preserve"><value>Désactivé par défaut. Seul le fichier du pack est téléchargé, une fois par jour.</value></data>
+  <data name="Only in these headers" xml:space="preserve"><value>Seulement dans ces en-têtes</value></data>
+  <data name="Only patterns the safe regular-expression engine runs in linear time are accepted: no backreferences and no lookarounds. Try the pattern on a sample value before saving; after saving it is used within seconds." xml:space="preserve"><value>Seuls les motifs que le moteur d'expressions régulières sûr exécute en temps linéaire sont acceptés : pas de références arrière ni de lookarounds. Essayez le motif sur une valeur d'exemple avant d'enregistrer ; après l'enregistrement, il est utilisé en quelques secondes.</value></data>
+  <data name="Pattern" xml:space="preserve"><value>Motif</value></data>
+  <data name="Return to the previous pack" xml:space="preserve"><value>Revenir au pack précédent</value></data>
+  <data name="Sample value" xml:space="preserve"><value>Valeur d'exemple</value></data>
+  <data name="Show the signatures" xml:space="preserve"><value>Afficher les signatures</value></data>
+  <data name="Shows every signature whose pattern matches the value, after decoding it as attack detection does. Test a request runs all checks on a whole request." xml:space="preserve"><value>Affiche chaque signature dont le motif reconnaît la valeur, après l'avoir décodée comme le fait la détection d'attaques. Tester une requête exécute tous les contrôles sur une requête entière.</value></data>
+  <data name="Signature pack {0} is available." xml:space="preserve"><value>Le pack de signatures {0} est disponible.</value></data>
+  <data name="Signature packs" xml:space="preserve"><value>Packs de signatures</value></data>
+  <data name="Signature update settings saved." xml:space="preserve"><value>Réglages des mises à jour de signatures enregistrés.</value></data>
+  <data name="Signature updates" xml:space="preserve"><value>Mises à jour des signatures</value></data>
+  <data name="Signature {0} switched off." xml:space="preserve"><value>Signature {0} désactivée.</value></data>
+  <data name="Signature {0} switched on." xml:space="preserve"><value>Signature {0} activée.</value></data>
+  <data name="Signatures are the patterns attack detection looks for. The built-in ones come with the gateway; signature packs from FA-Soft add new ones between releases; and you can write your own, for example for a new vulnerability in one of your applications." xml:space="preserve"><value>Les signatures sont les motifs que cherche la détection d'attaques. Les intégrées sont fournies avec la passerelle ; les packs de signatures de FA-Soft en ajoutent entre les versions ; et vous pouvez écrire les vôtres, par exemple pour une nouvelle vulnérabilité dans l'une de vos applications.</value></data>
+  <data name="Signatures switched off" xml:space="preserve"><value>Signatures désactivées</value></data>
+  <data name="Starts with custom-, e.g. custom-cve-2026-1234. Findings and exclusions name the signature by it." xml:space="preserve"><value>Commence par custom-, p. ex. custom-cve-2026-1234. Les détections et les exclusions désignent la signature ainsi.</value></data>
+  <data name="Switch off" xml:space="preserve"><value>Désactiver</value></data>
+  <data name="Switch off one signature that flags your normal traffic everywhere, instead of a whole kind of attack. For a false positive in one field or on one path, an exclusion is narrower." xml:space="preserve"><value>Désactivez une signature qui signale votre trafic normal partout, plutôt qu'un type d'attaque entier. Pour un faux positif dans un champ ou sur un chemin, une exclusion est plus précise.</value></data>
+  <data name="Switch on" xml:space="preserve"><value>Activer</value></data>
+  <data name="Switching off one signature" xml:space="preserve"><value>Désactiver une signature</value></data>
+  <data name="Test period of new signatures (days)" xml:space="preserve"><value>Période de test des nouvelles signatures (jours)</value></data>
+  <data name="The file is too large for a signature pack." xml:space="preserve"><value>Le fichier est trop grand pour un pack de signatures.</value></data>
+  <data name="The pattern does not match the sample." xml:space="preserve"><value>Le motif ne reconnaît pas l'exemple.</value></data>
+  <data name="The pattern matches the sample." xml:space="preserve"><value>Le motif reconnaît l'exemple.</value></data>
+  <data name="The signature no longer exists; the page was out of date." xml:space="preserve"><value>La signature n'existe plus ; la page n'était plus à jour.</value></data>
+  <data name="The signature was not saved." xml:space="preserve"><value>La signature n'a pas été enregistrée.</value></data>
+  <data name="They come from signature pack {0} and only log (&quot;would block&quot;) until their test period ends, so you can check the request log for normal traffic they flag." xml:space="preserve"><value>Elles viennent du pack de signatures {0} et ne font que journaliser (« bloquerait ») jusqu'à la fin de leur période de test, pour que vous vérifiiez dans le journal des requêtes le trafic normal qu'elles signalent.</value></data>
+  <data name="Try" xml:space="preserve"><value>Essayer</value></data>
+  <data name="Try a value" xml:space="preserve"><value>Essayer une valeur</value></data>
+  <data name="Try it" xml:space="preserve"><value>Essayer</value></data>
+  <data name="Try the pattern" xml:space="preserve"><value>Essayer le motif</value></data>
+  <data name="Value" xml:space="preserve"><value>Valeur</value></data>
+  <data name="What changed" xml:space="preserve"><value>Ce qui a changé</value></data>
+  <data name="What it detects; shown on the Signatures page." xml:space="preserve"><value>Ce qu'elle détecte ; affiché sur la page Signatures.</value></data>
+  <data name="Where it applies" xml:space="preserve"><value>Où elle s'applique</value></data>
+  <data name="check daily" xml:space="preserve"><value>vérifier chaque jour</value></data>
+  <data name="check daily and install" xml:space="preserve"><value>vérifier chaque jour et installer</value></data>
+  <data name="critical" xml:space="preserve"><value>critique</value></data>
+  <data name="custom signature" xml:space="preserve"><value>signature personnalisée</value></data>
+  <data name="error" xml:space="preserve"><value>erreur</value></data>
+  <data name="in use" xml:space="preserve"><value>en service</value></data>
+  <data name="level {0}" xml:space="preserve"><value>niveau {0}</value></data>
+  <data name="notice" xml:space="preserve"><value>remarque</value></data>
+  <data name="pack" xml:space="preserve"><value>pack</value></data>
+  <data name="switched off" xml:space="preserve"><value>désactivée</value></data>
+  <data name="test mode until {0}" xml:space="preserve"><value>mode test jusqu'au {0}</value></data>
+  <data name="warning" xml:space="preserve"><value>avertissement</value></data>
+  <data name="{0} ({1})" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="{0} new signature in test mode" xml:space="preserve"><value>{0} nouvelle signature en mode test</value></data>
+  <data name="{0} new signature in test mode." xml:space="preserve"><value>{0} nouvelle signature en mode test.</value></data>
+  <data name="{0} new signatures in test mode" xml:space="preserve"><value>{0} nouvelles signatures en mode test</value></data>
+  <data name="{0} new signatures in test mode." xml:space="preserve"><value>{0} nouvelles signatures en mode test.</value></data>
+  <data name="Enter an id, e.g. custom-cve-2026-1234." xml:space="preserve"><value>Saisissez un identifiant, p. ex. custom-cve-2026-1234.</value></data>
+  <data name="Enter a pattern." xml:space="preserve"><value>Saisissez un motif.</value></data>
+  <data name="Keep the pattern under 2000 characters." xml:space="preserve"><value>Gardez le motif sous 2000 caractères.</value></data>
+  <data name="Keep the header names under 2000 characters." xml:space="preserve"><value>Gardez les noms d'en-tête sous 2000 caractères.</value></data>
+  <data name="Keep the description under 500 characters." xml:space="preserve"><value>Gardez la description sous 500 caractères.</value></data>
+  <data name="Keep the sample under 10,000 characters." xml:space="preserve"><value>Gardez l'exemple sous 10 000 caractères.</value></data>
+  <data name="The id starts with custom- and has lower-case letters, digits and hyphens only, e.g. custom-cve-2026-1234." xml:space="preserve"><value>L'identifiant commence par custom- et ne contient que des minuscules, des chiffres et des traits d'union, p. ex. custom-cve-2026-1234.</value></data>
+  <data name="The pattern cannot be used: {0}." xml:space="preserve"><value>Le motif ne peut pas être utilisé : {0}.</value></data>
+  <data name="Choose a level from 1 to 4." xml:space="preserve"><value>Choisissez un niveau de 1 à 4.</value></data>
+  <data name="(only for your own list)" xml:space="preserve"><value>(seulement pour votre propre liste)</value></data>
+  <data name="&lt;a class=&quot;button button-secondary&quot; href=&quot;library&quot;&gt;Preset: block known bad networks&lt;/a&gt;" xml:space="preserve"><value>&lt;a class="button button-secondary" href="library"&gt;Préréglage : bloquer les réseaux malveillants connus&lt;/a&gt;</value></data>
+  <data name="Also match local and private addresses" xml:space="preserve"><value>Reconnaître aussi les adresses locales et privées</value></data>
+  <data name="An https:// address of a plain text file: one IP address or range (CIDR) per line; # and ; start a comment." xml:space="preserve"><value>Une adresse https:// d'un fichier texte : une adresse IP ou une plage (CIDR) par ligne ; # et ; commencent un commentaire.</value></data>
+  <data name="Block known bad networks" xml:space="preserve"><value>Bloquer les réseaux malveillants connus</value></data>
+  <data name="Blocked: on an IP list" xml:space="preserve"><value>Bloqué : sur une liste d'IP</value></data>
+  <data name="Blocklists" xml:space="preserve"><value>Listes de blocage</value></data>
+  <data name="Change IP list '{0}'" xml:space="preserve"><value>Modifier la liste d'IP '{0}'</value></data>
+  <data name="Clients on Spamhaus DROP or FireHOL level 1: known criminal and abusive networks." xml:space="preserve"><value>Clients sur Spamhaus DROP ou FireHOL level 1 : réseaux criminels et abusifs connus.</value></data>
+  <data name="Downloaded" xml:space="preserve"><value>Téléchargée</value></data>
+  <data name="IP list '{0}' refreshed." xml:space="preserve"><value>Liste d'IP '{0}' actualisée.</value></data>
+  <data name="IP reputation lists name networks that are known to attack, send spam or control botnets. Subscribe to a list here, then use it in a rule (&quot;the client IP is on the IP list&quot;) to block, allow or only log those clients, or in a rate limit." xml:space="preserve"><value>Les listes de réputation IP nomment des réseaux connus pour attaquer, envoyer du spam ou piloter des botnets. Abonnez-vous ici à une liste, puis utilisez-la dans une règle (« l'IP du client est sur la liste d'IP ») pour bloquer, autoriser ou seulement journaliser ces clients, ou dans une limite de débit.</value></data>
+  <data name="Last attempt failed: {0}" xml:space="preserve"><value>Dernière tentative échouée : {0}</value></data>
+  <data name="List" xml:space="preserve"><value>Liste</value></data>
+  <data name="Lower-case letters, digits and hyphens; rules use it." xml:space="preserve"><value>Minuscules, chiffres et traits d'union ; les règles l'utilisent.</value></data>
+  <data name="Off: addresses such as 10.0.0.0/8 and 192.168.0.0/16 are never on the list, even when it contains them (FireHOL level 1 does). Switch it on only for a list of your own network." xml:space="preserve"><value>Désactivé : les adresses comme 10.0.0.0/8 et 192.168.0.0/16 ne sont jamais sur la liste, même si elle les contient (c'est le cas de FireHOL level 1). Activez-le seulement pour une liste de votre propre réseau.</value></data>
+  <data name="Only the first {0} entries are used." xml:space="preserve"><value>Seules les {0} premières entrées sont utilisées.</value></data>
+  <data name="Refresh every (hours)" xml:space="preserve"><value>Actualiser toutes les (heures)</value></data>
+  <data name="Refresh now" xml:space="preserve"><value>Actualiser maintenant</value></data>
+  <data name="Show the blocklists" xml:space="preserve"><value>Afficher les listes de blocage</value></data>
+  <data name="Subscribe" xml:space="preserve"><value>S'abonner</value></data>
+  <data name="Subscribe to IP list '{0}'" xml:space="preserve"><value>S'abonner à la liste d'IP '{0}'</value></data>
+  <data name="Subscribe to Spamhaus DROP and FireHOL level 1 and block every client on them." xml:space="preserve"><value>Abonnez-vous à Spamhaus DROP et FireHOL level 1 et bloquez chaque client qui y figure.</value></data>
+  <data name="Subscribe to a list" xml:space="preserve"><value>S'abonner à une liste</value></data>
+  <data name="Subscribed lists" xml:space="preserve"><value>Listes abonnées</value></data>
+  <data name="Subscribed to IP list '{0}'." xml:space="preserve"><value>Abonné à la liste d'IP '{0}'.</value></data>
+  <data name="Subscribes to the Spamhaus DROP lists (hijacked and criminal networks, IPv4 and IPv6) and FireHOL level 1 (a combination of lists with very few false positives), refreshed every 6 hours, and adds a rule that blocks clients on any of them. Local and private addresses are never blocked by these lists. The lists are downloaded within a minute; until then the rule blocks nothing." xml:space="preserve"><value>Abonne aux listes Spamhaus DROP (réseaux détournés et criminels, IPv4 et IPv6) et FireHOL level 1 (une combinaison de listes avec très peu de faux positifs), actualisées toutes les 6 heures, et ajoute une règle qui bloque les clients figurant sur l'une d'elles. Les adresses locales et privées ne sont jamais bloquées par ces listes. Les listes sont téléchargées en moins d'une minute ; d'ici là, la règle ne bloque rien.</value></data>
+  <data name="Subscribing creates a new configuration version and downloads the list at once." xml:space="preserve"><value>S'abonner crée une nouvelle version de la configuration et télécharge la liste tout de suite.</value></data>
+  <data name="The gateway downloads each list over HTTPS when it is due (every 6 hours by default) and keeps the last good version: a list that cannot be downloaded never becomes empty. Only the list files are fetched; nothing about your traffic is sent." xml:space="preserve"><value>La passerelle télécharge chaque liste en HTTPS quand elle est due (toutes les 6 heures par défaut) et garde la dernière bonne version : une liste qui ne peut pas être téléchargée ne devient jamais vide. Seuls les fichiers des listes sont récupérés ; rien sur votre trafic n'est envoyé.</value></data>
+  <data name="The last good version stays in use, but new entries are missing: {0}." xml:space="preserve"><value>La dernière bonne version reste en service, mais les nouvelles entrées manquent : {0}.</value></data>
+  <data name="The ready-made lists and their terms are described in the admin guide." xml:space="preserve"><value>Les listes prêtes à l'emploi et leurs conditions sont décrites dans le guide d'administration.</value></data>
+  <data name="There already is a list with this name, or the page was out of date." xml:space="preserve"><value>Une liste porte déjà ce nom, ou la page n'était plus à jour.</value></data>
+  <data name="Unsubscribe from IP list '{0}'" xml:space="preserve"><value>Se désabonner de la liste d'IP '{0}'</value></data>
+  <data name="Unsubscribed from IP list '{0}'." xml:space="preserve"><value>Désabonné de la liste d'IP '{0}'.</value></data>
+  <data name="Used by {0}: change those first." xml:space="preserve"><value>Utilisée par {0} : modifiez-les d'abord.</value></data>
+  <data name="Your own list (enter the address below)" xml:space="preserve"><value>Votre propre liste (saisissez l'adresse ci-dessous)</value></data>
+  <data name="also local addresses" xml:space="preserve"><value>aussi les adresses locales</value></data>
+  <data name="every {0} hours" xml:space="preserve"><value>toutes les {0} heures</value></data>
+  <data name="no rule yet" xml:space="preserve"><value>aucune règle pour le moment</value></data>
+  <data name="not yet" xml:space="preserve"><value>pas encore</value></data>
+  <data name="out of date" xml:space="preserve"><value>pas à jour</value></data>
+  <data name="the client IP is not on the IP list {0}" xml:space="preserve"><value>l'IP du client n'est pas sur la liste d'IP {0}</value></data>
+  <data name="the client IP is on the IP list" xml:space="preserve"><value>l'IP du client est sur la liste d'IP</value></data>
+  <data name="the client IP is on the IP list {0}" xml:space="preserve"><value>l'IP du client est sur la liste d'IP {0}</value></data>
+  <data name="{0} IP list is out of date." xml:space="preserve"><value>{0} liste d'IP n'est pas à jour.</value></data>
+  <data name="{0} IP lists are out of date." xml:space="preserve"><value>{0} listes d'IP ne sont pas à jour.</value></data>
+  <data name="{0}, refreshed every {1} hours" xml:space="preserve"><value>{0}, actualisée toutes les {1} heures</value></data>
 </root>

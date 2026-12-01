@@ -57,7 +57,13 @@ public sealed record RequestLogFilter
     /// <summary>Country of the client (ISO 3166-1 alpha-2), as stored with the request.</summary>
     public string? Country { get; init; }
 
-    /// <summary>Free text, found anywhere in the path, host, client IP, route, rule, detail or destination (case-insensitive).</summary>
+    /// <summary>Only requests whose attack score is at least this (step 67).</summary>
+    public int? MinScore { get; init; }
+
+    /// <summary>
+    /// Free text, found anywhere in the path, host, client IP, route, rule, detail, destination or attack findings
+    /// (case-insensitive).
+    /// </summary>
     public string? Search { get; init; }
 }
 
@@ -86,7 +92,7 @@ public sealed class RequestLogReader(StoragePaths paths)
     public const int MaxPageSize = 500;
 
     private const string Columns =
-        "Id, TimestampMs, ClientIp, Method, Host, Path, RouteName, Action, Event, RuleName, Detail, Destination, StatusCode, LatencyMs, Country";
+        "Id, TimestampMs, ClientIp, Method, Host, Path, RouteName, Action, Event, RuleName, Detail, Destination, StatusCode, LatencyMs, Country, Score, Findings";
 
     private string DatabasePath => Path.Combine(paths.DataDirectory, SqliteRequestLogStore.FileName);
 
@@ -312,6 +318,12 @@ public sealed class RequestLogReader(StoragePaths paths)
             command.Parameters.AddWithValue("$status", status);
         }
 
+        if (filter.MinScore is { } score)
+        {
+            where.Append(" AND Score >= $score");
+            command.Parameters.AddWithValue("$score", score);
+        }
+
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             // LIKE is case-insensitive for ASCII; %, _ and \ in the search text are matched literally.
@@ -319,7 +331,7 @@ public sealed class RequestLogReader(StoragePaths paths)
                 .Replace("%", @"\%", StringComparison.Ordinal).Replace("_", @"\_", StringComparison.Ordinal) + "%";
             command.Parameters.AddWithValue("$q", pattern);
             where.Append(" AND (Path LIKE $q ESCAPE '\\' OR Host LIKE $q ESCAPE '\\' OR ClientIp LIKE $q ESCAPE '\\'");
-            where.Append(" OR RouteName LIKE $q ESCAPE '\\' OR RuleName LIKE $q ESCAPE '\\' OR Detail LIKE $q ESCAPE '\\' OR Destination LIKE $q ESCAPE '\\')");
+            where.Append(" OR RouteName LIKE $q ESCAPE '\\' OR RuleName LIKE $q ESCAPE '\\' OR Detail LIKE $q ESCAPE '\\' OR Destination LIKE $q ESCAPE '\\' OR Findings LIKE $q ESCAPE '\\')");
         }
 
         return where.ToString();
@@ -353,5 +365,7 @@ public sealed class RequestLogReader(StoragePaths paths)
         StatusCode = reader.GetInt32(12),
         LatencyMs = reader.GetDouble(13),
         Country = reader.IsDBNull(14) ? null : reader.GetString(14),
+        Score = reader.IsDBNull(15) ? null : reader.GetInt32(15),
+        Findings = reader.IsDBNull(16) ? null : reader.GetString(16),
     };
 }

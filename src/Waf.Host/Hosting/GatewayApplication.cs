@@ -126,6 +126,29 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<FASoft.Waf.Web.IGatewayConfigurationService>(sp => sp.GetRequiredService<GatewayConfigurationService>());
         builder.Services.AddHostedService<AppSettingsWatcher>();
         builder.Services.AddHostedService<StoreChangeWatcher>();
+
+        // Signature packs (step 69): installed and verified packs in config.db, checked updates when switched on.
+        var signatureUpdates = builder.Configuration.GetSection(SignatureUpdateOptions.SectionName).Get<SignatureUpdateOptions>() ?? new SignatureUpdateOptions();
+        if (!Uri.TryCreate(signatureUpdates.Url, UriKind.Absolute, out var signatureUrl) || signatureUrl.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new OptionsValidationException(SignatureUpdateOptions.SectionName, typeof(SignatureUpdateOptions), ["Gateway:SignatureUpdates:Url must be an https:// address."]);
+        }
+
+        builder.Services.AddSingleton(signatureUpdates);
+        builder.Services.AddSingleton(TrustedSignatureKeys.Production); // tests register their own after it
+        builder.Services.AddSingleton(sp => SignaturePackStore.Create(storagePaths, TimeProvider.System));
+        builder.Services.AddSingleton<SignaturePackHolder>();
+
+        // IP reputation lists (step 70): the downloaded lists in lists.db, refreshed in the background.
+        builder.Services.AddSingleton(new IpListCache(storagePaths));
+        builder.Services.AddSingleton<IpListHolder>();
+        builder.Services.AddSingleton(new IpListHttp()); // tests register their own after it
+        builder.Services.AddSingleton<IpListService>();
+        builder.Services.AddSingleton<FASoft.Waf.Web.IIpLists>(sp => sp.GetRequiredService<IpListService>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<IpListService>());
+        builder.Services.AddSingleton<SignaturePackService>();
+        builder.Services.AddSingleton<FASoft.Waf.Web.ISignaturePacks>(sp => sp.GetRequiredService<SignaturePackService>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<SignaturePackService>());
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<WafEngineHolder>();
         builder.Services.AddSingleton<IWafEventSink, LoggingWafEventSink>();
@@ -175,6 +198,8 @@ internal static partial class GatewayApplication
         var app = builder.Build();
 
         LogBootstrap(app.Logger, bootstrap, storagePaths);
+        LoadSignaturePack(app);
+        LoadIpLists(app);
         ActivateWafEngine(app, gatewayConfiguration, configTag);
 
         var classifier = app.Services.GetRequiredService<ListenerClassifier>();
@@ -419,6 +444,42 @@ internal static partial class GatewayApplication
         return StoragePaths.Resolve(builder.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>(), contentRoot);
     }
 
+    /// <summary>Loads the installed signature pack (step 69) before the engine is built; without it, the built-in signatures are used.</summary>
+    private static void LoadSignaturePack(WebApplication app)
+    {
+        try
+        {
+            app.Services.GetRequiredService<SignaturePackService>().LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+        }
+#pragma warning disable CA1031 // A pack that cannot be loaded must not keep the gateway from starting.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            LogSignaturePackUnavailable(app.Logger, ex);
+        }
+    }
+
+    /// <summary>Loads the downloaded IP lists from lists.db (step 70), so the gateway starts with them without internet.</summary>
+    private static void LoadIpLists(WebApplication app)
+    {
+        try
+        {
+            app.Services.GetRequiredService<IpListService>().LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+        }
+#pragma warning disable CA1031 // Lists that cannot be loaded must not keep the gateway from starting.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            LogIpListsUnavailable(app.Logger, ex);
+        }
+    }
+
+    [LoggerMessage(EventId = 413, Level = LogLevel.Error, Message = "The downloaded IP lists could not be loaded; they are downloaded again.")]
+    private static partial void LogIpListsUnavailable(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 407, Level = LogLevel.Error, Message = "The installed signature pack could not be loaded; the built-in signatures are used.")]
+    private static partial void LogSignaturePackUnavailable(ILogger logger, Exception exception);
+
     /// <summary>
     /// Builds the WAF engine. If that fails, the gateway still starts but fails closed: the admin UI is
     /// reachable to fix the configuration and public traffic gets 503.
@@ -428,7 +489,8 @@ internal static partial class GatewayApplication
         var holder = app.Services.GetRequiredService<WafEngineHolder>();
         try
         {
-            holder.Activate(WafEngine.Build(configuration, app.Services.GetRequiredService<TimeProvider>(), configTag));
+            var packs = app.Services.GetRequiredService<SignaturePackHolder>().SignaturesFor(configuration.Settings.AttackDetection.NewSignatureTestDays);
+            holder.Activate(WafEngine.Build(configuration, app.Services.GetRequiredService<TimeProvider>(), configTag, packs, app.Services.GetRequiredService<IpListHolder>()));
         }
 #pragma warning disable CA1031 // Any failure must leave the gateway closed, not crashed or open.
         catch (Exception ex)

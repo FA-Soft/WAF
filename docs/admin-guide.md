@@ -248,7 +248,7 @@ The quickest start is **Templates and presets**:
 
 | Preset | What it does |
 |---|---|
-| **Block common attacks** | Switches on every attack detector (SQL injection, cross-site scripting, path traversal, command injection, attack tools), sets the newer checks (Log4Shell/JNDI, template injection, NoSQL injection, header injection, XML external entities, unsafe deserialization) to blocking, and blocks probes for hidden files and unusual methods. |
+| **Block common attacks** | Switches on every attack detector (SQL injection, cross-site scripting, path traversal, command injection, attack tools), sets the newer checks (Log4Shell/JNDI, template injection, NoSQL injection, header injection, XML external entities, unsafe deserialization, server-side request forgery, remote file inclusion) to blocking, and blocks probes for hidden files and unusual methods. |
 | **Lock a path to your IP addresses** | Only your addresses may open a path such as `/admin`; everyone else gets `403`. |
 | **Allow only some countries** | Only visitors from the countries you choose (for example BE, NL) may open a path or the whole site; needs [client locations](#10-client-locations). |
 | **Block anonymous proxies** | Refuses addresses known as proxies, VPNs or anonymizers; needs client locations. |
@@ -277,7 +277,19 @@ addresses and ranges, one per line.
 **Rate limits** allow a number of requests per time window, counted per client address, per client and route, or for a
 whole route. Clients over the limit get `429` until they slow down.
 
-**Attack detection** can be switched off per category. The checks added in step 64 (Log4Shell/JNDI, template injection, NoSQL injection, header injection, XML external entities and unsafe deserialization) can also be set to **log only**. On an installation from before that update they start in log only: they show up in the request log as "would block", the dashboard says "New attack checks are in test mode", and the **Block common attacks** preset switches them to blocking once the log shows no unwanted matches. It also checks request bodies (forms, JSON, multipart forms and
+**Attack score and sensitivity.** Attack detection adds up a score for everything it finds in a request: 5 for a
+critical finding, 4 for an error, 3 for a warning, 2 for a notice. The request is blocked when the score reaches the
+threshold, 5 by default, so one critical finding blocks, as before. The **sensitivity level** (1 to 4) chooses how
+broad the signatures are: level 1 (default) is precise; level 2 catches about five percent more attacks with hardly
+more false alarms; levels 3 and 4 also flag ordinary text and HTML and need exclusions. Both are set globally
+(`Settings.AttackDetection.Threshold` and `SensitivityLevel`) and per route, in the **Inspection** section of the route
+editor. To tune: switch on detection-only mode (or try it on one route), raise the level, and use the request log's
+**Attack score at least** filter to see what normal traffic triggers; every entry lists all findings with their score.
+Add exclusions for those, then switch blocking on. **Test a request** shows every finding, its score, the total, the
+threshold and the decision. A request whose findings stay below the threshold is forwarded and logged as "Below the
+threshold".
+
+**Attack detection** can be switched off per category. The checks added in steps 64 and 65 (Log4Shell/JNDI, template injection, NoSQL injection, header injection, XML external entities, unsafe deserialization, server-side request forgery and remote file inclusion) can also be set to **log only**. On an installation from before the update that added them they start in log only: they show up in the request log as "would block", the dashboard says "New attack checks are in test mode", and the **Block common attacks** preset switches them to blocking once the log shows no unwanted matches. It also checks request bodies (forms, JSON, multipart forms and
 uploads, up to 64 KB): on by default for new installations. An installation from before step 63 keeps its setting; while
 bodies are not inspected there, the dashboard says so and links to the **Inspect request bodies** preset. Each route has
 its own **Inspection** section in the route editor: body inspection as the global setting, on or off (off for a route
@@ -366,13 +378,89 @@ Open an entry to see the details, and turn what you see into configuration with 
 normal editor, pre-filled; nothing changes until you save.
 
 - **Block** *address*: adds the client to your IP block list, or starts one.
-- **Allow this (false positive)**: a legitimate request was blocked by attack detection or a rule. Adds a narrow
-  exception for that path and route.
+- **Allow this here**: a legitimate request was blocked by attack detection. Skips only the check that flagged it,
+  only in that field, on that path and route (see *Handling a false positive* below). Every finding in the entry's
+  list has its own **Allow this here** link.
+- **Allow this (false positive)**: a legitimate request was blocked by a rule (an Allow rule that runs before it), or
+  by attack detection logged before field-level exclusions existed (the whole kind of attack on that path).
 - **Create a route for** *host*: a host with no route yet.
 - **Create a rule for this path.**
 - **Block this country**: a new rule that blocks every request from the client's country (with client locations).
 
 The entry also shows where the client is: country, region, city, network and whether it is a known proxy.
+
+#### Blocklists (IP reputation lists)
+
+The **Blocklists** page (menu, after Signatures) subscribes to lists of networks known for attacks, spam or botnets;
+rules and rate limits then use them with the condition **the client IP is on the IP list**. The preset **Block known
+bad networks** subscribes to Spamhaus DROP (IPv4 and IPv6) and FireHOL level 1 and adds a rule that blocks them.
+
+| List | Address | Contents | Terms (check them for your use) |
+|---|---|---|---|
+| Spamhaus DROP (IPv4) | `https://www.spamhaus.org/drop/drop.txt` | Hijacked and criminal networks; since 2024 it also holds the former EDROP list | Free to use under the Spamhaus DROP terms; do not redistribute the data |
+| Spamhaus DROP (IPv6) | `https://www.spamhaus.org/drop/dropv6.txt` | The same for IPv6 | As above |
+| FireHOL level 1 | `https://iplists.firehol.org/files/firehol_level1.netset` | A combination with very few false positives (Spamhaus DROP, DShield, Feodo, abuse lists, unroutable "bogon" ranges) | Free; each source keeps its own licence |
+| Tor exit nodes | `https://check.torproject.org/torbulkexitlist` | Tor exit relays: anonymous, not necessarily malicious traffic | Public data of the Tor Project |
+| abuse.ch Feodo Tracker | `https://feodotracker.abuse.ch/downloads/ipblocklist.txt` | Botnet command-and-control servers | CC0 |
+
+You can also subscribe to your own list: an https:// address of a plain-text file with one IP address or range (CIDR)
+per line; `#` and `;` start a comment.
+
+- Each list is downloaded when it is due (every 6 hours by default; at least every hour, at most weekly), with
+  If-None-Match / If-Modified-Since, so an unchanged list is not downloaded again. At most 10 MB and 500,000 entries.
+- A download that fails, or that has no addresses at all (an error page), **keeps the last good list**. The page shows
+  the last error; the dashboard warns when a list is older than three refresh intervals.
+- The downloaded lists are kept in `lists.db` in the data folder, so the gateway starts with them without internet
+  access. The file is a cache: it is not in backups (the lists are downloaded again).
+- **Local and private addresses** (10.0.0.0/8, 192.168.0.0/16, loopback, …) are never on a list, even when it contains
+  them, as FireHOL level 1 does; tick "Also match local and private addresses" only for a list of your own network.
+- **Refresh now** downloads a list at once (audited as `blocklist.refreshed`); subscribing and unsubscribing are
+  configuration versions like every other change. A list that a rule or rate limit uses cannot be removed until they
+  no longer use it.
+- In the request log a block shows the rule and "Client address on IP list '…'"; the Performance page counts these as
+  **Blocked: on an IP list**, per list.
+- **Privacy:** only the list files above (and your own addresses) are downloaded, with a generic User-Agent; nothing
+  about your visitors or the gateway is sent.
+
+#### Signatures
+
+The **Signatures** page (menu, after Rules) lists every signature attack detection uses.
+
+- **Switch off one signature** that flags your normal traffic everywhere, instead of a whole kind of attack. (For a
+  false positive in one field or on one path, an exclusion is narrower, see below.)
+- **Add a custom signature** for a new attack before a release or a signature pack has it: an id starting with
+  `custom-`, a regular expression in lower case (it is matched after decoding: URL and HTML encoding undone, lower
+  case), where it applies (parts of the request, header names), its score and level. Patterns that the safe regex
+  engine cannot run in linear time (backreferences, lookarounds) are refused with an explanation. **Try the pattern**
+  on a sample value before saving; after saving it is used within seconds, and **Test a request** shows it.
+- **Try a value**: shows every signature that matches a value.
+- **Signature packs**: FA-Soft publishes signed packs with new signatures. Choose **Check daily and tell me** or
+  **Check daily and install** (off by default; only the pack file is downloaded, nothing is sent). New signatures of a
+  pack only log ("would block") for the **test period** (7 days by default), unless the pack marks them as urgent; the
+  dashboard shows how many are in test mode, so you can check the request log first. Without internet access, **import
+  a pack file**. **Return to the previous pack** undoes an installation. Every installation, refusal and rollback is in
+  the audit log (`signatures.updated`, `signatures.refused`).
+- Without the admin UI: `wafctl signatures status` and `wafctl signatures rollback` (a running gateway applies the
+  rollback within seconds).
+
+#### Handling a false positive
+
+A content editor that saves HTML, or a search field that takes SQL-like text, can be flagged as an attack. Allow it as
+narrowly as possible, so the rest of the page stays protected:
+
+1. In the **request log**, open the blocked request (filter **Blocked**, or search for the path).
+2. Under **Attack findings**, find the finding for the field that holds the normal text, for example
+   `CrossSiteScripting · xss-script-tag · Body 'content'`.
+3. Choose **Allow this here** on that row (or the button of the same name for the finding that decided). The form is
+   filled in with the path, the route, where in the request (**Body**), the field name (`content`) and the signature
+   (`xss-script-tag`).
+4. Check it: widen the field name only when needed, with `*` (`items[*].html` for every item of a JSON list,
+   `X-Custom-*` for a group of headers). Leave **Kinds of attack** unticked: the signature is narrower. Add a reason.
+5. Save. The exclusion is a new configuration version, audited and reversible like every change.
+6. Check it in **Test a request**: send the same request; the result lists "Skipped by exclusion 1 …" for the field you
+   allowed, while the same text in another field is still blocked.
+
+The **Rules** page lists every exclusion with a one-line summary of what it skips, and removes it again.
 
 ![A request with its actions](images/admin-log-entry.png)
 
@@ -562,7 +650,7 @@ log, and a running gateway applies it within seconds.
 | **Let's Encrypt fails** | Check that the host name points to the gateway and that port 80 is reachable from the internet. The reason is on the Certificates page. Then **Request certificates now**. |
 | **Visitors see "This site is temporarily unavailable"** | No backend of the route answered. The dashboard counts these errors per route; in the request log (**Server errors (5xx)**) each request shows the reason ("No backend available", "Backend error", "Backend timeout") and the backend that was tried; search for the request ID from the error page to find one. Check that the backend machine and its service run. |
 | **A route is "On failover"** | None of its primary backends is healthy, so a failover backend answers. Check the primary machine and its service; the request log shows which backend served each request. Traffic returns by itself 30 seconds after the primary is healthy again. |
-| **A legitimate request is blocked** | Open it in the request log and choose **Allow this (false positive)**. |
+| **A legitimate request is blocked** | Open it in the request log and choose **Allow this here** (attack detection) or **Allow this (false positive)** (a rule); see *Handling a false positive*. |
 
 `wafctl status` shows the data folder, the active configuration, the admin accounts and remote access. `wafctl config
 history` lists the versions. The [README](../README.md#recovery-tool) has every command.

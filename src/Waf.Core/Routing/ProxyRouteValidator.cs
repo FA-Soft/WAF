@@ -57,6 +57,18 @@ public static class ProxyRouteValidator
                 errors.Add($"{label}: the largest body inspected must be between 1 and {FASoft.Waf.Core.Configuration.GatewayConfigurationValidator.MaxInspectedBodyBytes} bytes (10 MB).");
             }
 
+            if (route.Inspection?.Threshold is { } threshold
+                && threshold is < FASoft.Waf.Core.Configuration.AttackDetectionSettings.MinThreshold or > FASoft.Waf.Core.Configuration.AttackDetectionSettings.MaxThreshold)
+            {
+                errors.Add($"{label}: the attack score threshold must be between {FASoft.Waf.Core.Configuration.AttackDetectionSettings.MinThreshold} and {FASoft.Waf.Core.Configuration.AttackDetectionSettings.MaxThreshold}.");
+            }
+
+            if (route.Inspection?.SensitivityLevel is { } level
+                && level is < FASoft.Waf.Core.Configuration.AttackDetectionSettings.MinSensitivityLevel or > FASoft.Waf.Core.Configuration.AttackDetectionSettings.MaxSensitivityLevel)
+            {
+                errors.Add($"{label}: the sensitivity level must be between {FASoft.Waf.Core.Configuration.AttackDetectionSettings.MinSensitivityLevel} and {FASoft.Waf.Core.Configuration.AttackDetectionSettings.MaxSensitivityLevel}.");
+            }
+
             if (route.Inspection?.WhenBodyTooLarge is { } action && !Enum.IsDefined(action))
             {
                 errors.Add($"{label}: unknown choice for bodies larger than the inspection limit.");

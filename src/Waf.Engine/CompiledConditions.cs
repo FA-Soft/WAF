@@ -13,8 +13,16 @@ internal abstract class CompiledCondition(bool negate)
 
     protected abstract bool Test(IWafRequest request);
 
-    public static CompiledCondition Compile(RuleCondition condition)
+    public static CompiledCondition Compile(RuleCondition condition) => Compile(condition, null);
+
+    /// <param name="lists">Where <see cref="ConditionField.IpList"/> conditions find their lists (step 70).</param>
+    public static CompiledCondition Compile(RuleCondition condition, IIpListSource? lists)
     {
+        if (condition.Field == ConditionField.IpList)
+        {
+            return new IpListCondition(condition, lists);
+        }
+
         if (condition.Field == ConditionField.ClientIp)
         {
             return new IpCondition(condition);
@@ -69,6 +77,40 @@ internal sealed class IpCondition : CompiledCondition
         }
 
         return false;
+    }
+}
+
+/// <summary>
+/// Client IP on one of the named IP lists (step 70). The lists are looked up on every request, so a refreshed list
+/// counts at once; a list that was not downloaded yet holds nothing.
+/// </summary>
+internal sealed class IpListCondition(RuleCondition condition, IIpListSource? lists) : CompiledCondition(condition.Negate)
+{
+    private readonly string[] _names = [.. condition.Values];
+
+    /// <summary>The names of the lists.</summary>
+    public IReadOnlyList<string> Names => _names;
+
+    protected override bool Test(IWafRequest request) => ListOf(request) is not null;
+
+    /// <summary>The first of the lists the client is on; null when none.</summary>
+    public string? ListOf(IWafRequest request)
+    {
+        if (lists is null)
+        {
+            return null;
+        }
+
+        var ip = ClientIpResolver.Normalize(request.ClientIp);
+        foreach (var name in _names)
+        {
+            if (lists.Find(name)?.Contains(ip) == true)
+            {
+                return name;
+            }
+        }
+
+        return null;
     }
 }
 

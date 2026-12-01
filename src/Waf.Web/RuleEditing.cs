@@ -35,7 +35,7 @@ public sealed class ConditionFormModel
     public IReadOnlyList<string> ValueList => Field switch
     {
         // Lists of addresses, codes and numbers: also separated by commas or spaces.
-        ConditionField.ClientIp or ConditionField.Asn => Split(Values),
+        ConditionField.ClientIp or ConditionField.Asn or ConditionField.IpList => Split(Values),
         ConditionField.Country => [.. Split(Values).Select(v => v.ToUpperInvariant())],
         ConditionField.IsProxy => [.. Split(Values).Select(v => v.ToLowerInvariant())],
         _ => [.. (Values ?? string.Empty).Split('\n').Select(v => v.TrimEnd('\r')).Where(v => v.Trim().Length > 0)],
@@ -66,7 +66,7 @@ public sealed class ConditionFormModel
         {
             Field = Field,
             HeaderName = Field == ConditionField.Header ? HeaderName?.Trim() : null,
-            Operator = Operator,
+            Operator = Field == ConditionField.IpList ? ConditionOperator.Equals : Operator, // "is on the list": the only comparison
             Negate = Negate,
             CaseSensitive = CaseSensitive,
             MatchUnknownLocation = Field.IsLocation() && MatchUnknownLocation,
@@ -135,6 +135,7 @@ internal static class ConditionLabels
         (ConditionField.Region, Text.N("the region")),
         (ConditionField.Asn, Text.N("the network (ASN)")),
         (ConditionField.IsProxy, Text.N("is a proxy")),
+        (ConditionField.IpList, Text.N("the client IP is on the IP list")),
     ];
 
     public static readonly (ConditionOperator Value, string Label)[] Operators =

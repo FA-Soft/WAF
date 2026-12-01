@@ -10,6 +10,7 @@
     @T("Allow a false positive")
     <HelpTip Title="@T("Detection exclusions")">
         <p>@T("Attack detection sometimes flags normal traffic, for example a content editor that saves HTML. An exclusion switches detection off for one path (and everything below it), optionally only on some routes and only for some kinds of attack. Rules and rate limits still apply.")</p>
+        <p>@T("Keep it narrow: limit it to the field that causes the false positive and to the check that flags it. Then every other field on the page, and every other check on that field, still protects you.")</p>
     </HelpTip>
 </h1>
 
@@ -41,11 +42,34 @@
                 <InputText id="path" aria-describedby="path-help" @bind-Value="Model.PathPrefix" autocomplete="off" />
             </FormField>
             <RouteScopeEditor Prefix="Model" Choices="Model.RouteChoices" />
+            <FormField Id="methods" Label="@T("Only for these methods")" Optional Help="@T("For example POST. Empty: every method.")" For="() => Model.Methods">
+                <InputText id="methods" aria-describedby="methods-help" @bind-Value="Model.Methods" autocomplete="off" placeholder="POST" />
+            </FormField>
         </fieldset>
 
         <fieldset>
-            <legend>@T("Which checks to switch off")</legend>
-            <p class="field-help">@T("None ticked: all attack checks. Tick only what caused the false positive.")</p>
+            <legend>@T("Only for this field")</legend>
+            <p class="field-help">@T("Where in the request: none ticked means everywhere.")</p>
+            <div class="checkbox-row">
+                @for (var i = 0; i < Model.Locations.Count; i++)
+                {
+                    var choice = Model.Locations[i];
+                    var name = $"Model.Locations[{i.ToString(System.Globalization.CultureInfo.InvariantCulture)}]";
+                    <input type="hidden" name="@($"{name}.Location")" value="@choice.Location" />
+                    <label><input type="checkbox" name="@($"{name}.Selected")" value="true" checked="@choice.Selected" /> @LocationLabel(choice.Location)</label>
+                }
+            </div>
+            <FormField Id="names" Label="@T("Names")" Optional Help="@T("Form fields, query parameters, JSON paths, headers or cookies, separated by commas. * stands for any text: content, items[*].html, X-Custom-*, _ga*. Empty: every name.")" For="() => Model.Names">
+                <InputText id="names" aria-describedby="names-help" @bind-Value="Model.Names" autocomplete="off" placeholder="content" />
+            </FormField>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("Only for these checks")</legend>
+            <FormField Id="signatures" Label="@T("Signatures")" Optional Help="@T("The signature ids from the request log, e.g. xss-script-tag, separated by commas: only these are skipped, the other signatures of the same kind still apply. Empty: the kinds of attack ticked below.")" For="() => Model.SignatureIds">
+                <InputText id="signatures" aria-describedby="signatures-help" @bind-Value="Model.SignatureIds" autocomplete="off" placeholder="xss-script-tag" />
+            </FormField>
+            <p class="field-help">@T("Kinds of attack: none ticked means all of them. Tick only what caused the false positive.")</p>
             <div class="checkbox-row">
                 @for (var i = 0; i < Model.Categories.Count; i++)
                 {
@@ -80,6 +104,19 @@
     [SupplyParameterFromQuery(Name = LogActions.FromLogParameter)]
     public long? FromLog { get; set; }
 
+    /// <summary>"Allow this here": the finding of the log entry to allow (its position in the entry's findings).</summary>
+    [SupplyParameterFromQuery(Name = LogActions.FindingParameter)]
+    public int? Finding { get; set; }
+
+    private static string LocationLabel(ExclusionLocation location) => location switch
+    {
+        ExclusionLocation.Path => Text.T("Path"),
+        ExclusionLocation.Query => Text.T("Query string"),
+        ExclusionLocation.Header => Text.T("Headers"),
+        ExclusionLocation.Cookie => Text.T("Cookies"),
+        _ => Text.T("Body"),
+    };
+
     [SupplyParameterFromForm(FormName = "exclusion-edit")]
     private ExclusionFormModel? Model { get; set; }
 
@@ -99,7 +136,9 @@
             _logMissing = _logEntry is null;
         }
 
-        Model = _logEntry is null ? ExclusionFormModel.ForNew(version, routes) : LogActions.NewExclusion(_logEntry, active!.Configuration, version);
+        Model = _logEntry is null ? ExclusionFormModel.ForNew(version, routes)
+            : Finding is { } finding ? LogActions.NewFindingExclusion(_logEntry, finding, active!.Configuration, version)
+            : LogActions.NewExclusion(_logEntry, active!.Configuration, version);
     }
 
     private async Task SaveAsync()

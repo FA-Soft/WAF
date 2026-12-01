@@ -45,16 +45,23 @@ public sealed class WafEngine
     public string HstsHeader { get; }
 
     /// <exception cref="ArgumentException">The configuration is not valid.</exception>
-    public static WafEngine Build(GatewayConfiguration configuration, TimeProvider? timeProvider = null, string configTag = "")
+    /// <param name="packSignatures">The signatures of the installed signature pack (step 69); none when null.</param>
+    /// <param name="ipLists">Where IP list conditions find their lists (step 70); none when null.</param>
+    public static WafEngine Build(
+        GatewayConfiguration configuration, TimeProvider? timeProvider = null, string configTag = "", IReadOnlyList<PackSignature>? packSignatures = null,
+        IIpListSource? ipLists = null)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(configTag);
 
         return new WafEngine(
             configTag,
-            CompiledRuleSet.Compile(configuration),
-            new RateLimiter(configuration, timeProvider),
-            new AttackDetector(configuration.Settings.AttackDetection),
+            CompiledRuleSet.Compile(configuration, ipLists),
+            new RateLimiter(configuration, timeProvider, ipLists),
+            new AttackDetector(configuration.Settings.AttackDetection,
+                configuration.Routes.SelectMany(r => r.Destinations).Select(d => d.Address)
+                    .Concat(configuration.Targets.Select(t => t.Address)).Where(a => !string.IsNullOrEmpty(a)),
+                packSignatures, timeProvider),
             TrustedProxies.Parse(configuration.Settings.TrustedProxies),
             configuration.Settings.DetectionOnly,
             configuration.Settings.Hsts.HeaderValue())
@@ -145,7 +152,11 @@ public sealed class WafEngineHolder
 /// <param name="InspectBody">Inspect bodies at all.</param>
 /// <param name="MaxBodyBytes">Largest part of a body that is inspected, after decompression.</param>
 /// <param name="WhenBodyTooLarge">What happens to a larger body.</param>
-public sealed record BodyInspectionPolicy(bool InspectBody, int MaxBodyBytes, BodyTooLargeAction WhenBodyTooLarge)
+/// <param name="SensitivityLevel">Which signatures are used (1 to 4, step 67).</param>
+/// <param name="Threshold">Anomaly score at which a request is blocked (step 67).</param>
+public sealed record BodyInspectionPolicy(
+    bool InspectBody, int MaxBodyBytes, BodyTooLargeAction WhenBodyTooLarge,
+    int SensitivityLevel = AttackDetectionSettings.MinSensitivityLevel, int Threshold = AttackDetectionSettings.DefaultThreshold)
 {
     /// <summary>The "rule" name of body-size events in the request log and the traffic counts.</summary>
     public const string RuleName = "body-too-large";
@@ -160,6 +171,8 @@ public sealed record BodyInspectionPolicy(bool InspectBody, int MaxBodyBytes, Bo
         return new BodyInspectionPolicy(
             route?.InspectBody ?? global.InspectBody,
             route?.MaxBodyBytes ?? global.MaxBodyBytes,
-            route?.WhenBodyTooLarge ?? global.WhenBodyTooLarge);
+            route?.WhenBodyTooLarge ?? global.WhenBodyTooLarge,
+            route?.SensitivityLevel ?? global.SensitivityLevel,
+            route?.Threshold ?? global.Threshold);
     }
 }

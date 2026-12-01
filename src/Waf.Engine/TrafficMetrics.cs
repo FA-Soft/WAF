@@ -58,6 +58,9 @@ public enum TrafficKind
     /// <summary>Refused because the body was larger than the inspection limit (413).</summary>
     BodyTooLarge = 15,
 
+    /// <summary>Blocked by a rule because the client is on an IP list (403, step 70). Name: the list.</summary>
+    IpListBlocked = 16,
+
     /// <summary>A route matched, but it had no available backend (503).</summary>
     NoBackend = 20,
 
@@ -180,6 +183,7 @@ public static class TrafficClassifier
         {
             RequestAction.Blocked when entry.Event == WafEventKind.AttackBlocked => (TrafficKind.AttackBlocked, AttackCategoryOf(entry.Detail)),
             RequestAction.Blocked when entry.Event == WafEventKind.BodyTooLarge => (TrafficKind.BodyTooLarge, string.Empty),
+            RequestAction.Blocked when entry.Event == WafEventKind.RuleBlocked && IpListOf(entry.Detail) is { } list => (TrafficKind.IpListBlocked, Name(list)),
             RequestAction.Blocked => (TrafficKind.RuleBlocked, Name(entry.RuleName)),
             RequestAction.RateLimited => (TrafficKind.RateLimited, Name(entry.RuleName)),
             RequestAction.FailClosed => (TrafficKind.FailClosed, string.Empty),
@@ -203,6 +207,15 @@ public static class TrafficClassifier
             },
         };
     }
+
+    /// <summary>The start of the detail of a rule event caused by an IP list (step 70).</summary>
+    public const string IpListDetailPrefix = "Client address on IP list '";
+
+    /// <summary>The IP list named in a rule event's detail; null when the rule did not match by a list.</summary>
+    public static string? IpListOf(string? detail) =>
+        detail is not null && detail.StartsWith(IpListDetailPrefix, StringComparison.Ordinal) && detail.EndsWith('\'')
+            ? detail[IpListDetailPrefix.Length..^1]
+            : null;
 
     /// <summary>The attack category at the start of an attack event's detail ("SqlInjection in QueryString …").</summary>
     private static string AttackCategoryOf(string? detail)

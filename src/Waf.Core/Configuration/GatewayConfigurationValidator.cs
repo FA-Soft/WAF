@@ -36,6 +36,7 @@ public static class GatewayConfigurationValidator
         ValidateTrafficAlerts(configuration.Settings?.TrafficAlerts, errors);
         ValidateCertificates(configuration.Certificates, configuration.Settings, errors);
         ValidateHttps(configuration, errors);
+        ValidateIpLists(configuration, errors);
 
         return errors;
     }
@@ -95,6 +96,16 @@ public static class GatewayConfigurationValidator
             return;
         }
 
+        if (detection.Threshold is < AttackDetectionSettings.MinThreshold or > AttackDetectionSettings.MaxThreshold)
+        {
+            errors.Add($"Settings.AttackDetection.Threshold must be between {AttackDetectionSettings.MinThreshold} and {AttackDetectionSettings.MaxThreshold} (was {detection.Threshold}).");
+        }
+
+        if (detection.SensitivityLevel is < AttackDetectionSettings.MinSensitivityLevel or > AttackDetectionSettings.MaxSensitivityLevel)
+        {
+            errors.Add($"Settings.AttackDetection.SensitivityLevel must be between {AttackDetectionSettings.MinSensitivityLevel} and {AttackDetectionSettings.MaxSensitivityLevel} (was {detection.SensitivityLevel}).");
+        }
+
         if (detection.MaxBodyBytes is < 1 or > MaxInspectedBodyBytes)
         {
             errors.Add($"Settings.AttackDetection.MaxBodyBytes must be between 1 and {MaxInspectedBodyBytes} (10 MB; was {detection.MaxBodyBytes}).");
@@ -104,6 +115,8 @@ public static class GatewayConfigurationValidator
         {
             errors.Add("Settings.AttackDetection.WhenBodyTooLarge must be InspectFirstPart, Refuse or LogOnly.");
         }
+
+        ValidateSignatures(detection, errors);
 
         for (var i = 0; i < detection.Exclusions.Count; i++)
         {
@@ -121,6 +134,27 @@ public static class GatewayConfigurationValidator
                 {
                     errors.Add($"{label}: route '{route}' does not exist.");
                 }
+            }
+
+            if (exclusion.Locations.Any(l => !Enum.IsDefined(l)))
+            {
+                errors.Add($"{label}: unknown location (use Path, Query, Header, Cookie or Body).");
+            }
+
+            if (exclusion.Names.Any(n => string.IsNullOrWhiteSpace(n) || n.Length > DetectionExclusion.MaxNameLength))
+            {
+                errors.Add($"{label}: a name must not be empty or longer than {DetectionExclusion.MaxNameLength} characters.");
+            }
+
+            if (exclusion.SignatureIds.Any(id => string.IsNullOrWhiteSpace(id) || id.Length > DetectionExclusion.MaxNameLength
+                || !id.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-')))
+            {
+                errors.Add($"{label}: a signature id has lower-case letters, digits and hyphens only, e.g. xss-script-tag.");
+            }
+
+            if (exclusion.Methods.Any(m => string.IsNullOrWhiteSpace(m) || m.Length > 32 || !m.All(char.IsAsciiLetter)))
+            {
+                errors.Add($"{label}: a method is a word such as GET or POST.");
             }
 
             foreach (var category in exclusion.Categories)
@@ -257,6 +291,49 @@ public static class GatewayConfigurationValidator
             {
                 var where = rule.Conditions.Count == 1 ? label : $"{label}, condition #{c + 1}";
                 ValidateCondition(where, rule.Conditions[c], errors);
+            }
+        }
+    }
+
+    /// <summary>IP list subscriptions, and the lists rules and rate limits name (step 70).</summary>
+    private static void ValidateIpLists(GatewayConfiguration configuration, List<string> errors)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var list in configuration.IpLists)
+        {
+            var label = $"IP list '{list.Name}'";
+            if (string.IsNullOrEmpty(list.Name) || list.Name.Length > IpListSubscription.MaxNameLength
+                || !list.Name.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-'))
+            {
+                errors.Add($"IP list '{list.Name}': the name has lower-case letters, digits and hyphens only, e.g. spamhaus-drop.");
+            }
+            else if (!names.Add(list.Name))
+            {
+                errors.Add($"{label}: the name is used twice.");
+            }
+
+            if (list.Url.Length > IpListSubscription.MaxUrlLength || !Uri.TryCreate(list.Url, UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps
+                || !string.IsNullOrEmpty(url.UserInfo))
+            {
+                errors.Add($"{label}: the address must be an https:// URL without a user name or password (was '{list.Url}').");
+            }
+
+            if (list.RefreshHours is < IpListSubscription.MinRefreshHours or > IpListSubscription.MaxRefreshHours)
+            {
+                errors.Add($"{label}: refresh every {IpListSubscription.MinRefreshHours} to {IpListSubscription.MaxRefreshHours} hours (was {list.RefreshHours}).");
+            }
+        }
+
+        var conditions = configuration.Rules.SelectMany(r => r.Conditions.Select(c => (Where: $"Rule '{r.Name}'", Condition: c)))
+            .Concat(configuration.RateLimits.SelectMany(l => l.Conditions.Select(c => (Where: $"Rate limit '{l.Name}'", Condition: c))));
+        foreach (var (where, condition) in conditions)
+        {
+            if (condition?.Field == ConditionField.IpList)
+            {
+                foreach (var name in condition.Values.Where(v => !string.IsNullOrEmpty(v) && !names.Contains(v)))
+                {
+                    errors.Add($"{where}: there is no IP list '{name}' (subscribe to it on the Blocklists page first).");
+                }
             }
         }
     }
@@ -398,7 +475,7 @@ public static class GatewayConfigurationValidator
     {
         ConditionField.ClientIp => [ConditionOperator.InCidr],
         ConditionField.Method => [ConditionOperator.Equals],
-        ConditionField.Country or ConditionField.Asn or ConditionField.IsProxy => [ConditionOperator.Equals],
+        ConditionField.Country or ConditionField.Asn or ConditionField.IsProxy or ConditionField.IpList => [ConditionOperator.Equals],
         _ =>
         [
             ConditionOperator.Equals,
@@ -546,5 +623,70 @@ public static class GatewayConfigurationValidator
             && at == email.LastIndexOf('@')
             && ProxyRouteValidator.IsValidAddress(email[(at + 1)..])
             && !email.Any(char.IsWhiteSpace);
+    }
+
+    /// <summary>Custom signatures, switched-off signatures and signature updates (step 69).</summary>
+    private static void ValidateSignatures(AttackDetectionSettings detection, List<string> errors)
+    {
+        if (detection.CustomSignatures.Count > AttackDetectionSettings.MaxCustomSignatures)
+        {
+            errors.Add($"Settings.AttackDetection.CustomSignatures: at most {AttackDetectionSettings.MaxCustomSignatures} custom signatures (there are {detection.CustomSignatures.Count}).");
+        }
+
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < detection.CustomSignatures.Count; i++)
+        {
+            var signature = detection.CustomSignatures[i];
+            var label = $"Custom signature '{signature.Id}'";
+            if (!signature.Id.StartsWith(CustomSignature.IdPrefix, StringComparison.Ordinal) || !SignaturePatterns.IsValidId(signature.Id)
+                || signature.Id.Length == CustomSignature.IdPrefix.Length)
+            {
+                errors.Add($"Custom signature #{i + 1}: the id must start with '{CustomSignature.IdPrefix}' and have lower-case letters, digits and hyphens only, e.g. custom-cve-2026-1234 (was '{signature.Id}').");
+            }
+            else if (!ids.Add(signature.Id))
+            {
+                errors.Add($"{label}: the id is used twice.");
+            }
+
+            if (SignaturePatterns.Problem(signature.Pattern) is { } problem)
+            {
+                errors.Add($"{label}: {problem}.");
+            }
+
+            if (!Enum.IsDefined(signature.Category) || !Enum.IsDefined(signature.Severity) || signature.Locations.Any(l => !Enum.IsDefined(l)))
+            {
+                errors.Add($"{label}: unknown category, severity or location.");
+            }
+
+            if (signature.Level is < AttackDetectionSettings.MinSensitivityLevel or > AttackDetectionSettings.MaxSensitivityLevel)
+            {
+                errors.Add($"{label}: the level must be between 1 and 4.");
+            }
+
+            if (signature.HeaderNames.Any(n => string.IsNullOrWhiteSpace(n) || n.Length > DetectionExclusion.MaxNameLength))
+            {
+                errors.Add($"{label}: a header name must not be empty or longer than {DetectionExclusion.MaxNameLength} characters.");
+            }
+
+            if (signature.Description is { Length: > CustomSignature.MaxDescriptionLength })
+            {
+                errors.Add($"{label}: the description is longer than {CustomSignature.MaxDescriptionLength} characters.");
+            }
+        }
+
+        if (detection.DisabledSignatures.Any(id => !SignaturePatterns.IsValidId(id)))
+        {
+            errors.Add("Settings.AttackDetection.DisabledSignatures: an id has lower-case letters, digits and hyphens only, e.g. xss-script-tag.");
+        }
+
+        if (!Enum.IsDefined(detection.SignatureUpdates))
+        {
+            errors.Add("Settings.AttackDetection.SignatureUpdates must be Off, Check or Install.");
+        }
+
+        if (detection.NewSignatureTestDays is < 0 or > AttackDetectionSettings.MaxNewSignatureTestDays)
+        {
+            errors.Add($"Settings.AttackDetection.NewSignatureTestDays must be between 0 and {AttackDetectionSettings.MaxNewSignatureTestDays} (was {detection.NewSignatureTestDays}).");
+        }
     }
 }

@@ -25,6 +25,8 @@ internal sealed partial class GatewayConfigurationService(
     ProxyRouteUpdater routes,
     ITargetAddressSource addresses,
     ConfigurationStatus status,
+    SignaturePackHolder packs,
+    IpListHolder ipLists,
     StoragePaths paths,
     TimeProvider time,
     ILogger<GatewayConfigurationService> logger) : IGatewayConfigurationService, IDisposable
@@ -105,7 +107,7 @@ internal sealed partial class GatewayConfigurationService(
             WafEngine engine;
             try
             {
-                engine = WafEngine.Build(active, time, tag);
+                engine = WafEngine.Build(active, time, tag, PackSignatures(active), ipLists);
             }
             catch (ArgumentException ex)
             {
@@ -243,7 +245,7 @@ internal sealed partial class GatewayConfigurationService(
             WafEngine engine;
             try
             {
-                engine = WafEngine.Build(stored.Configuration, time, tag);
+                engine = WafEngine.Build(stored.Configuration, time, tag, PackSignatures(stored.Configuration), ipLists);
             }
             catch (ArgumentException ex)
             {
@@ -266,6 +268,57 @@ internal sealed partial class GatewayConfigurationService(
             await certificates.ReloadAsync(cancellationToken).ConfigureAwait(false);
             LogExternalApplied(logger, stored.Version, stored.Author);
             return true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>The installed signature pack's signatures (step 69), with the test period of <paramref name="configuration"/>.</summary>
+    private IReadOnlyList<FASoft.Waf.Engine.Detection.PackSignature> PackSignatures(GatewayConfiguration configuration) =>
+        packs.SignaturesFor(configuration.Settings.AttackDetection.NewSignatureTestDays);
+
+    /// <summary>The attack detection settings of the running engine; null while none runs.</summary>
+    public AttackDetectionSettings? RunningSettings => engines.Current?.Detector.Settings;
+
+    /// <summary>Null when an engine builds from the running configuration with these pack signatures; otherwise why not.</summary>
+    public async Task<string?> TryBuildWithAsync(IReadOnlyList<FASoft.Waf.Engine.Detection.PackSignature> signatures, CancellationToken cancellationToken)
+    {
+        var stored = await store.GetLastKnownGoodAsync(cancellationToken).ConfigureAwait(false);
+        if (stored is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            _ = WafEngine.Build(stored.Configuration, time, string.Empty, signatures, ipLists);
+            return null;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+        {
+            return $"The WAF engine could not be built with the pack: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// Builds the engine of the running configuration again with the installed signature pack and swaps it in (step 69).
+    /// The configuration and its routes do not change, so the engine keeps the tag.
+    /// </summary>
+    public async Task RebuildEngineAsync(CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var stored = await store.GetLastKnownGoodAsync(cancellationToken).ConfigureAwait(false);
+            if (stored is null || engines.Current is null)
+            {
+                return;
+            }
+
+            var tag = ConfigurationStore.ConfigTag(stored.Sha256);
+            engines.Activate(WafEngine.Build(stored.Configuration, time, tag, PackSignatures(stored.Configuration), ipLists));
         }
         finally
         {
@@ -379,7 +432,7 @@ internal sealed partial class GatewayConfigurationService(
         WafEngine engine;
         try
         {
-            engine = WafEngine.Build(candidate, time, tag);
+            engine = WafEngine.Build(candidate, time, tag, PackSignatures(candidate), ipLists);
         }
         catch (ArgumentException ex)
         {

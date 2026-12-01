@@ -85,10 +85,11 @@ public class DescribeTests
             HeaderInjection = DetectionMode.Off,
             XmlExternalEntity = DetectionMode.Off,
             Deserialization = DetectionMode.LogOnly,
+            RemoteFileInclusion = DetectionMode.Off,
         };
 
         Assert.Equal(
-            ["SQL injection", "Cross-site scripting", "Path traversal", "Attack tools", "JNDI lookup (Log4Shell)", "Unsafe deserialization (log only)"],
+            ["SQL injection", "Cross-site scripting", "Path traversal", "Attack tools", "JNDI lookup (Log4Shell)", "Unsafe deserialization (log only)", "Server-side request forgery (SSRF)"],
             Describe.EnabledDetections(settings));
         Assert.Empty(Describe.EnabledDetections(new AttackDetectionSettings { Enabled = false }));
     }

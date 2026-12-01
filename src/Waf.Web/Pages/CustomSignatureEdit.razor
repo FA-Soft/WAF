@@ -1,0 +1,200 @@
+@page "/signatures/custom/new"
+@page "/signatures/custom/{EditId}/edit"
+@inject IGatewayConfigurationService Configurations
+@inject NavigationManager Navigation
+
+<PageTitle>@(EditId is null ? T("Add a custom signature") : T("Edit signature {0}", EditId)) · @ProductInfo.Name</PageTitle>
+
+<p><a href="signatures#custom">← @T("Signatures")</a></p>
+<h1>
+    @(EditId is null ? T("Add a custom signature") : T("Edit signature {0}", EditId))
+    <HelpTip Title="@T("Custom signatures")">
+        <p>@T("A custom signature is a regular expression that marks an attack, for example for a new vulnerability before a signature pack has it. It is matched against every value after decoding: URL and HTML encoding undone, lower case, whitespace collapsed. Write the pattern in lower case.")</p>
+        <p>@T("Only patterns the safe regular-expression engine runs in linear time are accepted: no backreferences and no lookarounds. Try the pattern on a sample value before saving; after saving it is used within seconds.")</p>
+    </HelpTip>
+</h1>
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>@T("The signature was not saved.")</strong> @T("The running configuration is unchanged.")
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (Model is not null)
+{
+    <EditForm Model="Model" FormName="custom-signature-edit" OnValidSubmit="SubmitAsync" Enhance class="form">
+        <DataAnnotationsValidator />
+        <ValidationList Class="alert alert-danger validation-summary" />
+        <input type="hidden" name="Model.BaseVersion" value="@Model.BaseVersion" />
+        <input type="hidden" name="Model.OriginalId" value="@Model.OriginalId" />
+
+        <FormField Id="id" Label="@T("Id")" Help="@T("Starts with custom-, e.g. custom-cve-2026-1234. Findings and exclusions name the signature by it.")" For="() => Model.Id">
+            <InputText id="id" aria-describedby="id-help" @bind-Value="Model.Id" autocomplete="off" />
+        </FormField>
+
+        <FormField Id="pattern" Label="@T("Pattern")" Help="@T("A regular expression, in lower case, e.g. /api/v1/export\\?.*\\bformat=\\$\\{ for a lookup in one parameter.")" For="() => Model.Pattern">
+            <InputTextArea id="pattern" aria-describedby="pattern-help" @bind-Value="Model.Pattern" rows="3" spellcheck="false" />
+        </FormField>
+
+        <div class="field">
+            <label for="category">@T("Kind of attack")</label>
+            <InputSelect id="category" @bind-Value="Model.Category">
+                @foreach (var category in Enum.GetValues<AttackCategory>())
+                {
+                    <option value="@category">@RequestTester.Category(category)</option>
+                }
+            </InputSelect>
+        </div>
+
+        <fieldset>
+            <legend>@T("Where it applies")</legend>
+            <p class="field-help">@T("Where in the request: none ticked means everywhere.")</p>
+            <div class="checkbox-row">
+                @for (var i = 0; i < Model.Locations.Count; i++)
+                {
+                    var choice = Model.Locations[i];
+                    var name = $"Model.Locations[{i.ToString(CultureInfo.InvariantCulture)}]";
+                    <input type="hidden" name="@($"{name}.Location")" value="@choice.Location" />
+                    <label><input type="checkbox" name="@($"{name}.Selected")" value="true" checked="@choice.Selected" /> @choice.Location</label>
+                }
+            </div>
+            <FormField Id="headers" Label="@T("Only in these headers")" Optional Help="@T("Header names, separated by commas; * stands for any text. Empty: every header.")" For="() => Model.HeaderNames">
+                <InputText id="headers" aria-describedby="headers-help" @bind-Value="Model.HeaderNames" autocomplete="off" />
+            </FormField>
+        </fieldset>
+
+        <div class="field">
+            <label for="severity">@T("Score")</label>
+            <InputSelect id="severity" @bind-Value="Model.Severity">
+                @foreach (var severity in Enum.GetValues<SignatureSeverity>().Reverse())
+                {
+                    <option value="@severity">@T("{0} ({1})", SignatureCatalog.SeverityLabel((int)severity), (int)severity)</option>
+                }
+            </InputSelect>
+        </div>
+
+        <div class="field">
+            <label for="level">@T("Sensitivity level")</label>
+            <InputSelect id="level" @bind-Value="Model.Level">
+                @for (var level = AttackDetectionSettings.MinSensitivityLevel; level <= AttackDetectionSettings.MaxSensitivityLevel; level++)
+                {
+                    <option value="@level">@FASoft.Waf.Web.Pages.RouteEdit.SensitivityLabel(level)</option>
+                }
+            </InputSelect>
+        </div>
+
+        <FormField Id="description" Label="@T("Description")" Optional Help="@T("What it detects; shown on the Signatures page.")" For="() => Model.Description">
+            <InputText id="description" aria-describedby="description-help" @bind-Value="Model.Description" autocomplete="off" />
+        </FormField>
+
+        <div class="field">
+            <label><InputCheckbox @bind-Value="Model.Enabled" /> @T("On")</label>
+        </div>
+
+        <fieldset>
+            <legend>@T("Try it")</legend>
+            <FormField Id="sample" Label="@T("Sample value")" Optional Help="@T("A value the pattern should match (or not). Nothing is saved when you try.")" For="() => Model.Sample">
+                <InputTextArea id="sample" aria-describedby="sample-help" @bind-Value="Model.Sample" rows="2" spellcheck="false" />
+            </FormField>
+            <button type="submit" name="intent" value="try" class="button button-secondary">@T("Try the pattern")</button>
+            @if (_tryResult is { } tryResult)
+            {
+                <p class="@(tryResult ? "alert alert-ok" : "alert alert-info")" role="status">
+                    @(tryResult ? T("The pattern matches the sample.") : T("The pattern does not match the sample."))
+                </p>
+            }
+        </fieldset>
+
+        <div class="actions">
+            <button type="submit" name="intent" value="save" class="button">@T("Save")</button>
+            <a class="button button-secondary" href="signatures#custom">@T("Cancel")</a>
+        </div>
+        <p class="muted">@T("Saving creates a new configuration version and takes effect immediately, without a restart.")</p>
+    </EditForm>
+}
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [Parameter]
+    public string? EditId { get; set; }
+
+    [SupplyParameterFromForm(FormName = "custom-signature-edit")]
+    private CustomSignatureFormModel? Model { get; set; }
+
+    private IReadOnlyList<string> _errors = [];
+    private bool? _tryResult;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Model is not null)
+        {
+            return; // posted form
+        }
+
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        var version = active?.Version ?? 0;
+        if (EditId is null)
+        {
+            Model = CustomSignatureFormModel.ForNew(version);
+            return;
+        }
+
+        var existing = active?.Configuration.Settings.AttackDetection.CustomSignatures.FirstOrDefault(c => c.Id == EditId);
+        if (existing is null)
+        {
+            Navigation.NavigateTo("signatures#custom");
+            return;
+        }
+
+        Model = CustomSignatureFormModel.From(existing, version);
+    }
+
+    private async Task SubmitAsync()
+    {
+        var model = Model!;
+        if (HttpContext?.Request.HasFormContentType == true && HttpContext.Request.Form["intent"] == "try")
+        {
+            _tryResult = SignatureCatalog.Matches(model.Pattern, FASoft.Waf.Engine.Detection.InputNormalizer.Normalize(model.Sample ?? string.Empty));
+            return;
+        }
+
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        var configuration = ConfigurationEditing.Clone(active!.Configuration);
+        var signatures = configuration.Settings.AttackDetection.CustomSignatures;
+        var signature = model.ToSignature();
+        var index = model.OriginalId is null ? -1 : signatures.ToList().FindIndex(c => c.Id == model.OriginalId);
+        if (signatures.Any(c => c.Id == signature.Id && c.Id != model.OriginalId))
+        {
+            _errors = [Text.N("A custom signature with this id already exists.")];
+            return;
+        }
+
+        if (index >= 0)
+        {
+            signatures[index] = signature;
+        }
+        else
+        {
+            signatures.Add(signature);
+        }
+
+        var description = index >= 0 ? $"Custom signature {signature.Id} changed." : $"Custom signature {signature.Id} added.";
+        var result = await Configurations.ActivateIfCurrentAsync(model.BaseVersion, configuration, AdminActor.From(HttpContext), description, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errors = result.Errors;
+            return;
+        }
+
+        Navigation.NavigateTo($"signatures?saved={Uri.EscapeDataString($"{description.TrimEnd('.')} (version {result.Version!.Version}).")}#custom");
+    }
+}

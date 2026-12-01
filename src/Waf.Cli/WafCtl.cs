@@ -53,6 +53,14 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
           admin allow-ip <address-or-cidr>  Add an address range to the remote admin allowlist.
           admin unregister-url              Turn remote admin access off (localhost access always works).
 
+        Signature packs:
+          signatures status                 The installed signature pack, its signatures in test mode, and the history.
+          signatures rollback               Return to the pack installed before the current one (a running gateway
+                                            applies it within seconds).
+          signatures sign --input <pack.json> --key <private-key.pem> --output <signatures.json> [--key-id <id>]
+                                            Sign a pack (FA-Soft's release workflow; no data folder needed). The key
+                                            can also be given as PEM text in the WAF_SIGNATURE_KEY variable.
+
         Other:
           status                            Data folder, active configuration, admin accounts and remote access.
 
@@ -108,8 +116,15 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
             ("admin allow-ip", 3) => (s, ct) => AllowIpAsync(s, words[2], ct),
             ("admin unregister-url", 2) => UnregisterUrlAsync,
             ("status", 1) => StatusAsync,
+            ("signatures status", 2) => SignatureStatusAsync,
+            ("signatures rollback", 2) => SignatureRollbackAsync,
             _ => null,
         };
+
+        if ((string.Join(' ', words.Take(2)), words.Count) == ("signatures sign", 2))
+        {
+            return SignPack(); // needs no data folder
+        }
         if (command is null)
         {
             error.WriteLine($"Unknown command: {string.Join(' ', words)}");
@@ -153,7 +168,7 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
                 case "--password-stdin":
                     _options[arg] = null;
                     break;
-                case "--data-dir" or "--user" or "--version":
+                case "--data-dir" or "--user" or "--version" or "--input" or "--key" or "--key-id" or "--output":
                     if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
                     {
                         throw new ArgumentException($"{arg} needs a value.");
@@ -311,6 +326,104 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
         }
 
         output.WriteLine("* = active");
+        return Success;
+    }
+
+    /// <summary>The variable that can hold the pack signing key (PEM) instead of <c>--key</c>.</summary>
+    public const string SigningKeyVariable = "WAF_SIGNATURE_KEY";
+
+    /// <summary>The key id of FA-Soft's current signing key (see SignaturePackKeys).</summary>
+    public const string DefaultKeyId = "fa-soft-signatures-2026";
+
+    private int SignPack()
+    {
+        var input = _options.GetValueOrDefault("--input");
+        var outputPath = _options.GetValueOrDefault("--output");
+        if (input is null || outputPath is null)
+        {
+            error.WriteLine("signatures sign needs --input <pack.json> and --output <signatures.json>.");
+            return UsageError;
+        }
+
+        var pem = _options.GetValueOrDefault("--key") is { } keyFile ? File.ReadAllText(keyFile) : Environment.GetEnvironmentVariable(SigningKeyVariable);
+        if (string.IsNullOrWhiteSpace(pem))
+        {
+            error.WriteLine($"No signing key: give --key <file> or set {SigningKeyVariable}.");
+            return UsageError;
+        }
+
+        try
+        {
+            var content = FASoft.Waf.Engine.Detection.SignaturePack.ReadSource(File.ReadAllText(input));
+            using var key = System.Security.Cryptography.ECDsa.Create();
+            key.ImportFromPem(pem);
+            var file = FASoft.Waf.Engine.Detection.SignaturePack.Sign(content, key, _options.GetValueOrDefault("--key-id") ?? DefaultKeyId);
+            File.WriteAllBytes(outputPath, file);
+            output.WriteLine($"Signed signature pack {content.Version} ({content.Signatures.Count} signatures) written to {outputPath}.");
+            return Success;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or System.Text.Json.JsonException
+            or ArgumentException or System.Security.Cryptography.CryptographicException or IOException)
+        {
+            error.WriteLine($"The pack was not signed: {ex.Message}");
+            return Failed;
+        }
+    }
+
+    private async Task<int> SignatureStatusAsync(Session session, CancellationToken cancellationToken)
+    {
+        var store = SignaturePackStore.Create(session.Paths, time);
+        var active = await store.GetActiveAsync(cancellationToken).ConfigureAwait(false);
+        if (active is null)
+        {
+            output.WriteLine("No signature pack is installed: the built-in signatures are used.");
+        }
+        else
+        {
+            var (pack, problem) = FASoft.Waf.Engine.Detection.SignaturePack.Verify(Encoding.UTF8.GetBytes(active.File), FASoft.Waf.Engine.Detection.SignaturePackKeys.Production);
+            output.WriteLine($"Installed signature pack: {active.Version}, {Format(active.InstalledAt.UtcDateTime)} by {active.InstalledBy} ({active.Source}).");
+            if (pack is null)
+            {
+                output.WriteLine($"It does NOT verify, so the gateway does not use it: {problem}");
+            }
+            else
+            {
+                var testDays = (await session.Store.GetLastKnownGoodAsync(cancellationToken).ConfigureAwait(false))?.Configuration.Settings.AttackDetection.NewSignatureTestDays
+                    ?? AttackDetectionSettings.DefaultNewSignatureTestDays;
+                var now = time.GetUtcNow();
+                var inTest = FASoft.Waf.Engine.Detection.SignaturePack.ToDetector(pack.Content, active.FirstInstalledTimes(), testDays).Count(s => s.TestUntil > now);
+                output.WriteLine($"{pack.Content.Signatures.Count} signatures, {inTest} of them in test mode (they log instead of block).");
+            }
+        }
+
+        var history = await store.GetHistoryAsync(10, cancellationToken).ConfigureAwait(false);
+        foreach (var installed in history)
+        {
+            output.WriteLine($"{(installed.IsActive ? "*" : " ")} {installed.Version,-14} {Format(installed.InstalledAt.UtcDateTime)}  {installed.InstalledBy} ({installed.Source})");
+        }
+
+        if (history.Count > 0)
+        {
+            output.WriteLine("* = active");
+        }
+
+        return Success;
+    }
+
+    private async Task<int> SignatureRollbackAsync(Session session, CancellationToken cancellationToken)
+    {
+        var store = SignaturePackStore.Create(session.Paths, time);
+        var before = (await store.GetActiveAsync(cancellationToken).ConfigureAwait(false))?.Version;
+        var previous = await store.RollbackAsync(cancellationToken).ConfigureAwait(false);
+        if (previous is null)
+        {
+            error.WriteLine("There is no previous signature pack to return to.");
+            return Failed;
+        }
+
+        var summary = $"Signature pack {previous.Version} active again (was {before}).";
+        await session.Audit.RecordAsync(AuditCategory.Configuration, "signatures.updated", Actor, summary, cancellationToken: cancellationToken).ConfigureAwait(false);
+        output.WriteLine(summary + " A running gateway applies it within seconds.");
         return Success;
     }
 

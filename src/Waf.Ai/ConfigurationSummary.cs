@@ -69,6 +69,12 @@ public static class ConfigurationSummary
             summary.Insert(2, "Targets", targets.DeepClone());
         }
 
+        // IP list subscriptions (names and public URLs, step 70), so proposed rules can use them.
+        if (full["IpLists"] is JsonArray ipLists)
+        {
+            summary["IpLists"] = ipLists.DeepClone();
+        }
+
         return summary.ToJsonString(Indented);
     }
 }

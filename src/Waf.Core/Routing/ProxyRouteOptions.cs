@@ -106,8 +106,8 @@ public sealed class RouteAccessOptions
 
 /// <summary>How a route enforces HTTPS.</summary>
 /// <summary>
-/// How this route's request bodies are inspected, where it differs from <c>Settings.AttackDetection</c>. Every value
-/// left empty (null) follows the global setting.
+/// How this route's requests are inspected (bodies, sensitivity level and threshold), where it differs from
+/// <c>Settings.AttackDetection</c>. Every value left empty (null) follows the global setting.
 /// </summary>
 public sealed class RouteInspectionOptions
 {
@@ -120,9 +120,15 @@ public sealed class RouteInspectionOptions
     /// <summary>What happens to a larger body; null: the global setting.</summary>
     public FASoft.Waf.Core.Configuration.BodyTooLargeAction? WhenBodyTooLarge { get; set; }
 
+    /// <summary>Sensitivity level 1 to 4 for this route; null: the global setting.</summary>
+    public int? SensitivityLevel { get; set; }
+
+    /// <summary>Anomaly score at which this route's requests are blocked; null: the global setting.</summary>
+    public int? Threshold { get; set; }
+
     /// <summary>True when nothing is set: the route follows the global settings.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsEmpty => InspectBody is null && MaxBodyBytes is null && WhenBodyTooLarge is null;
+    public bool IsEmpty => InspectBody is null && MaxBodyBytes is null && WhenBodyTooLarge is null && SensitivityLevel is null && Threshold is null;
 }
 
 public sealed class RouteHttpsOptions

@@ -51,6 +51,8 @@ public enum RequestAction
 /// <param name="BackendMs">Of that, the time spent forwarding to the backend (connecting, its answer, sending it on);
 /// null when the request was not forwarded. Not stored in the request log; used for the response times.</param>
 /// <param name="Country">The client's country (ISO 3166-1 alpha-2) when its location was known at the time; null otherwise.</param>
+/// <param name="Score">Attack detection: the anomaly score (step 67); null when nothing was found.</param>
+/// <param name="Findings">Attack detection: every finding (<see cref="Detection.LoggedFindings"/>), secrets left out.</param>
 public sealed record RequestLogEntry(
     DateTimeOffset Timestamp,
     string ClientIp,
@@ -66,7 +68,9 @@ public sealed record RequestLogEntry(
     int StatusCode,
     double LatencyMs,
     double? BackendMs = null,
-    string? Country = null);
+    string? Country = null,
+    int? Score = null,
+    string? Findings = null);
 
 /// <summary>
 /// Receives request log entries. <see cref="Write"/> must never block or throw: it is called on the request path.

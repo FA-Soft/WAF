@@ -22,8 +22,83 @@ public enum RequestLocation
 /// <param name="Location">Part of the request.</param>
 /// <param name="Name">Parameter, header or cookie name; null for the path and plain bodies.</param>
 /// <param name="Snippet">The matching text (normalized, at most 100 characters), for logs.</param>
-/// <param name="LogOnly">True when the category is in "log only" mode (<see cref="DetectionMode.LogOnly"/>): record it, do not block.</param>
-public sealed record AttackFinding(AttackCategory Category, string SignatureId, RequestLocation Location, string? Name, string Snippet, bool LogOnly = false);
+/// <param name="LogOnly">
+/// True when the finding does not count: its category is in "log only" mode (<see cref="DetectionMode.LogOnly"/>). As
+/// returned by <see cref="AttackDetector.Inspect(IWafRequest, RequestBody?)"/>: the request is not blocked.
+/// </param>
+/// <param name="Severity">How strongly it points to an attack (step 67); its score is the number.</param>
+public sealed record AttackFinding(
+    AttackCategory Category, string SignatureId, RequestLocation Location, string? Name, string Snippet, bool LogOnly = false,
+    AttackSeverity Severity = AttackSeverity.Critical)
+{
+    /// <summary>What it adds to the anomaly score (when it counts): critical 5, error 4, warning 3, notice 2.</summary>
+    public int Score => (int)Severity;
+}
+
+/// <summary>
+/// Everything attack detection found in a request (step 67): every finding (at most
+/// <see cref="AttackDetector.MaxFindings"/>), the anomaly score and the threshold it is held to.
+/// </summary>
+/// <param name="Findings">In request order: path, query, headers, body; per value by category.</param>
+/// <param name="Threshold">The score at which the request is blocked.</param>
+/// <param name="StoppedAtThreshold">
+/// Inspection stopped after the value whose findings made the score reach the threshold (see
+/// <see cref="AttackDetector.Analyze(IWafRequest, RequestBody?, BodyInspectionPolicy, bool)"/>): the rest of the request
+/// was not inspected.
+/// </param>
+public sealed record DetectionResult(IReadOnlyList<AttackFinding> Findings, int Threshold, bool StoppedAtThreshold = false)
+{
+    /// <summary>Nothing found.</summary>
+    public static DetectionResult None(int threshold) => new([], threshold);
+
+    /// <summary>
+    /// Findings an exclusion skipped (step 68), with the exclusion's position in
+    /// <see cref="AttackDetectionSettings.Exclusions"/>. Every exclusion is reported here only with
+    /// <c>explainExclusions</c>; otherwise only the ones that depend on the value (location, name or signature).
+    /// </summary>
+    public IReadOnlyList<SkippedFinding> Skipped { get; init; } = [];
+
+    /// <summary>The anomaly score: the findings that count (not "log only").</summary>
+    public int Score { get; } = Findings.Where(f => !f.LogOnly).Sum(f => f.Score);
+
+    /// <summary>The score with the "log only" findings: what it would be with every category blocking.</summary>
+    public int TotalScore { get; } = Findings.Sum(f => f.Score);
+
+    /// <summary>The score reaches the threshold: the request is blocked (unless the gateway is in detection-only mode).</summary>
+    public bool Blocks => Findings.Count > 0 && Score >= Threshold;
+
+    /// <summary>It would be blocked if the "log only" categories blocked as well.</summary>
+    public bool WouldBlock => Findings.Count > 0 && TotalScore >= Threshold;
+
+    /// <summary>More findings may exist: inspection stopped at <see cref="AttackDetector.MaxFindings"/>.</summary>
+    public bool IsCapped => Findings.Count >= AttackDetector.MaxFindings;
+
+    /// <summary>
+    /// The finding named in the log and the traffic counts: the one with the highest score (the first of those) among
+    /// the findings that count when the request is blocked, among all of them otherwise. Null when nothing was found.
+    /// </summary>
+    public AttackFinding? Deciding
+    {
+        get
+        {
+            AttackFinding? best = null;
+            foreach (var finding in Findings)
+            {
+                if ((!Blocks || !finding.LogOnly) && (best is null || finding.Score > best.Score))
+                {
+                    best = finding;
+                }
+            }
+
+            return best;
+        }
+    }
+}
+
+/// <summary>A finding that an exclusion skipped.</summary>
+/// <param name="Finding">What was found.</param>
+/// <param name="ExclusionIndex">The exclusion's position in <see cref="AttackDetectionSettings.Exclusions"/> (0-based).</param>
+public sealed record SkippedFinding(AttackFinding Finding, int ExclusionIndex);
 
 /// <summary>A request body to inspect: its content type, (already size-limited) bytes and Content-Encoding, if any.</summary>
 /// <param name="IsTruncated">True when the body is longer than <paramref name="Content"/>: it was read only up to the limit.</param>
@@ -36,12 +111,17 @@ public sealed record RequestBody(string? ContentType, ReadOnlyMemory<byte> Conte
 /// <remarks>
 /// Inspected: the path; every query parameter name and value; every request header (name and value, except the
 /// ones in <see cref="UninspectedHeaders"/>), the Cookie header cookie by cookie; and, when
-/// <see cref="AttackDetectionSettings.InspectBody"/> is on, the body (see <see cref="Inspect"/>). Every value is normalized
-/// first (<see cref="InputNormalizer"/>). The first finding is returned.
+/// <see cref="AttackDetectionSettings.InspectBody"/> is on, the body (see <see cref="Inspect(IWafRequest, RequestBody?)"/>).
+/// Every value is normalized first (<see cref="InputNormalizer"/>). Every finding is collected (at most
+/// <see cref="MaxFindings"/>), each with the score of its signature's severity; the request is blocked when their sum
+/// reaches the threshold (step 67).
 /// </remarks>
 public sealed partial class AttackDetector
 {
     private const int MaxSnippetLength = 100;
+
+    /// <summary>Most findings collected per request, so a huge request cannot produce unlimited work.</summary>
+    public const int MaxFindings = 20;
 
     /// <summary>Longest part of a header value that is inspected; Kestrel allows 32 KB of headers in total.</summary>
     public const int MaxHeaderValueLength = 8 * 1024;
@@ -51,13 +131,37 @@ public sealed partial class AttackDetector
     [
         AttackCategory.SqlInjection, AttackCategory.CrossSiteScripting, AttackCategory.PathTraversal, AttackCategory.CommandInjection,
         AttackCategory.JndiInjection, AttackCategory.TemplateInjection, AttackCategory.NoSqlInjection, AttackCategory.HeaderInjection,
-        AttackCategory.XmlExternalEntity, AttackCategory.Deserialization,
+        AttackCategory.XmlExternalEntity, AttackCategory.Deserialization, AttackCategory.ServerSideRequestForgery,
+        AttackCategory.RemoteFileInclusion, AttackCategory.Custom,
     ];
 
     /// <summary>The id of the header injection check (a code check, not a regex signature: it needs the line breaks).</summary>
     public const string HeaderInjectionSignatureId = "crlf-header-injection";
 
+    /// <summary>
+    /// Every signature id a finding can have, with its category: the regex signatures, the upload file name check and
+    /// the code checks (header injection, SSRF, remote file inclusion). For exclusions by signature (step 68).
+    /// </summary>
+    public static IReadOnlyDictionary<string, AttackCategory> SignatureIds { get; } =
+        AttackSignatures.All.Select(s => (s.Id, s.Category))
+            .Append((AttackSignatures.UploadScriptFileName.Id, AttackSignatures.UploadScriptFileName.Category))
+            .Append((HeaderInjectionSignatureId, AttackCategory.HeaderInjection))
+            .Concat(new[] { RemoteRequestInspector.CloudMetadataId, RemoteRequestInspector.InternalAddressId, RemoteRequestInspector.BackendAddressId, RemoteRequestInspector.DangerousSchemeId }
+                .Select(id => (id, AttackCategory.ServerSideRequestForgery)))
+            .Concat(new[] { RemoteRequestInspector.StreamWrapperId, RemoteRequestInspector.RemoteScriptId }.Select(id => (id, AttackCategory.RemoteFileInclusion)))
+            .ToDictionary(p => p.Item1, p => p.Item2, StringComparer.Ordinal);
+
     private static readonly AttackCategory[] UserAgentCategories = [AttackCategory.BadUserAgent, .. ContentCategories];
+
+    /// <summary>
+    /// For <c>Referer</c> and <c>Origin</c>: browsers set them to the page the visitor came from, which on a local network
+    /// is often an internal address (a dashboard at http://192.168.1.10). Backends do not fetch them, so they are not
+    /// checked for SSRF or remote file inclusion.
+    /// </summary>
+    private static readonly AttackCategory[] BrowserUrlHeaderCategories =
+        [.. ContentCategories.Where(c => c is not (AttackCategory.ServerSideRequestForgery or AttackCategory.RemoteFileInclusion))];
+
+    private readonly RemoteRequestInspector _remoteRequests;
 
     /// <summary>
     /// Headers that are not inspected, because the gateway checks, rewrites or removes them before anything reaches a
@@ -73,14 +177,37 @@ public sealed partial class AttackDetector
         "X-Forwarded-For", "X-Forwarded-Proto", "X-Forwarded-Host", "X-Forwarded-Prefix", "Forwarded",
     };
 
-    private readonly Dictionary<AttackCategory, CategoryMatcher> _matchers;
+    /// <summary>The signatures per sensitivity level (index 0 is level 1), compiled when a policy first asks for the level.</summary>
+    private readonly Lazy<LevelMatchers>[] _levels;
     private readonly CompiledExclusion[] _exclusions;
 
     public AttackDetector(AttackDetectionSettings settings)
+        : this(settings, null)
+    {
+    }
+
+    /// <param name="settings">The attack detection settings.</param>
+    /// <param name="backendHosts">The backends' addresses (route destinations, targets): an SSRF to them is reported as such.</param>
+    public AttackDetector(AttackDetectionSettings settings, IEnumerable<string>? backendHosts)
+        : this(settings, backendHosts, null, null)
+    {
+    }
+
+    /// <param name="settings">The attack detection settings: also its custom and switched-off signatures (step 69).</param>
+    /// <param name="backendHosts">The backends' addresses (route destinations, targets): an SSRF to them is reported as such.</param>
+    /// <param name="packSignatures">The signatures of the installed signature pack (step 69), with their test period.</param>
+    /// <param name="time">The clock for the test period of pack signatures.</param>
+    public AttackDetector(AttackDetectionSettings settings, IEnumerable<string>? backendHosts, IReadOnlyList<PackSignature>? packSignatures, TimeProvider? time)
     {
         ArgumentNullException.ThrowIfNull(settings);
 
         Settings = settings;
+        _time = time ?? TimeProvider.System;
+        PackSignatures = packSignatures ?? [];
+        _disabled = settings.DisabledSignatures.Count == 0 ? null : new HashSet<string>(settings.DisabledSignatures, StringComparer.Ordinal);
+        var entries = SignatureEntries(settings, PackSignatures, _disabled);
+        SignatureIdSet = SignatureIds.Keys.Concat(entries.Select(e => e.Signature.Id)).ToHashSet(StringComparer.Ordinal);
+        _remoteRequests = new RemoteRequestInspector(backendHosts);
         _globalBodyPolicy = BodyInspectionPolicy.For(settings, null);
         var enabled = settings.Enabled
             ? Enum.GetValues<AttackCategory>().Where(c => settings.ModeOf(c) != DetectionMode.Off).ToHashSet()
@@ -88,32 +215,51 @@ public sealed partial class AttackDetector
         _enabled = enabled;
         _logOnly = [.. enabled.Where(c => settings.ModeOf(c) == DetectionMode.LogOnly)];
 
-        _matchers = AttackSignatures.All
-            .Where(s => enabled.Contains(s.Category))
-            .GroupBy(s => s.Category)
-            .ToDictionary(g => g.Key, g => new CategoryMatcher([.. g]));
+        _levels = [.. Enumerable.Range(AttackDetectionSettings.MinSensitivityLevel, AttackDetectionSettings.MaxSensitivityLevel)
+            .Select(level => new Lazy<LevelMatchers>(() => new LevelMatchers(level, enabled, entries, _time)))];
+        _exclusions = [.. settings.Exclusions.Select((e, i) => new CompiledExclusion(e, i))];
 
-        _exclusions = [.. settings.Exclusions.Select(e => new CompiledExclusion(e))];
-
-        // One pattern over every enabled signature (or as few as the regex engine allows): a clean value is scanned once
-        // per pattern, not once per category.
-        _anySignature = AttackSignatures.CompileCombined([.. AttackSignatures.All.Where(s => enabled.Contains(s.Category)).Select(s => s.Pattern)]);
+        // The global level now, so the first request does not wait for its patterns (a route's other level is compiled
+        // when it is first used).
+        _ = Level(settings.SensitivityLevel);
     }
 
-    private readonly IReadOnlyList<Regex> _anySignature;
+    private readonly TimeProvider _time;
 
-    private bool MatchesAnySignature(string normalized)
+    /// <summary>Signatures switched off by id (<see cref="AttackDetectionSettings.DisabledSignatures"/>); null when none.</summary>
+    private readonly HashSet<string>? _disabled;
+
+    /// <summary>The signatures of the installed pack this detector uses (step 69).</summary>
+    public IReadOnlyList<PackSignature> PackSignatures { get; }
+
+    /// <summary>Every signature id this detector can report: built-in, pack and custom ones (for exclusions by signature).</summary>
+    public IReadOnlySet<string> SignatureIdSet { get; }
+
+    /// <summary>
+    /// The signatures in use (step 69): the built-in ones that are not switched off, those of the installed pack (not
+    /// switched off, not clashing with a built-in id), and the custom ones that are on (with their places).
+    /// </summary>
+    private static List<SignatureEntry> SignatureEntries(AttackDetectionSettings settings, IReadOnlyList<PackSignature> pack, HashSet<string>? disabled)
     {
-        foreach (var regex in _anySignature)
+        bool On(string id) => disabled is null || !disabled.Contains(id);
+
+        var entries = AttackSignatures.All.Where(s => On(s.Id)).Select(s => new SignatureEntry(s)).ToList();
+        var ids = entries.Select(e => e.Signature.Id).ToHashSet(StringComparer.Ordinal);
+        entries.AddRange(pack.Where(p => On(p.Signature.Id) && ids.Add(p.Signature.Id)).Select(p => new SignatureEntry(p.Signature) { TestUntil = p.TestUntil }));
+        foreach (var custom in settings.CustomSignatures.Where(c => c.Enabled && On(c.Id) && SignaturePatterns.Problem(c.Pattern) is null))
         {
-            if (regex.IsMatch(normalized))
+            entries.Add(new SignatureEntry(new AttackSignature(custom.Id, custom.Category, custom.Pattern, custom.Description ?? string.Empty, (AttackSeverity)(int)custom.Severity, custom.Level))
             {
-                return true;
-            }
+                Locations = custom.Locations.Count == 0 ? null : [.. custom.Locations.Select(CompiledExclusion.LocationOf)],
+                HeaderNames = custom.HeaderNames.Count == 0 ? null : [.. custom.HeaderNames.Select(n => n.Trim())],
+            });
         }
 
-        return false;
+        return entries;
     }
+
+    private LevelMatchers Level(int level) =>
+        _levels[Math.Clamp(level, AttackDetectionSettings.MinSensitivityLevel, AttackDetectionSettings.MaxSensitivityLevel) - 1].Value;
 
     /// <summary>Every enabled category, including the header injection check, which has no regex signature.</summary>
     private readonly HashSet<AttackCategory> _enabled;
@@ -129,7 +275,11 @@ public sealed partial class AttackDetector
     /// <summary>True when at least one category is enabled.</summary>
     public bool IsEnabled => _enabled.Count > 0;
 
-    /// <summary>Inspects a request (and optionally its body); returns the first finding or null.</summary>
+    /// <summary>
+    /// Inspects a request (and optionally its body) with the global settings; returns the deciding finding (see
+    /// <see cref="DetectionResult.Deciding"/>) or null. It has <see cref="AttackFinding.LogOnly"/> set when the request
+    /// is not blocked. <see cref="Analyze(IWafRequest, RequestBody?, BodyInspectionPolicy)"/> has every finding.
+    /// </summary>
     /// <remarks>
     /// The body, when <see cref="AttackDetectionSettings.InspectBody"/> is on, is first decompressed (gzip, deflate,
     /// Brotli; up to <see cref="AttackDetectionSettings.MaxBodyBytes"/>) and decoded in its character set. Then, by its
@@ -141,73 +291,103 @@ public sealed partial class AttackDetector
     public AttackFinding? Inspect(IWafRequest request, RequestBody? body = null) =>
         Inspect(request, body, _globalBodyPolicy);
 
-    /// <summary>
-    /// Inspects a request, and its body when <paramref name="policy"/> (the route's body settings, see
-    /// <see cref="WafEngine.BodyPolicyFor"/>) says so; returns the first finding or null.
-    /// </summary>
+    /// <summary>As <see cref="Inspect(IWafRequest, RequestBody?)"/>, with a route's policy.</summary>
     public AttackFinding? Inspect(IWafRequest request, RequestBody? body, BodyInspectionPolicy policy)
+    {
+        var result = Analyze(request, body, policy);
+        return result.Deciding is not { } deciding ? null : deciding with { LogOnly = !result.Blocks };
+    }
+
+    /// <summary>Inspects a request (and optionally its body) with the global settings: every finding and the score.</summary>
+    public DetectionResult Analyze(IWafRequest request, RequestBody? body = null) => Analyze(request, body, _globalBodyPolicy);
+
+    /// <summary>
+    /// Inspects a request, and its body when <paramref name="policy"/> (the route's settings, see
+    /// <see cref="WafEngine.BodyPolicyFor"/>) says so, with the policy's sensitivity level and threshold: the findings
+    /// (at most <see cref="MaxFindings"/>) and the anomaly score. A value that matches none of the level's signatures
+    /// is scanned once, as before.
+    /// </summary>
+    /// <param name="complete">
+    /// Inspect the whole request. Without it, inspection stops once the score reaches the threshold, after every
+    /// category of the value that made it reach it: the request is blocked anyway, and a flood of attacks then costs no
+    /// more than before scoring (a blocked request is cheap, so inspecting its other headers would add about 30%).
+    /// Detection-only mode and "Test a request" inspect completely.
+    /// </param>
+    /// <param name="explainExclusions">
+    /// Apply every exclusion finding by finding, so <see cref="DetectionResult.Skipped"/> shows what each one skipped
+    /// ("Test a request"). The decision is the same; without it, exclusions that only depend on the request (path,
+    /// routes, methods, categories) switch the categories off before inspecting, which is cheaper.
+    /// </param>
+    public DetectionResult Analyze(IWafRequest request, RequestBody? body, BodyInspectionPolicy policy, bool complete = false, bool explainExclusions = false)
     {
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(request);
 
         if (!IsEnabled)
         {
-            return null;
+            return DetectionResult.None(policy.Threshold);
         }
 
-        var active = ActiveCategories(request);
+        var active = explainExclusions ? _enabled.ToHashSet() : ActiveCategories(request);
         if (active.Count == 0)
         {
-            return null;
+            return DetectionResult.None(policy.Threshold);
         }
 
-        var finding = InspectRequest(request, body, policy, active);
-        if (finding is null || !_logOnly.Contains(finding.Category))
+        var scan = new Scan(active, Level(policy.SensitivityLevel), _logOnly, complete ? int.MaxValue : policy.Threshold, ValueExclusions(request, explainExclusions), _disabled);
+        InspectValue(request.Path, RequestLocation.Path, null, scan, ContentCategories, plusIsSpace: false);
+        InspectPairs(request.QueryString, '&', RequestLocation.QueryString, scan, ContentCategories, plusIsSpace: true);
+        InspectHeaders(request, scan);
+        if (body is not null && policy.InspectBody && !scan.Full)
         {
-            return finding;
+            InspectBody(body, policy.MaxBodyBytes, scan);
         }
 
-        // A "log only" category matched first: a blocking category elsewhere in the request still decides. This second
-        // pass only runs when something was found, so clean requests are inspected once.
-        active.ExceptWith(_logOnly);
-        var blocking = active.Count == 0 ? null : InspectRequest(request, body, policy, active);
-        return blocking ?? finding with { LogOnly = true };
+        var result = scan.Findings is null
+            ? DetectionResult.None(policy.Threshold)
+            : new DetectionResult(scan.Findings, policy.Threshold, StoppedAtThreshold: !complete && scan.Score >= policy.Threshold);
+        return scan.Skipped is null ? result : result with { Skipped = scan.Skipped };
     }
-
-    private AttackFinding? InspectRequest(IWafRequest request, RequestBody? body, BodyInspectionPolicy policy, HashSet<AttackCategory> active) =>
-        InspectValue(request.Path, RequestLocation.Path, null, active, ContentCategories, plusIsSpace: false)
-            ?? InspectPairs(request.QueryString, '&', RequestLocation.QueryString, active, ContentCategories, plusIsSpace: true)
-            ?? InspectHeaders(request, active)
-            ?? (body is not null && policy.InspectBody ? InspectBody(body, policy.MaxBodyBytes, active) : null);
 
     /// <summary>
     /// Every header except <see cref="UninspectedHeaders"/>: its name and value, for every content category; the
     /// Cookie header cookie by cookie; the User-Agent also for attack tools. Values are inspected up to
     /// <see cref="MaxHeaderValueLength"/> characters.
     /// </summary>
-    private AttackFinding? InspectHeaders(IWafRequest request, HashSet<AttackCategory> active)
+    private void InspectHeaders(IWafRequest request, Scan scan)
     {
         foreach (var (name, value) in request.Headers)
         {
+            if (scan.Full)
+            {
+                return;
+            }
+
             if (name.Length == 0 || name[0] == ':' || UninspectedHeaders.Contains(name))
             {
                 continue;
             }
 
             var limited = value.Length > MaxHeaderValueLength ? value[..MaxHeaderValueLength] : value;
-            var finding = string.Equals(name, "Cookie", StringComparison.OrdinalIgnoreCase)
-                ? InspectPairs(limited, ';', RequestLocation.Cookie, active, ContentCategories, plusIsSpace: false)
-                : (IsPlainHeaderName(name) ? null : InspectValue(name, RequestLocation.Header, name, active, ContentCategories, plusIsSpace: false))
-                    ?? InspectValue(limited, RequestLocation.Header, name, active,
-                        string.Equals(name, "User-Agent", StringComparison.OrdinalIgnoreCase) ? UserAgentCategories : ContentCategories, plusIsSpace: false);
-            if (finding is not null)
+            if (string.Equals(name, "Cookie", StringComparison.OrdinalIgnoreCase))
             {
-                return finding;
+                InspectPairs(limited, ';', RequestLocation.Cookie, scan, ContentCategories, plusIsSpace: false);
+                continue;
             }
-        }
 
-        return null;
+            if (!IsPlainHeaderName(name))
+            {
+                InspectValue(name, RequestLocation.Header, name, scan, ContentCategories, plusIsSpace: false);
+            }
+
+            InspectValue(limited, RequestLocation.Header, name, scan, HeaderCategories(name), plusIsSpace: false);
+        }
     }
+
+    private static AttackCategory[] HeaderCategories(string name) =>
+        string.Equals(name, "User-Agent", StringComparison.OrdinalIgnoreCase) ? UserAgentCategories
+        : string.Equals(name, "Referer", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "Origin", StringComparison.OrdinalIgnoreCase) ? BrowserUrlHeaderCategories
+        : ContentCategories;
 
     /// <summary>
     /// True for a header name of only letters, digits and hyphens, as nearly all are. No signature can match such a
@@ -226,19 +406,25 @@ public sealed partial class AttackDetector
         return true;
     }
 
-    /// <summary>Inspects a single raw value for the given categories (all enabled ones when omitted).</summary>
+    /// <summary>
+    /// Inspects a single raw value for the given categories (all enabled ones when omitted) at the global sensitivity
+    /// level; returns its first finding.
+    /// </summary>
     public AttackFinding? InspectValue(string? raw, RequestLocation location, string? name = null, IReadOnlyCollection<AttackCategory>? categories = null, bool plusIsSpace = false)
     {
         var all = _enabled.ToHashSet();
-        return InspectValue(raw, location, name, all, categories ?? [.. all], plusIsSpace);
+        var scan = new Scan(all, Level(Settings.SensitivityLevel), _logOnly, int.MaxValue, null, _disabled);
+        InspectValue(raw, location, name, scan, categories ?? [.. all], plusIsSpace);
+        return scan.Findings?[0];
     }
 
+    /// <summary>The enabled categories without those that exclusions depending only on the request switch off.</summary>
     private HashSet<AttackCategory> ActiveCategories(IWafRequest request)
     {
         var active = _enabled.ToHashSet();
         foreach (var exclusion in _exclusions)
         {
-            if (exclusion.Matches(request))
+            if (!exclusion.IsPerValue && exclusion.Matches(request))
             {
                 if (exclusion.Categories is null)
                 {
@@ -252,31 +438,90 @@ public sealed partial class AttackDetector
         return active;
     }
 
-    private AttackFinding? InspectValue(
-        string? raw, RequestLocation location, string? name, HashSet<AttackCategory> active, IReadOnlyCollection<AttackCategory> categories, bool plusIsSpace)
+    /// <summary>
+    /// The exclusions that are checked finding by finding for this request (those that depend on the value, or all of
+    /// them when explaining); null when there are none, so a request without them allocates nothing.
+    /// </summary>
+    private CompiledExclusion[]? ValueExclusions(IWafRequest request, bool all)
     {
-        if (string.IsNullOrEmpty(raw))
+        List<CompiledExclusion>? matching = null;
+        foreach (var exclusion in _exclusions)
         {
-            return null;
+            if ((all || exclusion.IsPerValue) && exclusion.Matches(request))
+            {
+                (matching ??= []).Add(exclusion);
+            }
         }
 
+        return matching?.ToArray();
+    }
+
+    /// <summary>
+    /// One value: per category its most severe matching signature (one finding per category), then the code checks
+    /// (SSRF and remote file inclusion, header injection). A finding an exclusion skips is recorded as skipped, and the
+    /// category's other signatures still get their chance on the value.
+    /// </summary>
+    private void InspectValue(
+        string? raw, RequestLocation location, string? name, Scan scan, IReadOnlyCollection<AttackCategory> categories, bool plusIsSpace)
+    {
+        if (string.IsNullOrEmpty(raw) || scan.Full)
+        {
+            return;
+        }
+
+        var active = scan.Active;
         var normalized = InputNormalizer.Normalize(raw, plusIsSpace, out var decoded);
-        if (MatchesAnySignature(normalized))
+        if (scan.Level.MatchesAny(normalized))
         {
             foreach (var category in categories)
             {
-                if (active.Contains(category) && _matchers.TryGetValue(category, out var matcher)
-                    && matcher.Match(normalized) is { } hit)
+                if (active.Contains(category) && scan.Level.Matchers.TryGetValue(category, out var matcher)
+                    && matcher.Match(normalized, null, location, name) is { } hit)
                 {
-                    return new AttackFinding(category, hit.Id, location, name, Snip(normalized, hit.Index, hit.Length));
+                    var findingName = scan.NameOf(name);
+                    if (!scan.Add(new AttackFinding(category, hit.Id, location, findingName, Snip(normalized, hit.Index, hit.Length), hit.TestMode, hit.Severity))
+                        && !scan.AtCapacity)
+                    {
+                        AddUnexcludedSignature(normalized, matcher, category, location, findingName, scan);
+                    }
+
+                    if (scan.AtCapacity)
+                    {
+                        return;
+                    }
                 }
             }
         }
 
-        return location != RequestLocation.Body && active.Contains(AttackCategory.HeaderInjection) && categories.Contains(AttackCategory.HeaderInjection)
-            ? InspectHeaderInjection(decoded, location, name)
-            : null;
+        var ssrf = active.Contains(AttackCategory.ServerSideRequestForgery) && Includes(categories, AttackCategory.ServerSideRequestForgery);
+        var rfi = active.Contains(AttackCategory.RemoteFileInclusion) && Includes(categories, AttackCategory.RemoteFileInclusion);
+        if ((ssrf || rfi) && _remoteRequests.Inspect(normalized, name, ssrf, rfi) is { } remote)
+        {
+            scan.Add(new AttackFinding(remote.Category, remote.Id, location, scan.NameOf(name), Snip(normalized, remote.Index, remote.Length)));
+        }
+
+        if (location != RequestLocation.Body && active.Contains(AttackCategory.HeaderInjection) && Includes(categories, AttackCategory.HeaderInjection)
+            && InspectHeaderInjection(decoded, location, name) is { } injection)
+        {
+            scan.Add(injection);
+        }
     }
+
+    /// <summary>
+    /// After an exclusion skipped the best signature of a category on a value: the category's best signature that is not
+    /// excluded there, if any. A method of its own, so the lambda's closure is only made in that case, not for every value.
+    /// </summary>
+    private static void AddUnexcludedSignature(string normalized, CategoryMatcher matcher, AttackCategory category, RequestLocation location, string? name, Scan scan)
+    {
+        if (matcher.Match(normalized, s => scan.IsExcluded(category, s.Id, location, name), location, name) is { } other)
+        {
+            scan.Add(new AttackFinding(category, other.Id, location, name, Snip(normalized, other.Index, other.Length), other.TestMode, other.Severity));
+        }
+    }
+
+    /// <summary><c>categories.Contains(category)</c> without the interface call on an array, which runs for every value.</summary>
+    private static bool Includes(IReadOnlyCollection<AttackCategory> categories, AttackCategory category) =>
+        categories is AttackCategory[] array ? Array.IndexOf(array, category) >= 0 : categories.Contains(category);
 
     /// <summary>
     /// CRLF / header injection: a line break (also encoded, %0d%0a) followed by a response header or a status line, in
@@ -308,30 +553,29 @@ public sealed partial class AttackDetector
     private static partial Regex HeaderInjectionPattern();
 
     /// <summary>Inspects <c>name=value</c> pairs (query string, cookies, form bodies): names and values.</summary>
-    private AttackFinding? InspectPairs(
-        string? raw, char separator, RequestLocation location, HashSet<AttackCategory> active, IReadOnlyCollection<AttackCategory> categories, bool plusIsSpace)
+    private void InspectPairs(
+        string? raw, char separator, RequestLocation location, Scan scan, IReadOnlyCollection<AttackCategory> categories, bool plusIsSpace)
     {
         if (string.IsNullOrEmpty(raw))
         {
-            return null;
+            return;
         }
 
         foreach (var pair in raw.Split(separator))
         {
+            if (scan.Full)
+            {
+                return;
+            }
+
             var equals = pair.IndexOf('=', StringComparison.Ordinal);
             var rawName = (equals < 0 ? pair : pair[..equals]).Trim();
             var rawValue = equals < 0 ? null : pair[(equals + 1)..];
             var name = InputNormalizer.Normalize(rawName, plusIsSpace);
 
-            var finding = InspectValue(rawName, location, name, active, categories, plusIsSpace)
-                ?? InspectValue(rawValue, location, name, active, categories, plusIsSpace);
-            if (finding is not null)
-            {
-                return finding;
-            }
+            InspectValue(rawName, location, name, scan, categories, plusIsSpace);
+            InspectValue(rawValue, location, name, scan, categories, plusIsSpace);
         }
-
-        return null;
     }
 
     /// <summary>
@@ -360,53 +604,67 @@ public sealed partial class AttackDetector
             && BodyContent.Decompress(body.Content, body.ContentEncoding, maxBytes + 1).Length > maxBytes;
     }
 
-    private AttackFinding? InspectBody(RequestBody body, int maxBytes, HashSet<AttackCategory> active)
+    private void InspectBody(RequestBody body, int maxBytes, Scan scan)
     {
         var content = BodyContent.Decompress(body.Content, body.ContentEncoding, maxBytes);
-        return content.IsEmpty ? null : InspectContent(content, body.ContentType, null, active, depth: 0);
+        if (!content.IsEmpty)
+        {
+            InspectContent(content, body.ContentType, null, scan, depth: 0);
+        }
     }
 
     /// <summary>
     /// A body, or a part of a multipart body, by its type: form, JSON, multipart, text and XML as declared; anything
-    /// else by what it contains (see <see cref="Inspect"/>). <paramref name="name"/> is the multipart field it came from.
+    /// else by what it contains (see <see cref="Inspect(IWafRequest, RequestBody?)"/>). <paramref name="name"/> is the
+    /// multipart field it came from.
     /// </summary>
-    private AttackFinding? InspectContent(ReadOnlyMemory<byte> content, string? contentType, string? name, HashSet<AttackCategory> active, int depth)
+    private void InspectContent(ReadOnlyMemory<byte> content, string? contentType, string? name, Scan scan, int depth)
     {
         var mediaType = BodyContent.MediaType(contentType);
         var charset = BodyContent.Parameter(contentType, "charset");
 
         if (mediaType == "application/x-www-form-urlencoded")
         {
-            return InspectPairs(BodyContent.Decode(content.Span, charset), '&', RequestLocation.Body, active, ContentCategories, plusIsSpace: true);
+            InspectPairs(BodyContent.Decode(content.Span, charset), '&', RequestLocation.Body, scan, ContentCategories, plusIsSpace: true);
+            return;
         }
 
         if (mediaType.Contains("json", StringComparison.Ordinal))
         {
-            return InspectJson(AsUtf8(content, charset), active);
+            InspectJson(AsUtf8(content, charset), scan);
+            return;
         }
 
         if (mediaType.StartsWith("multipart/", StringComparison.Ordinal) && depth < 2)
         {
-            return InspectMultipart(content, contentType!, active, depth);
+            InspectMultipart(content, contentType!, scan, depth);
+            return;
         }
 
         if (mediaType.StartsWith("text/", StringComparison.Ordinal) || mediaType.Contains("xml", StringComparison.Ordinal))
         {
-            return InspectValue(BodyContent.Decode(content.Span, charset), RequestLocation.Body, name, active, ContentCategories, plusIsSpace: false);
+            InspectValue(BodyContent.Decode(content.Span, charset), RequestLocation.Body, name, scan, ContentCategories, plusIsSpace: false);
+            return;
         }
 
         // No type, or one that does not say how to read it (application/octet-stream, image/png, …): read what it is.
         if (BodyContent.DecodeIfText(content.Span, charset) is not { } text)
         {
-            return null; // binary: not inspected
+            return; // binary: not inspected
         }
 
-        return BodyContent.Sniff(text) switch
+        switch (BodyContent.Sniff(text))
         {
-            SniffedKind.Json => InspectJson(Encoding.UTF8.GetBytes(text), active),
-            SniffedKind.Form => InspectPairs(text, '&', RequestLocation.Body, active, ContentCategories, plusIsSpace: true),
-            _ => InspectValue(text, RequestLocation.Body, name, active, ContentCategories, plusIsSpace: false),
-        };
+            case SniffedKind.Json:
+                InspectJson(Encoding.UTF8.GetBytes(text), scan);
+                break;
+            case SniffedKind.Form:
+                InspectPairs(text, '&', RequestLocation.Body, scan, ContentCategories, plusIsSpace: true);
+                break;
+            default:
+                InspectValue(text, RequestLocation.Body, name, scan, ContentCategories, plusIsSpace: false);
+                break;
+        }
     }
 
     /// <summary>
@@ -414,40 +672,48 @@ public sealed partial class AttackDetector
     /// <see cref="AttackSignatures.UploadScriptFileName"/>), each field value, and the content of each file that is
     /// text. A body that is not well-formed multipart is inspected as text as a whole.
     /// </summary>
-    private AttackFinding? InspectMultipart(ReadOnlyMemory<byte> content, string contentType, HashSet<AttackCategory> active, int depth)
+    private void InspectMultipart(ReadOnlyMemory<byte> content, string contentType, Scan scan, int depth)
     {
         var parts = MultipartBody.Parse(content, BodyContent.Parameter(contentType, "boundary"));
         if (parts is null)
         {
-            return InspectValue(BodyContent.Decode(content.Span, null), RequestLocation.Body, null, active, ContentCategories, plusIsSpace: false);
+            InspectValue(BodyContent.Decode(content.Span, null), RequestLocation.Body, null, scan, ContentCategories, plusIsSpace: false);
+            return;
         }
 
         foreach (var part in parts)
         {
-            var name = part.Name;
-            var finding = InspectValue(name, RequestLocation.Body, name, active, ContentCategories, plusIsSpace: false);
-            if (finding is null && part.FileName is { } fileName)
+            if (scan.Full)
             {
-                finding = InspectValue(fileName, RequestLocation.Body, name, active, ContentCategories, plusIsSpace: false)
-                    ?? InspectUploadFileName(fileName, name, active);
+                return;
             }
 
-            finding ??= part switch
+            var name = part.Name;
+            InspectValue(name, RequestLocation.Body, name, scan, ContentCategories, plusIsSpace: false);
+            if (part.FileName is { } fileName)
             {
-                { HasHeaders: false } => InspectValue(BodyContent.Decode(part.Content.Span, null), RequestLocation.Body, null, active, ContentCategories, plusIsSpace: false),
-                { FileName: not null } => InspectContent(part.Content, part.ContentType, name, active, depth + 1),
-                _ when BodyContent.MediaType(part.ContentType) is var type && (type.Contains("json", StringComparison.Ordinal) || type.StartsWith("multipart/", StringComparison.Ordinal))
-                    => InspectContent(part.Content, part.ContentType, name, active, depth + 1),
-                _ => InspectValue(BodyContent.Decode(part.Content.Span, BodyContent.Parameter(part.ContentType, "charset")), RequestLocation.Body, name, active, ContentCategories, plusIsSpace: false),
-            };
+                var before = scan.Count;
+                InspectValue(fileName, RequestLocation.Body, name, scan, ContentCategories, plusIsSpace: false);
+                if (scan.Count == before && InspectUploadFileName(fileName, name, scan.Active) is { } upload)
+                {
+                    scan.Add(upload);
+                }
+            }
 
-            if (finding is not null)
+            if (!part.HasHeaders)
             {
-                return finding;
+                InspectValue(BodyContent.Decode(part.Content.Span, null), RequestLocation.Body, null, scan, ContentCategories, plusIsSpace: false);
+            }
+            else if (part.FileName is not null
+                || BodyContent.MediaType(part.ContentType) is var type && (type.Contains("json", StringComparison.Ordinal) || type.StartsWith("multipart/", StringComparison.Ordinal)))
+            {
+                InspectContent(part.Content, part.ContentType, name, scan, depth + 1);
+            }
+            else
+            {
+                InspectValue(BodyContent.Decode(part.Content.Span, BodyContent.Parameter(part.ContentType, "charset")), RequestLocation.Body, name, scan, ContentCategories, plusIsSpace: false);
             }
         }
-
-        return null;
     }
 
     private static readonly Regex UploadScriptFileName = AttackSignatures.Compile(AttackSignatures.UploadScriptFileName.Pattern);
@@ -477,16 +743,15 @@ public sealed partial class AttackDetector
     }
 
     /// <summary>Inspects JSON string values and property names one by one, so JSON quoting is not mistaken for SQL.</summary>
-    private AttackFinding? InspectJson(ReadOnlyMemory<byte> json, HashSet<AttackCategory> active)
+    private void InspectJson(ReadOnlyMemory<byte> json, Scan scan)
     {
-        var reader = new Utf8JsonReader(json.Span, new JsonReaderOptions
-        {
-            CommentHandling = JsonCommentHandling.Skip,
-            AllowTrailingCommas = true,
-            MaxDepth = 64,
-        });
+        var reader = new Utf8JsonReader(json.Span, JsonOptions);
 
+        // Findings name a value by its JSON path (items[3].description). The path is only worked out for a finding (see
+        // JsonPathAt): tracking it on every token made clean JSON bodies 8% slower. The value is inspected with its own
+        // property name (for the SSRF parameter names).
         string? property = null;
+        scan.Json = json;
         try
         {
             while (reader.Read())
@@ -494,13 +759,15 @@ public sealed partial class AttackDetector
                 if (reader.TokenType is JsonTokenType.PropertyName or JsonTokenType.String)
                 {
                     var value = reader.GetString();
-                    var name = reader.TokenType == JsonTokenType.String ? property : null;
-                    if (InspectValue(value, RequestLocation.Body, name, active, ContentCategories, plusIsSpace: false) is { } finding)
+                    var isValue = reader.TokenType == JsonTokenType.String;
+                    scan.JsonOffset = isValue ? reader.TokenStartIndex : -1;
+                    InspectValue(value, RequestLocation.Body, isValue ? property : null, scan, ContentCategories, plusIsSpace: false);
+                    if (scan.Full)
                     {
-                        return finding;
+                        return;
                     }
 
-                    if (reader.TokenType == JsonTokenType.PropertyName)
+                    if (!isValue)
                     {
                         property = value;
                     }
@@ -509,11 +776,140 @@ public sealed partial class AttackDetector
         }
         catch (JsonException)
         {
-            // Malformed or truncated (size-limited) JSON: inspect it as plain text instead.
-            return InspectValue(Encoding.UTF8.GetString(json.Span), RequestLocation.Body, null, active, ContentCategories, plusIsSpace: false);
+            // Malformed or truncated (size-limited) JSON: inspect it as plain text as well (what was found so far stays).
+            scan.JsonOffset = -1;
+            InspectValue(Encoding.UTF8.GetString(json.Span), RequestLocation.Body, null, scan, ContentCategories, plusIsSpace: false);
+        }
+        finally
+        {
+            scan.JsonOffset = -1;
+        }
+    }
+
+    private static readonly JsonReaderOptions JsonOptions = new()
+    {
+        CommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        MaxDepth = 64,
+    };
+
+    /// <summary>The path of the string value that starts at <paramref name="offset"/> (<c>items[3].description</c>); null if none.</summary>
+    private static string? JsonPathAt(ReadOnlyMemory<byte> json, long offset)
+    {
+        var reader = new Utf8JsonReader(json.Span, JsonOptions);
+        var path = new JsonPath();
+        try
+        {
+            while (reader.Read())
+            {
+                switch (reader.TokenType)
+                {
+                    case JsonTokenType.StartObject or JsonTokenType.StartArray:
+                        path.Enter(reader.TokenType == JsonTokenType.StartArray);
+                        break;
+                    case JsonTokenType.EndObject or JsonTokenType.EndArray:
+                        path.Leave();
+                        break;
+                    case JsonTokenType.PropertyName:
+                        path.Property(reader.GetString());
+                        break;
+                    default:
+                        path.Value();
+                        if (reader.TokenStartIndex == offset)
+                        {
+                            return path.ToString();
+                        }
+
+                        break;
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // Truncated: the value was before the end, so this is not reached; nothing to name otherwise.
         }
 
         return null;
+    }
+
+    /// <summary>The position of a JSON reader as a path: <c>items[3].description</c>. Kept cheap: it moves on every token.</summary>
+    private sealed class JsonPath
+    {
+        private Frame[] _frames = new Frame[8];
+        private int _count;
+
+        /// <summary>The nearest property name (for a string in an array, that of the array): the value's own name.</summary>
+        public string? Leaf => _count == 0 ? null : _frames[_count - 1].Leaf;
+
+        /// <summary>A value starts (in an array: the next element).</summary>
+        public void Value()
+        {
+            if (_count > 0 && _frames[_count - 1].IsArray)
+            {
+                _frames[_count - 1].Index++;
+            }
+        }
+
+        public void Enter(bool isArray)
+        {
+            Value();
+            if (_count == _frames.Length)
+            {
+                Array.Resize(ref _frames, _count * 2);
+            }
+
+            // An array's values are named by the property that holds the array.
+            _frames[_count] = new Frame { IsArray = isArray, Index = -1, Leaf = isArray ? Leaf : null };
+            _count++;
+        }
+
+        public void Leave()
+        {
+            if (_count > 0)
+            {
+                _count--;
+            }
+        }
+
+        public void Property(string? name)
+        {
+            if (_count > 0 && !_frames[_count - 1].IsArray)
+            {
+                _frames[_count - 1].Leaf = name;
+            }
+        }
+
+        public override string ToString()
+        {
+            var text = new StringBuilder();
+            for (var i = 0; i < _count; i++)
+            {
+                ref var frame = ref _frames[i];
+                if (frame.IsArray)
+                {
+                    text.Append('[').Append(Math.Max(frame.Index, 0).ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(']');
+                }
+                else if (frame.Leaf is not null)
+                {
+                    if (text.Length > 0)
+                    {
+                        text.Append('.');
+                    }
+
+                    text.Append(frame.Leaf);
+                }
+            }
+
+            return text.ToString();
+        }
+
+        /// <summary>An object (Leaf: its current property) or an array (Index: its current element).</summary>
+        private struct Frame
+        {
+            public bool IsArray;
+            public int Index;
+            public string? Leaf;
+        }
     }
 
     private static string Snip(string text, int index, int length)
@@ -524,51 +920,229 @@ public sealed partial class AttackDetector
         return snippet.Length <= MaxSnippetLength ? snippet : snippet[..MaxSnippetLength];
     }
 
+    /// <summary>The findings of one request so far, and what it is inspected with.</summary>
+    /// <param name="stopAt">The score at which inspection stops (after the current value); int.MaxValue: never.</param>
+    /// <param name="exclusions">Exclusions checked finding by finding; null when there are none.</param>
+    /// <param name="disabled">Signature ids switched off (also the code checks'); null when none.</param>
+    private sealed class Scan(HashSet<AttackCategory> active, LevelMatchers level, HashSet<AttackCategory> logOnly, int stopAt, CompiledExclusion[]? exclusions, HashSet<string>? disabled)
+    {
+        public HashSet<AttackCategory> Active { get; } = active;
+
+        /// <summary>The JSON body being read.</summary>
+        public ReadOnlyMemory<byte> Json { get; set; }
+
+        /// <summary>Where the string value being inspected starts in <see cref="Json"/>; -1 outside a JSON value.</summary>
+        public long JsonOffset { get; set; } = -1;
+
+        /// <summary>Findings an exclusion skipped; null until the first.</summary>
+        public List<SkippedFinding>? Skipped { get; private set; }
+
+        /// <summary>The name a finding gets: its JSON path inside a JSON body, otherwise <paramref name="name"/>.</summary>
+        public string? NameOf(string? name) => JsonOffset >= 0 ? JsonPathAt(Json, JsonOffset) ?? name : name;
+
+        /// <summary>True when an exclusion skips this signature for a value here.</summary>
+        public bool IsExcluded(AttackCategory category, string signatureId, RequestLocation location, string? name) =>
+            Exclusion(category, signatureId, location, name) is not null;
+
+        private CompiledExclusion? Exclusion(AttackCategory category, string signatureId, RequestLocation location, string? name)
+        {
+            if (exclusions is null)
+            {
+                return null;
+            }
+
+            foreach (var exclusion in exclusions)
+            {
+                if (exclusion.Excludes(category, signatureId, location, name))
+                {
+                    return exclusion;
+                }
+            }
+
+            return null;
+        }
+
+        public LevelMatchers Level { get; } = level;
+
+        /// <summary>Null until the first finding: a clean request allocates no list.</summary>
+        public List<AttackFinding>? Findings { get; private set; }
+
+        public int Count => Findings?.Count ?? 0;
+
+        /// <summary>The score of the findings that count.</summary>
+        public int Score { get; private set; }
+
+        /// <summary><see cref="MaxFindings"/> reached: nothing more is added.</summary>
+        public bool AtCapacity => Count >= MaxFindings;
+
+        /// <summary>No further value is inspected: the cap, or the score at which inspection stops, is reached.</summary>
+        public bool Full => AtCapacity || Score >= stopAt;
+
+        /// <summary>Adds a finding; false when an exclusion skips it (then it is recorded as skipped) or the cap is reached.</summary>
+        public bool Add(AttackFinding finding)
+        {
+            if (AtCapacity || (disabled is not null && disabled.Contains(finding.SignatureId)))
+            {
+                return false;
+            }
+
+            if (Exclusion(finding.Category, finding.SignatureId, finding.Location, finding.Name) is { } exclusion)
+            {
+                (Skipped ??= []).Add(new SkippedFinding(finding, exclusion.Index));
+                return false;
+            }
+
+            // A category in "log only" mode, or a pack signature in its test period (already marked).
+            var logged = finding.LogOnly || logOnly.Contains(finding.Category);
+            (Findings ??= []).Add(logged && !finding.LogOnly ? finding with { LogOnly = true } : finding);
+            if (!logged)
+            {
+                Score += finding.Score;
+            }
+
+            return true;
+        }
+    }
+
+    /// <summary>A signature in use, with where it applies (custom signatures) and its test period (pack signatures).</summary>
+    private sealed record SignatureEntry(AttackSignature Signature)
+    {
+        /// <summary>Only in these parts of the request; null: everywhere.</summary>
+        public HashSet<RequestLocation>? Locations { get; init; }
+
+        /// <summary>Only in these headers (patterns with *); null: every header.</summary>
+        public string[]? HeaderNames { get; init; }
+
+        /// <summary>Until when it only logs; null: it blocks.</summary>
+        public DateTimeOffset? TestUntil { get; init; }
+
+        public bool AppliesTo(RequestLocation location, string? name) =>
+            (Locations is null || Locations.Contains(location))
+            && (HeaderNames is null || (location == RequestLocation.Header && name is not null && HeaderNames.Any(h => CompiledExclusion.Glob(h, name))));
+    }
+
+    /// <summary>The signatures of one sensitivity level, for the enabled categories.</summary>
+    private sealed class LevelMatchers
+    {
+        /// <summary>One pattern over every signature (or as few as the regex engine allows): a clean value is scanned once.</summary>
+        private readonly IReadOnlyList<Regex> _any;
+
+        public LevelMatchers(int level, HashSet<AttackCategory> enabled, IReadOnlyList<SignatureEntry> entries, TimeProvider time)
+        {
+            var signatures = entries.Where(e => e.Signature.Level <= level && enabled.Contains(e.Signature.Category)).ToList();
+            Matchers = signatures.GroupBy(s => s.Signature.Category).ToDictionary(g => g.Key, g => new CategoryMatcher([.. g], time));
+            _any = AttackSignatures.CompileCombined([.. signatures.Select(s => s.Signature.Pattern)]);
+        }
+
+        public Dictionary<AttackCategory, CategoryMatcher> Matchers { get; }
+
+        public bool MatchesAny(string normalized)
+        {
+            foreach (var regex in _any)
+            {
+                if (regex.IsMatch(normalized))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
     /// <summary>All signatures of a category: one combined pattern for the fast check, then attribution.</summary>
     private sealed class CategoryMatcher
     {
         // Compiled on first use (and shared, see AttackSignatures.Compile): only needed once the combined pattern of all
         // signatures matched, which clean traffic never does.
         private readonly Lazy<Regex> _combined;
-        private readonly (string Id, Lazy<Regex> Regex)[] _signatures;
+        private readonly (SignatureEntry Entry, Lazy<Regex> Regex)[] _signatures;
+        private readonly TimeProvider _time;
 
-        public CategoryMatcher(AttackSignature[] signatures)
+        /// <summary>True when every signature applies everywhere (all but custom ones with places): no per-value check.</summary>
+        private readonly bool _everywhere;
+
+        public CategoryMatcher(SignatureEntry[] signatures, TimeProvider time)
         {
-            var combined = string.Join('|', signatures.Select(s => $"(?:{s.Pattern})"));
+            var combined = string.Join('|', signatures.Select(s => $"(?:{s.Signature.Pattern})"));
             _combined = new Lazy<Regex>(() => AttackSignatures.Compile(combined));
-            _signatures = [.. signatures.Select(s => (s.Id, new Lazy<Regex>(() => AttackSignatures.Compile(s.Pattern))))];
+            _signatures = [.. signatures.Select(s => (s, new Lazy<Regex>(() => AttackSignatures.Compile(s.Signature.Pattern))))];
+            _time = time;
+            _everywhere = signatures.All(s => s.Locations is null && s.HeaderNames is null);
         }
 
-        public (string Id, int Index, int Length)? Match(string normalized)
+        /// <summary>
+        /// The most severe matching signature (the first of those, in the order of <see cref="AttackSignatures.All"/>,
+        /// then pack, then custom), leaving out the signatures <paramref name="skip"/> says to and those that do not
+        /// apply at <paramref name="location"/> / <paramref name="name"/>. TestMode: a pack signature in its test period.
+        /// </summary>
+        public (string Id, int Index, int Length, AttackSeverity Severity, bool TestMode)? Match(
+            string normalized, Func<AttackSignature, bool>? skip, RequestLocation location, string? name)
         {
             if (!_combined.Value.IsMatch(normalized))
             {
                 return null;
             }
 
-            foreach (var (id, regex) in _signatures)
+            (string Id, int Index, int Length, AttackSeverity Severity, bool TestMode)? best = null;
+            foreach (var (entry, regex) in _signatures)
             {
+                var signature = entry.Signature;
+                if ((best is { } found && found.Severity >= signature.Severity) || (skip is not null && skip(signature))
+                    || (!_everywhere && !entry.AppliesTo(location, name)))
+                {
+                    continue; // cannot do better, excluded, or not here
+                }
+
                 var match = regex.Value.Match(normalized);
                 if (match.Success)
                 {
-                    return (id, match.Index, match.Length);
+                    var testMode = entry.TestUntil is { } until && _time.GetUtcNow() < until;
+                    best = (signature.Id, match.Index, match.Length, signature.Severity, testMode);
+                    if (signature.Severity == AttackSeverity.Critical)
+                    {
+                        break;
+                    }
                 }
             }
 
-            return null;
+            return best;
         }
     }
 
-    private sealed class CompiledExclusion(DetectionExclusion exclusion)
+    /// <summary>An exclusion ready to match: the request part (path, routes, methods), then per finding.</summary>
+    private sealed class CompiledExclusion(DetectionExclusion exclusion, int index)
     {
         private readonly string _prefix = exclusion.PathPrefix.TrimEnd('/');
         private readonly HashSet<string>? _routes = exclusion.Routes.Count == 0 ? null : new HashSet<string>(exclusion.Routes, StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string>? _methods = exclusion.Methods.Count == 0 ? null : new HashSet<string>(exclusion.Methods, StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<RequestLocation>? _locations = exclusion.Locations.Count == 0 ? null : [.. exclusion.Locations.Select(LocationOf)];
+        private readonly string[]? _names = exclusion.Names.Count == 0 ? null : [.. exclusion.Names.Select(n => n.Trim())];
+        private readonly HashSet<string>? _signatures = exclusion.SignatureIds.Count == 0 ? null : new HashSet<string>(exclusion.SignatureIds, StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Its position in the settings.</summary>
+        public int Index { get; } = index;
+
+        /// <summary>It depends on the value: checked finding by finding, not for the request as a whole.</summary>
+        public bool IsPerValue { get; } = exclusion.IsPerValue;
 
         public HashSet<AttackCategory>? Categories { get; } = exclusion.Categories.Count == 0 ? null : [.. exclusion.Categories];
+
+        /// <summary>True when this exclusion skips a finding of <paramref name="category"/> by that signature, there.</summary>
+        public bool Excludes(AttackCategory category, string signatureId, RequestLocation location, string? name) =>
+            (Categories is null || Categories.Contains(category))
+            && (_signatures is null || _signatures.Contains(signatureId))
+            && (_locations is null || _locations.Contains(location))
+            && (_names is null || (name is not null && _names.Any(pattern => Glob(pattern, name))));
 
         public bool Matches(IWafRequest request)
         {
             if (_routes is not null && (request.RouteName is null || !_routes.Contains(request.RouteName)))
+            {
+                return false;
+            }
+
+            if (_methods is not null && !_methods.Contains(request.Method))
             {
                 return false;
             }
@@ -578,5 +1152,52 @@ public sealed partial class AttackDetector
                 || (path.StartsWith(_prefix, StringComparison.OrdinalIgnoreCase)
                     && (path.Length == _prefix.Length || path[_prefix.Length] == '/'));
         }
+
+        internal static RequestLocation LocationOf(ExclusionLocation location) => location switch
+        {
+            ExclusionLocation.Path => RequestLocation.Path,
+            ExclusionLocation.Query => RequestLocation.QueryString,
+            ExclusionLocation.Header => RequestLocation.Header,
+            ExclusionLocation.Cookie => RequestLocation.Cookie,
+            _ => RequestLocation.Body,
+        };
+
+        /// <summary><paramref name="text"/> matches <paramref name="pattern"/>, where <c>*</c> stands for any text; case-insensitive.</summary>
+        internal static bool Glob(string pattern, string text)
+        {
+            int p = 0, t = 0, star = -1, mark = 0;
+            while (t < text.Length)
+            {
+                if (p < pattern.Length && pattern[p] != '*' && char.ToUpperInvariant(pattern[p]) == char.ToUpperInvariant(text[t]))
+                {
+                    p++;
+                    t++;
+                }
+                else if (p < pattern.Length && pattern[p] == '*')
+                {
+                    star = p++;
+                    mark = t;
+                }
+                else if (star >= 0)
+                {
+                    p = star + 1;
+                    t = ++mark;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+
+            while (p < pattern.Length && pattern[p] == '*')
+            {
+                p++;
+            }
+
+            return p == pattern.Length;
+        }
     }
+
+    /// <summary>For tests: <paramref name="text"/> matches the exclusion name <paramref name="pattern"/>.</summary>
+    internal static bool NameMatches(string pattern, string text) => CompiledExclusion.Glob(pattern, text);
 }

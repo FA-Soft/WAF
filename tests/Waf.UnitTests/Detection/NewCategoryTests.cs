@@ -214,13 +214,31 @@ public class NewCategoryTests
         var result = GatewayConfigurationJson.Parse("""{ "SchemaVersion": 1, "Settings": { "AttackDetection": { "SqlInjection": true } } }""");
 
         Assert.True(result.IsValid, string.Join("; ", result.Errors));
-        Assert.Equal(2, result.Configuration!.SchemaVersion);
+        Assert.Equal(GatewayConfiguration.CurrentSchemaVersion, result.Configuration!.SchemaVersion);
         Assert.All(AttackDetectionSettings.ModeCategories, c => Assert.Equal(DetectionMode.LogOnly, result.Configuration.Settings.AttackDetection.ModeOf(c)));
         Assert.True(result.Configuration.Settings.AttackDetection.SqlInjection);
     }
 
     [Fact]
-    public void An_upgraded_configuration_is_written_as_version_2_and_keeps_its_modes()
+    public void A_version_2_configuration_starts_only_ssrf_and_remote_file_inclusion_in_log_only_mode()
+    {
+        var result = GatewayConfigurationJson.Parse(
+            """{ "SchemaVersion": 2, "Settings": { "AttackDetection": { "JndiInjection": "Block", "TemplateInjection": "LogOnly" } } }""");
+
+        Assert.True(result.IsValid, string.Join("; ", result.Errors));
+        var detection = result.Configuration!.Settings.AttackDetection;
+        Assert.Equal(3, result.Configuration.SchemaVersion);
+        Assert.Equal(
+            (DetectionMode.Block, DetectionMode.LogOnly, DetectionMode.LogOnly, DetectionMode.LogOnly),
+            (detection.JndiInjection, detection.TemplateInjection, detection.ServerSideRequestForgery, detection.RemoteFileInclusion));
+    }
+
+    [Fact]
+    public void A_current_configuration_is_not_upgraded() =>
+        Assert.Equal(DetectionMode.Block, GatewayConfigurationJson.Parse("""{ "SchemaVersion": 3 }""").Configuration!.Settings.AttackDetection.ServerSideRequestForgery);
+
+    [Fact]
+    public void An_upgraded_configuration_is_written_as_the_current_version_and_keeps_its_modes()
     {
         var upgraded = GatewayConfigurationJson.Parse("""{ "SchemaVersion": 1 }""").Configuration!;
         upgraded.Settings.AttackDetection.TemplateInjection = DetectionMode.Block;

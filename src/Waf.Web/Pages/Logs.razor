@@ -58,7 +58,7 @@
         </div>
         <div class="field field-wide">
             <label for="q">@T("Search")</label>
-            <input type="search" id="q" name="q" value="@_query.Search" placeholder="@T("path, host, IP, rule or detail")" autocomplete="off" />
+            <input type="search" id="q" name="q" value="@_query.Search" placeholder="@T("path, host, IP, rule, detail or finding")" autocomplete="off" />
         </div>
     </div>
     <details class="advanced" open="@(_query.Ip is not null || _query.Host is not null || _query.Route is not null || _query.Rule is not null || _query.Country is not null || _query.Status is not null)">
@@ -87,6 +87,10 @@
             <div class="field">
                 <label for="status">@T("Status")</label>
                 <input type="number" id="status" name="status" value="@_query.Status" min="100" max="599" />
+            </div>
+            <div class="field">
+                <label for="score">@T("Attack score at least")</label>
+                <input type="number" id="score" name="score" value="@_query.MinScore" min="1" max="1000" />
             </div>
         </div>
     </details>

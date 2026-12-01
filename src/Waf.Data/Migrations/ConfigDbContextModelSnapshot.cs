@@ -15,7 +15,7 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201162553_AddNewChecksNotice";
+    public override string LastMigrationId => "20261201211918_AddSignaturePacks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -264,6 +264,48 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CreatedAtUtc");
 
                 b.ToTable("ConfigurationVersions");
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.InstalledSignaturePack", b =>
+            {
+                b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("File")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("FirstInstalled")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("InstalledAtMs")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("InstalledBy")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Source")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Version")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IsActive");
+
+                b.ToTable("SignaturePacks");
             });
 
         modelBuilder.Entity("FASoft.Waf.Data.LocationSettings", b =>

@@ -47,6 +47,9 @@ internal sealed record LogQuery
     /// <summary>Country of the client (ISO 3166-1 alpha-2, upper case).</summary>
     public string? Country { get; init; }
     public int? Status { get; init; }
+
+    /// <summary>Only requests whose attack score is at least this (step 67).</summary>
+    public int? MinScore { get; init; }
     public string? Search { get; init; }
     public int Size { get; init; } = DefaultSize;
     public long? Before { get; init; }
@@ -62,7 +65,7 @@ internal sealed record LogQuery
     public bool HasPeriod => From is not null || To is not null;
 
     /// <summary>True when any filter other than the time range is set.</summary>
-    public bool IsFiltered => Show != LogView.All || Ip is not null || Host is not null || Route is not null || Rule is not null || Country is not null || Status is not null || Search is not null;
+    public bool IsFiltered => Show != LogView.All || Ip is not null || Host is not null || Route is not null || Rule is not null || Country is not null || Status is not null || MinScore is not null || Search is not null;
 
     /// <summary>The newest entries are shown (not an older or newer page): the live view applies.</summary>
     public bool IsFirstPage => Before is null && After is null;
@@ -91,6 +94,7 @@ internal sealed record LogQuery
             Rule = Text("rule", 200),
             Country = Text("country", 2) is { Length: 2 } country && country.All(char.IsAsciiLetter) ? country.ToUpperInvariant() : null,
             Status = int.TryParse(query["status"], NumberStyles.None, CultureInfo.InvariantCulture, out var status) && status is >= 100 and <= 599 ? status : null,
+            MinScore = int.TryParse(query["score"], NumberStyles.None, CultureInfo.InvariantCulture, out var score) && score is >= 1 and <= 1000 ? score : null,
             Search = Text("q", 200),
             Size = size,
             Before = Id("before"),
@@ -111,6 +115,7 @@ internal sealed record LogQuery
         Rule = Rule,
         Country = Country,
         Status = Status,
+        MinScore = MinScore,
         Search = Search,
     };
 
@@ -136,6 +141,7 @@ internal sealed record LogQuery
         Add("rule", Rule);
         Add("country", Country);
         Add("status", Status?.ToString(CultureInfo.InvariantCulture));
+        Add("score", MinScore?.ToString(CultureInfo.InvariantCulture));
         Add("q", Search);
         Add("size", Size.ToString(CultureInfo.InvariantCulture), DefaultSize.ToString(CultureInfo.InvariantCulture));
         return parameters;
@@ -195,6 +201,7 @@ internal static class LogFormat
             "RuleDetected" or "AttackDetected" or "RateLimitDetected" or "BodyTooLargeDetected" => (Text.T("Would block"), "badge-warning"),
             "RuleLogged" => (Text.T("Logged"), "badge-muted"),
             "BodyTooLargeLogged" => (Text.T("Body partly inspected"), "badge-warning"),
+            "AttackBelowThreshold" => (Text.T("Below the threshold"), "badge-muted"),
             _ => null,
         };
     }

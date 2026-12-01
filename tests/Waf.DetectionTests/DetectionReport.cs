@@ -14,7 +14,7 @@ public static class DetectionReport
 
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
-    public static string Write(DetectionResults results, IReadOnlyList<Change> changes)
+    public static string Write(DetectionResults results, IReadOnlyList<Change> changes, IReadOnlyList<LevelSummary>? levels = null)
     {
         ArgumentNullException.ThrowIfNull(results);
         ArgumentNullException.ThrowIfNull(changes);
@@ -36,6 +36,19 @@ public static class DetectionReport
         var benignSent = results.Benign.Sum(c => c.Total);
         text.AppendLine().AppendLine(Invariant, $"### False positives: {falsePositives} of {benignSent} normal values ({Percent(falsePositives, benignSent)})").AppendLine();
         Matrix(text, results.Benign, Places(results.Benign));
+
+        if (levels is { Count: > 0 })
+        {
+            text.AppendLine().AppendLine("### Sensitivity levels").AppendLine();
+            text.AppendLine("The whole corpus at each sensitivity level: a value counts when its score reaches the threshold. The tables " +
+                "above are level 1 with threshold 5, the product's default.").AppendLine();
+            text.AppendLine("| Level | Threshold | Attacks caught | False positives |").AppendLine("|---:|---:|---:|---:|");
+            foreach (var level in levels)
+            {
+                text.AppendLine(Invariant, $"| {level.Level} | {level.Threshold} | {level.Caught} of {level.Attacks} ({Percent(level.Caught, level.Attacks)}) | " +
+                    $"{level.FalsePositives} of {level.Benign} ({Percent(level.FalsePositives, level.Benign)}) |");
+            }
+        }
 
         text.AppendLine().AppendLine("### Compared with baseline.json").AppendLine();
         if (changes.Count == 0)

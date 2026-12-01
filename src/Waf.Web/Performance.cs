@@ -421,6 +421,7 @@ internal static class PerformanceText
         TrafficKind.FailClosed => Text.T("Refused (WAF unavailable)"),
         TrafficKind.NoRoute => Text.T("No route"),
         TrafficKind.BodyTooLarge => Text.T("Refused: body too large to inspect (413)"),
+        TrafficKind.IpListBlocked => Text.T("Blocked: on an IP list"),
         TrafficKind.NoBackend => Text.T("No backend (503)"),
         TrafficKind.BackendError => Text.T("Backend error (502)"),
         TrafficKind.BackendTimeout => Text.T("Backend timeout (504)"),
@@ -503,6 +504,10 @@ internal static class PerformanceText
                 case TrafficKind.BodyTooLarge:
                     parameters["show"] = nameof(LogView.Blocked);
                     parameters["rule"] = BodyInspectionPolicy.RuleName;
+                    break;
+                case TrafficKind.IpListBlocked:
+                    parameters["show"] = nameof(LogView.Blocked);
+                    parameters["q"] = TrafficClassifier.IpListDetailPrefix + type.Name + "'";
                     break;
                 case TrafficKind.BodyNotFullyInspected:
                     parameters["rule"] = BodyInspectionPolicy.RuleName;

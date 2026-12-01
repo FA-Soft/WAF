@@ -101,6 +101,12 @@ internal static class Describe
     {
         ArgumentNullException.ThrowIfNull(condition);
 
+        if (condition.Field == ConditionField.IpList)
+        {
+            var lists = Join(condition.Values.Select(v => $"'{v}'"), Text.T("or"));
+            return condition.Negate ? Text.T("the client IP is not on the IP list {0}", lists) : Text.T("the client IP is on the IP list {0}", lists);
+        }
+
         if (condition.Field == ConditionField.IsProxy)
         {
             var proxy = condition.Values.Any(v => v.Equals("true", StringComparison.OrdinalIgnoreCase)) != condition.Negate;
@@ -242,6 +248,9 @@ internal static class Describe
             (ConfigurationSection.Target, ChangeKind.Added) => Text.T("Add target '{0}'", name),
             (ConfigurationSection.Target, ChangeKind.Removed) => Text.T("Remove target '{0}'", name),
             (ConfigurationSection.Target, _) => Text.T("Change target '{0}'", name),
+            (ConfigurationSection.IpList, ChangeKind.Added) => Text.T("Subscribe to IP list '{0}'", name),
+            (ConfigurationSection.IpList, ChangeKind.Removed) => Text.T("Unsubscribe from IP list '{0}'", name),
+            (ConfigurationSection.IpList, _) => Text.T("Change IP list '{0}'", name),
             (_, ChangeKind.Added) => Text.T("Add certificate for {0}", name),
             (_, ChangeKind.Removed) => Text.T("Remove certificate for {0}", name),
             _ => Text.T("Change certificate for {0}", name),
@@ -266,6 +275,9 @@ internal static class Describe
             case ConfigurationSection.Route when source.Routes.FirstOrDefault(r => Named(r.Name)) is { } route:
                 return $"{Match(route.Match)} → {Destinations(route.Destinations, source.Targets)}"
                     + (route.Access.Enabled ? "; " + Access(route.Access) : string.Empty);
+
+            case ConfigurationSection.IpList when source.IpLists.FirstOrDefault(l => Named(l.Name)) is { } list:
+                return Text.T("{0}, refreshed every {1} hours", list.Url, list.RefreshHours);
 
             case ConfigurationSection.Target when source.Targets.FirstOrDefault(t => Named(t.Name)) is { } target:
                 return $"{target.Address}: " + string.Join(", ", target.Ports.Select(p => $"{p.Name} {Address(p.Scheme, target.Address, p.Port)}"));
@@ -332,10 +344,18 @@ internal static class Describe
         ["AttackDetection.HeaderInjection"] = Text.N("Header injection (CRLF) detection"),
         ["AttackDetection.XmlExternalEntity"] = Text.N("XML external entity detection"),
         ["AttackDetection.Deserialization"] = Text.N("Unsafe deserialization detection"),
+        ["AttackDetection.ServerSideRequestForgery"] = Text.N("Server-side request forgery (SSRF) detection"),
+        ["AttackDetection.RemoteFileInclusion"] = Text.N("Remote file inclusion detection"),
         ["AttackDetection.InspectBody"] = Text.N("Inspect request bodies"),
         ["AttackDetection.MaxBodyBytes"] = Text.N("Largest body inspected (bytes)"),
         ["AttackDetection.WhenBodyTooLarge"] = Text.N("Bodies larger than that"),
+        ["AttackDetection.Threshold"] = Text.N("Attack score to block"),
+        ["AttackDetection.SensitivityLevel"] = Text.N("Sensitivity level"),
         ["AttackDetection.Exclusions"] = Text.N("Detection exclusions"),
+        ["AttackDetection.CustomSignatures"] = Text.N("Custom signatures"),
+        ["AttackDetection.DisabledSignatures"] = Text.N("Signatures switched off"),
+        ["AttackDetection.SignatureUpdates"] = Text.N("Signature updates"),
+        ["AttackDetection.NewSignatureTestDays"] = Text.N("Test period of new signatures (days)"),
     };
 
     private static string SettingLabel(string path) =>
@@ -352,9 +372,50 @@ internal static class Describe
         "\"LogOnly\"" when path.EndsWith("WhenBodyTooLarge", StringComparison.Ordinal) => Text.T("inspect the first part and log"),
         "\"LogOnly\"" => Text.T("log only"),
         "\"Block\"" => Text.T("block"),
+        "\"Check\"" => Text.T("check daily"),
+        "\"Install\"" => Text.T("check daily and install"),
         "\"Off\"" => Text.T("off"),
         _ => json,
     };
+
+    /// <summary>
+    /// What an exclusion skips, in one line (step 68): "Signature xss-script-tag · body field 'content' · POST",
+    /// "Cross-site scripting", "All checks".
+    /// </summary>
+    internal static string ExclusionScope(DetectionExclusion exclusion)
+    {
+        ArgumentNullException.ThrowIfNull(exclusion);
+
+        var parts = new List<string>();
+        if (exclusion.SignatureIds.Count > 0)
+        {
+            parts.Add(Text.T("signatures {0}", string.Join(", ", exclusion.SignatureIds)));
+        }
+
+        if (exclusion.Categories.Count > 0)
+        {
+            parts.Add(string.Join(", ", exclusion.Categories.Select(LogActions.Label)));
+        }
+
+        if (parts.Count == 0)
+        {
+            parts.Add(Text.T("all checks"));
+        }
+
+        if (exclusion.Locations.Count > 0 || exclusion.Names.Count > 0)
+        {
+            var where = exclusion.Locations.Count == 0 ? Text.T("anywhere") : string.Join(", ", exclusion.Locations.Select(LogActions.LocationLabel));
+            parts.Add(exclusion.Names.Count == 0 ? Text.T("in {0}", where) : Text.T("in {0} named {1}", where, string.Join(", ", exclusion.Names)));
+        }
+
+        if (exclusion.Methods.Count > 0)
+        {
+            parts.Add(Text.T("for {0}", string.Join(", ", exclusion.Methods)));
+        }
+
+        var text = string.Join(" · ", parts);
+        return char.ToUpper(text[0], System.Globalization.CultureInfo.CurrentCulture) + text[1..];
+    }
 
     /// <summary>The name of an attack category, starting with a capital letter.</summary>
     private static string RequestTesterLabel(AttackCategory category) => category switch
@@ -365,6 +426,9 @@ internal static class Describe
         AttackCategory.HeaderInjection => Text.T("Header injection (CRLF)"),
         AttackCategory.XmlExternalEntity => Text.T("XML external entity"),
         AttackCategory.Deserialization => Text.T("Unsafe deserialization"),
+        AttackCategory.ServerSideRequestForgery => Text.T("Server-side request forgery (SSRF)"),
+        AttackCategory.RemoteFileInclusion => Text.T("Remote file inclusion"),
+        AttackCategory.Custom => Text.T("Custom signature"),
         _ => category.ToString(),
     };
 

@@ -33,7 +33,12 @@ public sealed class CompiledRuleSet
 
     /// <summary>Compiles the rules and global settings of a configuration.</summary>
     /// <exception cref="ArgumentException">The configuration is not valid.</exception>
-    public static CompiledRuleSet Compile(GatewayConfiguration configuration)
+    public static CompiledRuleSet Compile(GatewayConfiguration configuration) => Compile(configuration, null);
+
+    /// <param name="configuration">The configuration.</param>
+    /// <param name="lists">Where IP list conditions find their lists (step 70); none when null.</param>
+    /// <exception cref="ArgumentException">The configuration is not valid.</exception>
+    public static CompiledRuleSet Compile(GatewayConfiguration configuration, IIpListSource? lists)
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
@@ -47,7 +52,7 @@ public sealed class CompiledRuleSet
             .Where(r => r.Enabled)
             .OrderBy(r => r.Priority)
             .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(r => new CompiledRule(r))
+            .Select(r => new CompiledRule(r, lists))
             .ToArray();
 
         return new CompiledRuleSet(rules, configuration.Settings.DetectionOnly);
@@ -88,6 +93,24 @@ public sealed class CompiledRuleSet
         return matches is null ? WafDecision.AllowedByDefault : new WafDecision(WafVerdict.Allow, null, matches);
     }
 
+    /// <summary>
+    /// The IP list that made rule <paramref name="ruleName"/> match <paramref name="request"/> (step 70), for the request
+    /// log; null when the rule has no IP list condition the client is on.
+    /// </summary>
+    public string? IpListOf(string ruleName, IWafRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        foreach (var rule in _rules)
+        {
+            if (rule.Name == ruleName)
+            {
+                return rule.IpListOf(request);
+            }
+        }
+
+        return null;
+    }
+
     private sealed class CompiledRule
     {
         private readonly CompiledCondition[] _conditions;
@@ -95,12 +118,12 @@ public sealed class CompiledRuleSet
         private readonly RuleMatch _match;
         private readonly RuleMatch _detectionOnlyMatch;
 
-        public CompiledRule(WafRule rule)
+        public CompiledRule(WafRule rule, IIpListSource? lists)
         {
             Name = rule.Name;
             Action = rule.Action;
             DetectionOnly = rule.DetectionOnly;
-            _conditions = [.. rule.Conditions.Select(CompiledCondition.Compile)];
+            _conditions = [.. rule.Conditions.Select(c => CompiledCondition.Compile(c, lists))];
             _routes = rule.Routes.Count == 0 ? null : new HashSet<string>(rule.Routes, StringComparer.OrdinalIgnoreCase);
             _match = new RuleMatch(Name, Action, DetectionOnly: false);
             _detectionOnlyMatch = new RuleMatch(Name, Action, DetectionOnly: true);
@@ -111,6 +134,19 @@ public sealed class CompiledRuleSet
         public RuleAction Action { get; }
 
         public bool DetectionOnly { get; }
+
+        public string? IpListOf(IWafRequest request)
+        {
+            foreach (var condition in _conditions)
+            {
+                if (condition is IpListCondition list && list.ListOf(request) is { } name)
+                {
+                    return name;
+                }
+            }
+
+            return null;
+        }
 
         public bool AppliesTo(string? routeName) =>
             _routes is null || (routeName is not null && _routes.Contains(routeName));

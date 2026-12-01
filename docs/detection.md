@@ -50,10 +50,97 @@ spaces, so it looks at the decoded value, and only in the path, query, headers a
 line breaks and lines such as "Location: Antwerp" of their own). Before matching, Log4j lookups that only produce text
 (`${lower:j}`, `${::-j}`, `${env:X:-j}`, `${date:'j'}`) are resolved, so obfuscated JNDI strings read plainly.
 
+Server-side request forgery and remote file inclusion (step 65) are also checks in code
+(`src/Waf.Engine/Detection/RemoteRequestInspector.cs`), because an address has to be parsed, not matched. A value is
+looked at when it contains `://`, starts with `//`, or is the value of a URL-like parameter (`url`, `redirect`,
+`callback`, `host`, `next`, names ending in `url` or `uri`, ...). Its host is taken out (after the last `@`, IPv6 in
+brackets, ideographic dots) and read the way `inet_aton` does: `2130706433`, `0x7f000001`, `0177.0.0.1`, `127.1` and
+`::ffff:127.0.0.1` are all 127.0.0.1. Then:
+
+- `ssrf-cloud-metadata`: a cloud metadata service (169.254.169.254, 169.254.170.2, 100.100.100.200, fd00:ec2::254,
+  `metadata.google.internal`);
+- `ssrf-internal-address`: loopback, private, link-local, carrier-grade NAT and unique-local addresses, `localhost`
+  and names that resolve to it (`*.localhost`, `localtest.me`), and DNS names with an internal address in them
+  (`127.0.0.1.nip.io`);
+- `ssrf-backend-address`: an address of a route's backend or a target, and a backend host name that is clearly
+  internal (no dot, or `.internal`, `.local`, `.lan`, `.corp`, `.home`);
+- `ssrf-dangerous-scheme`: `gopher:`, `dict:`, `file:`, `ldap:`, `tftp:`, `netdoc:`, `jar:`, `sftp:`;
+- `rfi-stream-wrapper`: PHP stream wrappers (`php://`, `phar://`, `zip://`, `data://`, `expect://`, `glob://`,
+  `compress.zlib://`, ...);
+- `rfi-remote-script`: a remote URL ending in `?` or a null byte (the classic trick to cut off an appended
+  extension), or a URL to a script (`.php`, `.txt`, `.sh`, ...) in an include-like parameter (`page`, `file`,
+  `include`, `template`, ...).
+
+A bare value (no scheme) only counts in a URL-like parameter and only when it looks like a host (`127.0.0.1`,
+`localhost:8080`), so `next=5` passes. A public URL passes (`returnUrl=https://www.example.com/basket`). `Referer`
+and `Origin` are not checked for these two: browsers fill them in, also with `http://localhost:3000` during
+development. A remote script URL in a parameter with an ordinary name passes as well: it cannot be told apart from
+a link. Both categories have a mode; a configuration of schema version 2 or older gets them in `LogOnly`.
+
 All signatures are combined into one non-backtracking pattern, so a clean value is scanned once. Together they need a
 larger automaton than .NET allows by default (about 15,000 nodes against 10,000); the gateway raises the limit
 (`REGEX_NONBACKTRACKING_MAX_AUTOMATA_SIZE`, unless the process sets it) and falls back to splitting the pattern if it
 cannot. Matching stays linear in the input.
+
+### Custom signatures and signature packs (step 69)
+
+Besides the built-in signatures (`AttackSignatures.All`), the detector uses the signatures of the installed signature
+pack and the custom signatures of the configuration, minus the ids in `DisabledSignatures` (which also switches off
+the checks written in code, such as `ssrf-internal-address`). They join the same combined pattern per sensitivity
+level, so a clean value is still scanned once; a custom signature limited to some parts of the request or some
+headers is only reported there. A pack signature in its test period gives a "log only" finding: it does not count in
+the score and the request log shows "would block". The test period is computed when a value matches, so a signature
+starts blocking when its period ends without a new engine.
+
+A pack (`signatures-<version>.json`) is a JSON file with the pack content (version, minimum gateway version,
+changelog, signatures in the shape of the built-in ones, and `Urgent`) as base64 and an ECDSA P-256 / SHA-256
+signature over exactly those bytes. The source is `signatures/pack.json`; the "Signature pack" workflow checks it
+against the normal-traffic corpus (`SignaturePackSourceTests`), signs it with `wafctl signatures sign` and uploads it
+to the `signatures` release.
+
+### Exclusions per field and signature (step 68)
+
+An exclusion (`Settings.AttackDetection.Exclusions`) has a path prefix, routes and categories as before, and optionally
+`Locations`, `Names` (with `*`), `SignatureIds` and `Methods`; every field that is set must match. Exclusions that only
+depend on the request (path, routes, methods, categories) switch the categories off before inspecting, as before, so
+they cost nothing. The others are checked finding by finding: a finding they match is skipped (and listed as skipped in
+"Test a request"), and the category's other signatures still get their chance on the same value. A request without
+such exclusions allocates nothing extra. Values in a JSON body are named by their path (`items[3].description`), so an
+exclusion can name `items[*].description`; the SSRF parameter-name check still uses the value's own property name.
+
+### Anomaly scoring and sensitivity levels (step 67)
+
+Detection no longer stops at the first match. Every value gets one finding per category (its most severe matching
+signature), and each finding adds the score of its signature's severity: critical 5, error 4, warning 3, notice 2. The
+request is blocked when the total reaches the threshold (`Settings.AttackDetection.Threshold`, default 5, 1 to 100;
+routes can override it in their `Inspection`). Findings of a category in "log only" mode are logged but do not count.
+At most 20 findings are collected per request.
+
+Every signature also has a **sensitivity level** (`SensitivityLevel`, 1 to 4, default 1, per route as well). Level 1
+is the precise set from before: all critical, so with the default threshold one finding blocks, and decisions are
+exactly as before step 67 (the corpus baseline did not change). Higher levels add broader signatures:
+
+| Level | Adds | Examples |
+|---:|---|---|
+| 2 | Attack-specific constructs that level 1 misses (critical) | `' ORDER BY`, `version()`, `<svg`, any `on…=` handler, `../` anywhere, `;id`, `$gt`, `'-'`, `alert(1)`, `/bin/ls`, `netstat`, `{{self}}`; a Log4j `${env:…}` lookup (error) |
+| 3 | Constructs that also occur in normal text | `SELECT … FROM`, `<img`, `<a`, `cat /…`, `OR TRUE`, `etc/passwd` (critical); a quote before `OR`, a trailing `--`, `/etc/`, template braces with operators (warning) |
+| 4 | Single characters and tags (notice), only a few together block | `<` before a letter, `\|`, backquote, `$(`, `&&`, a quote before `;` or `=`; and a value that starts with two quotes |
+
+`;` is not a level 4 metacharacter: browser headers are full of it (`;q=0.9`, `Windows NT 10.0; Win64`), so every
+request would collect notices.
+
+When a request is blocked, inspection stops after the value whose findings made the score reach the threshold (every
+category of that value is still reported): a blocked request is cheap, and inspecting its other headers as well would
+add about 30% to it (measured with the load test), which an attack flood could use. In detection-only mode, below the
+threshold and in "Test a request", the whole request is inspected. The request log keeps every finding with the score
+(`Findings` and `Score` columns of `events.db`), the log can be filtered by "attack score at least", and its search also
+looks in the findings. A request with findings below the threshold is forwarded and logged as "below the threshold"
+(`AttackBelowThreshold`), so the findings can be seen while tuning. The traffic counts name the deciding category: the
+finding with the highest score.
+
+**Tuning:** start in detection-only mode (or on one route), raise the level, and look at the request log with the
+score filter: add exclusions for what normal traffic triggers, then switch blocking on. A threshold above 5 needs
+several findings together; below 5 a single error or warning blocks.
 
 ## Corpus run
 
@@ -106,8 +193,8 @@ file is missing.
   IPv6 forms, dangerous schemes), remote file inclusion and PHP stream wrappers, deserialization payloads (Java, .NET,
   PHP, YAML, Node) and attack-tool user agents.
 
-SSRF and remote file inclusion have no signatures yet (planned). They are measured anyway, so the numbers show the
-gap and later work shows its effect.
+SSRF and remote file inclusion were measured before they had a check (6% and 8%, caught by other categories), so
+the numbers of step 65 show its effect.
 
 **Normal traffic** (`benign/`, written for this project): names and prose with quotes and SQL or shell words, CMS
 HTML and Markdown, code snippets, URLs, file names, paths, browser and tool user agents, browser headers, real-world
@@ -168,7 +255,8 @@ folding refuses it).
 
 ### Current numbers
 
-From `baseline.json` (December 2026). The full report, with the missed payloads, is on every CI run.
+From `baseline.json` (December 2026), at sensitivity level 1 with threshold 5 (the defaults). The full report, with
+the missed payloads, is on every CI run.
 
 | Category | path | query | header | cookie | form | json | multipart |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -181,16 +269,18 @@ From `baseline.json` (December 2026). The full report, with the missed payloads,
 | NoSQL injection | – | 92% | 92% | 92% | 92% | 92% | 92% |
 | CRLF / header injection | 94% | 88% | 94% | 88% | 6% | 6% | 6% |
 | Deserialization | – | 96% | 96% | 96% | 96% | 96% | 96% |
-| SSRF | – | 6% | 6% | 6% | 6% | 6% | 6% |
-| Remote file inclusion | – | 8% | 8% | 8% | 8% | 8% | 8% |
+| SSRF | – | 100% | 100% | 100% | 100% | 100% | 100% |
+| Remote file inclusion | – | 72% | 72% | 72% | 72% | 72% | 72% |
 
 Header injection is checked in the path, query, headers and cookies, not in bodies (see above), hence the low body
 numbers. Multipart fields, uploaded text files, JSON sent as `image/png` and gzip-compressed forms (`multipart-file`,
 `json-mislabelled`, `form-gzip`) each catch what a plain form or JSON body catches. XXE in XML bodies: 63% (the misses
-are documents without entities in the PayloadsAllTheThings list). Attack-tool user agents: 97%. Overall: 10,649 of
-14,229 attack values caught (75%; 65% before step 64, 45% before step 61).
+are documents without entities in the PayloadsAllTheThings list). Attack-tool user agents: 97%. Overall: 11,214 of
+14,229 attack values caught (79%; 75% before step 65, 65% before step 64, 45% before step 61). The
+remote file inclusion misses are remote script URLs in a parameter with an ordinary name (see above).
 
-**False positives:** 54 of 1,747 normal values (3%); none from the step 64 signatures, also not for 140 normal values that look like them (template syntax, `$` prices and JSON Schema keys, .NET `$type`, an HTML doctype). Most come from `sqli-comment-terminator`, which flags a quote
+**False positives:** 54 of 1,892 normal values (3%); none from the step 64 signatures or the step 65 checks (also
+not for public URLs, IP addresses, `ftp:` links and words such as `data` or `php` in values), also not for 140 normal values that look like them (template syntax, `$` prices and JSON Schema keys, .NET `$type`, an HTML doctype). Most come from `sqli-comment-terminator`, which flags a quote
 followed by `#` or by `;` at the end: `href="#top"` in HTML, `fill="#c00"` in SVG, and code such as
 `console.log("done");`. The others are prose that mentions an attack-like construct (`sleep(8 hours)`, `$(pwd)`,
 `../ is the parent folder`, `/etc/hosts`), wherever it is sent: since step 61 also in a cookie, since step 62 also in
@@ -198,6 +288,21 @@ a multipart field, a mislabelled or compressed body; code in an uploaded text fi
 code in a form field does. A `Referer` carries the
 query string of the previous page, so it is flagged for what that query string would be flagged for
 (`?ref=../related`).
+
+**Per sensitivity level** (the report's "Sensitivity levels" table; a value counts when its score reaches the
+threshold):
+
+| Level | Threshold | Attacks caught | False positives |
+|---:|---:|---:|---:|
+| 1 | 5 | 11,214 of 14,229 (79%) | 54 of 1,892 (3%) |
+| 2 | 5 | 11,892 of 14,229 (84%) | 57 of 1,892 (3%) |
+| 3 | 5 | 12,009 of 14,229 (84%) | 107 of 1,892 (6%) |
+| 4 | 5 | 12,027 of 14,229 (85%) | 108 of 1,892 (6%) |
+| 4 | 3 | 12,639 of 14,229 (89%) | 136 of 1,892 (7%) |
+
+Level 2 is the step worth taking for most sites: five points more caught for three more false positives. Levels 3 and 4
+mostly add false positives on prose and HTML (`<a href>`, "select a size from the list"), so they need exclusions. In
+the corpus each value is sent alone; in real traffic level 4 notices add up over the values of one request.
 
 ## GoTestWAF scan
 

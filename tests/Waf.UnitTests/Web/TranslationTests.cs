@@ -129,6 +129,27 @@ public sealed partial class TranslationTests
     }
 
     [Fact]
+    public void A_lower_case_label_is_translated_from_its_capitalized_twin()
+    {
+        // The resx build drops a key that differs only in case from another one ("remote file inclusion").
+        var ui = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("fr");
+            Assert.Equal("inclusion de fichier distant", Text.T("remote file inclusion"));
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("nl");
+            Assert.Equal("onveilige deserialisatie", Text.T("unsafe deserialization"));
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de");
+            Assert.Equal("Server-Side Request Forgery (SSRF)", Text.T("server-side request forgery (SSRF)"));
+            Assert.Equal("not translated anywhere", Text.T("not translated anywhere"));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = ui;
+        }
+    }
+
+    [Fact]
     public void Messages_made_elsewhere_are_translated_by_their_template()
     {
         var ui = CultureInfo.CurrentUICulture;

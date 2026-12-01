@@ -120,8 +120,28 @@
                 "Off"
               ]
             },
+            "ServerSideRequestForgery": {
+              "enum": [
+                "Block",
+                "LogOnly",
+                "Off"
+              ]
+            },
+            "RemoteFileInclusion": {
+              "enum": [
+                "Block",
+                "LogOnly",
+                "Off"
+              ]
+            },
             "InspectBody": {
               "type": "boolean"
+            },
+            "Threshold": {
+              "type": "integer"
+            },
+            "SensitivityLevel": {
+              "type": "integer"
             },
             "MaxBodyBytes": {
               "type": "integer"
@@ -161,8 +181,41 @@
                         "NoSqlInjection",
                         "HeaderInjection",
                         "XmlExternalEntity",
-                        "Deserialization"
+                        "Deserialization",
+                        "ServerSideRequestForgery",
+                        "RemoteFileInclusion",
+                        "Custom"
                       ]
+                    }
+                  },
+                  "Locations": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "Path",
+                        "Query",
+                        "Header",
+                        "Cookie",
+                        "Body"
+                      ]
+                    }
+                  },
+                  "Names": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "SignatureIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "Methods": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
                     }
                   },
                   "Reason": {
@@ -174,6 +227,93 @@
                 },
                 "additionalProperties": false
               }
+            },
+            "CustomSignatures": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "Id": {
+                    "type": "string"
+                  },
+                  "Category": {
+                    "enum": [
+                      "SqlInjection",
+                      "CrossSiteScripting",
+                      "PathTraversal",
+                      "CommandInjection",
+                      "BadUserAgent",
+                      "JndiInjection",
+                      "TemplateInjection",
+                      "NoSqlInjection",
+                      "HeaderInjection",
+                      "XmlExternalEntity",
+                      "Deserialization",
+                      "ServerSideRequestForgery",
+                      "RemoteFileInclusion",
+                      "Custom"
+                    ]
+                  },
+                  "Pattern": {
+                    "type": "string"
+                  },
+                  "Locations": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "Path",
+                        "Query",
+                        "Header",
+                        "Cookie",
+                        "Body"
+                      ]
+                    }
+                  },
+                  "HeaderNames": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "Severity": {
+                    "enum": [
+                      "Notice",
+                      "Warning",
+                      "Error",
+                      "Critical"
+                    ]
+                  },
+                  "Level": {
+                    "type": "integer"
+                  },
+                  "Description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "Enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "DisabledSignatures": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "SignatureUpdates": {
+              "enum": [
+                "Off",
+                "Check",
+                "Install"
+              ]
+            },
+            "NewSignatureTestDays": {
+              "type": "integer"
             }
           },
           "additionalProperties": false
@@ -391,6 +531,18 @@
                   "LogOnly",
                   null
                 ]
+              },
+              "SensitivityLevel": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "Threshold": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
               }
             },
             "additionalProperties": false
@@ -494,7 +646,8 @@
                     "Country",
                     "Region",
                     "Asn",
-                    "IsProxy"
+                    "IsProxy",
+                    "IpList"
                   ]
                 },
                 "HeaderName": {
@@ -613,6 +766,33 @@
             ]
           },
           "Thumbprint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "IpLists": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Name": {
+            "type": "string"
+          },
+          "Url": {
+            "type": "string"
+          },
+          "RefreshHours": {
+            "type": "integer"
+          },
+          "IncludeLocalAddresses": {
+            "type": "boolean"
+          },
+          "Description": {
             "type": [
               "string",
               "null"

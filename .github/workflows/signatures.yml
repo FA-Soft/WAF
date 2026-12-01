@@ -1,0 +1,59 @@
+# Publishes the signature pack in signatures/pack.json (step 69): checked against the detection corpus, signed with
+# FA-Soft's key (the WAF_SIGNATURE_KEY secret, PEM) and uploaded to the "signatures" release, where gateways with
+# signature updates switched on download it. Start it with a tag signatures-<version> or by hand.
+name: Signature pack
+
+on:
+  push:
+    tags: ['signatures-*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    name: Check, sign and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Check the pack against the detection corpus
+        run: dotnet test tests/Waf.DetectionTests -c Release -- --filter-class "*SignaturePackSourceTests"
+
+      - name: Sign
+        env:
+          WAF_SIGNATURE_KEY: ${{ secrets.WAF_SIGNATURE_KEY }}
+        run: |
+          test -n "$WAF_SIGNATURE_KEY" || { echo "The WAF_SIGNATURE_KEY secret is not set."; exit 1; }
+          dotnet run --project src/Waf.Cli -c Release -- signatures sign --input signatures/pack.json --output signatures.json
+          version=$(jq -r .Version signatures/pack.json)
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "signatures-$version" ]]; then
+            echo "The tag $GITHUB_REF_NAME does not match the pack version $version."; exit 1
+          fi
+          cp signatures.json "signatures-$version.json"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Publish to the signatures release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view signatures --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create signatures --repo "$GITHUB_REPOSITORY" --title "Signature packs" --latest=false \
+              --notes "Signed signature packs for the WAF Gateway. Gateways download signatures.json when signature updates are on."
+          fi
+          gh release upload signatures signatures.json "signatures-$VERSION.json" --repo "$GITHUB_REPOSITORY" --clobber

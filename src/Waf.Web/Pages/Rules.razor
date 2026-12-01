@@ -134,7 +134,7 @@
                         var exclusion = exclusions[i];
                         <tr>
                             <td><code>@exclusion.PathPrefix</code></td>
-                            <td>@(exclusion.Categories.Count == 0 ? Text.T("All") : string.Join(", ", exclusion.Categories.Select(LogActions.Label)))</td>
+                            <td>@Describe.ExclusionScope(exclusion)</td>
                             <td>@(exclusion.Routes.Count == 0 ? Text.T("All") : string.Join(", ", exclusion.Routes))</td>
                             <td>@exclusion.Reason</td>
                             <td>
