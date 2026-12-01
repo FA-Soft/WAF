@@ -52,6 +52,17 @@ public sealed class HttpContextWafRequest(HttpContext context) : IWafRequest
         return values.Count == 0 ? null : values.ToString();
     }
 
+    public IEnumerable<KeyValuePair<string, string>> Headers
+    {
+        get
+        {
+            foreach (var (name, values) in _context.Request.Headers)
+            {
+                yield return new KeyValuePair<string, string>(name, values.ToString());
+            }
+        }
+    }
+
     /// <summary>The name of the proxy route selected by routing, or null.</summary>
     public static string? GetRouteName(HttpContext context) =>
         context?.GetEndpoint()?.Metadata.GetMetadata<RouteModel>()?.Config.RouteId;

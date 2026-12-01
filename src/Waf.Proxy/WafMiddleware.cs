@@ -132,8 +132,14 @@ public sealed partial class WafMiddleware(
             return true;
         }
 
-        // Cookie values are session secrets: name the cookie, but never record (part of) its value.
-        var snippet = finding.Location == RequestLocation.Cookie ? "(cookie value not logged)" : finding.Snippet;
+        // Cookie values are session secrets and some headers carry credentials or API keys: name the cookie or header,
+        // but never record (part of) its value.
+        var snippet = finding.Location switch
+        {
+            RequestLocation.Cookie => "(cookie value not logged)",
+            RequestLocation.Header when finding.Name is not null && engine.SecretHeaders.Contains(finding.Name) => "(header value not logged)",
+            _ => finding.Snippet,
+        };
         var detail = $"{finding.Category} in {finding.Location}{(finding.Name is null ? string.Empty : $" '{finding.Name}'")}: {snippet}";
         if (engine.DetectionOnly)
         {

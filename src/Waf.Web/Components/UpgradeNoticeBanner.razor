@@ -1,0 +1,45 @@
+@*
+    Notices about a change of behaviour that came with an update (ConfigurationState.PendingNotices). Only
+    installations that existed before the update get them; an administrator dismisses each one once.
+*@
+@inject ConfigurationStore Store
+@inject NavigationManager Navigation
+@inject AuditLogStore Audit
+
+@if (_pending.Contains(UpgradeNotices.AllHeadersInspected))
+{
+    <div class="alert alert-warning" role="status">
+        <strong>@T("Attack detection now inspects every request header.")</strong>
+        <p>@T("Since this update, all request headers are checked, not only Referer, Cookie and User-Agent, and cookies are checked for every kind of attack. A request that was let through before can now be blocked. Check the request log for blocks in a header or cookie; allow a known false positive with an exclusion in the attack-detection settings.")</p>
+        <div class="actions">
+            <a class="button button-secondary" href="@("logs?show=blocked&q=in%20Header")">@T("Blocks in headers")</a>
+            <a class="button button-secondary" href="@("logs?show=blocked&q=in%20Cookie")">@T("Blocks in cookies")</a>
+            <form method="post" @formname="notice-all-headers" @onsubmit="DismissAllHeadersAsync" data-enhance>
+                <AntiforgeryToken />
+                <button type="submit" class="button button-secondary">@T("Dismiss")</button>
+            </form>
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    private IReadOnlyList<string> _pending = [];
+
+    protected override async Task OnInitializedAsync() =>
+        _pending = await Store.GetPendingNoticesAsync(CancellationToken.None);
+
+    private async Task DismissAllHeadersAsync()
+    {
+        if (await Store.DismissNoticeAsync(UpgradeNotices.AllHeadersInspected, CancellationToken.None))
+        {
+            await Audit.RecordAsync(
+                AuditCategory.Configuration, AuditActions.NoticeDismissed, AdminActor.From(HttpContext),
+                "Notice dismissed: attack detection now inspects every request header.");
+        }
+
+        Navigation.NavigateTo(Navigation.Uri, forceLoad: false);
+    }
+}

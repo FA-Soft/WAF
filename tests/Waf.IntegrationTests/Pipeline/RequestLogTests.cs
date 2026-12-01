@@ -110,6 +110,41 @@ public sealed class RequestLogTests
         Assert.Equal(5, (await RowsAsync(gateway)).Count);
     }
 
+    [Fact]
+    public async Task Attacks_in_any_header_are_blocked_and_credential_headers_are_not_quoted()
+    {
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+        var configuration = (await gateway.Store.GetLastKnownGoodAsync(Ct))!.Configuration;
+        configuration.Rules.Add(new WafRule
+        {
+            Name = "customer-key",
+            Action = RuleAction.LogOnly,
+            Conditions = { new RuleCondition { Field = ConditionField.Header, HeaderName = "X-Customer-Key", Operator = ConditionOperator.Equals, Values = { "k-123" } } },
+        });
+        Assert.True((await gateway.App.Services.GetRequiredService<IGatewayConfigurationService>().ActivateAsync(configuration, AuditActor.System("test"), null, Ct)).Succeeded);
+
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, "/a", configure: r => r.Headers.Add("X-Api-Version", "../../etc/passwd")));
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, "/b", configure: r => r.Headers.TryAddWithoutValidation("Authorization", "Bearer auth-secret' OR '1'='1")));
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, "/c", configure: r => r.Headers.Add("X-Customer-Key", "key-secret; cat /etc/passwd")));
+        Assert.Equal(HttpStatusCode.Forbidden, await SendAsync(gateway, "/d", configure: r => r.Headers.Add("Cookie", "pref=..%2F..%2Fetc%2Fpasswd")));
+
+        await WaitUntilAsync(() => Statistics(gateway).Written >= 4);
+        var rows = await RowsAsync(gateway);
+
+        Assert.StartsWith("PathTraversal in Header 'X-Api-Version': ", rows[0].Detail, StringComparison.Ordinal);
+        Assert.Contains("../../etc", rows[0].Detail, StringComparison.Ordinal); // an ordinary header is quoted
+        Assert.Equal("SqlInjection in Header 'Authorization': (header value not logged)", rows[1].Detail);
+        Assert.EndsWith("in Header 'X-Customer-Key': (header value not logged)", rows[2].Detail, StringComparison.Ordinal);
+        Assert.Equal("PathTraversal in Cookie 'pref': (cookie value not logged)", rows[3].Detail);
+
+        SqliteConnection.ClearAllPools();
+        var bytes = await ReadSharedAsync(Path.Combine(gateway.DataDirectory, "events.db"))
+            + await ReadSharedAsync(Path.Combine(gateway.DataDirectory, "events.db-wal"));
+        Assert.DoesNotContain("auth-secret", bytes, StringComparison.Ordinal);
+        Assert.DoesNotContain("key-secret", bytes, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// A file's raw contents as text, while SQLite (the log writer, the retention job) may have it open for writing;
     /// empty when it does not exist.

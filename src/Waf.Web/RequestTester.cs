@@ -180,6 +180,8 @@ internal static class RequestTester
 
         public string? GetHeader(string name) => _headers.TryGetValue(name, out var value) ? value : null;
 
+        public IEnumerable<KeyValuePair<string, string>> Headers => _headers;
+
         /// <summary>
         /// The location entered on the page (also for an example address such as 203.0.113.10); without one, a local
         /// network address is local and any other address not known.

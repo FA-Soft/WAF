@@ -31,20 +31,37 @@ public sealed record RequestBody(string? ContentType, ReadOnlyMemory<byte> Conte
 /// build one per configuration.
 /// </summary>
 /// <remarks>
-/// Inspected: the path; every query parameter name and value; the Referer, Cookie (per cookie) and
-/// User-Agent headers; and, when <see cref="AttackDetectionSettings.InspectBody"/> is on, the body:
-/// form fields one by one, JSON string values and property names one by one, other text as a whole.
-/// Every value is normalized first (<see cref="InputNormalizer"/>). The first finding is returned.
+/// Inspected: the path; every query parameter name and value; every request header (name and value, except the
+/// ones in <see cref="UninspectedHeaders"/>), the Cookie header cookie by cookie; and, when
+/// <see cref="AttackDetectionSettings.InspectBody"/> is on, the body: form fields one by one, JSON string values and
+/// property names one by one, other text as a whole. Every value is normalized first (<see cref="InputNormalizer"/>).
+/// The first finding is returned.
 /// </remarks>
 public sealed class AttackDetector
 {
     private const int MaxSnippetLength = 100;
 
+    /// <summary>Longest part of a header value that is inspected; Kestrel allows 32 KB of headers in total.</summary>
+    public const int MaxHeaderValueLength = 8 * 1024;
+
     private static readonly AttackCategory[] ContentCategories =
         [AttackCategory.SqlInjection, AttackCategory.CrossSiteScripting, AttackCategory.PathTraversal, AttackCategory.CommandInjection];
 
-    private static readonly AttackCategory[] HeaderCategories =
-        [AttackCategory.SqlInjection, AttackCategory.CrossSiteScripting];
+    private static readonly AttackCategory[] UserAgentCategories = [AttackCategory.BadUserAgent, .. ContentCategories];
+
+    /// <summary>
+    /// Headers that are not inspected, because the gateway checks, rewrites or removes them before anything reaches a
+    /// backend: <c>Host</c> (matched against the routes), the message framing headers that Kestrel parses and checks
+    /// (<c>Content-Length</c>, <c>Transfer-Encoding</c>, <c>Connection</c>), and the forwarding headers the proxy always
+    /// overwrites or removes (<c>X-Forwarded-For</c>, <c>-Proto</c>, <c>-Host</c>, <c>-Prefix</c> and <c>Forwarded</c>;
+    /// see <c>YarpConfigMapper</c>). HTTP/2 and HTTP/3 pseudo-headers (<c>:path</c>, …) are skipped as well. Every other
+    /// header is inspected.
+    /// </summary>
+    public static IReadOnlySet<string> UninspectedHeaders { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "Host", "Content-Length", "Transfer-Encoding", "Connection",
+        "X-Forwarded-For", "X-Forwarded-Proto", "X-Forwarded-Host", "X-Forwarded-Prefix", "Forwarded",
+    };
 
     private readonly Dictionary<AttackCategory, CategoryMatcher> _matchers;
     private readonly CompiledExclusion[] _exclusions;
@@ -103,10 +120,54 @@ public sealed class AttackDetector
 
         return InspectValue(request.Path, RequestLocation.Path, null, active, ContentCategories, plusIsSpace: false)
             ?? InspectPairs(request.QueryString, '&', RequestLocation.QueryString, active, ContentCategories, plusIsSpace: true)
-            ?? InspectValue(request.GetHeader("Referer"), RequestLocation.Header, "Referer", active, HeaderCategories, plusIsSpace: false)
-            ?? InspectPairs(request.GetHeader("Cookie"), ';', RequestLocation.Cookie, active, HeaderCategories, plusIsSpace: false)
-            ?? InspectValue(request.GetHeader("User-Agent"), RequestLocation.Header, "User-Agent", active, [AttackCategory.BadUserAgent, .. HeaderCategories], plusIsSpace: false)
+            ?? InspectHeaders(request, active)
             ?? (body is not null && Settings.InspectBody ? InspectBody(body, active) : null);
+    }
+
+    /// <summary>
+    /// Every header except <see cref="UninspectedHeaders"/>: its name and value, for every content category; the
+    /// Cookie header cookie by cookie; the User-Agent also for attack tools. Values are inspected up to
+    /// <see cref="MaxHeaderValueLength"/> characters.
+    /// </summary>
+    private AttackFinding? InspectHeaders(IWafRequest request, HashSet<AttackCategory> active)
+    {
+        foreach (var (name, value) in request.Headers)
+        {
+            if (name.Length == 0 || name[0] == ':' || UninspectedHeaders.Contains(name))
+            {
+                continue;
+            }
+
+            var limited = value.Length > MaxHeaderValueLength ? value[..MaxHeaderValueLength] : value;
+            var finding = string.Equals(name, "Cookie", StringComparison.OrdinalIgnoreCase)
+                ? InspectPairs(limited, ';', RequestLocation.Cookie, active, ContentCategories, plusIsSpace: false)
+                : (IsPlainHeaderName(name) ? null : InspectValue(name, RequestLocation.Header, name, active, ContentCategories, plusIsSpace: false))
+                    ?? InspectValue(limited, RequestLocation.Header, name, active,
+                        string.Equals(name, "User-Agent", StringComparison.OrdinalIgnoreCase) ? UserAgentCategories : ContentCategories, plusIsSpace: false);
+            if (finding is not null)
+            {
+                return finding;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// True for a header name of only letters, digits and hyphens, as nearly all are. No signature can match such a
+    /// name (they all need quotes, brackets, separators, dots, slashes or spaces), so it is not inspected.
+    /// </summary>
+    private static bool IsPlainHeaderName(string name)
+    {
+        foreach (var c in name)
+        {
+            if (!char.IsAsciiLetterOrDigit(c) && c != '-')
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Inspects a single raw value for the given categories (all enabled ones when omitted).</summary>

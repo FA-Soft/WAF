@@ -9,7 +9,7 @@ request, including the hop to the backend.
 
 | Scenario | Request | Expected answer |
 |---|---|---|
-| GET, clean | `GET /api/items/42?sort=name&page=2&q=blue+shoes`, browser-like headers; the backend answers with 1 KB of JSON | 200, forwarded |
+| GET, clean | `GET /api/items/42?sort=name&page=2&q=blue+shoes`, the 16 headers Chrome sends (with cookies and a referer, all inspected by attack detection; the results below, from before step 61, were measured with 3); the backend answers with 1 KB of JSON | 200, forwarded |
 | POST, 2 KB JSON | `POST /api/items` with a 2 KB JSON body, inspected by attack detection | 200, forwarded |
 | GET, SQL injection | `GET /api/items?id=1' OR '1'='1`; blocked by attack detection, never reaches the backend | 403 |
 

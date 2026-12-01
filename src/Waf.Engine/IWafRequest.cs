@@ -30,6 +30,12 @@ public interface IWafRequest
     string? GetHeader(string name);
 
     /// <summary>
+    /// Every request header, in the order received: its name and value (multiple values joined by ", "). Attack
+    /// detection inspects them all.
+    /// </summary>
+    IEnumerable<KeyValuePair<string, string>> Headers { get; }
+
+    /// <summary>
     /// Where the client is (country, region, network), when known; null when not known (yet). For the location
     /// conditions; read from memory, never waiting for a lookup.
     /// </summary>

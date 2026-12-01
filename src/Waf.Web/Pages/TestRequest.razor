@@ -73,7 +73,7 @@
         </div>
     </details>
 
-    <FormField Id="headers" Label="@T("Headers")" Optional Help="@T("One per line, e.g. User-Agent: curl/8.4. Cookie and Referer are inspected too.")" For="() => Model!.Headers">
+    <FormField Id="headers" Label="@T("Headers")" Optional Help="@T("One per line, e.g. User-Agent: curl/8.4. Every header is inspected, cookies one by one.")" For="() => Model!.Headers">
         <InputTextArea id="headers" aria-describedby="headers-help" @bind-Value="Model!.Headers" rows="3" />
     </FormField>
 

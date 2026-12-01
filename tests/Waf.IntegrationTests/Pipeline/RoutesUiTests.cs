@@ -266,6 +266,39 @@ public sealed partial class RoutesUiTests
         Assert.Equal("edited-fingerprint", await gateway.Store.GetAppSettingsFingerprintAsync(Ct));
     }
 
+    [Fact]
+    public async Task The_all_headers_notice_shows_after_an_upgrade_until_it_is_dismissed()
+    {
+        const string Title = "Attack detection now inspects every request header.";
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+
+        // A new installation: no notice.
+        Assert.DoesNotContain(Title, await gateway.GetPageAsync("/"), StringComparison.Ordinal);
+
+        // As the migration does for an installation that existed before the update.
+        var database = Path.Combine(gateway.DataDirectory, FASoft.Waf.Data.StoragePaths.ConfigDatabaseFileName);
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={database}"))
+        {
+            await connection.OpenAsync(Ct);
+            await using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE ConfigurationState SET PendingNotices = 'all-headers-inspected'";
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(Ct));
+        }
+
+        var dashboard = await gateway.GetPageAsync("/");
+        Assert.Contains(Title, dashboard, StringComparison.Ordinal);
+        Assert.Contains("href=\"logs?show=blocked&amp;q=in%20Header\"", dashboard, StringComparison.Ordinal);
+
+        var after = await gateway.PostAsync("/", "notice-all-headers", []);
+
+        Assert.DoesNotContain(Title, after, StringComparison.Ordinal);
+        Assert.Empty(await gateway.Store.GetPendingNoticesAsync(Ct));
+        var audit = await gateway.App.Services.GetRequiredService<FASoft.Waf.Data.AuditLogStore>()
+            .ReadPageAsync(new FASoft.Waf.Data.AuditFilter(), null, null, 5, Ct);
+        Assert.Contains(audit.Items, e => e.Action == FASoft.Waf.Data.AuditActions.NoticeDismissed);
+    }
+
     [GeneratedRegex("""name="__RequestVerificationToken" value="(?<token>[^"]+)""")]
     private static partial Regex AntiforgeryPattern();
 }

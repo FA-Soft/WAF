@@ -2,7 +2,7 @@ namespace FASoft.Waf.Core.Configuration;
 
 /// <summary>
 /// Built-in detection of common attack payloads (SQL injection, XSS, path traversal, command injection,
-/// scanner user agents) in the path, query string, selected headers and optionally the body.
+/// scanner user agents) in the path, query string, every request header (cookie by cookie) and optionally the body.
 /// </summary>
 public sealed class AttackDetectionSettings
 {

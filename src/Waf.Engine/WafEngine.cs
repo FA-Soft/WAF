@@ -57,8 +57,24 @@ public sealed class WafEngine
             new AttackDetector(configuration.Settings.AttackDetection),
             TrustedProxies.Parse(configuration.Settings.TrustedProxies),
             configuration.Settings.DetectionOnly,
-            configuration.Settings.Hsts.HeaderValue());
+            configuration.Settings.Hsts.HeaderValue())
+        {
+            SecretHeaders = ConfigurationSecrets.HeaderNames(configuration).Union(AlwaysSecretHeaders, StringComparer.OrdinalIgnoreCase)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase),
+        };
     }
+
+    /// <summary>Headers that carry credentials in any configuration; their values are never logged.</summary>
+    public static IReadOnlySet<string> AlwaysSecretHeaders { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "Authorization", "Proxy-Authorization", "Cookie", "X-Api-Key", "X-Auth-Token",
+    };
+
+    /// <summary>
+    /// Headers whose values are never logged, not even the part an attack finding quotes: <see cref="AlwaysSecretHeaders"/>
+    /// and every header named in a header condition of this configuration (API keys; see <see cref="ConfigurationSecrets"/>).
+    /// </summary>
+    public IReadOnlySet<string> SecretHeaders { get; private init; } = AlwaysSecretHeaders;
 }
 
 /// <summary>

@@ -47,6 +47,35 @@ public sealed class ConfigurationStoreTests : IDisposable
         await _services.GetRequiredService<IDbContextFactory<ConfigDbContext>>().CreateDbContextAsync(Ct);
 
     [Fact]
+    public async Task A_new_installation_has_no_upgrade_notices()
+    {
+        await Store.InitializeAsync(Ct);
+        await Store.SetAppSettingsFingerprintAsync("fingerprint", Ct); // creates the state row
+
+        Assert.Empty(await Store.GetPendingNoticesAsync(Ct));
+    }
+
+    [Fact]
+    public async Task An_upgraded_installation_gets_the_all_headers_notice_until_it_is_dismissed()
+    {
+        // A database from the version before, with its state row.
+        await using (var db = await ContextAsync())
+        {
+            await Microsoft.EntityFrameworkCore.Infrastructure.AccessorExtensions.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>(db)
+                .MigrateAsync("20261201073053_AddMailApp", Ct);
+            await db.Database.ExecuteSqlRawAsync("INSERT INTO ConfigurationState (Id, AppSettingsFingerprint) VALUES (1, 'x')", Ct);
+        }
+
+        await Store.InitializeAsync(Ct);
+
+        Assert.Equal([UpgradeNotices.AllHeadersInspected], await Store.GetPendingNoticesAsync(Ct));
+        Assert.True(await Store.DismissNoticeAsync(UpgradeNotices.AllHeadersInspected, Ct));
+        Assert.Empty(await Store.GetPendingNoticesAsync(Ct));
+        Assert.False(await Store.DismissNoticeAsync(UpgradeNotices.AllHeadersInspected, Ct));
+        Assert.Equal("x", await Store.GetAppSettingsFingerprintAsync(Ct));
+    }
+
+    [Fact]
     public async Task Initialize_creates_the_database_with_all_migrations_applied()
     {
         await Store.InitializeAsync(Ct);

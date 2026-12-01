@@ -17,5 +17,7 @@ internal sealed record FakeRequest : IWafRequest
 
     public string? GetHeader(string name) => Headers.TryGetValue(name, out var value) ? value : null;
 
+    IEnumerable<KeyValuePair<string, string>> IWafRequest.Headers => Headers;
+
     public static FakeRequest From(string ip) => new() { ClientIp = IPAddress.Parse(ip) };
 }

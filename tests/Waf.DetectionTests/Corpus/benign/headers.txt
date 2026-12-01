@@ -35,3 +35,45 @@ X-Forwarded-Proto: https
 DNT: 1
 Range: bytes=0-1023
 Priority: u=0, i
+tracestate: congo=t61rcWkgMzE,rojo=00f067aa0ba902b7
+baggage: userId=alice,serverNode=DF%2028,isProduction=false
+Link: </css/site.css>; rel=preload; as=style, </js/app.js>; rel=modulepreload
+X-CSRF-Token: 7f3a9c2e1b4d4f6a8c0e2b4d6f8a0c2e
+X-XSRF-TOKEN: eyJpdiI6IjEyMzQ1Njc4OTAiLCJ2YWx1ZSI6ImFiYyIsIm1hYyI6ImRlZiJ9
+Sec-Purpose: prefetch;prerender
+Purpose: prefetch
+Save-Data: on
+Device-Memory: 8
+Downlink: 10
+ECT: 4g
+RTT: 50
+Sec-CH-UA-Full-Version-List: "Google Chrome";v="131.0.6778.86", "Chromium";v="131.0.6778.86", "Not_A Brand";v="24.0.0.0"
+Sec-CH-UA-Arch: "x86"
+Sec-CH-UA-Model: ""
+X-Client-Data: CJa2yQEIo7bJAQipncoBCMqMywEIlKHLAQiFoM0BCJ3/zQE=
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+Sec-WebSocket-Version: 13
+Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits
+Upgrade: websocket
+CF-Ray: 8e7a1b2c3d4e5f60-AMS
+CF-IPCountry: BE
+CF-Visitor: {"scheme":"https"}
+X-Real-IP: 203.0.113.10
+True-Client-IP: 203.0.113.10
+Via: 1.1 varnish, 1.1 cloudfront.net (CloudFront)
+X-Amz-Date: 20241122T100000Z
+X-Amz-Content-Sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+Authorization: AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20241122/eu-west-1/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=fe5f80f77d5fa3beca038a248ff027d0445342fe2855ddc963176630326f1024
+Accept: application/vnd.github+json
+X-GitHub-Api-Version: 2022-11-28
+Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+Expect: 100-continue
+TE: trailers
+If-Range: "5e15153d-120f"
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: content-type,x-requested-with
+Content-Encoding: gzip
+Accept: text/css,*/*;q=0.1
+Accept: image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
+Referer: https://www.example.com/blog/2024/11/hello-world#comments
+Referer: https://www.example.com/products/union-jack-flag?ref=../related

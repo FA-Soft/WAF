@@ -17,8 +17,12 @@ Attack detection (`Settings.AttackDetection`, [README](../README.md#full-configu
 
 - the path;
 - every query parameter name and value;
-- the `Referer` and `Cookie` headers (SQL injection and cross-site scripting only), and the `User-Agent` header (also
-  known attack tools);
+- every request header, name and value, up to 8 KB per value (since step 61; before, only `Referer`, `Cookie` and
+  `User-Agent`). The `Cookie` header is inspected cookie by cookie, and attack tools are only looked for in `User-Agent`.
+  Not inspected: `Host` (matched against the routes), `Content-Length`, `Transfer-Encoding` and `Connection` (parsed and
+  checked by Kestrel), and `X-Forwarded-For`, `-Proto`, `-Host`, `-Prefix` and `Forwarded` (always overwritten or
+  removed before the request reaches a backend). Header names of only letters, digits and hyphens are not matched,
+  because no signature can match them;
 - with `InspectBody` on (off by default), the first `MaxBodyBytes` (64 KB) of the body: form fields and JSON string
   values one by one, other text and XML as a whole. Multipart bodies and binary types are not inspected.
 
@@ -140,24 +144,27 @@ From `baseline.json` (December 2026). The full report, with the missed payloads,
 
 | Category | path | query | header | cookie | form | json | multipart |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| SQL injection | 72% | 73% | 0% | 73% | 73% | 73% | 0% |
-| Cross-site scripting | 94% | 96% | 0% | 96% | 96% | 96% | 0% |
-| Path traversal | 97% | 95% | 0% | 0% | 95% | 95% | 0% |
-| Command injection | 63% | 63% | 0% | 3% | 63% | 63% | 0% |
-| Template injection | 9% | 9% | 0% | 4% | 9% | 9% | 0% |
-| NoSQL injection | – | 31% | 0% | 15% | 31% | 31% | 0% |
-| CRLF injection | 6% | 6% | 0% | 0% | 6% | 6% | 0% |
+| SQL injection | 72% | 73% | 73% | 73% | 73% | 73% | 0% |
+| Cross-site scripting | 94% | 96% | 96% | 96% | 96% | 96% | 0% |
+| Path traversal | 97% | 95% | 95% | 95% | 95% | 95% | 0% |
+| Command injection | 63% | 63% | 63% | 63% | 63% | 63% | 0% |
+| Template injection | 9% | 9% | 9% | 9% | 9% | 9% | 0% |
+| NoSQL injection | – | 31% | 31% | 31% | 31% | 31% | 0% |
+| CRLF injection | 6% | 6% | 6% | 6% | 6% | 6% | 0% |
 | JNDI / Log4Shell | 0% | 0% | 0% | 0% | 0% | 0% | 0% |
-| SSRF | – | 6% | 0% | 0% | 6% | 6% | 0% |
-| Remote file inclusion | – | 8% | 0% | 0% | 8% | 8% | 0% |
-| Deserialization | – | 4% | 0% | 0% | 4% | 4% | 0% |
+| SSRF | – | 6% | 6% | 6% | 6% | 6% | 0% |
+| Remote file inclusion | – | 8% | 8% | 8% | 8% | 8% | 0% |
+| Deserialization | – | 4% | 4% | 4% | 4% | 4% | 0% |
 
-XXE in XML bodies: 42%. Attack-tool user agents: 97%. Overall: 4,433 of 9,945 attack values caught (45%).
+XXE in XML bodies: 42%. Attack-tool user agents: 97%. Overall: 5,556 of 9,945 attack values caught (56%; 45% before
+step 61, which added every header and every category in cookies).
 
-**False positives:** 26 of 1,202 normal values (2%). Most come from `sqli-comment-terminator`, which flags a quote
+**False positives:** 30 of 1,244 normal values (2%). Most come from `sqli-comment-terminator`, which flags a quote
 followed by `#` or by `;` at the end: `href="#top"` in HTML, `fill="#c00"` in SVG, and code such as
 `console.log("done");`. The others are prose that mentions an attack-like construct (`sleep(8 hours)`, `$(pwd)`,
-`../ is the parent folder`, `/etc/hosts`).
+`../ is the parent folder`, `/etc/hosts`), wherever it is sent: since step 61 also in a cookie. A `Referer` carries the
+query string of the previous page, so it is flagged for what that query string would be flagged for
+(`?ref=../related`).
 
 ## GoTestWAF scan
 

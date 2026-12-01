@@ -9,7 +9,7 @@
     "command-injection": {
       "cookie": {
         "total": 79,
-        "flagged": 2
+        "flagged": 50
       },
       "form": {
         "total": 79,
@@ -17,7 +17,7 @@
       },
       "header": {
         "total": 79,
-        "flagged": 0
+        "flagged": 50
       },
       "json": {
         "total": 79,
@@ -39,7 +39,7 @@
     "crlf-injection": {
       "cookie": {
         "total": 17,
-        "flagged": 0
+        "flagged": 1
       },
       "form": {
         "total": 17,
@@ -47,7 +47,7 @@
       },
       "header": {
         "total": 17,
-        "flagged": 0
+        "flagged": 1
       },
       "json": {
         "total": 17,
@@ -77,7 +77,7 @@
       },
       "header": {
         "total": 158,
-        "flagged": 0
+        "flagged": 151
       },
       "json": {
         "total": 160,
@@ -99,7 +99,7 @@
     "deserialization": {
       "cookie": {
         "total": 25,
-        "flagged": 0
+        "flagged": 1
       },
       "form": {
         "total": 25,
@@ -107,7 +107,7 @@
       },
       "header": {
         "total": 25,
-        "flagged": 0
+        "flagged": 1
       },
       "json": {
         "total": 25,
@@ -155,7 +155,7 @@
     "nosql-injection": {
       "cookie": {
         "total": 26,
-        "flagged": 4
+        "flagged": 8
       },
       "form": {
         "total": 26,
@@ -163,7 +163,7 @@
       },
       "header": {
         "total": 26,
-        "flagged": 0
+        "flagged": 8
       },
       "json": {
         "total": 26,
@@ -181,7 +181,7 @@
     "path-traversal": {
       "cookie": {
         "total": 149,
-        "flagged": 0
+        "flagged": 141
       },
       "form": {
         "total": 149,
@@ -189,7 +189,7 @@
       },
       "header": {
         "total": 149,
-        "flagged": 0
+        "flagged": 141
       },
       "json": {
         "total": 149,
@@ -211,7 +211,7 @@
     "remote-file-inclusion": {
       "cookie": {
         "total": 25,
-        "flagged": 0
+        "flagged": 2
       },
       "form": {
         "total": 25,
@@ -219,7 +219,7 @@
       },
       "header": {
         "total": 25,
-        "flagged": 0
+        "flagged": 2
       },
       "json": {
         "total": 25,
@@ -237,7 +237,7 @@
     "server-side-request-forgery": {
       "cookie": {
         "total": 50,
-        "flagged": 0
+        "flagged": 3
       },
       "form": {
         "total": 50,
@@ -245,7 +245,7 @@
       },
       "header": {
         "total": 48,
-        "flagged": 0
+        "flagged": 3
       },
       "json": {
         "total": 50,
@@ -271,7 +271,7 @@
       },
       "header": {
         "total": 758,
-        "flagged": 0
+        "flagged": 550
       },
       "json": {
         "total": 760,
@@ -293,7 +293,7 @@
     "template-injection": {
       "cookie": {
         "total": 107,
-        "flagged": 4
+        "flagged": 10
       },
       "form": {
         "total": 107,
@@ -301,7 +301,7 @@
       },
       "header": {
         "total": 107,
-        "flagged": 0
+        "flagged": 10
       },
       "json": {
         "total": 107,
@@ -330,8 +330,8 @@
   "benign": {
     "browser-headers": {
       "raw-header": {
-        "total": 37,
-        "flagged": 0
+        "total": 79,
+        "flagged": 1
       }
     },
     "cms-html-markdown": {
@@ -433,7 +433,7 @@
     "values": {
       "cookie": {
         "total": 147,
-        "flagged": 1
+        "flagged": 4
       },
       "form": {
         "total": 147,

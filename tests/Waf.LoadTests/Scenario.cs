@@ -27,12 +27,38 @@ internal sealed record Scenario(string Name, string Description, HttpMethod Meth
     /// <summary>The same request with the answer a backend gives (it blocks nothing).</summary>
     public Scenario Direct() => this with { Expected = HttpStatusCode.OK };
 
+    /// <summary>
+    /// The headers Chrome sends with a page request (with a session cookie, analytics cookies and a referer): attack
+    /// detection inspects every header, so a realistic set matters for the numbers.
+    /// </summary>
+    private static readonly (string Name, string Value)[] BrowserHeaders =
+    [
+        ("Cache-Control", "max-age=0"),
+        ("Sec-CH-UA", "\"Google Chrome\";v=\"131\", \"Chromium\";v=\"131\", \"Not_A Brand\";v=\"24\""),
+        ("Sec-CH-UA-Mobile", "?0"),
+        ("Sec-CH-UA-Platform", "\"Linux\""),
+        ("Upgrade-Insecure-Requests", "1"),
+        ("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 waf-loadtest"),
+        ("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"),
+        ("Sec-Fetch-Site", "same-origin"),
+        ("Sec-Fetch-Mode", "navigate"),
+        ("Sec-Fetch-User", "?1"),
+        ("Sec-Fetch-Dest", "document"),
+        ("Referer", "https://www.example.com/api/items?page=1"),
+        ("Accept-Language", "en-GB,en;q=0.9,nl;q=0.8"),
+        ("Cookie", "session=6f1c2b8e9a4d4e0f8c1b2a3d4e5f6a7b; theme=dark; consent=1; _ga=GA1.1.1234567890.1700000000; _ga_ABC123DEF4=GS1.1.1700000000.1.1.1700000100.0.0.0"),
+        ("If-None-Match", "W/\"5e15153d-120f\""),
+        ("Priority", "u=0, i"),
+    ];
+
     public HttpRequestMessage CreateRequest(Uri baseUrl, string? host)
     {
         var request = new HttpRequestMessage(Method, new Uri(baseUrl, PathAndQuery));
-        request.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) waf-loadtest");
-        request.Headers.TryAddWithoutValidation("Accept", "application/json, text/html;q=0.9");
-        request.Headers.TryAddWithoutValidation("Accept-Language", "en-GB,en;q=0.8");
+        foreach (var (name, value) in BrowserHeaders)
+        {
+            request.Headers.TryAddWithoutValidation(name, value);
+        }
+
         if (host is not null)
         {
             request.Headers.Host = host;

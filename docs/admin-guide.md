@@ -102,7 +102,9 @@ The dashboard also shows the active configuration version and who made it, your 
 detection in plain language, the counters of the request log and of the traffic counts (requests counted per second
 for the performance dashboard), and warnings: certificates that expire within 30 days,
 dropped log entries or counts, two-factor sign-in still off, a route running on its failover backend, a target that is not
-found, or an `appsettings.json` that was edited after the first start.
+found, or an `appsettings.json` that was edited after the first start. After an update that changes what the
+firewall blocks, a notice says so once (for example "Attack detection now inspects every request header"), with links
+to the request log, until you dismiss it; a new installation does not get it.
 
 ## 4. Put a site behind the gateway
 

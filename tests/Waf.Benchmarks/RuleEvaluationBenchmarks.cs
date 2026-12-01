@@ -112,5 +112,8 @@ public class RuleEvaluationBenchmarks
 
         public string? GetHeader(string name) =>
             string.Equals(name, "User-Agent", StringComparison.OrdinalIgnoreCase) ? UserAgent : null;
+
+        public IEnumerable<KeyValuePair<string, string>> Headers =>
+            UserAgent is null ? [] : [new KeyValuePair<string, string>("User-Agent", UserAgent)];
     }
 }

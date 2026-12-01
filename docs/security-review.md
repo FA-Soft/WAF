@@ -165,6 +165,10 @@ event, or at shutdown. The request log (`events.db`) still records every request
 - **Secrets.**
   - Authorization headers, cookie values, request bodies and query strings are not logged; the request log stores the
     path without the query.
+  - Since attack detection inspects every header (step 61), a finding in a header could quote part of its value. It
+    never does for cookies, `Authorization`, `Proxy-Authorization`, `X-Api-Key`, `X-Auth-Token` and every header named
+    in a header condition of the configuration (API keys): the request log names the header and records
+    "(header value not logged)" (`WafEngine.SecretHeaders`; `RequestLogTests`).
   - Exports and backups replace header-condition values (API keys) with a placeholder unless "Include secrets" is
     chosen.
   - The AI API key never leaves the machine.
@@ -210,7 +214,7 @@ event, or at shutdown. The request log (`events.db`) still records every request
 How well attack detection works is measured since step 60 ([detection.md](detection.md)): an attack corpus and a
 normal-traffic corpus run through the detector in every place of a request, with a committed baseline that CI holds the
 numbers to, and a GoTestWAF scan of the published package. The current numbers show the known gaps that later steps
-address: other headers and multipart bodies are not inspected, and several attack families (Log4Shell/JNDI, SSRF,
+address: multipart bodies are not inspected (every header and every cookie are, since step 61), and several attack families (Log4Shell/JNDI, SSRF,
 template injection, …) have no signatures yet.
 
 Fuzz tests added with it found three normalizer problems, fixed in the same step:
