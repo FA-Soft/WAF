@@ -23,6 +23,12 @@ public sealed record HaStatus(
 {
     /// <summary>True while paired.</summary>
     public bool IsPaired => Peer is not null;
+
+    /// <summary>How long the pair has been out of sync or out of contact; null while it is in sync.</summary>
+    public TimeSpan? BehindFor { get; init; }
+
+    /// <summary>Out of sync or out of contact for more than 5 minutes: the dashboard shows an alert.</summary>
+    public bool Alert { get; init; }
 }
 
 /// <summary>Pairing, promotion and the pair's state (step 74).</summary>

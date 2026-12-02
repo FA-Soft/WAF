@@ -6,7 +6,13 @@
 @if ((Services.GetService(typeof(IHighAvailability)) as IHighAvailability)?.Status is { IsPaired: true } pair)
 {
     var stale = pair.LastContact is not { } contact || Time.GetUtcNow() - contact > TimeSpan.FromMinutes(1);
-    <div class="alert @(pair.SplitBrain ? "alert-danger" : stale || !pair.InSync ? "alert-warning" : "alert-info")" role="status">
+    <div class="alert @(pair.SplitBrain || pair.Alert ? "alert-danger" : stale || !pair.InSync ? "alert-warning" : "alert-info")" role="@(pair.Alert ? "alert" : "status")">
+        @if (pair.Alert)
+        {
+            <strong>@T("The pair has been out of sync or out of contact for {0} minutes.", (int)pair.BehindFor!.Value.TotalMinutes)</strong>
+            @T("A failover now would run an older configuration.")
+            <br />
+        }
         <strong>@(pair.Role == HaRole.Standby ? T("Standby of {0}", pair.Peer!.Name) : T("Primary, standby {0}", pair.Peer!.Name)).</strong>
         @if (pair.SplitBrain)
         {

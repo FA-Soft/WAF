@@ -98,6 +98,16 @@ public sealed record HaState
             JsonSerializer.Serialize(file, this, Options);
         }
 
-        File.Move(temporary, path, overwrite: true);
+        if (!OperatingSystem.IsWindows() && File.Exists(path))
+        {
+            // Run as root (sudo wafctl ha promote), a moved file would belong to root and the service could not read it:
+            // copied over the existing file, it keeps that file's owner and mode.
+            File.Copy(temporary, path, overwrite: true);
+            File.Delete(temporary);
+        }
+        else
+        {
+            File.Move(temporary, path, overwrite: true);
+        }
     }
 }

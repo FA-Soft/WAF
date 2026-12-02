@@ -79,6 +79,26 @@ public sealed class HighAvailabilityTests : IDisposable
     }
 
     [Fact]
+    public void An_alert_comes_after_5_minutes_out_of_sync()
+    {
+        var since = new DateTimeOffset(2026, 12, 2, 10, 0, 0, TimeSpan.Zero);
+
+        Assert.False(HaBehind.IsAlert(null, since.AddHours(1)));
+        Assert.False(HaBehind.IsAlert(since, since.AddMinutes(5)));
+        Assert.True(HaBehind.IsAlert(since, since.AddMinutes(5).AddSeconds(1)));
+    }
+
+    [Fact]
+    public void Writing_the_state_again_replaces_it_whole()
+    {
+        new HaState { Role = HaRole.Standby, AuditCursor = 5 }.Write(_folder);
+        new HaState { Role = HaRole.Primary }.Write(_folder);
+
+        Assert.Equal(new HaState { Role = HaRole.Primary }, HaState.Read(_folder));
+        Assert.False(File.Exists(Path.Combine(_folder, HaState.FileName + ".new")));
+    }
+
+    [Fact]
     public void The_gate_refuses_changes_except_those_of_the_replication()
     {
         var gate = new HaGate();

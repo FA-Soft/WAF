@@ -592,7 +592,11 @@ menu after Remote access):
 3. From then on, make every change on the primary: the standby has it within seconds. Its pages show a banner and
    refuse changes.
 
-Open port 8901 between the two machines only; the two accept no other client. When the primary fails, promote the
+Open port 8901 between the two machines only; the two accept no other client. Moving traffic to the standby when the
+primary fails is done by the network: keepalived with a shared address on Linux (an example comes with the package),
+a load balancer or DNS on Windows. [High availability](high-availability.md) explains the setup, failover, updates one
+gateway at a time, and what to do when something is wrong. When the pair has been out of sync or out of contact for
+more than 5 minutes, the dashboard shows a red alert. When the primary fails, promote the
 standby (**Promote to primary**, or `wafctl ha promote` on its machine). When the old primary comes back, both act as
 primary: the one with the older configuration refuses changes until you choose **Become the standby of …** on it.
 Certificates, users, teams, two-factor sign-in, the e-mail, AI and location settings, the signature pack, the IP lists,

@@ -2300,4 +2300,6 @@
   <data name="Both gateways act as primary, and {0} has the newer configuration. Changes are refused here until this gateway is made the standby again (High availability page)." xml:space="preserve"><value>Les deux passerelles agissent comme principale, et {0} a la configuration la plus récente. Les modifications sont refusées ici jusqu'à ce que cette passerelle redevienne celle de secours (page Haute disponibilité).</value></data>
   <data name="This gateway is a standby: open the pairing on the primary." xml:space="preserve"><value>Cette passerelle est une passerelle de secours : ouvrez l'appairage sur la principale.</value></data>
   <data name="This gateway is not paired." xml:space="preserve"><value>Cette passerelle n'est pas appairée.</value></data>
+  <data name="The pair has been out of sync or out of contact for {0} minutes." xml:space="preserve"><value>La paire n'est plus synchronisée ou n'a plus de contact depuis {0} minutes.</value></data>
+  <data name="A failover now would run an older configuration." xml:space="preserve"><value>Un basculement maintenant ferait tourner une configuration plus ancienne.</value></data>
 </root>

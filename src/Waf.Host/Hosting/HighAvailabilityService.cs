@@ -140,9 +140,14 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
                 ? inSync ? 0 : Math.Max(0, peer.Version - (state.PrimaryVersion ?? 0))
                 : null;
             var pairing = _pairing is { } open && open.Expires > _time.GetUtcNow() ? open : ((string, DateTimeOffset)?)null;
+            var now = _time.GetUtcNow();
             return new HaStatus(
                 state.Role, _nodeName, state.Peer, peer?.Role, _lastContact, _lastError, inSync, peer?.Version, lag, _splitBrain, _gate.Refusal,
-                pairing?.Item1, pairing?.Item2, _options.Port);
+                pairing?.Item1, pairing?.Item2, _options.Port)
+            {
+                BehindFor = _behindSince is { } since && state.Peer is not null ? now - since : null,
+                Alert = state.Peer is not null && HaBehind.IsAlert(_behindSince, now),
+            };
         }
     }
 
@@ -304,6 +309,8 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
         _splitBrain = false;
         _lastContact = null;
         _lastError = null;
+        _behindSince = null;
+        _behindLogged = false;
         WriteState();
         UpdateGate();
         if (_pairing is null)
@@ -447,6 +454,7 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or AuthenticationException or System.Text.Json.JsonException)
             {
                 _lastError = ex.Message;
+                TrackBehind(behind: true);
                 UpdateGate();
                 return;
             }
@@ -470,11 +478,42 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
             }
 
             _splitBrain = _state.Role == HaRole.Primary && remote.Role == HaRole.Primary;
+            TrackBehind(behind: remote.Sha256 != _localSha || _lastError is not null);
             UpdateGate();
         }
         finally
         {
             _lock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Since when the pair has not been in sync or in contact (step 74, part 4); null while it is. After
+    /// <see cref="HaBehind.AlertAfter"/> the dashboard shows an alert, and the service log gets one line.
+    /// </summary>
+    private DateTimeOffset? _behindSince;
+    private bool _behindLogged;
+
+    private void TrackBehind(bool behind)
+    {
+        var now = _time.GetUtcNow();
+        if (!behind)
+        {
+            if (_behindLogged)
+            {
+                LogInSyncAgain(_logger, _state.Peer?.Name ?? "?");
+            }
+
+            _behindSince = null;
+            _behindLogged = false;
+            return;
+        }
+
+        _behindSince ??= now;
+        if (!_behindLogged && HaBehind.IsAlert(_behindSince, now))
+        {
+            _behindLogged = true;
+            LogBehind(_logger, _state.Peer?.Name ?? "?", HaBehind.AlertAfter.TotalMinutes, _lastError ?? "the configurations differ");
         }
     }
 
@@ -1094,6 +1133,12 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
         base.Dispose();
     }
 
+    [LoggerMessage(EventId = 465, Level = LogLevel.Warning, Message = "The pair with {Peer} has been out of sync or out of contact for more than {Minutes} minutes: {Reason}")]
+    private static partial void LogBehind(ILogger logger, string peer, double minutes, string reason);
+
+    [LoggerMessage(EventId = 466, Level = LogLevel.Information, Message = "The pair with {Peer} is in sync again.")]
+    private static partial void LogInSyncAgain(ILogger logger, string peer);
+
     [LoggerMessage(EventId = 463, Level = LogLevel.Information, Message = "Copied {What} from {Primary}.")]
     private static partial void LogRuntimeCopied(ILogger logger, string what, string primary);
 
@@ -1138,4 +1183,14 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
 
     [LoggerMessage(EventId = 459, Level = LogLevel.Error, Message = "The certificate of the replication channel cannot be read (other Data Protection keys?); a new one is made and the gateways must be paired again.")]
     private static partial void LogCertificateUnreadable(ILogger logger, Exception exception);
+}
+
+/// <summary>When the state of a pair is worth an alert (step 74, part 4).</summary>
+internal static class HaBehind
+{
+    /// <summary>How long a pair may be out of sync or out of contact before the dashboard shows an alert.</summary>
+    public static readonly TimeSpan AlertAfter = TimeSpan.FromMinutes(5);
+
+    /// <summary>True when the pair has been behind since <paramref name="since"/> for longer than <see cref="AlertAfter"/>.</summary>
+    public static bool IsAlert(DateTimeOffset? since, DateTimeOffset now) => since is { } start && now - start > AlertAfter;
 }

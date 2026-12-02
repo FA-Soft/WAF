@@ -117,7 +117,7 @@ Accounts are stored in identity.db in the data folder, apart from the configurat
 
 ### High availability
 
-Two gateways can run as an **active-passive pair** (step 74; parts 1 to 3 of 4, #197 to #199): the **primary**, where configuration
+Two gateways can run as an **active-passive pair** (step 74; the full guide: [docs/high-availability.md](docs/high-availability.md)): the **primary**, where configuration
 changes are made, and a **standby** that receives every configuration version within seconds and serves traffic with
 the same engine. On the **High availability** page of the first gateway, **Show a pairing code** opens a pairing for 10
 minutes; on the second, **Join as standby** with the first one's address and that code. Each gateway makes its own
@@ -151,8 +151,12 @@ between the two machines only.
   until it is made the standby again (**Become the standby of …**).
 - The dashboard shows the pair: role, in sync or how many versions behind, last contact. `ha.json` in the data folder
   holds the role, the peer and this gateway's certificate (encrypted with its Data Protection keys).
-- Failover itself is the network's job (keepalived with a shared address, a load balancer or DNS); the example
-  configuration and `docs/high-availability.md` come with part 4 (#200).
+- **Failover** itself is the network's job. On Linux, keepalived with a shared address: the package contains an
+  example configuration for each gateway and a health check on `/healthz` (`keepalived/`), and optionally a notify
+  script that promotes the standby when it takes the address. On Windows: a load balancer, Windows NLB or DNS with a
+  short TTL.
+- **Alert:** when the pair has been out of sync or out of contact for more than 5 minutes, the dashboard shows a red
+  alert and the service log one warning.
 
 ### Remote access
 

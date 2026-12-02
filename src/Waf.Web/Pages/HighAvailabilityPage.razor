@@ -69,6 +69,10 @@ else
                 </dd>
             }
         </dl>
+        @if (status.Alert)
+        {
+            <div class="alert alert-danger" role="alert">@T("The pair has been out of sync or out of contact for {0} minutes.", (int)status.BehindFor!.Value.TotalMinutes) @T("A failover now would run an older configuration.")</div>
+        }
         @if (status.LastError is { } problem)
         {
             <div class="alert alert-warning" role="status">@T("Last problem: {0}", problem)</div>

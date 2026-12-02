@@ -2300,4 +2300,6 @@
   <data name="Both gateways act as primary, and {0} has the newer configuration. Changes are refused here until this gateway is made the standby again (High availability page)." xml:space="preserve"><value>Beide Gateways handeln als primär, und {0} hat die neuere Konfiguration. Änderungen werden hier abgelehnt, bis dieses Gateway wieder zum Standby gemacht wird (Seite Hochverfügbarkeit).</value></data>
   <data name="This gateway is a standby: open the pairing on the primary." xml:space="preserve"><value>Dieses Gateway ist ein Standby: Öffnen Sie die Kopplung auf dem primären.</value></data>
   <data name="This gateway is not paired." xml:space="preserve"><value>Dieses Gateway ist nicht gekoppelt.</value></data>
+  <data name="The pair has been out of sync or out of contact for {0} minutes." xml:space="preserve"><value>Das Paar ist seit {0} Minuten nicht synchron oder ohne Kontakt.</value></data>
+  <data name="A failover now would run an older configuration." xml:space="preserve"><value>Ein Failover jetzt würde eine ältere Konfiguration ausführen.</value></data>
 </root>
