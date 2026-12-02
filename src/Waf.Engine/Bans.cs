@@ -253,6 +253,51 @@ public sealed class BanList(TimeProvider time)
         }
     }
 
+    /// <summary>
+    /// Makes the bans here those of <paramref name="bans"/> (the standby of a high-availability pair takes over the
+    /// primary's, step 74): new and changed ones are added, others lifted, with <see cref="Banned"/> and
+    /// <see cref="Unbanned"/> raised so they are stored. Returns how many changed.
+    /// </summary>
+    public int Synchronize(IReadOnlyCollection<Ban> bans)
+    {
+        ArgumentNullException.ThrowIfNull(bans);
+        var now = time.GetUtcNow();
+        var wanted = new Dictionary<UInt128, Ban>();
+        foreach (var ban in bans)
+        {
+            if (ban.Until > now && TryParseNetwork(ban.Network, out var address))
+            {
+                wanted[KeyOf(address)] = ban;
+            }
+        }
+
+        var changed = 0;
+        foreach (var (key, ban) in _bans)
+        {
+            if (!wanted.ContainsKey(key) && _bans.TryRemove(KeyValuePair.Create(key, ban)))
+            {
+                Unbanned?.Invoke(ban);
+                changed++;
+            }
+        }
+
+        foreach (var (key, ban) in wanted)
+        {
+            if (!_bans.TryGetValue(key, out var current) || current != ban)
+            {
+                if (_bans.Count >= MaxBans && current is null)
+                {
+                    break;
+                }
+
+                Remember(key, ban);
+                changed++;
+            }
+        }
+
+        return changed;
+    }
+
     /// <summary>Removes ended bans and old counts (call now and then).</summary>
     public void Prune()
     {

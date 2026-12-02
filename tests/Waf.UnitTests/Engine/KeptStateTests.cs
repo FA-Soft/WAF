@@ -167,6 +167,29 @@ public class KeptStateTests
     }
 
     [Fact]
+    public void Synchronizing_takes_over_another_gateways_sessions_and_ends_the_others()
+    {
+        var primary = new RouteAccessSessions(_time);
+        var kept = primary.Start("intranet", "user-1", "stamp-1", 30, 0);
+        var standby = new RouteAccessSessions(_time) { TrackChanges = true };
+        var local = standby.Start("intranet", "user-2", "stamp-1", 30, 0);
+        _ = standby.TakeChanges();
+
+        Assert.Equal(2, standby.Synchronize(primary.Snapshot()));
+
+        Assert.Equal(RouteAccessCheck.Valid, standby.Touch(kept, Policy, new Everyone()));
+        Assert.Equal(RouteAccessCheck.Unknown, standby.Touch(local, Policy, new Everyone()));
+        var (changed, removed) = standby.TakeChanges();
+        Assert.Single(changed); // written to identity.db there too
+        Assert.Single(removed);
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        primary.Touch(kept, Policy, new Everyone());
+        Assert.Equal(0, standby.Synchronize(primary.Snapshot())); // only the last request moved on
+        Assert.Equal(_time.GetUtcNow(), standby.List().Single().LastSeen);
+    }
+
+    [Fact]
     public void Without_tracking_removed_sessions_are_not_remembered()
     {
         var sessions = new RouteAccessSessions(_time);

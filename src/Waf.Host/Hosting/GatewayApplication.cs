@@ -205,6 +205,7 @@ internal static partial class GatewayApplication
         builder.Services.AddOptions<HighAvailabilityOptions>().Bind(builder.Configuration.GetSection(HighAvailabilityOptions.SectionName));
         builder.Services.AddSingleton<HaGate>();
         builder.Services.AddSingleton<HaSecrets>();
+        builder.Services.AddSingleton<HaRuntime>();
         builder.Services.AddSingleton<HighAvailabilityService>();
         builder.Services.AddSingleton<FASoft.Waf.Web.IHighAvailability>(sp => sp.GetRequiredService<HighAvailabilityService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<HighAvailabilityService>());

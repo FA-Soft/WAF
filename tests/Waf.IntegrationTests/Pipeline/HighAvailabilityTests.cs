@@ -6,6 +6,9 @@ using FASoft.Waf.Data;
 using FASoft.Waf.Host.Hosting;
 using FASoft.Waf.IntegrationTests.Proxy;
 using FASoft.Waf.Core.Tls;
+using FASoft.Waf.Engine;
+using FASoft.Waf.Engine.Detection;
+using FASoft.Waf.Proxy;
 using FASoft.Waf.Web;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +21,9 @@ public sealed class HighAvailabilityTests : IAsyncLifetime
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static readonly AuditActor Admin = new("admin", "127.0.0.1", "admin UI");
+
+    /// <summary>The key test signature packs are signed with; both gateways trust it.</summary>
+    private static readonly ECDsa PackKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
     private BackendServer _backend = null!;
     private Node _primary = null!;
@@ -35,6 +41,9 @@ public sealed class HighAvailabilityTests : IAsyncLifetime
             $"--Gateway:HighAvailability:NodeName={name}",
             "--Gateway:HighAvailability:CheckIntervalSeconds=1",
         ];
+
+        protected override void ConfigureServices(IServiceCollection services) =>
+            services.AddSingleton(new TrustedSignatureKeys(new Dictionary<string, byte[]> { ["test-key"] = PackKey.ExportSubjectPublicKeyInfo() }));
 
         public IHighAvailability Ha => App.Services.GetRequiredService<IHighAvailability>();
 
@@ -188,6 +197,56 @@ public sealed class HighAvailabilityTests : IAsyncLifetime
 
         var audit = _standby.App.Services.GetRequiredService<AuditLogStore>();
         Assert.Contains(await audit.ReadAfterAsync(0, 1000, Ct), e => e.Action == AuditActions.HaSecretsCopied);
+    }
+
+    [Fact]
+    public async Task Sign_in_sessions_bans_signature_packs_and_ip_lists_arrive_on_the_standby()
+    {
+        await PairAsync();
+
+        // An IP list subscription (configuration) and its downloaded entries (lists.db), only on the primary.
+        var configuration = ConfigurationEditing.Clone((await _primary.Store.GetLastKnownGoodAsync(Ct))!.Configuration);
+        configuration.IpLists.Add(new IpListSubscription { Name = "my-list", Url = "https://lists.example.test/bad.txt" });
+        Assert.True((await _primary.Configurations.ActivateAsync(configuration, Admin, "Subscribe to my-list.", Ct)).Succeeded);
+        await _primary.App.Services.GetRequiredService<IpListCache>().SaveAsync(
+            "my-list", "https://lists.example.test/bad.txt", "92.93.94.0/24", null, null, DateTimeOffset.UtcNow, Ct);
+
+        // A signed-in visitor of a protected route, a ban and a signature pack on the primary.
+        var token = _primary.App.Services.GetRequiredService<RouteAccessSessions>().Start("intranet", "user-1", "stamp-1", 30, 0);
+        await _primary.App.Services.GetRequiredService<IBans>().BanAsync(IPAddress.Parse("81.82.83.84"), TimeSpan.FromHours(1), "test", Admin, Ct);
+        var pack = SignaturePack.Sign(new SignaturePackContent
+        {
+            Version = "2026.12.02.1",
+            Published = DateTimeOffset.UtcNow,
+            MinimumGatewayVersion = "0.1",
+            Changelog = "Test pack.",
+            Signatures = [new PackSignatureDefinition { Id = "pack-pair-test", Pattern = "zz-pair-test-zz", Description = "Pair test.", Urgent = true }],
+        }, PackKey, "test-key");
+        Assert.True((await _primary.App.Services.GetRequiredService<ISignaturePacks>().ImportAsync(pack, Admin, Ct)).Succeeded);
+
+        // On the standby, within a few checks.
+        var sessions = _standby.App.Services.GetRequiredService<RouteAccessSessions>();
+        await WaitUntilAsync(() => Task.FromResult(sessions.List(route: "intranet").Count == 1), TimeSpan.FromSeconds(15), "The sign-in session did not arrive.");
+        Assert.Equal(
+            _primary.App.Services.GetRequiredService<RouteAccessSessions>().List().Single().Id,
+            Assert.Single(sessions.List(userId: "user-1")).Id);
+
+        var bans = _standby.App.Services.GetRequiredService<BanList>();
+        await WaitUntilAsync(() => Task.FromResult(bans.Find(IPAddress.Parse("81.82.83.84")) is not null), TimeSpan.FromSeconds(15), "The ban did not arrive.");
+
+        var packs = _standby.App.Services.GetRequiredService<ISignaturePacks>();
+        await WaitUntilAsync(async () => (await packs.GetHistoryAsync(Ct)).Any(p => p.Version == "2026.12.02.1"), TimeSpan.FromSeconds(15),
+            "The signature pack did not arrive.");
+
+        var lists = _standby.App.Services.GetRequiredService<IIpLists>();
+        await WaitUntilAsync(() => Task.FromResult(lists.Status.Any(l => l.Name == "my-list" && l.Entries == 1)), TimeSpan.FromSeconds(15),
+            "The IP list did not arrive.");
+
+        // A lifted ban and an ended session are lifted and ended there too.
+        await _primary.App.Services.GetRequiredService<IBans>().UnbanAsync(IPAddress.Parse("81.82.83.84"), Admin, Ct);
+        _primary.App.Services.GetRequiredService<RouteAccessSessions>().End(token);
+        await WaitUntilAsync(() => Task.FromResult(bans.Find(IPAddress.Parse("81.82.83.84")) is null && sessions.List().Count == 0),
+            TimeSpan.FromSeconds(15), "The lifted ban or the ended session is still on the standby.");
     }
 
     [Fact]

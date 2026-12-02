@@ -235,7 +235,7 @@ event, or at shutdown. The request log (`events.db`) still records every request
     `ProtectSystem=strict` with only its data folder writable (checked by `deploy/linux/test-install.sh`).
   - Windows: a virtual service account, with the data folder restricted to SYSTEM, Administrators and the service.
 
-## Replication channel (step 74, parts 1 and 2)
+## Replication channel (step 74, parts 1 to 3)
 
 - **Authentication:** each gateway makes its own self-signed certificate (ECDSA P-256), kept in `ha.json` encrypted
   with its Data Protection keys. Pairing needs a one-time code (16 characters, about 80 bits, valid 10 minutes, usable
@@ -249,7 +249,10 @@ event, or at shutdown. The request log (`events.db`) still records every request
   pairing is open (`HighAvailabilityTests`: no certificate and a foreign certificate are refused).
 - **What crosses it:** the active configuration (JSON with its secrets, such as header values of rules) and the audit
   log (part 1); certificates with their private keys, the ACME account key, password hashes, two-factor keys and
-  recovery codes, and the SMTP password, Microsoft Graph secret and certificate, AI and location API keys (part 2).
+  recovery codes, and the SMTP password, Microsoft Graph secret and certificate, AI and location API keys (part 2);
+  route sign-in sessions (the hash of the token, never the token, with user id and security stamp), bans, the signed
+  signature pack and the downloaded IP lists (part 3). The standby installs the pack only after verifying its signature
+  with its own trusted keys, as for any pack.
   The primary decrypts them with its Data Protection keys only to send them over this channel, at the paired standby's
   request; the standby encrypts them with its own keys before storing them (`HighAvailabilityTests`: the stored bytes
   differ, the standby serves the certificate and checks the password). Nothing of it is logged. The standby validates

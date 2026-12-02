@@ -294,6 +294,45 @@ public sealed class RouteAccessSessions(TimeProvider time)
         return restored;
     }
 
+    /// <summary>
+    /// Makes the sessions here those of <paramref name="sessions"/> (the standby of a high-availability pair takes over
+    /// the primary's, step 74): sessions it does not have end, new ones start, and the last request of the others moves
+    /// on. Returns how many were added or ended.
+    /// </summary>
+    public int Synchronize(IReadOnlyCollection<RouteSessionState> sessions)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+        var now = time.GetUtcNow();
+        var wanted = sessions.Where(s => !s.IsExpired(now) && (s.Idle is not null || s.MaxOpen is not null))
+            .GroupBy(s => s.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var changed = 0;
+        foreach (var key in _sessions.Keys)
+        {
+            if (!wanted.ContainsKey(key) && Remove(key))
+            {
+                changed++;
+            }
+        }
+
+        foreach (var (key, state) in wanted)
+        {
+            if (_sessions.TryGetValue(key, out var session))
+            {
+                if (state.LastSeen > session.LastSeen)
+                {
+                    session.LastSeen = state.LastSeen;
+                }
+            }
+            else if (_sessions.Count < MaxSessions && _sessions.TryAdd(key, new Session(
+                state.Route, state.UserId, state.SecurityStamp, state.SignedIn, state.Idle, state.MaxOpen, state.Id) { LastSeen = state.LastSeen }))
+            {
+                changed++;
+            }
+        }
+
+        return changed;
+    }
+
     private static RouteSessionState State(string key, Session session) =>
         new(key, session.Id, session.Route, session.UserId, session.Stamp, session.SignedIn, session.Idle, session.MaxOpen, session.LastSeen);
 

@@ -117,7 +117,7 @@ Accounts are stored in identity.db in the data folder, apart from the configurat
 
 ### High availability
 
-Two gateways can run as an **active-passive pair** (step 74; parts 1 and 2 of 4, #197 and #198): the **primary**, where configuration
+Two gateways can run as an **active-passive pair** (step 74; parts 1 to 3 of 4, #197 to #199): the **primary**, where configuration
 changes are made, and a **standby** that receives every configuration version within seconds and serves traffic with
 the same engine. On the **High availability** page of the first gateway, **Show a pairing code** opens a pairing for 10
 minutes; on the second, **Join as standby** with the first one's address and that code. Each gateway makes its own
@@ -136,8 +136,14 @@ between the two machines only.
   change at every check (by a hash) and then replaces its copies in one transaction per database; secrets cross the
   channel decrypted and are encrypted again with the standby's own Data Protection keys. Administrators sign in on the
   standby with their own password and two-factor code; a session opened on the standby before it was paired ends, as
-  its users are replaced. The login history stays per gateway. Sign-in sessions of protected routes, bans, signature
-  packs and IP lists (#199) follow in part 3.
+  its users are replaced. The login history stays per gateway.
+- **What a failover must not lose** (part 3): the sign-in sessions of protected routes (so visitors are not signed
+  out), the bans (a new or lifted ban is passed on at once; sessions at the next check), the installed signature pack
+  (installed on the standby after the same signature check) and the downloaded IP lists (so the standby needs no
+  download after a failover). The standby's sets are made equal to the primary's: an access closed or a ban lifted on
+  the primary ends there too.
+- **Per gateway** (never copied): the request log (`events.db`), the traffic counts (`metrics.db`), the rate-limit
+  counters, the location cache (`locations.db`) and the login history.
 - **The standby** refuses configuration changes of its own (the admin UI shows a banner "This is the standby of …")
   and does not talk to Let's Encrypt. **Promote to primary** on its page, or `wafctl ha promote` on its machine, makes it
   the primary.

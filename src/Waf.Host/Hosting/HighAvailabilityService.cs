@@ -116,6 +116,13 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
 
     private HaSecrets Secrets => _services.GetRequiredService<HaSecrets>();
 
+    private HaRuntime Runtime => _services.GetRequiredService<HaRuntime>();
+
+    // Standby: what of the primary's runtime state it already has (step 74, part 3; asked again after a restart).
+    private string? _runtimeHash;
+    private string? _listsHash;
+    private long _lastPokeTicks;
+
     private bool Enabled => _options.Port > 0;
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -240,6 +247,8 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
                 AuditCursor = 0,
                 SecretsHash = null,
             };
+            _runtimeHash = null;
+            _listsHash = null;
             WriteState();
             UpdateGate();
             await EnsureServerAsync().ConfigureAwait(false);
@@ -289,6 +298,8 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
     private async Task UnpairLockedAsync(AuditActor actor, string summary, CancellationToken cancellationToken)
     {
         _state = _state with { Role = HaRole.Alone, Peer = null, PrimarySince = null, PrimaryVersion = null, AuditCursor = 0, SecretsHash = null };
+        _runtimeHash = null;
+        _listsHash = null;
         _peerState = null;
         _splitBrain = false;
         _lastContact = null;
@@ -363,6 +374,11 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
                 _ = TellPeerAsync();
             }
         };
+
+        // A new or lifted ban reaches the standby at once; sign-in sessions at its next check.
+        var bans = _services.GetRequiredService<FASoft.Waf.Engine.BanList>();
+        bans.Banned += _ => { if (_state.Role == HaRole.Primary && _state.Peer is not null) { TellPeerSoon(); } };
+        bans.Unbanned += _ => { if (_state.Role == HaRole.Primary && _state.Peer is not null) { TellPeerSoon(); } };
         await base.StartAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -449,6 +465,7 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
                 // Certificates first: the configuration may name an uploaded one.
                 await CopySecretsAsync(remote.Name, cancellationToken).ConfigureAwait(false);
                 await FollowAsync(remote, local, cancellationToken).ConfigureAwait(false);
+                await CopyRuntimeAsync(remote.Name, cancellationToken).ConfigureAwait(false);
                 await CopyAuditAsync(cancellationToken).ConfigureAwait(false);
             }
 
@@ -495,6 +512,7 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
 
         _localVersion = result.Version?.Version;
         _localSha = result.Version?.Sha256;
+        _listsHash = null; // new subscriptions: the lists are asked for, and loaded, again
         _state = _state with { PrimaryVersion = primary.Version };
         WriteState();
         LogFollowed(_logger, primary.Version, primary.Name);
@@ -534,6 +552,40 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
         await _audit.RecordAsync(AuditCategory.Security, AuditActions.HaSecretsCopied, Self,
             $"Certificates, accounts and settings copied from {primary}.", cancellationToken: cancellationToken).ConfigureAwait(false);
         LogSecretsCopied(_logger, primary);
+    }
+
+    /// <summary>Takes over the primary's sign-in sessions, bans, signature pack and IP lists (step 74, part 3).</summary>
+    private async Task CopyRuntimeAsync(string primary, CancellationToken cancellationToken)
+    {
+        var peer = _state.Peer!;
+        var pack = (await _services.GetRequiredService<SignaturePackStore>().GetActiveAsync(cancellationToken).ConfigureAwait(false))?.Version;
+        var message = await Client().GetFromJsonAsync<HaRuntimeMessage>(
+            new Uri(new Uri(peer.Url), $"/ha/v1/runtime?state={_runtimeHash}&pack={Uri.EscapeDataString(pack ?? string.Empty)}&lists={_listsHash}"),
+            cancellationToken).ConfigureAwait(false);
+        if (message is null)
+        {
+            return;
+        }
+
+        var replication = new AuditActor(primary, null, HaGate.ReplicationSource);
+        var changed = await Runtime.ApplyAsync(message, replication, cancellationToken).ConfigureAwait(false);
+        _runtimeHash = message.StateHash;
+        _listsHash = message.ListsHash;
+        if (changed is not null)
+        {
+            LogRuntimeCopied(_logger, changed, primary);
+        }
+    }
+
+    /// <summary>Tells the standby at once, at most once a second (bans can come in floods).</summary>
+    private void TellPeerSoon()
+    {
+        var now = _time.GetUtcNow().UtcTicks;
+        var last = Interlocked.Read(ref _lastPokeTicks);
+        if (now - last >= TimeSpan.TicksPerSecond && Interlocked.CompareExchange(ref _lastPokeTicks, now, last) == last)
+        {
+            _ = TellPeerAsync();
+        }
     }
 
     private async Task CopyAuditAsync(CancellationToken cancellationToken)
@@ -677,6 +729,7 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
         app.MapGet("/ha/v1/state", (Delegate)StateAsync);
         app.MapGet("/ha/v1/audit", (Delegate)AuditAsync);
         app.MapGet("/ha/v1/secrets", (Delegate)SecretsAsync);
+        app.MapGet("/ha/v1/runtime", (Delegate)RuntimeAsync);
         app.MapPost("/ha/v1/changed", (HttpContext context) =>
         {
             if (!IsPeer(context))
@@ -815,6 +868,27 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
 #pragma warning restore CA1031
         {
             LogSecretsNotBuilt(_logger, ex);
+            return Results.StatusCode(500);
+        }
+    }
+
+    private async Task<IResult> RuntimeAsync(HttpContext context)
+    {
+        if (!IsPeer(context) || _state.Role != HaRole.Primary)
+        {
+            return Results.StatusCode(403);
+        }
+
+        try
+        {
+            var query = context.Request.Query;
+            return Results.Json(await Runtime.BuildAsync(query["state"], query["pack"], query["lists"], context.RequestAborted).ConfigureAwait(false));
+        }
+#pragma warning disable CA1031 // Answered with 500; the standby tries again at its next check.
+        catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+        {
+            LogRuntimeNotBuilt(_logger, ex);
             return Results.StatusCode(500);
         }
     }
@@ -1019,6 +1093,12 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
         _wake.Dispose();
         base.Dispose();
     }
+
+    [LoggerMessage(EventId = 463, Level = LogLevel.Information, Message = "Copied {What} from {Primary}.")]
+    private static partial void LogRuntimeCopied(ILogger logger, string what, string primary);
+
+    [LoggerMessage(EventId = 464, Level = LogLevel.Error, Message = "The sign-in sessions, bans, signature pack and IP lists could not be prepared for the standby.")]
+    private static partial void LogRuntimeNotBuilt(ILogger logger, Exception exception);
 
     [LoggerMessage(EventId = 462, Level = LogLevel.Error, Message = "The certificates, accounts and settings could not be prepared for the standby.")]
     private static partial void LogSecretsNotBuilt(ILogger logger, Exception exception);

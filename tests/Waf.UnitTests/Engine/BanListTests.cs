@@ -160,6 +160,25 @@ public class BanListTests
         Assert.Equal(3, Block(Attacker, 5)!.Offence);
     }
 
+    [Fact]
+    public void Synchronizing_takes_over_another_gateways_bans_and_lifts_the_others()
+    {
+        var now = _time.GetUtcNow();
+        _bans.BanNow(IPAddress.Parse("92.93.94.95"), TimeSpan.FromHours(1), "only here", "admin");
+        var banned = new List<string>();
+        var lifted = new List<string>();
+        _bans.Banned += b => banned.Add(b.Network);
+        _bans.Unbanned += b => lifted.Add(b.Network);
+
+        var primary = new Ban("81.82.83.84", now, now.AddMinutes(30), "20 blocked requests within 5 minutes", 1, null);
+        Assert.Equal(2, _bans.Synchronize([primary, new Ban("2001:db8::/64", now.AddHours(-2), now.AddHours(-1), "ended", 1, null)]));
+
+        Assert.Equal([primary], _bans.Active());
+        Assert.Equal(["81.82.83.84"], banned);
+        Assert.Equal(["92.93.94.95"], lifted);
+        Assert.Equal(0, _bans.Synchronize([primary])); // nothing changed
+    }
+
     [Theory]
     [InlineData("81.82.83.84", true)]
     [InlineData("2001:db8:1:2::/64", true)]
