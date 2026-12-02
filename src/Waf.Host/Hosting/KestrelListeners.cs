@@ -24,9 +24,13 @@ internal static class KestrelListeners
     /// Kestrel's and take effect now; the limits per client and in total are checked by <see cref="ConnectionGuard"/>
     /// on the public listeners only, so the admin listener is never limited by them.
     /// </param>
+    /// <param name="containerMode">
+    /// Container mode (step 77, <see cref="ContainerMode"/>): the admin listener binds to every interface of the container
+    /// instead of loopback, to be published to 127.0.0.1 of the host.
+    /// </param>
     public static void Configure(
         KestrelServerOptions kestrel, GatewayEndpointOptions endpoints, int? dedicatedAdminPort = null, IReadOnlyDictionary<int, ulong>? inherited = null,
-        ConnectionSettings? connections = null)
+        ConnectionSettings? connections = null, bool containerMode = false)
     {
         // The real server header gives attackers free fingerprinting.
         kestrel.AddServerHeader = false;
@@ -43,7 +47,14 @@ internal static class KestrelListeners
             ListenPublic(kestrel, endpoints.PublicBindAddress, port, inherited, UseCertificates);
         }
 
-        // Admin UI: loopback only, never all interfaces. Not configurable on purpose.
+        // Admin UI: loopback only, never all interfaces; only in a container (an environment variable the image sets) on the
+        // container's interfaces, because the host cannot reach the container's loopback.
+        if (containerMode)
+        {
+            kestrel.ListenAnyIP(endpoints.AdminPort);
+            return;
+        }
+
         kestrel.Listen(IPAddress.Loopback, endpoints.AdminPort);
         if (System.Net.Sockets.Socket.OSSupportsIPv6)
         {

@@ -47,4 +47,18 @@ public class ListenerClassifierTests
     {
         Assert.False(_classifier.IsAdminListener(Request("127.0.0.1", 80, host: "localhost:8900")));
     }
+
+    /// <summary>Container mode (step 77): the admin port on the container's interface is the admin listener; other ports are not.</summary>
+    [Fact]
+    public void In_container_mode_the_admin_port_on_any_interface_is_admin()
+    {
+        var container = new ListenerClassifier(Options.Create(new GatewayEndpointOptions { AdminPort = 8900 }), new ContainerMode(true));
+
+        Assert.True(container.IsAdminListener(Request("172.17.0.2", 8900)));
+        Assert.True(container.IsAdminListener(Request("127.0.0.1", 8900)));
+        Assert.False(container.IsAdminListener(Request("172.17.0.2", 8080)));
+        Assert.False(_classifier.IsAdminListener(Request("172.17.0.2", 8900)));
+        Assert.False(new ListenerClassifier(Options.Create(new GatewayEndpointOptions { AdminPort = 8900 }), new ContainerMode(false))
+            .IsAdminListener(Request("172.17.0.2", 8900)));
+    }
 }

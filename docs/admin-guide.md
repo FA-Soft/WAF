@@ -32,7 +32,8 @@ setting, the file locations, the build) are in the [README](../README.md); scree
   the internet if you want Let's Encrypt certificates.
 - **Install** with the package for your platform: [Windows](../README.md#windows) or
   [Ubuntu / Raspberry Pi](../README.md#ubuntu--raspberry-pi). The installer starts the service and waits until the
-  admin UI answers.
+  admin UI answers. Or run the [Docker image](../README.md#docker) (`deploy/docker/compose.yaml`): the admin UI is then
+  at `http://127.0.0.1:8900` on the Docker host, and the setup token for the first admin is in `docker logs wafgateway`.
 
 The admin UI is at **`http://127.0.0.1:8900`** on the gateway's own machine. It is never reachable from the network
 unless you set up [remote access](#8-remote-access). From your PC, reach a Raspberry Pi's admin UI with an SSH

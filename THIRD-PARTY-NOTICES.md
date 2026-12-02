@@ -29,6 +29,15 @@ The .NET runtime and ASP.NET Core contain third-party code of their own; their n
 
 SQLite is in the public domain: <https://sqlite.org/copyright.html>.
 
+## Container image
+
+The container image `ghcr.io/fa-soft/wafgateway` contains the release package above on Microsoft's .NET base image
+`mcr.microsoft.com/dotnet/runtime-deps` (chiseled Ubuntu, "extra" variant). That base image holds Ubuntu packages under
+their own licenses: the GNU C library (LGPL-2.1-or-later), the GCC runtime library (GPL-3.0-or-later with the GCC
+Runtime Library Exception), OpenSSL (Apache-2.0), ICU (Unicode-3.0), zlib (Zlib), Zstandard (BSD-3-Clause), the
+CA certificates (MPL-2.0) and the time zone database (public domain), among others. Their copyright and license texts
+are in the image, in `/usr/share/doc/<package>/copyright`.
+
 ## Test data (not in the release packages)
 
 The detection tests (`tests/Waf.DetectionTests/Corpus/patt/`) use payload lists from

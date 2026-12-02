@@ -1,0 +1,51 @@
+# The WAF Gateway with Docker Compose (step 77).
+#
+#   docker compose up -d                              start (the image is pulled the first time)
+#   docker compose logs wafgateway | grep "setup token"   the one-time token to create the first admin
+#   docker compose pull && docker compose up -d       update: the data stay in the volume
+#
+# Then open http://127.0.0.1:8900 on this machine (or through an SSH tunnel) and create the first admin with the token.
+# Everything the gateway keeps (configuration, accounts, logs, keys, certificates) is in the volume wafgateway-data:
+# back it up while the gateway is stopped, or use the Backup page of the admin UI.
+services:
+  wafgateway:
+    image: ${WAF_IMAGE:-ghcr.io/fa-soft/wafgateway:latest}
+    container_name: wafgateway
+    restart: unless-stopped
+    ports:
+      - "80:8080"                    # HTTP: Let's Encrypt and the redirect to HTTPS
+      - "443:8443"                   # HTTPS
+      - "127.0.0.1:8900:8900"        # the admin UI: only on this machine, never on another address
+    volumes:
+      - wafgateway-data:/var/lib/wafgateway
+    environment:
+      # Settings as in appsettings.json: Gateway__Section__Key. For example, with a proxy or load balancer in front:
+      # Gateway__Settings__TrustedProxies__0: "192.168.10.0/24"
+      # TZ: Europe/Brussels         # the time zone for times in the logs (UTC by default)
+      DOTNET_gcServer: "0"          # the workstation garbage collector: less memory on a small machine
+    # The gateway finishes the requests in progress first (up to 15 seconds).
+    stop_grace_period: 20s
+    # The gateway needs no extra capability and no writable root file system.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp
+
+volumes:
+  wafgateway-data:
+
+# Real client addresses: with published ports Docker normally keeps the client's IPv4 address, but not always (IPv6,
+# Docker Desktop, some firewalls): the request log then shows Docker's own address, and rate limits, bans and countries
+# work on that. On Linux, use the host's network instead of the ports above:
+#
+#   services:
+#     wafgateway:
+#       network_mode: host
+#       environment:
+#         Gateway__Endpoints__HttpPort: "80"
+#         Gateway__Endpoints__HttpsPort: "443"
+#         Gateway__Admin__ContainerMode: ""     # the admin UI on the host's 127.0.0.1:8900 only
+#
+# and allow ports below 1024 for users on the host (the gateway does not run as root):
+#   sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80

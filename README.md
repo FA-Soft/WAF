@@ -58,8 +58,9 @@ Blocked requests get a generic message without rule names. The admin listener is
 | Windows Server 2016 or later (optionally with IIS on the same machine) | x64 (`win-x64`) |
 | Ubuntu Server 22.04 or later on a Raspberry Pi (64-bit OS) | ARM64 (`linux-arm64`) |
 | Ubuntu or another Linux with systemd | x64 (`linux-x64`) |
+| Docker (any Linux host, NAS or home server) | amd64 and arm64 (`ghcr.io/fa-soft/wafgateway`) |
 
-[Releases](https://github.com/FA-Soft/WAF/releases) are self-contained single-file builds, so no .NET runtime needs to be installed: `WafGateway-win-x64.zip`, `wafgateway-linux-arm64.tar.gz` (Raspberry Pi) and `wafgateway-linux-x64.tar.gz`, each with its installer, `LICENSE` and `THIRD-PARTY-NOTICES.md`, plus `SHA256SUMS.txt` to check the downloads. There is no Docker image.
+[Releases](https://github.com/FA-Soft/WAF/releases) are self-contained single-file builds, so no .NET runtime needs to be installed: `WafGateway-win-x64.zip`, `wafgateway-linux-arm64.tar.gz` (Raspberry Pi) and `wafgateway-linux-x64.tar.gz`, each with its installer, `LICENSE` and `THIRD-PARTY-NOTICES.md`, plus `SHA256SUMS.txt` to check the downloads. The container image `ghcr.io/fa-soft/wafgateway` (amd64 and arm64) holds the same build: see [Docker](#docker).
 
 Built on **.NET 11**, ASP.NET Core 11, EF Core 11 (SQLite) and Blazor.
 
@@ -735,6 +736,80 @@ scp deploy/linux/test-install.sh pi@raspberrypi:
 sudo bash test-install.sh wafgateway-linux-arm64
 ```
 
+### Docker
+
+The image **`ghcr.io/fa-soft/wafgateway`** (`linux/amd64` and `linux/arm64`, so also a Raspberry Pi with a 64-bit OS)
+holds the same self-contained build as the packages, on Microsoft's chiseled Ubuntu image for .NET: no shell, no
+package manager, only the libraries .NET needs. It runs as a non-root user (UID 1654), listens on 8080 (HTTP), 8443
+(HTTPS) and 8900 (admin UI) inside the container, and keeps everything in the volume `/var/lib/wafgateway`
+(configuration, accounts, request log, traffic counts, keys, certificates). Release images are signed and scanned (see
+below). With [`deploy/docker/compose.yaml`](deploy/docker/compose.yaml):
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/FA-Soft/WAF/main/deploy/docker/compose.yaml
+docker compose up -d
+docker compose logs wafgateway | grep "setup token"     # the one-time token for the first admin
+```
+
+Or with `docker run`:
+
+```bash
+docker run -d --name wafgateway --restart unless-stopped \
+  -p 80:8080 -p 443:8443 -p 127.0.0.1:8900:8900 \
+  -v wafgateway-data:/var/lib/wafgateway ghcr.io/fa-soft/wafgateway:latest
+```
+
+Then open **`http://127.0.0.1:8900`** on the Docker host (from another PC: `ssh -L 8900:127.0.0.1:8900 you@dockerhost`)
+and create the first admin with the token from `docker logs wafgateway`: the browser's connection comes through Docker,
+not from the container itself, so the setup page asks for it.
+
+- **The admin UI in a container.** The gateway's admin listener normally only listens on its own machine's loopback
+  address, which the host cannot reach inside a container. The image therefore sets `Gateway__Admin__ContainerMode=true`:
+  the admin listener listens on the container's interfaces, still only for host names such as `127.0.0.1` and
+  `localhost` (others get 400), and first-run setup asks for the token. **Publish port 8900 only on `127.0.0.1`** of the
+  host, as above, never as `-p 8900:8900`; for access from elsewhere use [remote admin access](#admin-ui-access). The
+  setting is only accepted as an environment variable: in `appsettings.json` or on the command line the gateway refuses
+  to start. An empty value (`Gateway__Admin__ContainerMode=`) switches it off.
+- **Settings** are environment variables named like the keys of `appsettings.json`, with `__` between the parts:
+  `Gateway__Settings__TrustedProxies__0=192.168.10.0/24`. An `appsettings.json` in the volume (`/var/lib/wafgateway`)
+  works as well.
+- **Ports 80 and 443 inside the container**: the gateway does not run as root, so it cannot open ports below 1024
+  (`cap_add: NET_BIND_SERVICE` does not help a non-root process). Keep 8080 and 8443 and publish them as 80 and 443, or
+  allow low ports for every user with `sysctls: net.ipv4.ip_unprivileged_port_start: 80` (or on the host, with host
+  networking).
+- **Client addresses.** With published ports, Docker normally passes the client's IPv4 address on, but not always
+  (IPv6, Docker Desktop, some firewall setups): the request log then shows Docker's own address, and rate limits, bans and
+  countries work on that address. On Linux, `network_mode: host` avoids it (the example at the end of `compose.yaml`;
+  the admin UI then listens on the host's `127.0.0.1:8900` with container mode off). With a proxy or load balancer in
+  front, list it in `TrustedProxies` as usual.
+- **Update:** `docker compose pull && docker compose up -d` (or pull and run again with the same volume). The data
+  stay in the volume and the database is upgraded at start.
+- **Backup:** the volume. Stop the container and copy it, for example
+  `docker run --rm -v wafgateway-data:/data:ro -v "$PWD":/backup busybox tar -czf /backup/wafgateway.tgz -C /data .`;
+  or use the **Backup** page of the admin UI.
+- **Logs:** `docker logs wafgateway` (the request log stays in the admin UI). **wafctl:** `docker exec wafgateway
+  /app/wafctl status`, `docker exec -it wafgateway /app/wafctl admin reset-password --user admin`, and the other
+  commands of the [recovery tool](#recovery-tool).
+- **Health:** the image's `HEALTHCHECK` runs `wafctl health`, which asks `/healthz` on the admin port; `docker ps` shows
+  `healthy`.
+- **Memory** (Raspberry Pi): give the container a limit (`mem_limit: 512m` in compose); .NET keeps its heap below 75% of
+  it. `DOTNET_gcServer=0` in the example's environment selects the collector that uses less memory.
+- **Hardening** in the compose example: `read_only: true` (the gateway only writes to the volume and `/tmp`),
+  `cap_drop: [ALL]` and `no-new-privileges`.
+- **Check the signature** of a release image (cosign, keyless; signed by the release workflow of this repository):
+
+  ```bash
+  cosign verify ghcr.io/fa-soft/wafgateway:1.2.0 \
+    --certificate-identity-regexp '^https://github.com/FA-Soft/WAF/\.github/workflows/release\.yml@refs/tags/v' \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com
+  ```
+
+  Every release image also has an SBOM and a provenance attestation (`docker buildx imagetools inspect
+  ghcr.io/fa-soft/wafgateway:1.2.0 --format '{{ json .SBOM }}'`), and is scanned with Trivy: a high or critical finding
+  stops the release.
+- **Build it yourself:** `deploy/docker/build-image.sh` (builds the package and the image `wafgateway:dev`);
+  `deploy/docker/smoke-test.sh wafgateway:dev` checks it as CI does.
+
 ### Raspberry Pi tuning
 
 A Raspberry Pi has little memory and usually an SD card, which wears out from many small writes. The `linux-arm64` build and the installer are set up for that; the rest is a few settings.
@@ -783,10 +858,10 @@ Keep the mount point `/var/lib/wafgateway`: the service may only write there (`P
 
 **Data locations**
 
-| | Windows | Linux |
-|---|---|---|
-| Data | `%ProgramData%\WafGateway` | `/var/lib/wafgateway` |
-| Configuration | in the data folder | `/etc/wafgateway` |
+| | Windows | Linux | Docker |
+|---|---|---|---|
+| Data | `%ProgramData%\WafGateway` | `/var/lib/wafgateway` | `/var/lib/wafgateway` (the volume) |
+| Configuration | in the data folder | `/etc/wafgateway` | in the data folder |
 
 **Where the configuration lives:** the data folder holds `config.db` (SQLite), which is the source of truth for the gateway configuration (routes, rules, rate limits, settings, certificates) and keeps every version. On a fresh install, the `Gateway` section of `appsettings.json` seeds the first version; after that, changes are made in the admin UI. Later edits to the `Gateway` section of appsettings are **not** applied automatically, so they can never silently overwrite changes made in the UI: the dashboard shows that appsettings was changed, and you can **import** it (with all the usual checks, as a new version) or **dismiss** it. Listener ports (`Gateway:Endpoints`) and storage locations (`Gateway:Storage`) are always read from appsettings, at startup.
 
