@@ -34,6 +34,12 @@ public sealed class IdentityProvider
     /// </summary>
     public string? DiscoveryUrl { get; set; }
 
+    /// <summary>
+    /// The application (client) ID the gateway signs visitors in with (step 80.2): the app registration's client ID.
+    /// Only needed for the sign-in of websites; its secret is kept apart, encrypted, never in the configuration.
+    /// </summary>
+    public string? ClientId { get; set; }
+
     /// <summary>The address of the discovery document.</summary>
     [JsonIgnore]
     public string DiscoveryAddress => DiscoveryUrl ?? Issuer.TrimEnd('/') + DiscoveryPath;
@@ -69,6 +75,11 @@ public sealed class IdentityProvider
         if (!IsAllowedAddress(Issuer))
         {
             yield return $"{label}: the issuer must be an https:// URL, e.g. https://login.microsoftonline.com/<tenant>/v2.0 (was '{Issuer}').";
+        }
+
+        if (ClientId is not null && (ClientId.Length is 0 or > 200 || ClientId.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))))
+        {
+            yield return $"{label}: the client ID must be one word of at most 200 characters.";
         }
 
         if (DiscoveryUrl is not null && !IsAllowedAddress(DiscoveryUrl))

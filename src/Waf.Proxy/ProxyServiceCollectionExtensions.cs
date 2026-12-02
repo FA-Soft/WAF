@@ -50,6 +50,9 @@ public static class ProxyServiceCollectionExtensions
         services.AddDataProtection();
         services.TryAddSingleton<ChallengePasses>();
         services.TryAddSingleton<FASoft.Waf.Engine.Tokens.IdentityProviderKeys>();
+        services.TryAddSingleton<OidcSignIns>();
+        services.TryAddSingleton<IIdentityProviderClient>(NoIdentityProviderClient.Instance);
+        services.TryAddSingleton<IRouteSignInLog>(NoIdentityProviderClient.Instance);
         services.TryAddSingleton<ChallengeThrottle>();
 
         // The sign-in of protected routes: the sessions are here; who may sign in and the account picture come from the host

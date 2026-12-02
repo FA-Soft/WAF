@@ -67,6 +67,33 @@ public sealed class SignInHistory(AdminIdentityDbContext db, AuditLogStore audit
             .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Records a sign-in on a protected route through an identity provider (step 80.2): <paramref name="userId"/> is the
+    /// provider's subject (<c>oidc:entra:…</c>), <paramref name="userName"/> how it is shown, e.g. "Jane Doe &lt;jane@contoso.com&gt; (entra)".
+    /// </summary>
+    public async Task RecordExternalAsync(HttpContext context, bool allowed, string userId, string userName, string route, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(userName);
+        var result = allowed ? SignInOutcome.RouteSignedIn : SignInOutcome.RouteNoAccess;
+        var userAgent = context.Request.Headers.UserAgent.ToString();
+        var name = userName.Length > 256 ? userName[..256] : userName;
+        db.SignInEvents.Add(new SignInEvent
+        {
+            TimestampMs = time.GetUtcNow().ToUnixTimeMilliseconds(),
+            UserId = userId.Length > 450 ? userId[..450] : userId,
+            UserName = name,
+            ClientIp = ClientIp(context),
+            UserAgent = userAgent.Length == 0 ? null : userAgent[..Math.Min(userAgent.Length, SignInEvent.MaxUserAgentLength)],
+            Result = result,
+        });
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        var audited = AuditOf(result)!.Value;
+        await audit.RecordAsync(audited.Category, audited.Action, AdminActor.From(context, name, "route sign-in"),
+            $"{audited.Summary} Route: {route}.", null, cancellationToken).ConfigureAwait(false);
+    }
+
     private static (AuditCategory Category, string Action, string Summary)? AuditOf(SignInOutcome result) => result switch
     {
         SignInOutcome.Succeeded => (AuditCategory.SignIn, AuditActions.SignedIn, "Signed in."),

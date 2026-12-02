@@ -328,8 +328,32 @@ event, or at shutdown. The request log (`events.db`) still records every request
   shows are marked as not verified.
 - **Order:** after the rules (Block and the browser check still come first) and before the rate limits; an Allow rule
   does not skip it. Global detection-only and the route's Log only forward and log instead of refusing.
-- **No secrets yet:** part 1 stores no client secret; the cached discovery documents and key sets in `config.db` are
-  public data.
+- **Secrets:** the cached discovery documents and key sets in `config.db` are public data. The client secret of part 2
+  is in its own table, encrypted with Data Protection (like the other secrets), never in a configuration version, an
+  export or a log; the admin page shows its last four characters only; a standby gets it over the mutual-TLS
+  replication channel, re-encrypted with its own keys.
+
+## Sign-in through an identity provider (step 80, part 2)
+
+- **Authorization code flow with PKCE:** a random 256-bit `state`, `nonce` and code verifier per sign-in; the challenge
+  is S256. The sign-in under way is kept in memory (at most 10 minutes, 10,000 at a time, used once: a replayed or late
+  callback gets 400) and bound to the browser that started it by an `HttpOnly`, `SameSite=Lax` cookie under
+  `/.waf/access` whose hash must match (a callback opened in another browser, a login CSRF, is refused) and to the host
+  it started on.
+- **ID token:** RS/PS/ES only (never `none` or HMAC), signed with the provider's published keys, the discovery
+  document's issuer, the client ID as audience, expiry and not-before (2 minutes skew), and the nonce compared in
+  constant time. The code is redeemed over HTTPS at the discovery document's `token_endpoint` (http only to the
+  machine itself) with the code verifier and the client secret; endpoints that are not https are ignored.
+- **Session:** the same server-side session as the local sign-in (random 256-bit token, only its hash kept, per-route
+  cookie, idle and maximum time from the route). The provider's tokens are discarded after the check: nothing of them
+  is kept, logged or sent to the browser. The session is bound to the provider and to a hash of who may enter: when an
+  administrator changes the provider or the groups, roles or domains, the route's sessions end at their next request.
+- **Who may enter** is decided once, at sign-in, from the checked ID token's `groups`, `roles` and e-mail claims;
+  groups are compared case-insensitively (object ids), roles exactly, e-mail domains as a whole domain after `@`.
+- **Redirects:** the return address is a path on the same site (as for the local sign-in); the provider's sign-out
+  address gets the route's own address as `post_logout_redirect_uri`. Provider errors are logged with the error code
+  and description (control characters removed); the visitor sees a generic page.
+- **Logged:** sign-ins and refusals in the login history and the audit log with the provider's subject and name.
 
 ## Alert webhooks (step 76, part 2)
 

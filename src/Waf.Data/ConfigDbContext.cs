@@ -62,6 +62,9 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
     /// <summary>The discovery documents and signing keys of the identity providers, as last read (step 80).</summary>
     public DbSet<IdentityProviderKeyCache> IdentityProviderKeys => Set<IdentityProviderKeyCache>();
 
+    /// <summary>The client secrets of the identity providers, encrypted (step 80.2).</summary>
+    public DbSet<IdentityProviderSecret> IdentityProviderSecrets => Set<IdentityProviderSecret>();
+
     /// <summary>The e-mail settings (one row).</summary>
     public DbSet<MailSettings> MailSettings => Set<MailSettings>();
 
@@ -225,6 +228,16 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
             entity.Property(k => k.Name).HasMaxLength(64).UseCollation("NOCASE");
             entity.Property(k => k.DiscoveryAddress).IsRequired().HasMaxLength(500);
             entity.Property(k => k.LastError).HasMaxLength(IdentityProviderKeyStore.MaxErrorLength);
+        });
+
+        modelBuilder.Entity<IdentityProviderSecret>(entity =>
+        {
+            entity.ToTable("IdentityProviderSecrets");
+            entity.HasKey(s => s.Name);
+            entity.Property(s => s.Name).HasMaxLength(64).UseCollation("NOCASE");
+            entity.Property(s => s.ProtectedSecret).IsRequired();
+            entity.Property(s => s.Hint).IsRequired().HasMaxLength(8);
+            entity.Property(s => s.UpdatedBy).IsRequired().HasMaxLength(256);
         });
 
         modelBuilder.Entity<WebhookDestination>(entity =>

@@ -15,7 +15,7 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202222538_AddIdentityProviderKeys";
+    public override string LastMigrationId => "20261202225954_AddIdentityProviderSecrets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -369,6 +369,35 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Name");
 
                 b.ToTable("IdentityProviderKeys");
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.IdentityProviderSecret", b =>
+            {
+                b.Property<string>("Name")
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT")
+                    .UseCollation("NOCASE");
+
+                b.Property<string>("Hint")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("TEXT");
+
+                b.Property<byte[]>("ProtectedSecret")
+                    .IsRequired()
+                    .HasColumnType("BLOB");
+
+                b.Property<DateTime>("UpdatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("UpdatedBy")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Name");
+
+                b.ToTable("IdentityProviderSecrets");
             });
 
         modelBuilder.Entity("FASoft.Waf.Data.InstalledSignaturePack", b =>

@@ -140,6 +140,24 @@ internal sealed class RouteFormModel : IValidatableObject
     /// <summary>The teams ticked for the sign-in.</summary>
     public List<string> AccessTeams { get => field; set => field = value ?? []; } = [];
 
+    /// <summary>Sign in through this identity provider (step 80.2); empty: with the gateway's users and teams.</summary>
+    public string? AccessProvider { get; set; }
+
+    /// <summary>Provider sign-in: the group ids whose members may enter, one per line.</summary>
+    public string? AccessGroups { get; set; }
+
+    /// <summary>Provider sign-in: the app roles that may enter, one per line.</summary>
+    public string? AccessRoles { get; set; }
+
+    /// <summary>Provider sign-in: the e-mail domains whose users may enter, one per line.</summary>
+    public string? AccessDomains { get; set; }
+
+    /// <summary>Provider sign-in: signing out also signs out at the provider.</summary>
+    public bool AccessSignOutAtProvider { get; set; }
+
+    /// <summary>True when the sign-in is through an identity provider.</summary>
+    public bool UsesProvider => !string.IsNullOrWhiteSpace(AccessProvider);
+
     [Range(RouteAccessOptions.MinIdleMinutes, RouteAccessOptions.MaxIdleMinutes, ErrorMessage = "Use a value between 1 and 60 minutes, or leave it empty.")]
     public int? AccessIdleMinutes { get; set; } = RouteAccessOptions.DefaultIdleMinutes;
 
@@ -267,7 +285,7 @@ internal sealed class RouteFormModel : IValidatableObject
 
         if (AccessEnabled)
         {
-            if (AccessUsers.Count == 0 && AccessTeams.Count == 0)
+            if (!UsesProvider && AccessUsers.Count == 0 && AccessTeams.Count == 0)
             {
                 yield return new ValidationResult("Choose at least one user or team, or nobody could ever open the route.", [nameof(AccessEnabled)]);
             }
@@ -327,6 +345,11 @@ internal sealed class RouteFormModel : IValidatableObject
             AccessEnabled = route.Access.Enabled,
             AccessUsers = [.. route.Access.Users],
             AccessTeams = [.. route.Access.Teams],
+            AccessProvider = route.Access.IdentityProvider?.Provider,
+            AccessGroups = route.Access.IdentityProvider is { } signIn ? string.Join("\n", signIn.Groups) : null,
+            AccessRoles = route.Access.IdentityProvider is { } withRoles ? string.Join("\n", withRoles.Roles) : null,
+            AccessDomains = route.Access.IdentityProvider is { } withDomains ? string.Join("\n", withDomains.EmailDomains) : null,
+            AccessSignOutAtProvider = route.Access.IdentityProvider?.SignOutAtProvider ?? false,
             AccessIdleMinutes = route.Access.IdleMinutes == 0 ? null : route.Access.IdleMinutes,
             AccessMaxHours = route.Access.MaxHours == 0 ? null : route.Access.MaxHours,
             HealthCheckPath = route.HealthCheck.Path,
@@ -364,14 +387,31 @@ internal sealed class RouteFormModel : IValidatableObject
         };
 
         route.Access.Enabled = AccessEnabled;
-        foreach (var user in AccessUsers.Select(u => u.Trim()).Where(u => u.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase))
+        if (UsesProvider)
         {
-            route.Access.Users.Add(user);
-        }
+            // Through an identity provider (step 80.2): the gateway's users and teams do not apply.
+            var signIn = new RouteAccessProviderOptions { Provider = AccessProvider!.Trim(), SignOutAtProvider = AccessSignOutAtProvider };
+            foreach (var (target, text) in new[] { (signIn.Groups, AccessGroups), (signIn.Roles, AccessRoles), (signIn.EmailDomains, AccessDomains) })
+            {
+                foreach (var value in RouteTokenEditing.Lines(text).Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    target.Add(value);
+                }
+            }
 
-        foreach (var team in AccessTeams.Select(t => t.Trim()).Where(t => t.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase))
+            route.Access.IdentityProvider = signIn;
+        }
+        else
         {
-            route.Access.Teams.Add(team);
+            foreach (var user in AccessUsers.Select(u => u.Trim()).Where(u => u.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                route.Access.Users.Add(user);
+            }
+
+            foreach (var team in AccessTeams.Select(t => t.Trim()).Where(t => t.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                route.Access.Teams.Add(team);
+            }
         }
 
         route.Access.IdleMinutes = AccessIdleMinutes ?? 0;

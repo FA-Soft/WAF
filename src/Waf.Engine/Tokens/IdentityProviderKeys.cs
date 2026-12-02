@@ -9,7 +9,12 @@ namespace FASoft.Waf.Engine.Tokens;
 /// <param name="Issuer">The issuer the discovery document names.</param>
 /// <param name="Keys">The public keys for signatures (RSA and EC only).</param>
 /// <param name="FetchedAt">When they were read.</param>
-public sealed record ProviderKeys(string DiscoveryAddress, string Issuer, IReadOnlyList<SecurityKey> Keys, DateTimeOffset FetchedAt)
+/// <param name="AuthorizationEndpoint">Where visitors sign in (step 80.2); null when the document names none (https only).</param>
+/// <param name="TokenEndpoint">Where the gateway redeems a sign-in code; null when the document names none.</param>
+/// <param name="EndSessionEndpoint">Where visitors sign out at the provider; null when it has none.</param>
+public sealed record ProviderKeys(
+    string DiscoveryAddress, string Issuer, IReadOnlyList<SecurityKey> Keys, DateTimeOffset FetchedAt,
+    string? AuthorizationEndpoint = null, string? TokenEndpoint = null, string? EndSessionEndpoint = null)
 {
     /// <summary>True when one of the keys has <paramref name="keyId"/>.</summary>
     public bool HasKey(string keyId) => Keys.Any(k => string.Equals(k.KeyId, keyId, StringComparison.Ordinal));

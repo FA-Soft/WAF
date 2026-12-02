@@ -107,6 +107,25 @@ public static class VisitorTexts
             "Wählen Sie eine Leerlaufzeit von 1 bis 60 Minuten, eine Höchstdauer von 1 bis 12 Stunden oder beides."),
         ["You are signed out."] = ("U bent afgemeld.", "Vous êtes déconnecté.", "Sie sind abgemeldet."),
         ["Sign in again"] = ("Opnieuw aanmelden", "Se reconnecter", "Erneut anmelden"),
+        // The sign-in through an identity provider (step 80.2).
+        ["This sign-in took too long or was already used. Open the page again to sign in."] = (
+            "Deze aanmelding duurde te lang of werd al gebruikt. Open de pagina opnieuw om u aan te melden.",
+            "Cette connexion a pris trop de temps ou a déjà été utilisée. Rouvrez la page pour vous connecter.",
+            "Diese Anmeldung hat zu lange gedauert oder wurde bereits verwendet. Öffnen Sie die Seite erneut, um sich anzumelden."),
+        ["The identity provider did not sign you in."] = (
+            "De identiteitsprovider heeft u niet aangemeld.",
+            "Le fournisseur d'identité ne vous a pas connecté.",
+            "Der Identitätsanbieter hat Sie nicht angemeldet."),
+        ["Signing in through the identity provider did not work."] = (
+            "Aanmelden via de identiteitsprovider is niet gelukt.",
+            "La connexion via le fournisseur d'identité n'a pas fonctionné.",
+            "Die Anmeldung über den Identitätsanbieter hat nicht funktioniert."),
+        ["No access"] = ("Geen toegang", "Pas d'accès", "Kein Zugriff"),
+        ["You are signed in, but your account may not open this page. Ask the administrator for access."] = (
+            "U bent aangemeld, maar uw account mag deze pagina niet openen. Vraag de beheerder om toegang.",
+            "Vous êtes connecté, mais votre compte ne peut pas ouvrir cette page. Demandez l'accès à l'administrateur.",
+            "Sie sind angemeldet, aber Ihr Konto darf diese Seite nicht öffnen. Bitten Sie den Administrator um Zugriff."),
+        ["Sign in with another account"] = ("Aanmelden met een ander account", "Se connecter avec un autre compte", "Mit einem anderen Konto anmelden"),
 
         // The gateway's own short answers.
         ["Forbidden. The request was blocked by the web application firewall."] = (

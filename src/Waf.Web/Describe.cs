@@ -70,7 +70,12 @@ internal static class Describe
     {
         ArgumentNullException.ThrowIfNull(access);
 
-        var who = string.Join(", ", access.Users.Concat(access.Teams.Select(t => Text.T("{0} (team)", t))));
+        var who = access.IdentityProvider is { } signIn
+            ? signIn.AllowsEveryone
+                ? Text.T("every user of identity provider {0}", signIn.Provider)
+                : Text.T("users of identity provider {0} in {1}", signIn.Provider,
+                    string.Join(", ", signIn.Groups.Select(g => Text.T("group {0}", g)).Concat(signIn.Roles.Select(r => Text.T("role {0}", r))).Concat(signIn.EmailDomains.Select(d => "@" + d.TrimStart('@')))))
+            : string.Join(", ", access.Users.Concat(access.Teams.Select(t => Text.T("{0} (team)", t))));
         var limits = new List<string>();
         if (access.IdleMinutes > 0)
         {

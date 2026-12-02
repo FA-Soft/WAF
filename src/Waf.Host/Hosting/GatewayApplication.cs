@@ -151,11 +151,13 @@ internal static partial class GatewayApplication
 
         // Identity providers (step 80): their discovery documents and signing keys, kept in config.db, read in the background.
         builder.Services.AddSingleton(IdentityProviderKeyStore.Create(storagePaths));
+        builder.Services.AddSingleton(sp => IdentityProviderSecretStore.Create(storagePaths, sp.GetRequiredService<IApiKeyProtector>(), TimeProvider.System));
         builder.Services.AddSingleton<FASoft.Waf.Engine.Tokens.IdentityProviderKeys>();
         builder.Services.AddSingleton(new IdentityProviderHttp()); // tests register their own after it
         builder.Services.AddSingleton<IdentityProviderService>();
         builder.Services.AddSingleton<FASoft.Waf.Web.IIdentityProviders>(sp => sp.GetRequiredService<IdentityProviderService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<IdentityProviderService>());
+        builder.Services.AddSingleton<FASoft.Waf.Proxy.IIdentityProviderClient>(sp => sp.GetRequiredService<IdentityProviderService>());
         builder.Services.AddSingleton<SignaturePackService>();
         builder.Services.AddSingleton<FASoft.Waf.Web.ISignaturePacks>(sp => sp.GetRequiredService<SignaturePackService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<SignaturePackService>());
@@ -175,6 +177,7 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<IRouteAccessDirectory>(sp => sp.GetRequiredService<IdentityRouteAccess>());
         builder.Services.AddSingleton<IRouteSignIn>(sp => sp.GetRequiredService<IdentityRouteAccess>());
         builder.Services.AddSingleton<IOpenRoutes>(sp => sp.GetRequiredService<IdentityRouteAccess>());
+        builder.Services.AddSingleton<IRouteSignInLog>(sp => sp.GetRequiredService<IdentityRouteAccess>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<IdentityRouteAccess>());
 
         var endpoints = builder.Configuration

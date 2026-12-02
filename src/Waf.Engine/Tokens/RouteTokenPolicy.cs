@@ -85,7 +85,7 @@ public sealed class RouteTokenPolicy
         SecurityAlgorithms.EcdsaSha256, SecurityAlgorithms.EcdsaSha384, SecurityAlgorithms.EcdsaSha512,
     ];
 
-    private static readonly JsonWebTokenHandler Handler = new() { MapInboundClaims = false };
+    internal static readonly JsonWebTokenHandler Handler = new() { MapInboundClaims = false };
 
     private readonly string _issuer;
     private readonly string _discoveryAddress;
@@ -372,13 +372,13 @@ public sealed class RouteTokenPolicy
     private static TokenCheck Refused(TokenOutcome outcome, string reason, string detail, string? subject = null) =>
         new(outcome, reason, detail, subject, []);
 
-    private static IEnumerable<string> Values(JsonWebToken jwt, string claim) =>
+    internal static IEnumerable<string> Values(JsonWebToken jwt, string claim) =>
         jwt.Claims.Where(c => c.Type == claim).Select(c => c.Value).Where(v => !string.IsNullOrEmpty(v));
 
     private static string? Value(JsonWebToken jwt, string claim) => Values(jwt, claim).FirstOrDefault();
 
     /// <summary>A value from a token, safe for a log line: printable, at most 100 characters.</summary>
-    private static string Printable(string? value)
+    internal static string Printable(string? value)
     {
         if (string.IsNullOrEmpty(value))
         {

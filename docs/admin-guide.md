@@ -240,6 +240,29 @@ time or the maximum open time is over, they sign out, or it is closed:
   access, or **close all** of a route. A route's page shows the same under **Open now**.
 - Closing takes effect at the next request, in every browser: it needs a new sign-in. Every close is in the audit log.
 
+**Sign in with the company account (identity provider).** Instead of the gateway's own users, visitors of a route can
+sign in with their company account. Example with **Microsoft Entra ID**:
+
+1. In the Entra admin center, **App registrations → New registration**: a name (`WAF Gateway`), *Accounts in this
+   organizational directory only*, and as **Redirect URI** the platform *Web* with
+   `https://intranet.contoso.com/.waf/access/callback` (one for every host name of the route). Note the **Application
+   (client) ID** and the **Directory (tenant) ID**.
+2. **Certificates & secrets → New client secret**: copy the *Value* (it is shown once).
+3. To admit only a group: **Token configuration → Add groups claim** (security groups), and note the group's **Object
+   ID**. Or define **App roles** and assign them to users or groups (Enterprise applications → Users and groups).
+4. On **Identity providers**, add (or edit) the provider: the issuer `https://login.microsoftonline.com/<tenant ID>/v2.0`,
+   and under *Sign-in of websites* the client ID and the client secret. **Test** shows the sign-in page it found.
+5. In the route editor, **Sign-in**: tick *Require a sign-in*, choose **Who signs in** → *Users of identity provider
+   entra*, and enter the group object IDs, app roles or e-mail domains that may enter (all empty: every user of the
+   tenant). Set the idle time and/or the maximum open time: that is how long the access lasts.
+
+Visitors are sent to the Microsoft sign-in page and back; someone outside the group sees "No access" with a link to
+sign in with another account. Their sessions are under **Open routes** by name, sign-ins and refusals in the login
+history and the audit log. *Signing out also signs out at the provider* ends their Microsoft session too. The client
+secret is stored encrypted on the gateway (and its standby), never in the configuration or an export: after restoring
+a backup on another machine, enter it again. A user in more than 200 groups gets no groups claim from Entra ID; use app
+roles for those.
+
 ### Check it
 
 **Test a request** describes a request (method, host, path, client address, headers) and shows what the gateway would

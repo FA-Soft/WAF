@@ -18,7 +18,8 @@ public sealed record IdentityProviderStatus(string Name, int Keys, DateTimeOffse
 /// <param name="KeysAddress">Where the signing keys are (<c>jwks_uri</c>).</param>
 /// <param name="Keys">The signing keys: key id and type, e.g. "abc123 (RSA)".</param>
 /// <param name="SignInAddress">The provider's sign-in address (<c>authorization_endpoint</c>), for the sign-in of websites.</param>
-public sealed record IdentityProviderTest(string? Error, string? Issuer, string? KeysAddress, IReadOnlyList<string> Keys, string? SignInAddress)
+/// <param name="SignOutAddress">Where visitors sign out at the provider (<c>end_session_endpoint</c>); null when it has none.</param>
+public sealed record IdentityProviderTest(string? Error, string? Issuer, string? KeysAddress, IReadOnlyList<string> Keys, string? SignInAddress, string? SignOutAddress = null)
 {
     public bool Succeeded => Error is null;
 

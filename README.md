@@ -343,6 +343,34 @@ A route can require a sign-in of chosen **users and teams** (see [Users and team
 - **Open routes.** Users sign in to the admin UI with the same account: someone who is not a WAF Administrator lands on **Your open routes** (`/account/routes`), the routes they opened with when they signed in, their last activity and when the access ends, and can close each one. A WAF Administrator sees everybody's under **Open routes** (`/open-routes`, filtered by route), and on a route's page under **Open now**, and can close one access or all of a route. Closing ends the session in memory, so the next request (in any browser) needs a new sign-in; every close is in the audit log (`route.closed`).
 - The sign-in runs after the WAF checks, so rules, rate limits and attack detection also protect the sign-in page. Only the request that opens a WebSocket is checked; an open WebSocket is not closed when the session ends.
 
+**Sign-in through an identity provider (step 80.2).** Instead of the gateway's users and teams, a route's visitors can
+sign in at the company's OpenID Connect provider (Microsoft Entra ID, Auth0, Keycloak, Google, …), so old or internal
+applications without a login of their own are behind single sign-on. Give the provider (page **Identity providers**) the
+gateway's **client ID** and **client secret** (kept encrypted in `config.db`, never in the configuration or an export,
+copied to a standby over the replication channel), and choose it in the route's **Sign-in** section (**Who signs in**),
+in JSON:
+
+```json
+"Access": { "Enabled": true, "IdleMinutes": 30, "MaxHours": 8,
+            "IdentityProvider": { "Provider": "entra", "Groups": ["6f1c…"], "Roles": [], "EmailDomains": ["contoso.com"], "SignOutAtProvider": true } }
+```
+
+- **Who may enter:** every user the provider signs in, or only members of one of the **groups** (the `groups` claim),
+  holders of one of the **app roles** (`roles`), or users with an e-mail address in one of the **domains**. Anyone else
+  gets a clear "no access" page with a link to sign in with another account.
+- **The flow:** the authorization code flow with PKCE (S256), a random `state` bound to the browser by a short-lived
+  cookie and used once, and a `nonce` checked in the ID token. The provider sends the visitor back to
+  `https://<the route's host>/.waf/access/callback` (register that redirect URI at the provider for every host name of
+  the route). The gateway redeems the code with the client secret, checks the ID token (signature with the provider's
+  keys, issuer, the client ID as audience, expiry, nonce), and starts the same server-side session as the local
+  sign-in, for the route's idle and maximum time: a random cookie; the provider's tokens are never kept and never sent
+  to the browser.
+- **Sessions** appear under **Open routes** with the user's name and e-mail address and can be closed there; changing
+  who may enter ends the open sessions of the route, so everyone is checked again. **Sign-out** ends the session and,
+  with `SignOutAtProvider`, sends the visitor to the provider's `end_session_endpoint`.
+- **Logged:** sign-ins and refusals are in the login history and the audit log with the provider's subject and name
+  (`Jane Doe <jane@contoso.com> (entra)`), never a token or code.
+
 ![The sign-in page](docs/images/public-sign-in.png)
 
 ![The sign-in of a route](docs/images/admin-route-sign-in.png)
@@ -412,7 +440,8 @@ rate limits, which can count **per signed-in user** (the token's subject) instea
 Optionally the gateway passes claims to the backend as headers (`X-User-Id = oid`, `X-User-Email = preferred_username`;
 the same headers sent by the client are always removed first, so they cannot be forged) and removes the token before
 forwarding. The route's Token page and **Test a request** take a pasted token and tell whether it would pass and why;
-it is not stored or logged. The sign-in of websites through the provider (OpenID Connect) is the next step (80.2).
+it is not stored or logged. Websites can let their visitors sign in through the same provider: see
+[Protecting a route with a sign-in](#protecting-a-route-with-a-sign-in).
 
 ### Targets
 

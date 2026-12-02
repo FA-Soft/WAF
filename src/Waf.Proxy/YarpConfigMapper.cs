@@ -40,6 +40,17 @@ public static class YarpConfigMapper
     /// <summary>Route metadata key: the path prefix of the route, the path of its cookie.</summary>
     public const string AccessPathMetadataKey = "WafAccessPath";
 
+    /// <summary>Route metadata keys of a sign-in through an identity provider (step 80.2).</summary>
+    public const string AccessProviderMetadataKey = "WafAccessProvider";
+
+    public const string AccessGroupsMetadataKey = "WafAccessGroups";
+
+    public const string AccessRolesMetadataKey = "WafAccessRoles";
+
+    public const string AccessDomainsMetadataKey = "WafAccessDomains";
+
+    public const string AccessProviderSignOutMetadataKey = "WafAccessProviderSignOut";
+
     /// <summary>Route metadata key: the route's message for visitors when no backend answers.</summary>
     public const string ErrorMessageMetadataKey = "WafErrorMessage";
 
@@ -119,6 +130,14 @@ public static class YarpConfigMapper
                 metadata[AccessMaxMetadataKey] = access.MaxHours.ToString(CultureInfo.InvariantCulture);
                 var prefix = (route.Match.PathPrefix ?? "/").TrimEnd('/');
                 metadata[AccessPathMetadataKey] = prefix.Length == 0 ? "/" : prefix;
+                if (access.IdentityProvider is { } signIn)
+                {
+                    metadata[AccessProviderMetadataKey] = signIn.Provider;
+                    metadata[AccessGroupsMetadataKey] = string.Join('\n', signIn.Groups);
+                    metadata[AccessRolesMetadataKey] = string.Join('\n', signIn.Roles);
+                    metadata[AccessDomainsMetadataKey] = string.Join('\n', signIn.EmailDomains);
+                    metadata[AccessProviderSignOutMetadataKey] = signIn.SignOutAtProvider ? "true" : "false";
+                }
             }
 
             if (!string.IsNullOrWhiteSpace(route.ErrorMessage))

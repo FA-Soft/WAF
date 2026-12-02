@@ -2622,4 +2622,35 @@
   <data name="The token requirement is saved." xml:space="preserve"><value>De tokenvereiste is opgeslagen.</value></data>
   <data name="The token requirement is removed." xml:space="preserve"><value>De tokenvereiste is verwijderd.</value></data>
   <data name="One per line, e.g. User-Agent: curl/8.4. Every header is inspected, cookies one by one. For a route that requires a token, paste it as Authorization: Bearer followed by the token; it is not stored or logged." xml:space="preserve"><value>Eén per regel, bv. User-Agent: curl/8.4. Elke header wordt geïnspecteerd, cookies één voor één. Voor een route die een token eist: plak het als Authorization: Bearer gevolgd door het token; het wordt niet opgeslagen of gelogd.</value></data>
+  <data name="every user of identity provider {0}" xml:space="preserve"><value>elke gebruiker van identiteitsprovider {0}</value></data>
+  <data name="users of identity provider {0} in {1}" xml:space="preserve"><value>gebruikers van identiteitsprovider {0} in {1}</value></data>
+  <data name="group {0}" xml:space="preserve"><value>groep {0}</value></data>
+  <data name="role {0}" xml:space="preserve"><value>rol {0}</value></data>
+  <data name="Client ID {0}" xml:space="preserve"><value>Client-ID {0}</value></data>
+  <data name="client secret …{0}" xml:space="preserve"><value>clientgeheim …{0}</value></data>
+  <data name="client secret set" xml:space="preserve"><value>clientgeheim ingesteld</value></data>
+  <data name="no client secret" xml:space="preserve"><value>geen clientgeheim</value></data>
+  <data name="Sign-in of websites" xml:space="preserve"><value>Aanmelden op websites</value></data>
+  <data name="Only for routes whose visitors sign in through this provider. Register the gateway as a web application at the provider, with the redirect URI https://&lt;host name&gt;/.waf/access/callback for every host name of those routes." xml:space="preserve"><value>Alleen voor routes waarvan de bezoekers zich via deze provider aanmelden. Registreer de gateway als webtoepassing bij de provider, met de omleidings-URI https://&lt;hostnaam&gt;/.waf/access/callback voor elke hostnaam van die routes.</value></data>
+  <data name="Client ID" xml:space="preserve"><value>Client-ID</value></data>
+  <data name="The application (client) ID of the gateway's app registration." xml:space="preserve"><value>De toepassings-ID (client-ID) van de app-registratie van de gateway.</value></data>
+  <data name="Stored encrypted on this gateway, never in the configuration or an export. Empty: keep the one that is set." xml:space="preserve"><value>Versleuteld bewaard op deze gateway, nooit in de configuratie of een export. Leeg: het ingestelde behouden.</value></data>
+  <data name="Remove the client secret" xml:space="preserve"><value>Het clientgeheim verwijderen</value></data>
+  <data name="Sign-out page: {0}" xml:space="preserve"><value>Afmeldpagina: {0}</value></data>
+  <data name="The client secret is too long." xml:space="preserve"><value>Het clientgeheim is te lang.</value></data>
+  <data name="Who signs in" xml:space="preserve"><value>Wie meldt zich aan</value></data>
+  <data name="The gateway's users and teams" xml:space="preserve"><value>De gebruikers en teams van de gateway</value></data>
+  <data name="Users of identity provider {0}" xml:space="preserve"><value>Gebruikers van identiteitsprovider {0}</value></data>
+  <data name="With an identity provider, visitors sign in there (for example with their company account) and the gateway's users and teams below do not apply." xml:space="preserve"><value>Met een identiteitsprovider melden bezoekers zich daar aan (bijvoorbeeld met hun bedrijfsaccount) en gelden de gebruikers en teams van de gateway hieronder niet.</value></data>
+  <data name="Who of the provider's users may enter" xml:space="preserve"><value>Wie van de gebruikers van de provider binnen mag</value></data>
+  <data name="Leave all three empty to let every user the provider signs in enter. Otherwise a user needs one of the groups, one of the roles or an e-mail address in one of the domains." xml:space="preserve"><value>Laat alle drie leeg om elke gebruiker die de provider aanmeldt binnen te laten. Anders heeft een gebruiker een van de groepen, een van de rollen of een e-mailadres in een van de domeinen nodig.</value></data>
+  <data name="Groups" xml:space="preserve"><value>Groepen</value></data>
+  <data name="One per line: the group's id in the groups claim (Microsoft Entra ID: the group's object ID; add the groups claim to the app registration's tokens)." xml:space="preserve"><value>Eén per regel: de id van de groep in de groups-claim (Microsoft Entra ID: de object-ID van de groep; voeg de groups-claim toe aan de tokens van de app-registratie).</value></data>
+  <data name="App roles" xml:space="preserve"><value>App-rollen</value></data>
+  <data name="One per line: a role of the roles claim, e.g. Gateway.Users." xml:space="preserve"><value>Eén per regel: een rol van de roles-claim, bv. Gateway.Users.</value></data>
+  <data name="E-mail domains" xml:space="preserve"><value>E-maildomeinen</value></data>
+  <data name="One per line, e.g. contoso.com." xml:space="preserve"><value>Eén per regel, bv. contoso.com.</value></data>
+  <data name="Signing out also signs out at the provider" xml:space="preserve"><value>Afmelden meldt ook af bij de provider</value></data>
+  <data name="Off: signing out ends the access to this route only; the visitor stays signed in at the provider." xml:space="preserve"><value>Uit: afmelden beëindigt alleen de toegang tot deze route; de bezoeker blijft aangemeld bij de provider.</value></data>
+  <data name="Register this redirect URI at the provider for every host name of the route: https://&lt;host name&gt;/.waf/access/callback" xml:space="preserve"><value>Registreer deze omleidings-URI bij de provider voor elke hostnaam van de route: https://&lt;hostnaam&gt;/.waf/access/callback</value></data>
 </root>

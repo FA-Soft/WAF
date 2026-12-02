@@ -22,8 +22,31 @@ namespace FASoft.Waf.Host.Hosting;
 /// </remarks>
 internal sealed partial class IdentityRouteAccess(
     IServiceScopeFactory scopes, SignInThrottle throttle, DirectoryChangeNotifier notifier, RouteAccessSessions sessions, TimeProvider time,
-    ILogger<IdentityRouteAccess> logger) : BackgroundService, IRouteAccessDirectory, IRouteSignIn, IOpenRoutes
+    ILogger<IdentityRouteAccess> logger) : BackgroundService, IRouteAccessDirectory, IRouteSignIn, IOpenRoutes, IRouteSignInLog
 {
+    /// <summary>How the users of identity providers are shown under Open routes (in memory: after a restart, their id).</summary>
+    private readonly ConcurrentDictionary<string, string> _externalNames = new(StringComparer.Ordinal);
+
+    public async Task RecordAsync(HttpContext context, RouteAccessPolicy policy, FASoft.Waf.Engine.Tokens.SignedInUser user, bool allowed)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        ArgumentNullException.ThrowIfNull(user);
+        var userId = RouteAccessPolicy.ExternalUserPrefix(policy.Provider!) + user.Subject;
+        var name = $"{user.Display} ({policy.Provider})";
+        if (allowed)
+        {
+            if (_externalNames.Count >= RouteAccessSessions.MaxSessions)
+            {
+                _externalNames.Clear();
+            }
+
+            _externalNames[userId] = name;
+        }
+
+        await using var scope = scopes.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<SignInHistory>().RecordExternalAsync(context, allowed, userId, name, policy.RouteName).ConfigureAwait(false);
+    }
+
     /// <summary>How often the picture is rebuilt even without a notice.</summary>
     public static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(2);
 
@@ -74,7 +97,8 @@ internal sealed partial class IdentityRouteAccess(
 
     private OpenRoute Named(RouteAccessSessionInfo session) => new(
         session.Id, session.Route, session.UserId,
-        _users is { } users && users.TryGetValue(session.UserId, out var user) ? user.UserName : session.UserId,
+        _users is { } users && users.TryGetValue(session.UserId, out var user) ? user.UserName
+            : _externalNames.TryGetValue(session.UserId, out var external) ? external : session.UserId,
         session.SignedIn, session.LastSeen, session.EndsAt);
 
     // ---- The picture ----

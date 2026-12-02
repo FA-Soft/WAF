@@ -637,6 +637,39 @@
               "Enabled": {
                 "type": "boolean"
               },
+              "IdentityProvider": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "Provider": {
+                    "type": "string"
+                  },
+                  "Groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "Roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "EmailDomains": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "SignOutAtProvider": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
               "Users": {
                 "type": "array",
                 "items": {
@@ -1073,6 +1106,12 @@
             "type": "string"
           },
           "DiscoveryUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ClientId": {
             "type": [
               "string",
               "null"

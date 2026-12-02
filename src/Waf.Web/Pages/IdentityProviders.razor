@@ -2,6 +2,8 @@
 @inject IGatewayConfigurationService Configurations
 @inject IIdentityProviders Providers
 @inject NavigationManager Navigation
+@inject IdentityProviderSecretStore Secrets
+@inject AuditLogStore Audit
 
 <PageTitle>@T("Identity providers") · @ProductInfo.Name</PageTitle>
 
@@ -60,6 +62,10 @@
                                     @if (!string.IsNullOrEmpty(provider.Description))
                                     {
                                         <br /><span class="muted">@provider.Description</span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(provider.ClientId))
+                                    {
+                                        <br /><span class="muted">@T("Client ID {0}", provider.ClientId) · @(_hints.TryGetValue(provider.Name, out var hint) ? (hint.Length > 0 ? T("client secret …{0}", hint) : T("client secret set")) : T("no client secret"))</span>
                                     }
                                 </th>
                                 <td>@(state?.Keys.ToString("N0", CultureInfo.CurrentCulture) ?? "0")</td>
@@ -121,6 +127,27 @@
                 <input type="url" id="discovery" name="discovery" value="@_form.DiscoveryUrl" maxlength="@IdentityProvider.MaxUrlLength" autocomplete="off" placeholder="https://" aria-describedby="discovery-help" />
                 <p class="field-help" id="discovery-help">@T("Only when it is not at the issuer followed by /.well-known/openid-configuration.")</p>
             </div>
+            <fieldset>
+                <legend>@T("Sign-in of websites") <span class="optional">@T("(optional)")</span></legend>
+                <p class="field-help">@T("Only for routes whose visitors sign in through this provider. Register the gateway as a web application at the provider, with the redirect URI https://<host name>/.waf/access/callback for every host name of those routes.")</p>
+                <div class="field">
+                    <label for="clientId">@T("Client ID")</label>
+                    <input type="text" id="clientId" name="clientId" value="@_form.ClientId" maxlength="200" autocomplete="off" spellcheck="false" aria-describedby="clientId-help" />
+                    <p class="field-help" id="clientId-help">@T("The application (client) ID of the gateway's app registration.")</p>
+                </div>
+                <div class="field">
+                    <label for="clientSecret">@T("Client secret")</label>
+                    <input type="password" id="clientSecret" name="clientSecret" maxlength="@IdentityProviderSecretStore.MaxSecretLength" autocomplete="new-password" aria-describedby="clientSecret-help" />
+                    <p class="field-help" id="clientSecret-help">@T("Stored encrypted on this gateway, never in the configuration or an export. Empty: keep the one that is set.")</p>
+                </div>
+                @if (_original is not null && _hints.ContainsKey(_original))
+                {
+                    <div class="field checkbox-field">
+                        <input type="checkbox" id="removeSecret" name="removeSecret" value="true" />
+                        <label for="removeSecret">@T("Remove the client secret")</label>
+                    </div>
+                }
+            </fieldset>
             <div class="field">
                 <label for="description">@T("Description") <span class="optional">@T("(optional)")</span></label>
                 <input type="text" id="description" name="description" value="@_form.Description" maxlength="500" autocomplete="off" />
@@ -149,6 +176,10 @@
                         {
                             <li>@T("Sign-in page: {0}", signIn)</li>
                         }
+                        @if (test.SignOutAddress is { } signOut)
+                        {
+                            <li>@T("Sign-out page: {0}", signOut)</li>
+                        }
                     </ul>
                 }
                 else
@@ -175,15 +206,17 @@
     private IdentityProvider _form = new();
     private string? _original;
     private IdentityProviderTest? _test;
+    private IReadOnlyDictionary<string, string> _hints = new Dictionary<string, string>();
 
     protected override async Task OnInitializedAsync()
     {
         _active = await Configurations.GetActiveAsync(CancellationToken.None);
+        _hints = await Secrets.HintsAsync(CancellationToken.None);
         if (HttpContext?.Request.HasFormContentType != true && Edit is { Length: > 0 } edit
             && _active?.Configuration.IdentityProviders.FirstOrDefault(p => string.Equals(p.Name, edit, StringComparison.OrdinalIgnoreCase)) is { } provider)
         {
             _original = provider.Name;
-            _form = new IdentityProvider { Name = provider.Name, Issuer = provider.Issuer, DiscoveryUrl = provider.DiscoveryUrl, Description = provider.Description };
+            _form = new IdentityProvider { Name = provider.Name, Issuer = provider.Issuer, DiscoveryUrl = provider.DiscoveryUrl, Description = provider.Description, ClientId = provider.ClientId };
         }
     }
 
@@ -204,7 +237,14 @@
             Issuer = Form("issuer"),
             DiscoveryUrl = Optional(Form("discovery")),
             Description = Optional(Form("description")),
+            ClientId = Optional(Form("clientId")),
         };
+        var secret = HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form["clientSecret"].ToString() : string.Empty;
+        if (secret.Length > IdentityProviderSecretStore.MaxSecretLength)
+        {
+            _errors = [Text.N("The client secret is too long.")];
+            return;
+        }
 
         if (Form("action") == "test")
         {
@@ -229,6 +269,7 @@
                     return Text.F("Added identity provider '{0}'.", provider.Name);
                 }
 
+                // An unchanged provider is saved as it is: only its secret may have changed.
                 configuration.IdentityProviders[configuration.IdentityProviders.IndexOf(existing)] = provider;
                 if (!string.Equals(existing.Name, provider.Name, StringComparison.Ordinal))
                 {
@@ -243,6 +284,20 @@
                 return Text.F("Changed identity provider '{0}'.", provider.Name);
             }) is { } saved)
         {
+            var actor = AdminActor.From(HttpContext);
+            if (original is not null && !string.Equals(original, provider.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                await Secrets.RenameAsync(original, provider.Name, CancellationToken.None);
+            }
+
+            if (secret.Length > 0 || Form("removeSecret") == "true")
+            {
+                await Secrets.SetAsync(provider.Name, secret.Length > 0 ? secret : string.Empty, actor.UserName, CancellationToken.None);
+                await Audit.RecordAsync(AuditCategory.Configuration, "identityprovider.secret", actor,
+                    secret.Length > 0 ? $"Client secret of identity provider '{provider.Name}' set." : $"Client secret of identity provider '{provider.Name}' removed.",
+                    null, CancellationToken.None);
+            }
+
             // Read the keys now, so routes can use the provider at once; a failure is shown on the page.
             var error = await Providers.RefreshAsync(provider.Name, AdminActor.From(HttpContext), CancellationToken.None);
             Navigation.NavigateTo($"identity-providers?saved={Uri.EscapeDataString(error ?? saved)}");

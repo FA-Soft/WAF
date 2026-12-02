@@ -390,11 +390,19 @@ public static class GatewayConfigurationValidator
             }
         }
 
+        var clients = configuration.IdentityProviders.Where(p => !string.IsNullOrEmpty(p.Name))
+            .GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => !string.IsNullOrEmpty(g.First().ClientId), StringComparer.OrdinalIgnoreCase);
         foreach (var route in configuration.Routes)
         {
             if (route.Token is { } token)
             {
                 errors.AddRange(token.Validate($"Route '{route.Name}'", names));
+            }
+
+            if (route.Access?.IdentityProvider is { } signIn)
+            {
+                errors.AddRange(signIn.Validate($"Route '{route.Name}'", clients));
             }
         }
     }

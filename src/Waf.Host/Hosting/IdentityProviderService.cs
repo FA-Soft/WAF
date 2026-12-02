@@ -32,12 +32,13 @@ public sealed class IdentityProviderHttp(HttpMessageHandler? handler = null)
 /// </summary>
 internal sealed partial class IdentityProviderService(
     IdentityProviderKeyStore cache,
+    IdentityProviderSecretStore secrets,
     IdentityProviderKeys keys,
     GatewayConfigurationService configurations,
     AuditLogStore audit,
     IdentityProviderHttp http,
     TimeProvider time,
-    ILogger<IdentityProviderService> logger) : BackgroundService, IIdentityProviders
+    ILogger<IdentityProviderService> logger) : BackgroundService, IIdentityProviders, FASoft.Waf.Proxy.IIdentityProviderClient
 {
     /// <summary>Largest discovery document or key set read.</summary>
     public const int MaxDocumentBytes = 1024 * 1024;
@@ -55,10 +56,87 @@ internal sealed partial class IdentityProviderService(
     private readonly Channel<string?> _signals = Channel.CreateBounded<string?>(new BoundedChannelOptions(64) { FullMode = BoundedChannelFullMode.DropWrite });
     private volatile IReadOnlyList<IdentityProviderStatus> _status = [];
 
+    /// <summary>The providers of the running configuration, for the sign-in of websites (read without waiting).</summary>
+    private volatile Dictionary<string, IdentityProvider> _providers = new(StringComparer.OrdinalIgnoreCase);
+
     public IReadOnlyList<IdentityProviderStatus> Status => _status;
 
-    private async Task<IReadOnlyList<IdentityProvider>> ProvidersAsync(CancellationToken cancellationToken) =>
-        (await configurations.GetActiveAsync(cancellationToken).ConfigureAwait(false))?.Configuration.IdentityProviders.ToList() ?? [];
+    private async Task<IReadOnlyList<IdentityProvider>> ProvidersAsync(CancellationToken cancellationToken)
+    {
+        var providers = (await configurations.GetActiveAsync(cancellationToken).ConfigureAwait(false))?.Configuration.IdentityProviders.ToList() ?? [];
+        _providers = providers.Where(p => !string.IsNullOrEmpty(p.Name)).GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        return providers;
+    }
+
+    // ---- The sign-in of websites (step 80.2) ----
+
+    public FASoft.Waf.Proxy.OidcClient? Find(string provider) =>
+        _providers.TryGetValue(provider, out var configured) && configured.ClientId is { Length: > 0 } clientId
+        && keys.Find(provider) is { } read && read.DiscoveryAddress == configured.DiscoveryAddress
+        && read.AuthorizationEndpoint is not null && read.TokenEndpoint is not null
+            ? new FASoft.Waf.Proxy.OidcClient(configured.Name, clientId, read)
+            : null;
+
+    public void RequestRefresh(string provider) => keys.RequestRefresh(provider);
+
+    public async Task<string> RedeemCodeAsync(string provider, string code, string redirectUri, string codeVerifier, CancellationToken cancellationToken)
+    {
+        if (Find(provider) is not { } client)
+        {
+            throw new InvalidDataException($"Identity provider '{provider}' has no client ID, or its sign-in addresses were not read.");
+        }
+
+        if (string.IsNullOrEmpty(code) || code.Length > 4096)
+        {
+            throw new InvalidDataException("The provider sent no usable sign-in code.");
+        }
+
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["code"] = code,
+            ["redirect_uri"] = redirectUri,
+            ["client_id"] = client.ClientId,
+            ["code_verifier"] = codeVerifier,
+        };
+        if (await secrets.GetAsync(client.Provider, cancellationToken).ConfigureAwait(false) is { Length: > 0 } secret)
+        {
+            form["client_secret"] = secret;
+        }
+
+        try
+        {
+            using var httpClient = http.CreateClient();
+            using var content = new FormUrlEncodedContent(form);
+            using var response = await httpClient.PostAsync(new Uri(client.Keys.TokenEndpoint!), content, cancellationToken).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            if (body.Length > MaxDocumentBytes)
+            {
+                throw new InvalidDataException("The provider's answer is larger than 1 MB.");
+            }
+
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+            string? Text(string name) => root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+            if (!response.IsSuccessStatusCode || Text("id_token") is not { Length: > 0 } idToken)
+            {
+                var error = Text("error") ?? $"{(int)response.StatusCode} {response.ReasonPhrase}";
+                var description = Text("error_description") is { } d ? " " + new string([.. d.Where(c => !char.IsControl(c)).Take(300)]) : string.Empty;
+                throw new InvalidDataException($"The provider did not give an ID token for the code: {error}.{description}");
+            }
+
+            return idToken;
+        }
+        catch (JsonException)
+        {
+            throw new InvalidDataException("The provider's answer to the code is not JSON.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException || ex is TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            throw new InvalidDataException("The provider's token endpoint did not answer: " + Describe(ex));
+        }
+    }
 
     /// <summary>Loads the keys kept in <c>config.db</c> (at start, before the engine serves traffic).</summary>
     public async Task LoadAsync(CancellationToken cancellationToken)
@@ -76,7 +154,8 @@ internal sealed partial class IdentityProviderService(
                     try
                     {
                         var document = ReadDiscovery(discovery, provider);
-                        keys.Set(provider.Name, new ProviderKeys(provider.DiscoveryAddress, document.Issuer, IdentityProviderKeys.ParseKeys(set), new DateTimeOffset(fetched, TimeSpan.Zero)));
+                        keys.Set(provider.Name, new ProviderKeys(provider.DiscoveryAddress, document.Issuer, IdentityProviderKeys.ParseKeys(set), new DateTimeOffset(fetched, TimeSpan.Zero),
+                            document.SignInAddress, document.TokenAddress, document.SignOutAddress));
                     }
                     catch (InvalidDataException ex)
                     {
@@ -106,7 +185,7 @@ internal sealed partial class IdentityProviderService(
             var read = await ReadAsync(provider, cancellationToken).ConfigureAwait(false);
             return new IdentityProviderTest(null, read.Document.Issuer, read.Document.KeysAddress,
                 [.. read.Keys.Select(k => $"{(string.IsNullOrEmpty(k.KeyId) ? "(no key id)" : k.KeyId)} ({(k as JsonWebKey)?.Kty})")],
-                read.Document.SignInAddress);
+                read.Document.SignInAddress, read.Document.SignOutAddress);
         }
         catch (Exception ex) when (IsReadFailure(ex, cancellationToken))
         {
@@ -174,6 +253,8 @@ internal sealed partial class IdentityProviderService(
                 await cache.RemoveExceptAsync(names, cancellationToken).ConfigureAwait(false);
             }
 
+            await secrets.RemoveExceptAsync(names, cancellationToken).ConfigureAwait(false);
+
             UpdateStatus(providers, await cache.GetAllAsync(cancellationToken).ConfigureAwait(false));
         }
         finally
@@ -189,7 +270,8 @@ internal sealed partial class IdentityProviderService(
         try
         {
             var read = await ReadAsync(provider, cancellationToken).ConfigureAwait(false);
-            keys.Set(provider.Name, new ProviderKeys(provider.DiscoveryAddress, read.Document.Issuer, read.Keys, now));
+            keys.Set(provider.Name, new ProviderKeys(provider.DiscoveryAddress, read.Document.Issuer, read.Keys, now,
+                read.Document.SignInAddress, read.Document.TokenAddress, read.Document.SignOutAddress));
             await cache.SaveAsync(provider.Name, provider.DiscoveryAddress, read.DiscoveryJson, read.KeysJson, now, cancellationToken).ConfigureAwait(false);
             LogRead(logger, provider.Name, read.Keys.Count);
             return null;
@@ -203,7 +285,7 @@ internal sealed partial class IdentityProviderService(
         }
     }
 
-    private sealed record Discovery(string Issuer, string KeysAddress, string? SignInAddress);
+    private sealed record Discovery(string Issuer, string KeysAddress, string? SignInAddress, string? TokenAddress = null, string? SignOutAddress = null);
 
     private sealed record ReadResult(Discovery Document, string DiscoveryJson, string KeysJson, IReadOnlyList<SecurityKey> Keys);
 
@@ -239,7 +321,8 @@ internal sealed partial class IdentityProviderService(
                 throw new InvalidDataException("The discovery document has no https:// address of the signing keys (jwks_uri).");
             }
 
-            return new Discovery(issuer, keysAddress!, Text("authorization_endpoint"));
+            string? Address(string name) => Text(name) is { } address && IdentityProvider.IsAllowedAddress(address) ? address : null;
+            return new Discovery(issuer, keysAddress!, Address("authorization_endpoint"), Address("token_endpoint"), Address("end_session_endpoint"));
         }
         catch (JsonException)
         {

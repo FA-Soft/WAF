@@ -2622,4 +2622,35 @@
   <data name="The token requirement is saved." xml:space="preserve"><value>The token requirement is saved.</value></data>
   <data name="The token requirement is removed." xml:space="preserve"><value>The token requirement is removed.</value></data>
   <data name="One per line, e.g. User-Agent: curl/8.4. Every header is inspected, cookies one by one. For a route that requires a token, paste it as Authorization: Bearer followed by the token; it is not stored or logged." xml:space="preserve"><value>One per line, e.g. User-Agent: curl/8.4. Every header is inspected, cookies one by one. For a route that requires a token, paste it as Authorization: Bearer followed by the token; it is not stored or logged.</value></data>
+  <data name="every user of identity provider {0}" xml:space="preserve"><value>every user of identity provider {0}</value></data>
+  <data name="users of identity provider {0} in {1}" xml:space="preserve"><value>users of identity provider {0} in {1}</value></data>
+  <data name="group {0}" xml:space="preserve"><value>group {0}</value></data>
+  <data name="role {0}" xml:space="preserve"><value>role {0}</value></data>
+  <data name="Client ID {0}" xml:space="preserve"><value>Client ID {0}</value></data>
+  <data name="client secret …{0}" xml:space="preserve"><value>client secret …{0}</value></data>
+  <data name="client secret set" xml:space="preserve"><value>client secret set</value></data>
+  <data name="no client secret" xml:space="preserve"><value>no client secret</value></data>
+  <data name="Sign-in of websites" xml:space="preserve"><value>Sign-in of websites</value></data>
+  <data name="Only for routes whose visitors sign in through this provider. Register the gateway as a web application at the provider, with the redirect URI https://&lt;host name&gt;/.waf/access/callback for every host name of those routes." xml:space="preserve"><value>Only for routes whose visitors sign in through this provider. Register the gateway as a web application at the provider, with the redirect URI https://&lt;host name&gt;/.waf/access/callback for every host name of those routes.</value></data>
+  <data name="Client ID" xml:space="preserve"><value>Client ID</value></data>
+  <data name="The application (client) ID of the gateway's app registration." xml:space="preserve"><value>The application (client) ID of the gateway's app registration.</value></data>
+  <data name="Stored encrypted on this gateway, never in the configuration or an export. Empty: keep the one that is set." xml:space="preserve"><value>Stored encrypted on this gateway, never in the configuration or an export. Empty: keep the one that is set.</value></data>
+  <data name="Remove the client secret" xml:space="preserve"><value>Remove the client secret</value></data>
+  <data name="Sign-out page: {0}" xml:space="preserve"><value>Sign-out page: {0}</value></data>
+  <data name="The client secret is too long." xml:space="preserve"><value>The client secret is too long.</value></data>
+  <data name="Who signs in" xml:space="preserve"><value>Who signs in</value></data>
+  <data name="The gateway's users and teams" xml:space="preserve"><value>The gateway's users and teams</value></data>
+  <data name="Users of identity provider {0}" xml:space="preserve"><value>Users of identity provider {0}</value></data>
+  <data name="With an identity provider, visitors sign in there (for example with their company account) and the gateway's users and teams below do not apply." xml:space="preserve"><value>With an identity provider, visitors sign in there (for example with their company account) and the gateway's users and teams below do not apply.</value></data>
+  <data name="Who of the provider's users may enter" xml:space="preserve"><value>Who of the provider's users may enter</value></data>
+  <data name="Leave all three empty to let every user the provider signs in enter. Otherwise a user needs one of the groups, one of the roles or an e-mail address in one of the domains." xml:space="preserve"><value>Leave all three empty to let every user the provider signs in enter. Otherwise a user needs one of the groups, one of the roles or an e-mail address in one of the domains.</value></data>
+  <data name="Groups" xml:space="preserve"><value>Groups</value></data>
+  <data name="One per line: the group's id in the groups claim (Microsoft Entra ID: the group's object ID; add the groups claim to the app registration's tokens)." xml:space="preserve"><value>One per line: the group's id in the groups claim (Microsoft Entra ID: the group's object ID; add the groups claim to the app registration's tokens).</value></data>
+  <data name="App roles" xml:space="preserve"><value>App roles</value></data>
+  <data name="One per line: a role of the roles claim, e.g. Gateway.Users." xml:space="preserve"><value>One per line: a role of the roles claim, e.g. Gateway.Users.</value></data>
+  <data name="E-mail domains" xml:space="preserve"><value>E-mail domains</value></data>
+  <data name="One per line, e.g. contoso.com." xml:space="preserve"><value>One per line, e.g. contoso.com.</value></data>
+  <data name="Signing out also signs out at the provider" xml:space="preserve"><value>Signing out also signs out at the provider</value></data>
+  <data name="Off: signing out ends the access to this route only; the visitor stays signed in at the provider." xml:space="preserve"><value>Off: signing out ends the access to this route only; the visitor stays signed in at the provider.</value></data>
+  <data name="Register this redirect URI at the provider for every host name of the route: https://&lt;host name&gt;/.waf/access/callback" xml:space="preserve"><value>Register this redirect URI at the provider for every host name of the route: https://&lt;host name&gt;/.waf/access/callback</value></data>
 </root>
