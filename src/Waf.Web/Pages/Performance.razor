@@ -339,10 +339,6 @@ else if (_report is { } report)
             @T("Where the traffic comes from")
             <HelpTip Title="@T("Where the traffic comes from")"><p>@T("All requests of the period by the country of their client: all traffic, the good traffic, and the traffic the gateway blocked (rules, attack detection, rate limits, IP block lists). Countries come from client locations or the offline country file; \"Unknown\" are clients whose location was not known at the time, \"Local network\" those from local addresses. Counted per minute and coarser, without the route.")</p><p>@T("Requests logged before their client's location was known get their country afterwards, a few minutes after the lookup.")</p></HelpTip>
         </h2>
-        @if (_query.IsLive)
-        {
-            <p class="muted">@T("The last 5 minutes, updated every second.")</p>
-        }
         @if (report.CountryTraffic.Count == 0 && !_query.IsLive)
         {
             <p class="muted">@T("No requests in this period.")</p>
@@ -382,6 +378,10 @@ else if (_report is { } report)
                     </div>
                 }
             </div>
+            @if (_query.IsLive)
+            {
+                <p class="muted">@T("The last 5 minutes, updated every second.")</p>
+            }
         }
     </section>
 
@@ -412,94 +412,94 @@ else if (_report is { } report)
             }
         </section>
 
-        <section aria-labelledby="sources-heading">
-            <h2 id="sources-heading">@T("Sources of bad traffic")</h2>
-            <nav class="source-levels" aria-label="@T("List the sources by")">
-                <a href="@((_query with { SourcesBy = SourceLevel.Address }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Address ? "page" : null)">@T("Addresses")</a>
-                <a href="@((_query with { SourcesBy = SourceLevel.Network }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Network ? "page" : null)">@T("Networks")</a>
-                @if (History.CountrySource is not null)
-                {
-                    <a href="@((_query with { SourcesBy = SourceLevel.Country }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Country ? "page" : null)">@T("Countries")</a>
-                }
-            </nav>
-            <p class="muted">@(_query.IsLive ? T("The last 5 minutes, updated every second.") : SourceNote)</p>
-            @{
-                var level = _query.SourcesBy == SourceLevel.Country && History.CountrySource is null ? SourceLevel.Address : _query.SourcesBy;
-                var (sourceRows, total) = level switch
-                {
-                    SourceLevel.Network => (report.TopNetworks, report.NetworkTotal),
-                    SourceLevel.Country => (report.TopCountries, report.CountryTotal),
-                    _ => (report.Sources, report.SourceTotal),
-                };
-            }
-            <p class="muted" data-pie-empty hidden="@(sourceRows.Count > 0)">@(_query.IsLive ? T("No bad requests in this period.") : T("No sources in this period (sources are kept per minute and coarser)."))</p>
-            @if (sourceRows.Count > 0 || _query.IsLive)
+        <section aria-labelledby="destinations-heading">
+            <h2 id="destinations-heading">@T("Requested destinations of bad traffic")</h2>
+            <p class="muted" data-pie-empty hidden="@(report.TopDestinations.Count > 0)">@T("No destinations in this period.")</p>
+            @if (report.TopDestinations.Count > 0 || _query.IsLive)
             {
-                <div class="table-scroll" hidden="@(sourceRows.Count == 0)">
-                    <table data-pie data-total="@total" data-live-pie="@(_query.IsLive ? "sources-" + level.ToString().ToLowerInvariant() : null)"
-                           data-block-url="@BlockUrl(LiveSourcePlaceholder)" data-rate-limit-url="@($"rate-limits/new?source={LiveSourcePlaceholder}")">
-                        <thead><tr><th scope="col">@(level switch { SourceLevel.Network => T("Network"), SourceLevel.Country => T("Country"), _ => T("Client IP") })</th><th scope="col">@T("Bad requests")</th><th scope="col">@T("Share")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr></thead>
+                <div class="table-scroll" hidden="@(report.TopDestinations.Count == 0)">
+                    <table class="perf-destinations" data-pie data-total="@report.DestinationTotal" data-live-pie="@(_query.IsLive ? "destinations" : null)">
+                        <thead><tr><th scope="col">@T("Destination")</th><th scope="col">@T("Bad requests")</th><th scope="col">@T("Share")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr></thead>
                         <tbody>
-                            @{ var badTotal = Math.Max(1, total); }
-                            @foreach (var row in sourceRows)
+                            @{ var badRequests = Math.Max(1, report.DestinationTotal); }
+                            @foreach (var destination in report.TopDestinations)
                             {
-                                var logUrl = level switch
-                                {
-                                    SourceLevel.Address => PerformanceText.LogUrl(report.From, report.To, _oldestLogged, null, null, row.Source),
-                                    SourceLevel.Network => PerformanceText.LogUrl(report.From, report.To, _oldestLogged, null, null, null, null, row.Source),
-                                    _ => null,
-                                };
-                                <tr data-count="@row.Count">
-                                    <th scope="row">@if (level == SourceLevel.Country) { @CountryName(row.Source) } else { <code>@row.Source</code> }</th>
-                                    <td>@Number(row.Count, logUrl)</td>
-                                    <td>@(((double)row.Count / badTotal).ToString("P1", CultureInfo.CurrentCulture))</td>
-                                    <td class="source-actions">
-                                        @if (!_query.IsLive)
-                                        {
-                                            <a href="@((level switch { SourceLevel.Network => _query.WithNetwork(row.Source), SourceLevel.Country => _query.WithCountry(row.Source), _ => _query.WithSource(row.Source) }).Url())">@T("Only this")</a>
-                                        }
-                                        @if (level != SourceLevel.Country)
-                                        {
-                                            <a href="@BlockUrl(row.Source)" title="@T("Opens the IP block list with this source added; nothing changes until you save.")">@T("Block")</a>
-                                            <a href="@($"rate-limits/new?source={Uri.EscapeDataString(row.Source)}")" title="@T("Opens a new rate limit for this source; nothing changes until you save.")">@T("Rate limit")</a>
-                                        }
-                                    </td>
+                                <tr data-count="@destination.Count">
+                                    <th scope="row"><code>@destination.Source</code></th>
+                                    <td>@Number(destination.Count, PerformanceText.LogUrl(report.From, report.To, _oldestLogged, null, null, null, destination.Source))</td>
+                                    <td>@(((double)destination.Count / badRequests).ToString("P1", CultureInfo.CurrentCulture))</td>
+                                    <td>@if (!_query.IsLive) { <a href="@_query.WithDestination(destination.Source).Url()">@T("Only this")</a> }</td>
                                 </tr>
                             }
                         </tbody>
                     </table>
                 </div>
-                @if (level == SourceLevel.Country)
-                {
-                    <p class="muted">@T("Countries from {0}, on this machine: no address is sent anywhere. Check that file's license for the attribution it asks for.", History.CountrySource!)</p>
-                }
             }
+            <p class="muted">@(_query.IsLive ? T("The last 5 minutes, updated every second.") : T("Host name and path (without the query string) that bad requests asked for, stored per minute like the sources."))</p>
         </section>
     </div>
 
-    <section aria-labelledby="destinations-heading">
-        <h2 id="destinations-heading">@T("Requested destinations of bad traffic")</h2>
-        <p class="muted">@(_query.IsLive ? T("The last 5 minutes, updated every second.") : T("Host name and path (without the query string) that bad requests asked for, stored per minute like the sources."))</p>
-        <p class="muted" data-pie-empty hidden="@(report.TopDestinations.Count > 0)">@T("No destinations in this period.")</p>
-        @if (report.TopDestinations.Count > 0 || _query.IsLive)
+    <section aria-labelledby="sources-heading">
+        <h2 id="sources-heading">@T("Sources of bad traffic")</h2>
+        <nav class="source-levels" aria-label="@T("List the sources by")">
+            <a href="@((_query with { SourcesBy = SourceLevel.Address }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Address ? "page" : null)">@T("Addresses")</a>
+            <a href="@((_query with { SourcesBy = SourceLevel.Network }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Network ? "page" : null)">@T("Networks")</a>
+            @if (History.CountrySource is not null)
+            {
+                <a href="@((_query with { SourcesBy = SourceLevel.Country }).Url())" data-keep-filters aria-current="@(_query.SourcesBy == SourceLevel.Country ? "page" : null)">@T("Countries")</a>
+            }
+        </nav>
+        @{
+            var level = _query.SourcesBy == SourceLevel.Country && History.CountrySource is null ? SourceLevel.Address : _query.SourcesBy;
+            var (sourceRows, total) = level switch
+            {
+                SourceLevel.Network => (report.TopNetworks, report.NetworkTotal),
+                SourceLevel.Country => (report.TopCountries, report.CountryTotal),
+                _ => (report.Sources, report.SourceTotal),
+            };
+        }
+        <p class="muted" data-pie-empty hidden="@(sourceRows.Count > 0)">@(_query.IsLive ? T("No bad requests in this period.") : T("No sources in this period (sources are kept per minute and coarser)."))</p>
+        @if (sourceRows.Count > 0 || _query.IsLive)
         {
-            <div class="table-scroll" hidden="@(report.TopDestinations.Count == 0)">
-                <table class="perf-destinations" data-pie data-total="@report.DestinationTotal" data-live-pie="@(_query.IsLive ? "destinations" : null)">
-                    <thead><tr><th scope="col">@T("Destination")</th><th scope="col">@T("Bad requests")</th><th scope="col">@T("Share")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr></thead>
+            <div class="table-scroll" hidden="@(sourceRows.Count == 0)">
+                <table data-pie data-total="@total" data-live-pie="@(_query.IsLive ? "sources-" + level.ToString().ToLowerInvariant() : null)"
+                       data-block-url="@BlockUrl(LiveSourcePlaceholder)" data-rate-limit-url="@($"rate-limits/new?source={LiveSourcePlaceholder}")">
+                    <thead><tr><th scope="col">@(level switch { SourceLevel.Network => T("Network"), SourceLevel.Country => T("Country"), _ => T("Client IP") })</th><th scope="col">@T("Bad requests")</th><th scope="col">@T("Share")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr></thead>
                     <tbody>
-                        @{ var badRequests = Math.Max(1, report.DestinationTotal); }
-                        @foreach (var destination in report.TopDestinations)
+                        @{ var badTotal = Math.Max(1, total); }
+                        @foreach (var row in sourceRows)
                         {
-                            <tr data-count="@destination.Count">
-                                <th scope="row"><code>@destination.Source</code></th>
-                                <td>@Number(destination.Count, PerformanceText.LogUrl(report.From, report.To, _oldestLogged, null, null, null, destination.Source))</td>
-                                <td>@(((double)destination.Count / badRequests).ToString("P1", CultureInfo.CurrentCulture))</td>
-                                <td>@if (!_query.IsLive) { <a href="@_query.WithDestination(destination.Source).Url()">@T("Only this")</a> }</td>
+                            var logUrl = level switch
+                            {
+                                SourceLevel.Address => PerformanceText.LogUrl(report.From, report.To, _oldestLogged, null, null, row.Source),
+                                SourceLevel.Network => PerformanceText.LogUrl(report.From, report.To, _oldestLogged, null, null, null, null, row.Source),
+                                _ => null,
+                            };
+                            <tr data-count="@row.Count">
+                                <th scope="row">@if (level == SourceLevel.Country) { @CountryName(row.Source) } else { <code>@row.Source</code> }</th>
+                                <td>@Number(row.Count, logUrl)</td>
+                                <td>@(((double)row.Count / badTotal).ToString("P1", CultureInfo.CurrentCulture))</td>
+                                <td class="source-actions">
+                                    @if (!_query.IsLive)
+                                    {
+                                        <a href="@((level switch { SourceLevel.Network => _query.WithNetwork(row.Source), SourceLevel.Country => _query.WithCountry(row.Source), _ => _query.WithSource(row.Source) }).Url())">@T("Only this")</a>
+                                    }
+                                    @if (level != SourceLevel.Country)
+                                    {
+                                        <a href="@BlockUrl(row.Source)" title="@T("Opens the IP block list with this source added; nothing changes until you save.")">@T("Block")</a>
+                                        <a href="@($"rate-limits/new?source={Uri.EscapeDataString(row.Source)}")" title="@T("Opens a new rate limit for this source; nothing changes until you save.")">@T("Rate limit")</a>
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>
                 </table>
             </div>
+        }
+        <p class="muted">@(_query.IsLive ? T("The last 5 minutes, updated every second.") : SourceNote)</p>
+        @if (level == SourceLevel.Country && (sourceRows.Count > 0 || _query.IsLive))
+        {
+            <p class="muted">@T("Countries from {0}, on this machine: no address is sent anywhere. Check that file's license for the attribution it asks for.", History.CountrySource!)</p>
         }
     </section>
 
