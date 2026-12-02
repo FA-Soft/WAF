@@ -1581,7 +1581,6 @@
   <data name="Which requests" xml:space="preserve"><value>Quelles requêtes</value></data>
   <data name="Who" xml:space="preserve"><value>Qui</value></data>
   <data name="Who changed what, and when: every configuration version, sign-ins and sign-outs, changes to passwords and two-factor sign-in, backups, downloads and log cleanups. Entries are never changed or removed. Times are in UTC." xml:space="preserve"><value>Qui a changé quoi, et quand : chaque version de configuration, connexions et déconnexions, changements de mots de passe et de connexion à deux facteurs, sauvegardes, téléchargements et nettoyages des journaux. Les entrées ne sont jamais modifiées ni supprimées. Les heures sont en UTC.</value></data>
-  <data name="Who has which protected route open: they signed in on it and their access has not ended yet. Close an access, or all of a route, and the next request needs a new sign-in. Closing is in the audit log. A restart of the gateway closes all of them." xml:space="preserve"><value>Qui a quelle route protégée ouverte : ils s'y sont connectés et leur accès n'est pas encore terminé. Fermez un accès, ou tous ceux d'une route, et la requête suivante demande une nouvelle connexion. La fermeture figure dans le journal d'audit. Un redémarrage de la passerelle les ferme tous.</value></data>
   <data name="Who signed in on this route and still has access. Close an access and the next request needs a new sign-in." xml:space="preserve"><value>Qui s'est connecté sur cette route et y a encore accès. Fermez un accès et la requête suivante demande une nouvelle connexion.</value></data>
   <data name="Who still uses the old API?" xml:space="preserve"><value>Qui utilise encore l'ancienne API ?</value></data>
   <data name="Why is it not used?" xml:space="preserve"><value>Pourquoi n'est-elle pas utilisée ?</value></data>
@@ -2152,4 +2151,192 @@
   <data name="Challenged" xml:space="preserve"><value>Vérifié</value></data>
   <data name="Use a difficulty of 8 to 24 bits." xml:space="preserve"><value>Utilisez une difficulté de 8 à 24 bits.</value></data>
   <data name="Use 5 to 1440 minutes." xml:space="preserve"><value>Utilisez 5 à 1440 minutes.</value></data>
+  <data name="Use 2 to 100000 blocked requests." xml:space="preserve"><value>Utilisez 2 à 100000 requêtes bloquées.</value></data>
+  <data name="Use 1 to 1440 minutes." xml:space="preserve"><value>Utilisez 1 à 1440 minutes.</value></data>
+  <data name="Use a first ban of 1 to 10080 minutes." xml:space="preserve"><value>Utilisez un premier bannissement de 1 à 10080 minutes.</value></data>
+  <data name="Use a longest ban of 1 to 720 hours." xml:space="preserve"><value>Utilisez un bannissement maximal de 1 à 720 heures.</value></data>
+  <data name="Use 100 to 1000000 connections in total." xml:space="preserve"><value>Utilisez 100 à 1000000 connexions au total.</value></data>
+  <data name="Use 1 to 1000000 WebSockets." xml:space="preserve"><value>Utilisez 1 à 1000000 WebSockets.</value></data>
+  <data name="Use 2 to 100000 connections per address." xml:space="preserve"><value>Utilisez 2 à 100000 connexions par adresse.</value></data>
+  <data name="Use 1 to 100000 new connections per second." xml:space="preserve"><value>Utilisez 1 à 100000 nouvelles connexions par seconde.</value></data>
+  <data name="Use 2 to 1000000 connections per trusted proxy." xml:space="preserve"><value>Utilisez 2 à 1000000 connexions par proxy de confiance.</value></data>
+  <data name="Use 1 to 1000 HTTP/2 requests at once." xml:space="preserve"><value>Utilisez 1 à 1000 requêtes HTTP/2 simultanées.</value></data>
+  <data name="Use 1 to 300 seconds for the headers." xml:space="preserve"><value>Utilisez 1 à 300 secondes pour les en-têtes.</value></data>
+  <data name="Use 1 to 3600 seconds for an idle connection." xml:space="preserve"><value>Utilisez 1 à 3600 secondes pour une connexion inactive.</value></data>
+  <data name="Use 0 to 1000000 bytes per second." xml:space="preserve"><value>Utilisez 0 à 1000000 octets par seconde.</value></data>
+  <data name="Refused: banned" xml:space="preserve"><value>Refusé : banni</value></data>
+  <data name="Refused: banned address" xml:space="preserve"><value>Refusé : adresse bannie</value></data>
+  <data name="Banned addresses" xml:space="preserve"><value>Adresses bannies</value></data>
+  <data name="An address that keeps getting blocked (by rules, attack detection, rate limits or the browser check) is banned for a while: its requests and connections are refused at once, without inspecting them. Every next ban of the same address lasts twice as long. IPv6 addresses are banned with their /64 network." xml:space="preserve"><value>Une adresse qui se fait bloquer sans cesse (par des règles, la détection d'attaques, des limites ou la vérification du navigateur) est bannie pour un moment : ses requêtes et connexions sont refusées tout de suite, sans être inspectées. Chaque bannissement suivant de la même adresse dure deux fois plus longtemps. Les adresses IPv6 sont bannies avec leur réseau /64.</value></data>
+  <data name="The gateway's own address, trusted proxies, the networks of Allow rules and addresses an administrator signed in from are never banned automatically." xml:space="preserve"><value>L'adresse de la passerelle elle-même, les proxys de confiance, les réseaux des règles Autoriser et les adresses depuis lesquelles un administrateur s'est connecté ne sont jamais bannis automatiquement.</value></data>
+  <data name="Flood protection settings" xml:space="preserve"><value>Paramètres de protection contre l'inondation</value></data>
+  <data name="Automatic bans are off. Switch them on in the flood protection settings; banning by hand works either way." xml:space="preserve"><value>Les bannissements automatiques sont désactivés. Activez-les dans les paramètres de protection contre l'inondation ; le bannissement manuel fonctionne de toute façon.</value></data>
+  <data name="Connections" xml:space="preserve"><value>Connexions</value></data>
+  <data name="{0} from {1} addresses" xml:space="preserve"><value>{0} depuis {1} adresses</value></data>
+  <data name="Refused in the last minute" xml:space="preserve"><value>Refusées dans la dernière minute</value></data>
+  <data name="Refused since the start" xml:space="preserve"><value>Refusées depuis le démarrage</value></data>
+  <data name="{0} over the limit per address, {1} too many new connections per second, {2} banned, {3} over the total limit" xml:space="preserve"><value>{0} au-delà de la limite par adresse, {1} trop de nouvelles connexions par seconde, {2} bannies, {3} au-delà de la limite totale</value></data>
+  <data name="Banned now" xml:space="preserve"><value>Bannies maintenant</value></data>
+  <data name="No address is banned." xml:space="preserve"><value>Aucune adresse n'est bannie.</value></data>
+  <data name="Since" xml:space="preserve"><value>Depuis</value></data>
+  <data name="Time left" xml:space="preserve"><value>Temps restant</value></data>
+  <data name="Ban {0} of this address" xml:space="preserve"><value>Bannissement {0} de cette adresse</value></data>
+  <data name="Unban {0}" xml:space="preserve"><value>Lever le bannissement de {0}</value></data>
+  <data name="Unban" xml:space="preserve"><value>Lever le bannissement</value></data>
+  <data name="Ban an address now" xml:space="preserve"><value>Bannir une adresse maintenant</value></data>
+  <data name="An IPv4 or IPv6 address; an IPv6 address is banned with its /64 network." xml:space="preserve"><value>Une adresse IPv4 ou IPv6 ; une adresse IPv6 est bannie avec son réseau /64.</value></data>
+  <data name="For (minutes)" xml:space="preserve"><value>Pendant (minutes)</value></data>
+  <data name="Ban" xml:space="preserve"><value>Bannir</value></data>
+  <data name="Its requests and connections are refused at once. Banning and unbanning are in the audit log." xml:space="preserve"><value>Ses requêtes et connexions sont refusées tout de suite. Les bannissements et leurs levées figurent dans le journal d'audit.</value></data>
+  <data name="From the command line: &lt;code&gt;wafctl bans list&lt;/code&gt; and &lt;code&gt;wafctl bans remove &amp;lt;address&amp;gt;&lt;/code&gt;." xml:space="preserve"><value>En ligne de commande : &lt;code&gt;wafctl bans list&lt;/code&gt; et &lt;code&gt;wafctl bans remove &amp;lt;adresse&amp;gt;&lt;/code&gt;.</value></data>
+  <data name="{0} h {1} min" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="{0} min" xml:space="preserve"><value>{0} min</value></data>
+  <data name="{0} (by {1})" xml:space="preserve"><value>{0} (par {1})</value></data>
+  <data name="Enter an IPv4 or IPv6 address, e.g. 203.0.113.7." xml:space="preserve"><value>Saisissez une adresse IPv4 ou IPv6, p. ex. 203.0.113.7.</value></data>
+  <data name="{0} is banned." xml:space="preserve"><value>{0} est banni.</value></data>
+  <data name="The ban of {0} is lifted." xml:space="preserve"><value>Le bannissement de {0} est levé.</value></data>
+  <data name="That address is no longer banned." xml:space="preserve"><value>Cette adresse n'est plus bannie.</value></data>
+  <data name="Flood protection" xml:space="preserve"><value>Protection contre l'inondation</value></data>
+  <data name="Limits on the connections of the public ports, and bans of addresses that keep attacking. The admin UI on this machine is never limited by them." xml:space="preserve"><value>Des limites aux connexions des ports publics, et le bannissement des adresses qui attaquent sans cesse. L'interface d'administration sur cette machine n'est jamais limitée par elles.</value></data>
+  <data name="Some connection settings take effect at the next start of the gateway: it still uses the values it started with." xml:space="preserve"><value>Certains paramètres de connexion prennent effet au prochain démarrage de la passerelle : elle utilise encore les valeurs avec lesquelles elle a démarré.</value></data>
+  <data name="Ban addresses that keep attacking" xml:space="preserve"><value>Bannir les adresses qui attaquent sans cesse</value></data>
+  <data name="Blocked requests by rules, attack detection, rate limits and the browser check count." xml:space="preserve"><value>Les requêtes bloquées par des règles, la détection d'attaques, des limites et la vérification du navigateur comptent.</value></data>
+  <data name="Blocked requests" xml:space="preserve"><value>Requêtes bloquées</value></data>
+  <data name="This many blocked requests …" xml:space="preserve"><value>Autant de requêtes bloquées …</value></data>
+  <data name="Within (minutes)" xml:space="preserve"><value>En (minutes)</value></data>
+  <data name="… within this many minutes start a ban." xml:space="preserve"><value>… en autant de minutes déclenchent un bannissement.</value></data>
+  <data name="First ban (minutes)" xml:space="preserve"><value>Premier bannissement (minutes)</value></data>
+  <data name="Every next ban of the same address lasts twice as long." xml:space="preserve"><value>Chaque bannissement suivant de la même adresse dure deux fois plus longtemps.</value></data>
+  <data name="Longest ban (hours)" xml:space="preserve"><value>Bannissement maximal (heures)</value></data>
+  <data name="Bans never last longer than this." xml:space="preserve"><value>Les bannissements ne durent jamais plus longtemps.</value></data>
+  <data name="Connections per address (apply at once)" xml:space="preserve"><value>Connexions par adresse (immédiat)</value></data>
+  <data name="Open connections per address" xml:space="preserve"><value>Connexions ouvertes par adresse</value></data>
+  <data name="IPv6: per /64 network. A browser opens at most a few." xml:space="preserve"><value>IPv6 : par réseau /64. Un navigateur en ouvre tout au plus quelques-unes.</value></data>
+  <data name="New connections per second per address" xml:space="preserve"><value>Nouvelles connexions par seconde par adresse</value></data>
+  <data name="More in one second are refused." xml:space="preserve"><value>Au-delà, dans une même seconde, elles sont refusées.</value></data>
+  <data name="Open connections per trusted proxy" xml:space="preserve"><value>Connexions ouvertes par proxy de confiance</value></data>
+  <data name="A trusted proxy carries the traffic of many visitors, so it gets a higher limit and no limit per second." xml:space="preserve"><value>Un proxy de confiance porte le trafic de nombreux visiteurs : il reçoit donc une limite plus élevée et aucune limite par seconde.</value></data>
+  <data name="Gateway-wide limits" xml:space="preserve"><value>Limites de toute la passerelle</value></data>
+  <data name="Open connections in total" xml:space="preserve"><value>Connexions ouvertes au total</value></data>
+  <data name="All public connections together; applies at once." xml:space="preserve"><value>Toutes les connexions publiques ensemble ; s'applique immédiatement.</value></data>
+  <data name="Open WebSockets in total" xml:space="preserve"><value>WebSockets ouverts au total</value></data>
+  <data name="Applies at once; one more gets 503." xml:space="preserve"><value>S'applique immédiatement ; un de plus reçoit 503.</value></data>
+  <data name="Slow and greedy clients (at the next start)" xml:space="preserve"><value>Clients lents et gourmands (au prochain démarrage)</value></data>
+  <data name="Time for the request headers (seconds)" xml:space="preserve"><value>Délai pour les en-têtes de la requête (secondes)</value></data>
+  <data name="A client that sends its headers more slowly (slowloris) is disconnected." xml:space="preserve"><value>Un client qui envoie ses en-têtes plus lentement (slowloris) est déconnecté.</value></data>
+  <data name="Idle connection kept open (seconds)" xml:space="preserve"><value>Connexion inactive maintenue ouverte (secondes)</value></data>
+  <data name="Between two requests of the same connection." xml:space="preserve"><value>Entre deux requêtes de la même connexion.</value></data>
+  <data name="Slowest request body (bytes per second)" xml:space="preserve"><value>Corps de requête le plus lent (octets par seconde)</value></data>
+  <data name="After 5 seconds, a slower upload is ended. 0: no minimum." xml:space="preserve"><value>Après 5 secondes, un envoi plus lent est interrompu. 0 : pas de minimum.</value></data>
+  <data name="HTTP/2 requests at once per connection" xml:space="preserve"><value>Requêtes HTTP/2 simultanées par connexion</value></data>
+  <data name="A connection that keeps opening and cancelling requests (rapid reset) is closed." xml:space="preserve"><value>Une connexion qui ouvre et annule sans cesse des requêtes (rapid reset) est fermée.</value></data>
+  <data name="Saving creates a new configuration version." xml:space="preserve"><value>L'enregistrement crée une nouvelle version de la configuration.</value></data>
+  <data name="Flood protection settings saved (version {0})." xml:space="preserve"><value>Paramètres de protection contre l'inondation enregistrés (version {0}).</value></data>
+  <data name="{0} blocked requests within {1} minutes" xml:space="preserve"><value>{0} requêtes bloquées en {1} minutes</value></data>
+  <data name="Banned by hand" xml:space="preserve"><value>Banni manuellement</value></data>
+  <data name="This is the gateway's own address." xml:space="preserve"><value>C'est l'adresse de la passerelle elle-même.</value></data>
+  <data name="An administrator signed in from this address." xml:space="preserve"><value>Un administrateur s'est connecté depuis cette adresse.</value></data>
+  <data name="This address is a trusted proxy or allowed by an Allow rule." xml:space="preserve"><value>Cette adresse est un proxy de confiance ou autorisée par une règle Autoriser.</value></data>
+  <data name="Who has which protected route open: they signed in on it and their access has not ended yet. Close an access, or all of a route, and the next request needs a new sign-in. Closing is in the audit log." xml:space="preserve"><value>Qui a quelle route protégée ouverte : ils s'y sont connectés et leur accès n'a pas encore pris fin. Fermez un accès, ou tous ceux d'une route, et la requête suivante demande une nouvelle connexion. La fermeture figure dans le journal d'audit.</value></data>
+  <data name="A restart of the gateway (an update, a reboot) keeps them, unless &quot;Keep sign-ins across restarts&quot; is off: then a restart closes all of them." xml:space="preserve"><value>Un redémarrage de la passerelle (une mise à jour, un redémarrage de la machine) les conserve, sauf si « Conserver les connexions lors d'un redémarrage » est désactivé : un redémarrage les ferme alors toutes.</value></data>
+  <data name="Keep sign-ins across restarts" xml:space="preserve"><value>Conserver les connexions lors d'un redémarrage</value></data>
+  <data name="On: a visitor who signed in stays signed in when the gateway restarts, within the limits they chose. The sessions are kept in identity.db, as a hash of their cookie, never the cookie itself. Off: a restart closes every access, and nothing is kept." xml:space="preserve"><value>Activé : un visiteur connecté le reste quand la passerelle redémarre, dans les limites qu'il a choisies. Les sessions sont conservées dans identity.db, sous forme d'empreinte de leur cookie, jamais le cookie lui-même. Désactivé : un redémarrage ferme chaque accès, et rien n'est conservé.</value></data>
+  <data name="Saved (version {0})." xml:space="preserve"><value>Enregistré (version {0}).</value></data>
+  <data name="Standby of {0}" xml:space="preserve"><value>Secours de {0}</value></data>
+  <data name="Primary, standby {0}" xml:space="preserve"><value>Principal, secours {0}</value></data>
+  <data name="Both gateways act as primary." xml:space="preserve"><value>Les deux passerelles agissent comme principale.</value></data>
+  <data name="Configuration in sync." xml:space="preserve"><value>Configuration synchronisée.</value></data>
+  <data name="{0} versions behind." xml:space="preserve"><value>{0} versions de retard.</value></data>
+  <data name="Configuration not in sync." xml:space="preserve"><value>Configuration non synchronisée.</value></data>
+  <data name="Last contact {0}." xml:space="preserve"><value>Dernier contact {0}.</value></data>
+  <data name="No contact yet." xml:space="preserve"><value>Pas encore de contact.</value></data>
+  <data name="High availability" xml:space="preserve"><value>Haute disponibilité</value></data>
+  <data name="This is the standby of {0}: its configuration comes from there and cannot be changed here." xml:space="preserve"><value>Ceci est la passerelle de secours de {0} : sa configuration vient de là et ne peut pas être modifiée ici.</value></data>
+  <data name="Both gateways of the pair act as primary." xml:space="preserve"><value>Les deux passerelles de la paire agissent comme principale.</value></data>
+  <data name="Two gateways can form a pair: the primary, where you make configuration changes, and a standby that gets every change within seconds and serves traffic exactly the same way. When the primary fails, the network (for example keepalived with a shared address) sends traffic to the standby, and you promote it." xml:space="preserve"><value>Deux passerelles peuvent former une paire : la principale, où vous modifiez la configuration, et une passerelle de secours qui reçoit chaque modification en quelques secondes et traite le trafic exactement de la même façon. Quand la principale tombe en panne, le réseau (par exemple keepalived avec une adresse partagée) envoie le trafic vers celle de secours, et vous la promouvez.</value></data>
+  <data name="The two talk only over their own port with mutual TLS: each accepts only the other's certificate, which they exchanged when you paired them with a one-time code. Open that port between the two machines only." xml:space="preserve"><value>Les deux ne communiquent que par leur propre port avec TLS mutuel : chacune n'accepte que le certificat de l'autre, échangé lors de l'appairage avec un code à usage unique. N'ouvrez ce port qu'entre les deux machines.</value></data>
+  <data name="High availability is switched off on this gateway (&lt;code&gt;Gateway:HighAvailability:Port&lt;/code&gt; is 0)." xml:space="preserve"><value>La haute disponibilité est désactivée sur cette passerelle (&lt;code&gt;Gateway:HighAvailability:Port&lt;/code&gt; vaut 0).</value></data>
+  <data name="This gateway" xml:space="preserve"><value>Cette passerelle</value></data>
+  <data name="Role" xml:space="preserve"><value>Rôle</value></data>
+  <data name="Replication port" xml:space="preserve"><value>Port de réplication</value></data>
+  <data name="Primary" xml:space="preserve"><value>Principale</value></data>
+  <data name="Standby" xml:space="preserve"><value>Secours</value></data>
+  <data name="Last contact" xml:space="preserve"><value>Dernier contact</value></data>
+  <data name="in sync" xml:space="preserve"><value>synchronisée</value></data>
+  <data name="{0} versions behind" xml:space="preserve"><value>{0} versions de retard</value></data>
+  <data name="not in sync" xml:space="preserve"><value>non synchronisée</value></data>
+  <data name="version {0} runs there" xml:space="preserve"><value>la version {0} y tourne</value></data>
+  <data name="Last problem: {0}" xml:space="preserve"><value>Dernier problème : {0}</value></data>
+  <data name="Both gateways act as primary. Make one of them the standby again." xml:space="preserve"><value>Les deux passerelles agissent comme principale. Faites de l'une d'elles à nouveau la passerelle de secours.</value></data>
+  <data name="Make this gateway the primary" xml:space="preserve"><value>Faire de cette passerelle la principale</value></data>
+  <data name="Enter this code on the other gateway (High availability → Join as standby) within 10 minutes, with this gateway's address and port {0}:" xml:space="preserve"><value>Saisissez ce code sur l'autre passerelle (Haute disponibilité → Rejoindre comme secours) dans les 10 minutes, avec l'adresse de cette passerelle et le port {0} :</value></data>
+  <data name="Valid until {0}. It works once." xml:space="preserve"><value>Valable jusqu'à {0}. Utilisable une seule fois.</value></data>
+  <data name="Opens a pairing: you get a one-time code to enter on the gateway that becomes the standby. Its configuration is then replaced by this one's." xml:space="preserve"><value>Ouvre un appairage : vous obtenez un code à usage unique à saisir sur la passerelle qui devient celle de secours. Sa configuration est alors remplacée par celle de celle-ci.</value></data>
+  <data name="Show a pairing code" xml:space="preserve"><value>Afficher un code d'appairage</value></data>
+  <data name="Join as standby" xml:space="preserve"><value>Rejoindre comme secours</value></data>
+  <data name="This gateway becomes the standby of another one: its configuration is replaced by the primary's, and changes are made on the primary from then on." xml:space="preserve"><value>Cette passerelle devient la passerelle de secours d'une autre : sa configuration est remplacée par celle de la principale, et les modifications se font ensuite sur la principale.</value></data>
+  <data name="Address of the primary" xml:space="preserve"><value>Adresse de la principale</value></data>
+  <data name="Its address on the network between the two, with the replication port when it is not 8901." xml:space="preserve"><value>Son adresse sur le réseau entre les deux, avec le port de réplication s'il n'est pas 8901.</value></data>
+  <data name="Pairing code" xml:space="preserve"><value>Code d'appairage</value></data>
+  <data name="Change the pair" xml:space="preserve"><value>Modifier la paire</value></data>
+  <data name="Promote to primary" xml:space="preserve"><value>Promouvoir en principale</value></data>
+  <data name="Become the standby of {0}" xml:space="preserve"><value>Devenir la passerelle de secours de {0}</value></data>
+  <data name="End the pairing" xml:space="preserve"><value>Mettre fin à l'appairage</value></data>
+  <data name="Promote a standby after its primary failed, or with &lt;code&gt;wafctl ha promote&lt;/code&gt; on its machine. Ending the pairing leaves both gateways running on their own with the configuration they have." xml:space="preserve"><value>Promouvez une passerelle de secours après la panne de sa principale, ou avec &lt;code&gt;wafctl ha promote&lt;/code&gt; sur sa machine. Mettre fin à l'appairage laisse les deux passerelles fonctionner seules avec leur configuration actuelle.</value></data>
+  <data name="Not paired" xml:space="preserve"><value>Non appairée</value></data>
+  <data name="Pairing code made." xml:space="preserve"><value>Code d'appairage créé.</value></data>
+  <data name="This gateway is now the standby. The primary's configuration arrives within seconds." xml:space="preserve"><value>Cette passerelle est maintenant celle de secours. La configuration de la principale arrive en quelques secondes.</value></data>
+  <data name="This gateway is now the primary." xml:space="preserve"><value>Cette passerelle est maintenant la principale.</value></data>
+  <data name="This gateway is now the standby." xml:space="preserve"><value>Cette passerelle est maintenant celle de secours.</value></data>
+  <data name="The pairing is ended." xml:space="preserve"><value>L'appairage est terminé.</value></data>
+  <data name="Enter the primary's address, e.g. 10.0.0.5 or 10.0.0.5:8901." xml:space="preserve"><value>Saisissez l'adresse de la principale, p. ex. 10.0.0.5 ou 10.0.0.5:8901.</value></data>
+  <data name="This gateway is already paired. End the pairing first." xml:space="preserve"><value>Cette passerelle est déjà appairée. Mettez d'abord fin à l'appairage.</value></data>
+  <data name="The other gateway has no open pairing. Open one there and enter its code within 10 minutes." xml:space="preserve"><value>L'autre passerelle n'a pas d'appairage ouvert. Ouvrez-en un là-bas et saisissez son code dans les 10 minutes.</value></data>
+  <data name="The other gateway could not be reached: {0}" xml:space="preserve"><value>L'autre passerelle n'a pas pu être jointe : {0}</value></data>
+  <data name="The other gateway did not show a certificate." xml:space="preserve"><value>L'autre passerelle n'a présenté aucun certificat.</value></data>
+  <data name="The pairing code is wrong or has expired." xml:space="preserve"><value>Le code d'appairage est faux ou a expiré.</value></data>
+  <data name="The other gateway could not prove it knows the pairing code. Nothing was changed." xml:space="preserve"><value>L'autre passerelle n'a pas pu prouver qu'elle connaît le code d'appairage. Rien n'a été modifié.</value></data>
+  <data name="This gateway is the standby of {0}: make configuration changes on the primary, or promote this gateway first (High availability page)." xml:space="preserve"><value>Cette passerelle est celle de secours de {0} : modifiez la configuration sur la principale, ou promouvez d'abord cette passerelle (page Haute disponibilité).</value></data>
+  <data name="Both gateways act as primary, and {0} has the newer configuration. Changes are refused here until this gateway is made the standby again (High availability page)." xml:space="preserve"><value>Les deux passerelles agissent comme principale, et {0} a la configuration la plus récente. Les modifications sont refusées ici jusqu'à ce que cette passerelle redevienne celle de secours (page Haute disponibilité).</value></data>
+  <data name="This gateway is a standby: open the pairing on the primary." xml:space="preserve"><value>Cette passerelle est une passerelle de secours : ouvrez l'appairage sur la principale.</value></data>
+  <data name="This gateway is not paired." xml:space="preserve"><value>Cette passerelle n'est pas appairée.</value></data>
+  <data name="The pair has been out of sync or out of contact for {0} minutes." xml:space="preserve"><value>La paire n'est plus synchronisée ou n'a plus de contact depuis {0} minutes.</value></data>
+  <data name="A failover now would run an older configuration." xml:space="preserve"><value>Un basculement maintenant ferait tourner une configuration plus ancienne.</value></data>
+  <data name="Monitoring" xml:space="preserve"><value>Supervision</value></data>
+  <data name="Prometheus, Grafana and other monitoring tools can read the gateway's numbers: requests by outcome and route, blocks by kind, backend response times, certificates, the fail-closed state and more. They never contain client addresses, paths or user names." xml:space="preserve"><value>Prometheus, Grafana et d'autres outils de supervision peuvent lire les chiffres de la passerelle : requêtes par résultat et par route, blocages par type, temps de réponse des backends, certificats, l'état fail-closed et plus. Ils ne contiennent jamais d'adresses de clients, de chemins ni de noms d'utilisateur.</value></data>
+  <data name="A ready Grafana dashboard and alert rules are in the documentation (docs/monitoring)." xml:space="preserve"><value>Un tableau de bord Grafana prêt à l'emploi et des règles d'alerte se trouvent dans la documentation (docs/monitoring).</value></data>
+  <data name="The new token for the metrics port. Copy it now: it is not shown again." xml:space="preserve"><value>Le nouveau jeton du port des métriques. Copiez-le maintenant : il n'est plus affiché.</value></data>
+  <data name="On this machine" xml:space="preserve"><value>Sur cette machine</value></data>
+  <data name="Always on, for a Prometheus on this machine: &lt;code&gt;{0}&lt;/code&gt;. Only on this machine, never through remote access or the public ports." xml:space="preserve"><value>Toujours actif, pour un Prometheus sur cette machine : &lt;code&gt;{0}&lt;/code&gt;. Uniquement sur cette machine, jamais par l'accès à distance ni les ports publics.</value></data>
+  <data name="Prometheus scrape configuration" xml:space="preserve"><value>Configuration de collecte Prometheus</value></data>
+  <data name="Metrics port for other machines" xml:space="preserve"><value>Port des métriques pour d'autres machines</value></data>
+  <data name="0: off. Otherwise a Prometheus on another machine reads http://&lt;this gateway&gt;:&lt;port&gt;/metrics, with the token below. Plain HTTP: use it on a private network." xml:space="preserve"><value>0 : désactivé. Sinon, un Prometheus sur une autre machine lit http://&lt;cette passerelle&gt;:&lt;port&gt;/metrics, avec le jeton ci-dessous. HTTP simple : à utiliser sur un réseau privé.</value></data>
+  <data name="Addresses or ranges of your Prometheus servers, one per line. Empty: any address with the token." xml:space="preserve"><value>Adresses ou plages de vos serveurs Prometheus, une par ligne. Vide : toute adresse avec le jeton.</value></data>
+  <data name="No token yet: the port refuses everyone until you make one." xml:space="preserve"><value>Pas encore de jeton : le port refuse tout le monde jusqu'à ce que vous en créiez un.</value></data>
+  <data name="A token is set; only its fingerprint is stored." xml:space="preserve"><value>Un jeton est défini ; seule son empreinte est conservée.</value></data>
+  <data name="The port is open." xml:space="preserve"><value>Le port est ouvert.</value></data>
+  <data name="Labels" xml:space="preserve"><value>Étiquettes</value></data>
+  <data name="Label attack blocks with the signature id" xml:space="preserve"><value>Étiqueter les blocages d'attaques avec l'id de la signature</value></data>
+  <data name="Shows which signatures block most, at the cost of many more series in Prometheus." xml:space="preserve"><value>Montre quelles signatures bloquent le plus, au prix de beaucoup plus de séries dans Prometheus.</value></data>
+  <data name="OpenTelemetry export (OTLP)" xml:space="preserve"><value>Export OpenTelemetry (OTLP)</value></data>
+  <data name="Endpoint" xml:space="preserve"><value>Point de terminaison</value></data>
+  <data name="Empty: no export. The gateway sends its metrics there; traces are not sent." xml:space="preserve"><value>Vide : pas d'export. La passerelle y envoie ses métriques ; les traces ne sont pas envoyées.</value></data>
+  <data name="Protocol" xml:space="preserve"><value>Protocole</value></data>
+  <data name="Every (seconds)" xml:space="preserve"><value>Toutes les (secondes)</value></data>
+  <data name="name=value, separated by commas, e.g. an API key of your monitoring service. Stored encrypted; leave empty to keep the stored ones." xml:space="preserve"><value>nom=valeur, séparés par des virgules, p. ex. une clé d'API de votre service de supervision. Conservés chiffrés ; laissez vide pour garder ceux enregistrés.</value></data>
+  <data name="Remove the stored headers" xml:space="preserve"><value>Supprimer les en-têtes enregistrés</value></data>
+  <data name="Exporting now." xml:space="preserve"><value>Export en cours.</value></data>
+  <data name="Not exporting." xml:space="preserve"><value>Pas d'export.</value></data>
+  <data name="Changes apply at once and are in the audit log." xml:space="preserve"><value>Les modifications s'appliquent immédiatement et figurent dans le journal d'audit.</value></data>
+  <data name="Make a new token" xml:space="preserve"><value>Créer un nouveau jeton</value></data>
+  <data name="The previous token stops working at once." xml:space="preserve"><value>Le jeton précédent cesse de fonctionner immédiatement.</value></data>
+  <data name="Monitoring settings saved." xml:space="preserve"><value>Paramètres de supervision enregistrés.</value></data>
+  <data name="Use a port from 1 to 65535, or 0 for no port of its own." xml:space="preserve"><value>Utilisez un port de 1 à 65535, ou 0 pour aucun port propre.</value></data>
+  <data name="This port is used by the gateway already: choose another one." xml:space="preserve"><value>Ce port est déjà utilisé par la passerelle : choisissez-en un autre.</value></data>
+  <data name="'{0}' is not an address or range: {1}" xml:space="preserve"><value>'{0}' n'est pas une adresse ou une plage : {1}</value></data>
+  <data name="Enter the OTLP endpoint as an http:// or https:// address, e.g. https://otlp.example.com:4318." xml:space="preserve"><value>Saisissez le point de terminaison OTLP comme une adresse http:// ou https://, p. ex. https://otlp.example.com:4318.</value></data>
+  <data name="Choose gRPC or HTTP for the OTLP export." xml:space="preserve"><value>Choisissez gRPC ou HTTP pour l'export OTLP.</value></data>
+  <data name="Export every 5 to 3600 seconds." xml:space="preserve"><value>Exportez toutes les 5 à 3600 secondes.</value></data>
+  <data name="Write the OTLP headers as name=value, separated by commas." xml:space="preserve"><value>Écrivez les en-têtes OTLP sous la forme nom=valeur, séparés par des virgules.</value></data>
+  <data name="Port {0} could not be opened: {1}" xml:space="preserve"><value>Le port {0} n'a pas pu être ouvert : {1}</value></data>
 </root>

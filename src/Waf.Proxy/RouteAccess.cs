@@ -157,19 +157,46 @@ public enum RouteAccessCheck
 public sealed record RouteAccessSessionInfo(string Id, string Route, string UserId, DateTimeOffset SignedIn, DateTimeOffset LastSeen, DateTimeOffset? EndsAt);
 
 /// <summary>
-/// The sessions of visitors of protected routes, in memory (a restart ends them). A cookie holds only a random token;
-/// everything else, including when the session was last used, is here, so a copy of an old cookie cannot extend a
-/// session beyond its limits.
+/// A session of a protected route as it is kept across a restart (step 73): the hash of its token (never the token),
+/// and everything needed to check it.
+/// </summary>
+/// <param name="Key">SHA-256 of the cookie's token (hex).</param>
+/// <param name="Id">Names the session in the admin UI.</param>
+/// <param name="Route">The route.</param>
+/// <param name="UserId">The user who signed in.</param>
+/// <param name="SecurityStamp">The user's security stamp at signing in: a password or two-factor change ends the session.</param>
+/// <param name="SignedIn">When.</param>
+/// <param name="Idle">The idle limit the visitor chose; null: none.</param>
+/// <param name="MaxOpen">The maximum open time the visitor chose; null: none.</param>
+/// <param name="LastSeen">The last request through it.</param>
+public sealed record RouteSessionState(
+    string Key, string Id, string Route, string UserId, string SecurityStamp, DateTimeOffset SignedIn, TimeSpan? Idle, TimeSpan? MaxOpen, DateTimeOffset LastSeen)
+{
+    /// <summary>True when the idle time or the maximum open time is over at <paramref name="now"/>.</summary>
+    public bool IsExpired(DateTimeOffset now) => (Idle is { } idle && now - LastSeen > idle) || (MaxOpen is { } max && now - SignedIn > max);
+}
+
+/// <summary>
+/// The sessions of visitors of protected routes, in memory: every check is answered from here. A cookie holds only a
+/// random token; everything else, including when the session was last used, is here, so a copy of an old cookie cannot
+/// extend a session beyond its limits. With <see cref="TrackChanges"/> the host keeps a copy across restarts (step 73):
+/// it takes the changes in the background (<see cref="TakeChanges"/>) and restores them at start (<see cref="Restore"/>).
 /// </summary>
 public sealed class RouteAccessSessions(TimeProvider time)
 {
     /// <summary>At most this many sessions; beyond it the oldest are dropped.</summary>
     public const int MaxSessions = 50_000;
 
-    private sealed class Session(string route, string userId, string stamp, DateTimeOffset signedIn, TimeSpan? idle, TimeSpan? maxOpen)
+    /// <summary>A session's last request is written again at most this often.</summary>
+    public static readonly TimeSpan LastSeenWriteInterval = TimeSpan.FromSeconds(30);
+
+    private sealed class Session(string route, string userId, string stamp, DateTimeOffset signedIn, TimeSpan? idle, TimeSpan? maxOpen, string? id = null)
     {
         /// <summary>Names the session in the admin UI (to close it); not the token, and nothing a cookie can be made from.</summary>
-        public string Id { get; } = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12));
+        public string Id { get; } = id ?? Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12));
+
+        /// <summary>The last request as kept; null while the session was never written.</summary>
+        public DateTimeOffset? WrittenLastSeen { get; set; }
 
         public TimeSpan? Idle { get; } = idle;
 
@@ -187,7 +214,143 @@ public sealed class RouteAccessSessions(TimeProvider time)
     }
 
     private readonly ConcurrentDictionary<string, Session> _sessions = new(StringComparer.Ordinal);
+    private readonly ConcurrentQueue<string> _removed = new();
     private DateTimeOffset _pruned = DateTimeOffset.MinValue;
+    private volatile bool _trackChanges;
+
+    /// <summary>
+    /// Whether removed sessions are remembered for <see cref="TakeChanges"/> (the host keeps sessions across restarts).
+    /// Off: nothing is remembered.
+    /// </summary>
+    public bool TrackChanges
+    {
+        get => _trackChanges;
+        set
+        {
+            _trackChanges = value;
+            if (!value)
+            {
+                _removed.Clear();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The sessions that are new or were used at least <see cref="LastSeenWriteInterval"/> after they were last kept, and
+    /// the keys of those that ended since the last call. Taken: the next call only returns newer changes.
+    /// </summary>
+    public (IReadOnlyList<RouteSessionState> Changed, IReadOnlyList<string> Removed) TakeChanges()
+    {
+        var removed = new List<string>();
+        while (_removed.TryDequeue(out var key))
+        {
+            removed.Add(key);
+        }
+
+        var changed = new List<RouteSessionState>();
+        foreach (var (key, session) in _sessions)
+        {
+            var lastSeen = session.LastSeen;
+            if (session.WrittenLastSeen is not { } written || lastSeen - written >= LastSeenWriteInterval)
+            {
+                session.WrittenLastSeen = lastSeen;
+                changed.Add(State(key, session));
+            }
+        }
+
+        return (changed, removed.Distinct(StringComparer.Ordinal).Where(k => !_sessions.ContainsKey(k)).ToList());
+    }
+
+    /// <summary>Every session now (to write them all at shutdown).</summary>
+    public IReadOnlyList<RouteSessionState> Snapshot() => [.. _sessions.Select(s => State(s.Key, s.Value))];
+
+    /// <summary>
+    /// Takes over kept sessions (at start) that are still within their limits; returns how many. The security stamp is
+    /// checked at their next request, as always.
+    /// </summary>
+    public int Restore(IEnumerable<RouteSessionState> sessions)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+        var now = time.GetUtcNow();
+        var restored = 0;
+        foreach (var state in sessions)
+        {
+            if (state.IsExpired(now) || _sessions.Count >= MaxSessions || (state.Idle is null && state.MaxOpen is null))
+            {
+                continue;
+            }
+
+            var session = new Session(state.Route, state.UserId, state.SecurityStamp, state.SignedIn, state.Idle, state.MaxOpen, state.Id)
+            {
+                LastSeen = state.LastSeen,
+                WrittenLastSeen = state.LastSeen,
+            };
+            if (_sessions.TryAdd(state.Key, session))
+            {
+                restored++;
+            }
+        }
+
+        return restored;
+    }
+
+    /// <summary>
+    /// Makes the sessions here those of <paramref name="sessions"/> (the standby of a high-availability pair takes over
+    /// the primary's, step 74): sessions it does not have end, new ones start, and the last request of the others moves
+    /// on. Returns how many were added or ended.
+    /// </summary>
+    public int Synchronize(IReadOnlyCollection<RouteSessionState> sessions)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+        var now = time.GetUtcNow();
+        var wanted = sessions.Where(s => !s.IsExpired(now) && (s.Idle is not null || s.MaxOpen is not null))
+            .GroupBy(s => s.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var changed = 0;
+        foreach (var key in _sessions.Keys)
+        {
+            if (!wanted.ContainsKey(key) && Remove(key))
+            {
+                changed++;
+            }
+        }
+
+        foreach (var (key, state) in wanted)
+        {
+            if (_sessions.TryGetValue(key, out var session))
+            {
+                if (state.LastSeen > session.LastSeen)
+                {
+                    session.LastSeen = state.LastSeen;
+                }
+            }
+            else if (_sessions.Count < MaxSessions && _sessions.TryAdd(key, new Session(
+                state.Route, state.UserId, state.SecurityStamp, state.SignedIn, state.Idle, state.MaxOpen, state.Id) { LastSeen = state.LastSeen }))
+            {
+                changed++;
+            }
+        }
+
+        return changed;
+    }
+
+    private static RouteSessionState State(string key, Session session) =>
+        new(key, session.Id, session.Route, session.UserId, session.Stamp, session.SignedIn, session.Idle, session.MaxOpen, session.LastSeen);
+
+    /// <summary>Removes a session and remembers it for <see cref="TakeChanges"/>.</summary>
+    private bool Remove(string key)
+    {
+        if (!_sessions.TryRemove(key, out _))
+        {
+            return false;
+        }
+
+        if (_trackChanges)
+        {
+            _removed.Enqueue(key);
+        }
+
+        return true;
+    }
 
     /// <summary>The number of open sessions.</summary>
     public int Count => _sessions.Count;
@@ -238,13 +401,13 @@ public sealed class RouteAccessSessions(TimeProvider time)
         var now = time.GetUtcNow();
         if ((session.Idle is { } idle && now - session.LastSeen > idle) || (session.MaxOpen is { } max && now - session.SignedIn > max))
         {
-            _sessions.TryRemove(key, out _);
+            Remove(key);
             return RouteAccessCheck.Expired;
         }
 
         if (!directory.Allows(session.UserId, session.Stamp, policy))
         {
-            _sessions.TryRemove(key, out _);
+            Remove(key);
             return RouteAccessCheck.Refused;
         }
 
@@ -253,7 +416,7 @@ public sealed class RouteAccessSessions(TimeProvider time)
     }
 
     /// <summary>Ends a session (sign-out).</summary>
-    public void End(string token) => _sessions.TryRemove(Key(token), out _);
+    public void End(string token) => Remove(Key(token));
 
     /// <summary>
     /// The open sessions: those whose idle time and maximum open time are not over, by route and then by when they were
@@ -279,7 +442,7 @@ public sealed class RouteAccessSessions(TimeProvider time)
         foreach (var (key, session) in _sessions)
         {
             if (string.Equals(session.Id, id, StringComparison.Ordinal) && (userId is null || session.UserId == userId)
-                && _sessions.TryRemove(key, out _))
+                && Remove(key))
             {
                 return Info(session);
             }
@@ -295,7 +458,7 @@ public sealed class RouteAccessSessions(TimeProvider time)
         var closed = new List<RouteAccessSessionInfo>();
         foreach (var (key, session) in _sessions)
         {
-            if (string.Equals(session.Route, route, StringComparison.Ordinal) && _sessions.TryRemove(key, out _)
+            if (string.Equals(session.Route, route, StringComparison.Ordinal) && Remove(key)
                 && Info(session) is var info && (info.EndsAt is not { } end || end > now))
             {
                 closed.Add(info);
@@ -328,7 +491,7 @@ public sealed class RouteAccessSessions(TimeProvider time)
         {
             if (session.UserId == userId)
             {
-                _sessions.TryRemove(key, out _);
+                Remove(key);
             }
         }
     }
@@ -348,7 +511,7 @@ public sealed class RouteAccessSessions(TimeProvider time)
         {
             if (now - session.SignedIn > maxAge)
             {
-                _sessions.TryRemove(key, out _);
+                Remove(key);
             }
         }
 
@@ -356,7 +519,7 @@ public sealed class RouteAccessSessions(TimeProvider time)
         {
             foreach (var key in _sessions.OrderBy(s => s.Value.LastSeen).Take(_sessions.Count - (MaxSessions * 9 / 10)).Select(s => s.Key).ToList())
             {
-                _sessions.TryRemove(key, out _);
+                Remove(key);
             }
         }
     }

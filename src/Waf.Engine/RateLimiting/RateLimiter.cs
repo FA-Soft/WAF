@@ -25,6 +25,18 @@ public enum RateLimitOutcome
     Challenge,
 }
 
+/// <summary>
+/// One counter of a rate limit, to keep it across a restart or a configuration change (step 73).
+/// </summary>
+/// <param name="Limit">The fingerprint of the limit's definition (<see cref="RateLimiter.Fingerprint"/>): a counter is only
+/// taken over by a limit with the same definition.</param>
+/// <param name="Client">The client network the counter is for (0 for a limit per route).</param>
+/// <param name="Route">The route the counter is for, if the limit counts per route.</param>
+/// <param name="Window">The number of the counter's current window (time divided by the window length).</param>
+/// <param name="Current">Requests in that window.</param>
+/// <param name="Previous">Requests in the window before it.</param>
+public sealed record RateLimitCounterState(string Limit, UInt128 Client, string? Route, long Window, int Current, int Previous);
+
 /// <summary>Result of <see cref="RateLimiter.Check"/>.</summary>
 public sealed record RateLimitDecision(RateLimitOutcome Outcome, string? RuleName, TimeSpan RetryAfter)
 {
@@ -93,6 +105,81 @@ public sealed class RateLimiter
 
     /// <summary>True when at least one limit is enabled.</summary>
     public bool HasLimits => _limits.Length > 0;
+
+    /// <summary>
+    /// A fingerprint of a limit's definition (everything that decides what is counted and how): a counter is only taken
+    /// over by a limit with the same fingerprint, so a changed limit starts with empty counters.
+    /// </summary>
+    public static string Fingerprint(RateLimitRule limit)
+    {
+        ArgumentNullException.ThrowIfNull(limit);
+        var json = System.Text.Json.JsonSerializer.Serialize(
+            new { limit.Name, limit.PermitLimit, limit.WindowSeconds, limit.Key, limit.Routes, limit.Conditions }, GatewayConfigurationJson.Options);
+        return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json)))[..32];
+    }
+
+    /// <summary>Every counter that still holds requests (at most <see cref="Capacity"/>), to keep them (step 73).</summary>
+    public IReadOnlyList<RateLimitCounterState> Export()
+    {
+        var now = _time.GetUtcNow().UtcTicks;
+        var states = new List<RateLimitCounterState>(Volatile.Read(ref _count));
+        foreach (var (key, counter) in _counters)
+        {
+            var index = LimitIndex(key);
+            if (index < 0)
+            {
+                continue;
+            }
+
+            var limit = _limits[index];
+            if (counter.State(now, limit.WindowTicks) is { } state)
+            {
+                states.Add(new RateLimitCounterState(limit.Fingerprint, key.Client, key.Route, state.Window, state.Current, state.Previous));
+            }
+        }
+
+        return states;
+    }
+
+    /// <summary>
+    /// Takes over counters of limits with the same definition (a restart, or a configuration change); counters of
+    /// limits that changed or are gone are ignored. Windows that ended meanwhile age as they would have. Returns the
+    /// number of counters taken over.
+    /// </summary>
+    public int Import(IEnumerable<RateLimitCounterState> states)
+    {
+        ArgumentNullException.ThrowIfNull(states);
+        if (_limits.Length == 0)
+        {
+            return 0;
+        }
+
+        var byFingerprint = new Dictionary<string, CompiledLimit>(StringComparer.Ordinal);
+        foreach (var limit in _limits)
+        {
+            byFingerprint.TryAdd(limit.Fingerprint, limit);
+        }
+
+        var now = _time.GetUtcNow().UtcTicks;
+        var imported = 0;
+        foreach (var state in states)
+        {
+            if (Volatile.Read(ref _count) >= Capacity)
+            {
+                break;
+            }
+
+            if (!byFingerprint.TryGetValue(state.Limit, out var limit) || state.Current < 0 || state.Previous < 0)
+            {
+                continue;
+            }
+
+            GetCounter(new CounterKey(limit.ConfigIndex, state.Client, state.Route), now).Merge(state.Window, state.Current, state.Previous);
+            imported++;
+        }
+
+        return imported;
+    }
 
     /// <summary>Counts the request against every applicable limit and reports whether it is over one.</summary>
     public RateLimitDecision Check(IWafRequest request)
@@ -228,6 +315,7 @@ public sealed class RateLimiter
         {
             ConfigIndex = configIndex;
             Name = rule.Name;
+            Fingerprint = RateLimiter.Fingerprint(rule);
             PermitLimit = rule.PermitLimit;
             WindowTicks = TimeSpan.FromSeconds(rule.WindowSeconds).Ticks;
             DetectionOnly = rule.DetectionOnly || globalDetectionOnly;
@@ -240,6 +328,9 @@ public sealed class RateLimiter
         public int ConfigIndex { get; }
 
         public string Name { get; }
+
+        /// <summary>See <see cref="RateLimiter.Fingerprint"/>.</summary>
+        public string Fingerprint { get; }
 
         public int PermitLimit { get; }
 
@@ -286,7 +377,7 @@ public sealed class RateLimiter
     /// Client identity for counting: the IPv4 address, or the /64 network of an IPv6 address
     /// (one host can use any address in its /64).
     /// </summary>
-    internal static UInt128 ClientNetwork(IPAddress address)
+    public static UInt128 ClientNetwork(IPAddress address)
     {
         var ip = ClientIpResolver.Normalize(address);
         Span<byte> bytes = stackalloc byte[16];
@@ -338,6 +429,39 @@ public sealed class RateLimiter
                 var remaining = windowTicks - (now % windowTicks);
                 retryAfter = TimeSpan.FromSeconds(Math.Max(1, Math.Ceiling(TimeSpan.FromTicks(remaining).TotalSeconds)));
                 return false;
+            }
+        }
+
+        /// <summary>The counter's windows, or null when they hold no requests any more.</summary>
+        public (long Window, int Current, int Previous)? State(long now, long windowTicks)
+        {
+            lock (_lock)
+            {
+                Advance(now, windowTicks);
+                return _current == 0 && _previous == 0 ? null : (_window, _current, _previous);
+            }
+        }
+
+        /// <summary>Adds the requests of a kept counter (its windows are moved on as time went by, the next time it is used).</summary>
+        public void Merge(long window, int current, int previous)
+        {
+            lock (_lock)
+            {
+                if (_window == long.MinValue || window > _window)
+                {
+                    _previous = window == _window + 1 ? Math.Max(previous, _current) : previous;
+                    _current = current;
+                    _window = window;
+                }
+                else if (window == _window)
+                {
+                    _current += current;
+                    _previous = Math.Max(_previous, previous);
+                }
+                else if (window == _window - 1)
+                {
+                    _previous += current;
+                }
             }
         }
 

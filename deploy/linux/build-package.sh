@@ -37,10 +37,13 @@ done
 rm -f "$PACKAGE"/*.pdb "$PACKAGE/appsettings.Development.json" "$PACKAGE/web.config" "$PACKAGE/aspnetcorev2_inprocess.dll"
 
 cp "$REPOSITORY/deploy/linux/install.sh" "$REPOSITORY/deploy/linux/wafgateway.service" "$REPOSITORY/deploy/linux/wafgateway.socket" "$PACKAGE/"
+# High availability (step 74): example keepalived configuration for a pair; not installed (docs/high-availability.md).
+mkdir -p "$PACKAGE/keepalived"
+cp "$REPOSITORY"/deploy/linux/keepalived/* "$PACKAGE/keepalived/"
 # The license and the notices of the third-party components the programs include.
 cp "$REPOSITORY/LICENSE" "$REPOSITORY/THIRD-PARTY-NOTICES.md" "$PACKAGE/"
 printf 'runtime=%s\nversion=%s\n' "$RUNTIME" "${VERSION:-dev}" > "$PACKAGE/PACKAGE"
-chmod 0755 "$PACKAGE/install.sh" "$PACKAGE/WafGateway" "$PACKAGE/wafctl" 2>/dev/null || true
+chmod 0755 "$PACKAGE/install.sh" "$PACKAGE/WafGateway" "$PACKAGE/wafctl" "$PACKAGE"/keepalived/*.sh 2>/dev/null || true
 
 # Owned by root in the archive. A build on Windows cannot record execute permissions; install.sh sets them.
 tar -C "$OUTPUT" --owner=0 --group=0 --numeric-owner -czf "$PACKAGE.tar.gz" "wafgateway-$RUNTIME"

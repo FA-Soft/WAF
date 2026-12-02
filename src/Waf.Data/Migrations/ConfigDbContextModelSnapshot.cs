@@ -15,7 +15,7 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201211918_AddSignaturePacks";
+    public override string LastMigrationId => "20261202111211_AddMonitoringSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -437,6 +437,56 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("MailSettings");
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.MonitoringSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("AllowedNetworks")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("OtlpEndpoint")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("OtlpIntervalSeconds")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("OtlpProtocol")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Port")
+                    .HasColumnType("INTEGER");
+
+                b.Property<byte[]>("ProtectedOtlpHeaders")
+                    .IsRequired()
+                    .HasColumnType("BLOB");
+
+                b.Property<bool>("SignatureIds")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("UpdatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("UpdatedBy")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("MonitoringSettings");
             });
 
         modelBuilder.Entity("FASoft.Waf.Data.StoredCertificate", b =>

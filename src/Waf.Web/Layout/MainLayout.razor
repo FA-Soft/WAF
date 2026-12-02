@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
 @inject NavigationManager Navigation
+@inject IServiceProvider Services
 
 <div class="shell">
     <header class="topbar">
@@ -70,6 +71,7 @@
         <NavLink href="rules">@T("Rules")</NavLink>
         <NavLink href="signatures">@T("Signatures")</NavLink>
         <NavLink href="blocklists">@T("Blocklists")</NavLink>
+        <NavLink href="bans">@T("Banned addresses")</NavLink>
         <NavLink href="rate-limits">@T("Rate limits")</NavLink>
         <NavLink href="certificates">@T("Certificates")</NavLink>
         <NavLink href="library">@T("Templates and presets")</NavLink>
@@ -80,6 +82,8 @@
         <NavLink href="users">@T("Users")</NavLink>
         <NavLink href="teams">@T("Teams")</NavLink>
         <NavLink href="remote-access">@T("Remote access")</NavLink>
+        <NavLink href="high-availability">@T("High availability")</NavLink>
+        <NavLink href="monitoring">@T("Monitoring")</NavLink>
         <NavLink href="locations">@T("Client locations")</NavLink>
         <NavLink href="email">@T("E-mail")</NavLink>
         <NavLink href="ai">@T("AI assistant")</NavLink>
@@ -98,6 +102,20 @@
     </AuthorizeView>
 
     <main id="main" class="content" tabindex="-1">
+        @if ((Services.GetService(typeof(IHighAvailability)) as IHighAvailability)?.Status is { } pair && (pair.Role == FASoft.Waf.Data.HaRole.Standby || pair.SplitBrain))
+        {
+            <div class="alert @(pair.SplitBrain ? "alert-danger" : "alert-info") ha-banner" role="status">
+                @if (pair.Role == FASoft.Waf.Data.HaRole.Standby)
+                {
+                    @T("This is the standby of {0}: its configuration comes from there and cannot be changed here.", pair.Peer?.Name ?? "?")
+                }
+                else
+                {
+                    @T("Both gateways of the pair act as primary.")
+                }
+                <a href="high-availability">@T("High availability")</a>
+            </div>
+        }
         @Body
     </main>
 </div>

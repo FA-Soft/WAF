@@ -17,7 +17,7 @@ low or informational points are accepted and documented.
 | SR-4 | Low | Headers | Admin UI without Permissions-Policy and cross-origin isolation headers | Fixed |
 | SR-5 | Low | Secrets | Data protection keys are not encrypted at rest on Linux | Accepted |
 | SR-6 | Low | Detection | Request bodies are inspected only up to `MaxBodyBytes` | Accepted; on by default and with a refuse option since step 63 |
-| SR-7 | Info | Availability | No gateway-wide connection limit | Accepted |
+| SR-7 | Info | Availability | No gateway-wide connection limit | Fixed in step 72 |
 | SR-8 | Info | Secrets | The first-run setup token is written to the service log | Accepted |
 
 ### SR-1 DNS rebinding against the loopback admin listener (high, fixed)
@@ -85,12 +85,18 @@ event, or at shutdown. The request log (`events.db`) still records every request
   Both settings are documented; switch inspection on for routes that take form or JSON input. Since step 62 the
   limit also applies after decompression, so a compression bomb costs no more than a 64 KB body; multipart bodies
   and bodies with a misleading Content-Type are inspected (see [detection.md](detection.md)).
-- **SR-7 Connections.** The gateway sets no limit on simultaneous connections.
-  - Kestrel's defaults limit what one connection can do: 32 KB of headers, 30 MB per body, 30 s to send the headers,
-    and a minimum body rate of 240 bytes/s against slow clients.
-  - Rate limits apply per client.
+- **SR-7 Connections (fixed in step 72).** Until step 72 the gateway set no limit on simultaneous connections.
+  - Now the public ports limit open connections and new connections per second per client address (IPv6 per /64),
+    all connections together and WebSockets, in Kestrel's connection pipeline before TLS, so a refused connection
+    costs no handshake. A trusted proxy has its own, higher limit. The admin listener is not limited, so it stays
+    reachable during a flood (`FloodProtectionTests`, and the `flood` load test in
+    [performance.md](performance.md#flood-protection)).
+  - Kestrel limits what one connection can do: 32 KB of headers, 30 MB per body, a header timeout against slowloris,
+    a minimum body rate, a maximum of HTTP/2 streams, and its own protection against HTTP/2 rapid reset.
+  - Addresses that keep getting blocked are banned for a while (see "Automatic bans" below).
   - On a Raspberry Pi, `install.sh --memory-max` caps the memory the gateway can take.
-  - Against floods from many addresses, use the network's own protection.
+  - Against floods from very many addresses (a botnet filling the uplink), the network's own protection is still
+    needed: limits per address cannot help there.
 - **SR-8 Setup token in the log.** Until the first admin account exists, the service log shows a one-time token for
   creating it from another machine. Whoever can read the service log (administrators; on Linux the `adm` and
   `systemd-journal` groups) can use it during that window. The token is single-use and becomes invalid once an
@@ -120,7 +126,12 @@ event, or at shutdown. The request log (`events.db`) still records every request
     `HttpOnly`, `SameSite=Lax`, per route and path, never forwarded. The visitor chooses the idle and maximum time at
     signing in, within the fixed ranges (1 to 60 minutes, 1 to 12 hours, at least one; anything else is refused); they
     are stored with the session and checked against the server's own last-seen time, so an old cookie cannot extend a
-    session. Every request is checked against an
+    session. Since step 73 the sessions survive a restart: they are written in the background to `identity.db`
+    (table `RouteSessions`: the SHA-256 of the token, never the token, so the table cannot open a route; route, user id,
+    security stamp, chosen limits, signed-in and last-seen time), restored at start and checked as before, so a password
+    or two-factor change made while the gateway was down still ends them. `identity.db` is readable only by the service
+    account, and is not part of exports or backups. Off with `KeepSignInsAcrossRestarts: false`. Every request is
+    checked against an
     in-memory picture of users and teams (rebuilt before a directory change is answered, and every 2 seconds); the
     security stamp is part of the check. No picture: protected routes 503.
   - Sign-in page: same lockout and per-address throttle as the admin UI, the same message for unknown user, wrong
@@ -223,6 +234,82 @@ event, or at shutdown. The request log (`events.db`) still records every request
   - Linux: a system user without login, `CAP_NET_BIND_SERVICE` as its only capability, `NoNewPrivileges`,
     `ProtectSystem=strict` with only its data folder writable (checked by `deploy/linux/test-install.sh`).
   - Windows: a virtual service account, with the data folder restricted to SYSTEM, Administrators and the service.
+
+## Metrics (step 75)
+
+- **What `/metrics` exposes:** counts and times by outcome, kind, route, rule, limit, list, attack category, cluster,
+  destination and host name; the configuration version; queue lengths. No client address, path, query string, header,
+  cookie or user name is ever a label (`WafMetersTests`, `MonitoringTests` check the output). Rule and route names and
+  the configuration version can tell an attacker something about the setup, so the endpoint is not public:
+  - on the admin listener only (127.0.0.1, with the loopback host check against DNS rebinding); a request for
+    `/metrics` through remote admin access or on the public ports never reaches it (`MonitoringTests`);
+  - on its own port only when switched on: every request needs the bearer token (256 random bits, stored as a
+    SHA-256 hash only, compared in constant time) and an address on the allowlist when there is one. Plain HTTP: the
+    token can be read on the network path, so the port belongs on a private network.
+- **OTLP:** the export goes to the configured endpoint only; its headers (API keys) are encrypted with the Data
+  Protection keys, never shown again, and copied to a high-availability standby re-encrypted, like the other secrets.
+- **Signature ids** as labels are opt-in: they multiply the series (memory in Prometheus), not the gateway's.
+- **Dependency:** `OpenTelemetry.Exporter.Prometheus.AspNetCore` is a prerelease (beta) package of the OpenTelemetry
+  project; it only formats the metrics, it receives no input but the scrape request.
+
+## Replication channel (step 74, parts 1 to 3)
+
+- **Authentication:** each gateway makes its own self-signed certificate (ECDSA P-256), kept in `ha.json` encrypted
+  with its Data Protection keys. Pairing needs a one-time code (16 characters, about 80 bits, valid 10 minutes, usable
+  once) shown on the primary to an administrator. The standby proves it knows the code with an HMAC over the code, its
+  own and the primary's certificate fingerprint; the primary answers with an HMAC in the other direction. A man in the
+  middle without the code cannot produce either, and with the code it would have to present the fingerprints it
+  intercepted, which the other side rejects. A wrong code is logged and changes nothing.
+- **Transport:** mutual TLS 1.2/1.3 on its own port (`Gateway:HighAvailability:Port`, default 8901). The TLS handshake
+  only completes with the paired certificate (or, while a pairing is open, with any certificate, for the pairing
+  endpoint only); every endpoint checks the client certificate again. The port is only open while paired or while a
+  pairing is open (`HighAvailabilityTests`: no certificate and a foreign certificate are refused).
+- **What crosses it:** the active configuration (JSON with its secrets, such as header values of rules) and the audit
+  log (part 1); certificates with their private keys, the ACME account key, password hashes, two-factor keys and
+  recovery codes, and the SMTP password, Microsoft Graph secret and certificate, AI and location API keys (part 2);
+  route sign-in sessions (the hash of the token, never the token, with user id and security stamp), bans, the signed
+  signature pack and the downloaded IP lists (part 3). The standby installs the pack only after verifying its signature
+  with its own trusted keys, as for any pack.
+  The primary decrypts them with its Data Protection keys only to send them over this channel, at the paired standby's
+  request; the standby encrypts them with its own keys before storing them (`HighAvailabilityTests`: the stored bytes
+  differ, the standby serves the certificate and checks the password). Nothing of it is logged. The standby validates
+  and activates the configuration like any change.
+- **Trust:** the standby runs what the primary sends: whoever controls the primary's admin UI controls both. A standby
+  never sends configuration to the primary. In a split brain the older configuration refuses changes, so the pair
+  cannot silently diverge.
+
+## State kept across restarts (step 73)
+
+What the gateway writes so that a restart forgets nothing, all in the data folder (readable only by the service account;
+not in exports or backups), all written in the background and never waited for on the request path:
+
+- **Route sign-in sessions** in `identity.db`, table `RouteSessions`: the SHA-256 of the cookie's token (never the
+  token), the route, user id, the user's security stamp at signing in, the chosen idle and maximum time, signed-in and
+  last-seen time (written at most every 30 seconds per session). Restored at start before the first request, within
+  the visitor's limits; the security stamp is checked at the next request as always. Closing an access, signing out
+  and expiry delete the row. Off with `Settings.KeepSignInsAcrossRestarts: false`, which also deletes the table's rows.
+- **Rate-limit counters** in `ratelimits.bin` (mode 0600 on Linux, written to a new file and moved over the old one):
+  per counter the fingerprint of its limit's definition, the client network or route, the window number and two
+  counts; no addresses in clear text beyond what the counter key is (an IPv4 address or IPv6 /64 as a number). Taken
+  over only by a limit with the same definition. A damaged or foreign file is ignored with a warning; the gateway
+  then starts with empty counters, as before.
+- **Bans** in `bans.db` (step 72).
+
+## Automatic bans (step 72)
+
+- **What counts:** requests refused by a rule, attack detection, a rate limit or a failed browser check, counted per
+  client address (IPv6 per /64) after X-Forwarded-For from trusted proxies is resolved, so one attacker behind a
+  proxy does not ban the proxy. Counters, bans and repeat offenders are kept in memory-bounded tables (at most
+  100,000 each); a ban is one dictionary lookup on the request path.
+- **What cannot be banned automatically:** the loopback address, trusted proxies, the networks of enabled Allow
+  rules, and for a day an address an administrator signed in from; "Ban now" refuses them too, so an administrator
+  cannot lock themselves out of the remote admin UI by a ban. A spoofed address cannot be banned through
+  X-Forwarded-For, because that header is only honoured from trusted proxies.
+- **Abuse of the ban itself:** an attacker can only get its own addresses banned. A ban lasts at most `MaxBanHours`
+  (24 hours by default) and can be lifted from the admin UI or with `wafctl bans remove`.
+- **Logging:** refused connections are counted and summarized once a minute; automatic bans are written to the service
+  log at most 30 a minute (the rest summarized), so a flood cannot flood the log (SR-2). Manual bans and unbans are in
+  the audit log. `bans.db` holds addresses, times and reasons only.
 
 ## Browser check (step 71)
 

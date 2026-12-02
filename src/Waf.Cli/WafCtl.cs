@@ -61,6 +61,14 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
                                             Sign a pack (FA-Soft's release workflow; no data folder needed). The key
                                             can also be given as PEM text in the WAF_SIGNATURE_KEY variable.
 
+        High availability:
+          ha status                         This gateway's role in its pair, and the other gateway.
+          ha promote                        Make this standby the primary (a running gateway applies it within seconds).
+
+        Banned addresses:
+          bans list                         The addresses banned now, with the time left and the reason.
+          bans remove <address>             Lift a ban (a running gateway applies it within seconds).
+
         Other:
           status                            Data folder, active configuration, admin accounts and remote access.
 
@@ -118,6 +126,10 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
             ("status", 1) => StatusAsync,
             ("signatures status", 2) => SignatureStatusAsync,
             ("signatures rollback", 2) => SignatureRollbackAsync,
+            ("bans list", 2) => BansListAsync,
+            ("ha status", 2) => HaStatusAsync,
+            ("ha promote", 2) => HaPromoteAsync,
+            ("bans remove", 3) => (s, ct) => BansRemoveAsync(s, words[2], ct),
             _ => null,
         };
 
@@ -407,6 +419,75 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
             output.WriteLine("* = active");
         }
 
+        return Success;
+    }
+
+    private Task<int> HaStatusAsync(Session session, CancellationToken cancellationToken)
+    {
+        var state = HaState.Read(session.Paths.DataDirectory);
+        output.WriteLine(state.Role switch
+        {
+            HaRole.Primary => $"This gateway is the primary of a pair; its standby is {state.Peer?.Name} ({state.Peer?.Url}).",
+            HaRole.Standby => $"This gateway is the standby of {state.Peer?.Name} ({state.Peer?.Url}).",
+            _ => "This gateway is not paired.",
+        });
+        return Task.FromResult(Success);
+    }
+
+    private async Task<int> HaPromoteAsync(Session session, CancellationToken cancellationToken)
+    {
+        var state = HaState.Read(session.Paths.DataDirectory);
+        if (state.Role != HaRole.Standby)
+        {
+            error.WriteLine(state.Role == HaRole.Primary ? "This gateway is already the primary." : "This gateway is not paired.");
+            return Failed;
+        }
+
+        (state with { Role = HaRole.Primary, PrimarySince = time.GetUtcNow(), PrimaryVersion = null }).Write(session.Paths.DataDirectory);
+        await session.Audit.RecordAsync(AuditCategory.Security, AuditActions.HaPromoted, Actor, "This gateway is now the primary (wafctl).",
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        output.WriteLine($"This gateway is now the primary; {state.Peer?.Name} should be made its standby. A running gateway applies it within seconds.");
+        return Success;
+    }
+
+    private async Task<int> BansListAsync(Session session, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        var bans = await new BanStore(session.Paths).GetActiveAsync(now, cancellationToken).ConfigureAwait(false);
+        if (bans.Count == 0)
+        {
+            output.WriteLine("No address is banned.");
+            return Success;
+        }
+
+        foreach (var ban in bans)
+        {
+            var left = ban.Until - now;
+            var by = ban.By is null ? string.Empty : $", by {ban.By}";
+            output.WriteLine($"{ban.Network,-28} until {Format(ban.Until.UtcDateTime)} ({(int)left.TotalHours} h {left.Minutes:00} min left)  {ban.Reason}{by}");
+        }
+
+        output.WriteLine($"{bans.Count} banned. Lift a ban with: wafctl bans remove <address>");
+        return Success;
+    }
+
+    private async Task<int> BansRemoveAsync(Session session, string address, CancellationToken cancellationToken)
+    {
+        if (!FASoft.Waf.Engine.BanList.TryParseNetwork(address, out var ip))
+        {
+            error.WriteLine($"'{address}' is not an IP address.");
+            return UsageError;
+        }
+
+        var network = FASoft.Waf.Engine.BanList.NetworkOf(ip);
+        if (!await new BanStore(session.Paths).MarkRemovedAsync(network, Actor.UserName, time.GetUtcNow(), cancellationToken).ConfigureAwait(false))
+        {
+            error.WriteLine($"{network} is not banned.");
+            return Failed;
+        }
+
+        await session.Audit.RecordAsync(AuditCategory.Security, "ban.removed", Actor, $"Lifted the ban of {network}.", cancellationToken: cancellationToken).ConfigureAwait(false);
+        output.WriteLine($"The ban of {network} is lifted. A running gateway applies it within seconds.");
         return Success;
     }
 

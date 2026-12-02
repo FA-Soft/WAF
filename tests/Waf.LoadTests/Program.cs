@@ -23,6 +23,12 @@ internal static class Program
             Starts a backend and the gateway (temporary data folder, ports 18080/18900, backend 18500) on this
             machine and measures every scenario directly and through the gateway.
 
+        waf-loadtest flood --gateway <path to WafGateway[.exe|.dll]> [--connections 500] [--slow 100] [--seconds 10]
+                           [--output report.md]
+            Starts a backend and the gateway (as suite does, with a TLS certificate for localhost and a 5-second
+            header timeout) and floods it: many connections from one address, slowloris, HTTP/2 rapid reset.
+            Meanwhile another client and the admin UI are asked once a second.
+
         waf-loadtest backend [--address 127.0.0.1|any] [--port 18500]
             Runs only the backend, until Ctrl+C.
 
@@ -62,6 +68,7 @@ internal static class Program
                 "backend" => await BackendAsync(options, cancel.Token).ConfigureAwait(false),
                 "run" => await RunAsync(options, cancel.Token).ConfigureAwait(false),
                 "serve" => await ServeAsync(options, cancel.Token).ConfigureAwait(false),
+                "flood" => await FloodAsync(options, cancel.Token).ConfigureAwait(false),
                 _ => Fail(Usage),
             };
         }
@@ -160,6 +167,64 @@ internal static class Program
         }
 
         return 0;
+    }
+
+    private static async Task<int> FloodAsync(Options options, CancellationToken cancellationToken)
+    {
+        const int BackendPort = 18500, HttpPort = 18080, AdminPort = 18900;
+        var gatewayFile = options.Required("gateway");
+        var certificates = Path.Combine(Path.GetTempPath(), "waf-loadtest-tls-" + Guid.NewGuid().ToString("N"));
+        var (certificate, key) = FloodScenarios.WriteCertificate(certificates);
+        var settings = new Dictionary<string, string>
+        {
+            ["Gateway__Certificates__0__HostName"] = "localhost",
+            ["Gateway__Certificates__0__Source"] = "File",
+            ["Gateway__Certificates__0__CertificatePath"] = certificate,
+            ["Gateway__Certificates__0__KeyPath"] = key,
+            ["Gateway__Settings__Connections__RequestHeadersTimeoutSeconds"] = FloodScenarios.HeaderTimeoutSeconds.ToString(CultureInfo.InvariantCulture),
+        };
+
+        var results = new List<FloodResult>();
+        try
+        {
+            var backend = await Backend.StartAsync(IPAddress.Loopback, BackendPort).ConfigureAwait(false);
+            await using (backend.ConfigureAwait(false))
+            {
+                var gateway = await GatewayProcess.StartAsync(gatewayFile, HttpPort, AdminPort, BackendPort, inspectBody: true, requestLog: true, cancellationToken, settings)
+                    .ConfigureAwait(false);
+                await using (gateway.ConfigureAwait(false))
+                {
+                    Console.Error.WriteLine("Many connections from one address.");
+                    results.Add(await FloodScenarios.ConnectionsAsync(gateway, options.Int("connections", 500), cancellationToken).ConfigureAwait(false));
+                    await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken).ConfigureAwait(false);
+                    Console.Error.WriteLine("Slowloris.");
+                    results.Add(await FloodScenarios.SlowlorisAsync(gateway, options.Int("slow", 100), cancellationToken).ConfigureAwait(false));
+                    Console.Error.WriteLine("HTTP/2 rapid reset.");
+                    results.Add(await FloodScenarios.RapidResetAsync(gateway, HttpPort + 1, certificate, options.Int("seconds", 10), cancellationToken).ConfigureAwait(false));
+                }
+
+                await backend.StopAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            Directory.Delete(certificates, recursive: true);
+        }
+
+        var report = new StringBuilder();
+        report.AppendLine(FloodScenarios.Header);
+        foreach (var result in results)
+        {
+            report.AppendLine(FloodScenarios.Row(result));
+        }
+
+        Console.WriteLine(report);
+        if (options.Value("output") is { } output)
+        {
+            await File.WriteAllTextAsync(output, report.ToString(), cancellationToken).ConfigureAwait(false);
+        }
+
+        return results.All(r => r.AdminServed.Ok == r.AdminServed.Sent) ? 0 : 1;
     }
 
     private static async Task<int> SuiteAsync(Options options, CancellationToken cancellationToken)

@@ -1581,7 +1581,6 @@
   <data name="Which requests" xml:space="preserve"><value>Which requests</value></data>
   <data name="Who" xml:space="preserve"><value>Who</value></data>
   <data name="Who changed what, and when: every configuration version, sign-ins and sign-outs, changes to passwords and two-factor sign-in, backups, downloads and log cleanups. Entries are never changed or removed. Times are in UTC." xml:space="preserve"><value>Who changed what, and when: every configuration version, sign-ins and sign-outs, changes to passwords and two-factor sign-in, backups, downloads and log cleanups. Entries are never changed or removed. Times are in UTC.</value></data>
-  <data name="Who has which protected route open: they signed in on it and their access has not ended yet. Close an access, or all of a route, and the next request needs a new sign-in. Closing is in the audit log. A restart of the gateway closes all of them." xml:space="preserve"><value>Who has which protected route open: they signed in on it and their access has not ended yet. Close an access, or all of a route, and the next request needs a new sign-in. Closing is in the audit log. A restart of the gateway closes all of them.</value></data>
   <data name="Who signed in on this route and still has access. Close an access and the next request needs a new sign-in." xml:space="preserve"><value>Who signed in on this route and still has access. Close an access and the next request needs a new sign-in.</value></data>
   <data name="Who still uses the old API?" xml:space="preserve"><value>Who still uses the old API?</value></data>
   <data name="Why is it not used?" xml:space="preserve"><value>Why is it not used?</value></data>
@@ -2152,4 +2151,192 @@
   <data name="Challenged" xml:space="preserve"><value>Challenged</value></data>
   <data name="Use a difficulty of 8 to 24 bits." xml:space="preserve"><value>Use a difficulty of 8 to 24 bits.</value></data>
   <data name="Use 5 to 1440 minutes." xml:space="preserve"><value>Use 5 to 1440 minutes.</value></data>
+  <data name="Use 2 to 100000 blocked requests." xml:space="preserve"><value>Use 2 to 100000 blocked requests.</value></data>
+  <data name="Use 1 to 1440 minutes." xml:space="preserve"><value>Use 1 to 1440 minutes.</value></data>
+  <data name="Use a first ban of 1 to 10080 minutes." xml:space="preserve"><value>Use a first ban of 1 to 10080 minutes.</value></data>
+  <data name="Use a longest ban of 1 to 720 hours." xml:space="preserve"><value>Use a longest ban of 1 to 720 hours.</value></data>
+  <data name="Use 100 to 1000000 connections in total." xml:space="preserve"><value>Use 100 to 1000000 connections in total.</value></data>
+  <data name="Use 1 to 1000000 WebSockets." xml:space="preserve"><value>Use 1 to 1000000 WebSockets.</value></data>
+  <data name="Use 2 to 100000 connections per address." xml:space="preserve"><value>Use 2 to 100000 connections per address.</value></data>
+  <data name="Use 1 to 100000 new connections per second." xml:space="preserve"><value>Use 1 to 100000 new connections per second.</value></data>
+  <data name="Use 2 to 1000000 connections per trusted proxy." xml:space="preserve"><value>Use 2 to 1000000 connections per trusted proxy.</value></data>
+  <data name="Use 1 to 1000 HTTP/2 requests at once." xml:space="preserve"><value>Use 1 to 1000 HTTP/2 requests at once.</value></data>
+  <data name="Use 1 to 300 seconds for the headers." xml:space="preserve"><value>Use 1 to 300 seconds for the headers.</value></data>
+  <data name="Use 1 to 3600 seconds for an idle connection." xml:space="preserve"><value>Use 1 to 3600 seconds for an idle connection.</value></data>
+  <data name="Use 0 to 1000000 bytes per second." xml:space="preserve"><value>Use 0 to 1000000 bytes per second.</value></data>
+  <data name="Refused: banned" xml:space="preserve"><value>Refused: banned</value></data>
+  <data name="Refused: banned address" xml:space="preserve"><value>Refused: banned address</value></data>
+  <data name="Banned addresses" xml:space="preserve"><value>Banned addresses</value></data>
+  <data name="An address that keeps getting blocked (by rules, attack detection, rate limits or the browser check) is banned for a while: its requests and connections are refused at once, without inspecting them. Every next ban of the same address lasts twice as long. IPv6 addresses are banned with their /64 network." xml:space="preserve"><value>An address that keeps getting blocked (by rules, attack detection, rate limits or the browser check) is banned for a while: its requests and connections are refused at once, without inspecting them. Every next ban of the same address lasts twice as long. IPv6 addresses are banned with their /64 network.</value></data>
+  <data name="The gateway's own address, trusted proxies, the networks of Allow rules and addresses an administrator signed in from are never banned automatically." xml:space="preserve"><value>The gateway's own address, trusted proxies, the networks of Allow rules and addresses an administrator signed in from are never banned automatically.</value></data>
+  <data name="Flood protection settings" xml:space="preserve"><value>Flood protection settings</value></data>
+  <data name="Automatic bans are off. Switch them on in the flood protection settings; banning by hand works either way." xml:space="preserve"><value>Automatic bans are off. Switch them on in the flood protection settings; banning by hand works either way.</value></data>
+  <data name="Connections" xml:space="preserve"><value>Connections</value></data>
+  <data name="{0} from {1} addresses" xml:space="preserve"><value>{0} from {1} addresses</value></data>
+  <data name="Refused in the last minute" xml:space="preserve"><value>Refused in the last minute</value></data>
+  <data name="Refused since the start" xml:space="preserve"><value>Refused since the start</value></data>
+  <data name="{0} over the limit per address, {1} too many new connections per second, {2} banned, {3} over the total limit" xml:space="preserve"><value>{0} over the limit per address, {1} too many new connections per second, {2} banned, {3} over the total limit</value></data>
+  <data name="Banned now" xml:space="preserve"><value>Banned now</value></data>
+  <data name="No address is banned." xml:space="preserve"><value>No address is banned.</value></data>
+  <data name="Since" xml:space="preserve"><value>Since</value></data>
+  <data name="Time left" xml:space="preserve"><value>Time left</value></data>
+  <data name="Ban {0} of this address" xml:space="preserve"><value>Ban {0} of this address</value></data>
+  <data name="Unban {0}" xml:space="preserve"><value>Unban {0}</value></data>
+  <data name="Unban" xml:space="preserve"><value>Unban</value></data>
+  <data name="Ban an address now" xml:space="preserve"><value>Ban an address now</value></data>
+  <data name="An IPv4 or IPv6 address; an IPv6 address is banned with its /64 network." xml:space="preserve"><value>An IPv4 or IPv6 address; an IPv6 address is banned with its /64 network.</value></data>
+  <data name="For (minutes)" xml:space="preserve"><value>For (minutes)</value></data>
+  <data name="Ban" xml:space="preserve"><value>Ban</value></data>
+  <data name="Its requests and connections are refused at once. Banning and unbanning are in the audit log." xml:space="preserve"><value>Its requests and connections are refused at once. Banning and unbanning are in the audit log.</value></data>
+  <data name="From the command line: &lt;code&gt;wafctl bans list&lt;/code&gt; and &lt;code&gt;wafctl bans remove &amp;lt;address&amp;gt;&lt;/code&gt;." xml:space="preserve"><value>From the command line: &lt;code&gt;wafctl bans list&lt;/code&gt; and &lt;code&gt;wafctl bans remove &amp;lt;address&amp;gt;&lt;/code&gt;.</value></data>
+  <data name="{0} h {1} min" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="{0} min" xml:space="preserve"><value>{0} min</value></data>
+  <data name="{0} (by {1})" xml:space="preserve"><value>{0} (by {1})</value></data>
+  <data name="Enter an IPv4 or IPv6 address, e.g. 203.0.113.7." xml:space="preserve"><value>Enter an IPv4 or IPv6 address, e.g. 203.0.113.7.</value></data>
+  <data name="{0} is banned." xml:space="preserve"><value>{0} is banned.</value></data>
+  <data name="The ban of {0} is lifted." xml:space="preserve"><value>The ban of {0} is lifted.</value></data>
+  <data name="That address is no longer banned." xml:space="preserve"><value>That address is no longer banned.</value></data>
+  <data name="Flood protection" xml:space="preserve"><value>Flood protection</value></data>
+  <data name="Limits on the connections of the public ports, and bans of addresses that keep attacking. The admin UI on this machine is never limited by them." xml:space="preserve"><value>Limits on the connections of the public ports, and bans of addresses that keep attacking. The admin UI on this machine is never limited by them.</value></data>
+  <data name="Some connection settings take effect at the next start of the gateway: it still uses the values it started with." xml:space="preserve"><value>Some connection settings take effect at the next start of the gateway: it still uses the values it started with.</value></data>
+  <data name="Ban addresses that keep attacking" xml:space="preserve"><value>Ban addresses that keep attacking</value></data>
+  <data name="Blocked requests by rules, attack detection, rate limits and the browser check count." xml:space="preserve"><value>Blocked requests by rules, attack detection, rate limits and the browser check count.</value></data>
+  <data name="Blocked requests" xml:space="preserve"><value>Blocked requests</value></data>
+  <data name="This many blocked requests …" xml:space="preserve"><value>This many blocked requests …</value></data>
+  <data name="Within (minutes)" xml:space="preserve"><value>Within (minutes)</value></data>
+  <data name="… within this many minutes start a ban." xml:space="preserve"><value>… within this many minutes start a ban.</value></data>
+  <data name="First ban (minutes)" xml:space="preserve"><value>First ban (minutes)</value></data>
+  <data name="Every next ban of the same address lasts twice as long." xml:space="preserve"><value>Every next ban of the same address lasts twice as long.</value></data>
+  <data name="Longest ban (hours)" xml:space="preserve"><value>Longest ban (hours)</value></data>
+  <data name="Bans never last longer than this." xml:space="preserve"><value>Bans never last longer than this.</value></data>
+  <data name="Connections per address (apply at once)" xml:space="preserve"><value>Connections per address (apply at once)</value></data>
+  <data name="Open connections per address" xml:space="preserve"><value>Open connections per address</value></data>
+  <data name="IPv6: per /64 network. A browser opens at most a few." xml:space="preserve"><value>IPv6: per /64 network. A browser opens at most a few.</value></data>
+  <data name="New connections per second per address" xml:space="preserve"><value>New connections per second per address</value></data>
+  <data name="More in one second are refused." xml:space="preserve"><value>More in one second are refused.</value></data>
+  <data name="Open connections per trusted proxy" xml:space="preserve"><value>Open connections per trusted proxy</value></data>
+  <data name="A trusted proxy carries the traffic of many visitors, so it gets a higher limit and no limit per second." xml:space="preserve"><value>A trusted proxy carries the traffic of many visitors, so it gets a higher limit and no limit per second.</value></data>
+  <data name="Gateway-wide limits" xml:space="preserve"><value>Gateway-wide limits</value></data>
+  <data name="Open connections in total" xml:space="preserve"><value>Open connections in total</value></data>
+  <data name="All public connections together; applies at once." xml:space="preserve"><value>All public connections together; applies at once.</value></data>
+  <data name="Open WebSockets in total" xml:space="preserve"><value>Open WebSockets in total</value></data>
+  <data name="Applies at once; one more gets 503." xml:space="preserve"><value>Applies at once; one more gets 503.</value></data>
+  <data name="Slow and greedy clients (at the next start)" xml:space="preserve"><value>Slow and greedy clients (at the next start)</value></data>
+  <data name="Time for the request headers (seconds)" xml:space="preserve"><value>Time for the request headers (seconds)</value></data>
+  <data name="A client that sends its headers more slowly (slowloris) is disconnected." xml:space="preserve"><value>A client that sends its headers more slowly (slowloris) is disconnected.</value></data>
+  <data name="Idle connection kept open (seconds)" xml:space="preserve"><value>Idle connection kept open (seconds)</value></data>
+  <data name="Between two requests of the same connection." xml:space="preserve"><value>Between two requests of the same connection.</value></data>
+  <data name="Slowest request body (bytes per second)" xml:space="preserve"><value>Slowest request body (bytes per second)</value></data>
+  <data name="After 5 seconds, a slower upload is ended. 0: no minimum." xml:space="preserve"><value>After 5 seconds, a slower upload is ended. 0: no minimum.</value></data>
+  <data name="HTTP/2 requests at once per connection" xml:space="preserve"><value>HTTP/2 requests at once per connection</value></data>
+  <data name="A connection that keeps opening and cancelling requests (rapid reset) is closed." xml:space="preserve"><value>A connection that keeps opening and cancelling requests (rapid reset) is closed.</value></data>
+  <data name="Saving creates a new configuration version." xml:space="preserve"><value>Saving creates a new configuration version.</value></data>
+  <data name="Flood protection settings saved (version {0})." xml:space="preserve"><value>Flood protection settings saved (version {0}).</value></data>
+  <data name="{0} blocked requests within {1} minutes" xml:space="preserve"><value>{0} blocked requests within {1} minutes</value></data>
+  <data name="Banned by hand" xml:space="preserve"><value>Banned by hand</value></data>
+  <data name="This is the gateway's own address." xml:space="preserve"><value>This is the gateway's own address.</value></data>
+  <data name="An administrator signed in from this address." xml:space="preserve"><value>An administrator signed in from this address.</value></data>
+  <data name="This address is a trusted proxy or allowed by an Allow rule." xml:space="preserve"><value>This address is a trusted proxy or allowed by an Allow rule.</value></data>
+  <data name="Who has which protected route open: they signed in on it and their access has not ended yet. Close an access, or all of a route, and the next request needs a new sign-in. Closing is in the audit log." xml:space="preserve"><value>Who has which protected route open: they signed in on it and their access has not ended yet. Close an access, or all of a route, and the next request needs a new sign-in. Closing is in the audit log.</value></data>
+  <data name="A restart of the gateway (an update, a reboot) keeps them, unless &quot;Keep sign-ins across restarts&quot; is off: then a restart closes all of them." xml:space="preserve"><value>A restart of the gateway (an update, a reboot) keeps them, unless "Keep sign-ins across restarts" is off: then a restart closes all of them.</value></data>
+  <data name="Keep sign-ins across restarts" xml:space="preserve"><value>Keep sign-ins across restarts</value></data>
+  <data name="On: a visitor who signed in stays signed in when the gateway restarts, within the limits they chose. The sessions are kept in identity.db, as a hash of their cookie, never the cookie itself. Off: a restart closes every access, and nothing is kept." xml:space="preserve"><value>On: a visitor who signed in stays signed in when the gateway restarts, within the limits they chose. The sessions are kept in identity.db, as a hash of their cookie, never the cookie itself. Off: a restart closes every access, and nothing is kept.</value></data>
+  <data name="Saved (version {0})." xml:space="preserve"><value>Saved (version {0}).</value></data>
+  <data name="Standby of {0}" xml:space="preserve"><value>Standby of {0}</value></data>
+  <data name="Primary, standby {0}" xml:space="preserve"><value>Primary, standby {0}</value></data>
+  <data name="Both gateways act as primary." xml:space="preserve"><value>Both gateways act as primary.</value></data>
+  <data name="Configuration in sync." xml:space="preserve"><value>Configuration in sync.</value></data>
+  <data name="{0} versions behind." xml:space="preserve"><value>{0} versions behind.</value></data>
+  <data name="Configuration not in sync." xml:space="preserve"><value>Configuration not in sync.</value></data>
+  <data name="Last contact {0}." xml:space="preserve"><value>Last contact {0}.</value></data>
+  <data name="No contact yet." xml:space="preserve"><value>No contact yet.</value></data>
+  <data name="High availability" xml:space="preserve"><value>High availability</value></data>
+  <data name="This is the standby of {0}: its configuration comes from there and cannot be changed here." xml:space="preserve"><value>This is the standby of {0}: its configuration comes from there and cannot be changed here.</value></data>
+  <data name="Both gateways of the pair act as primary." xml:space="preserve"><value>Both gateways of the pair act as primary.</value></data>
+  <data name="Two gateways can form a pair: the primary, where you make configuration changes, and a standby that gets every change within seconds and serves traffic exactly the same way. When the primary fails, the network (for example keepalived with a shared address) sends traffic to the standby, and you promote it." xml:space="preserve"><value>Two gateways can form a pair: the primary, where you make configuration changes, and a standby that gets every change within seconds and serves traffic exactly the same way. When the primary fails, the network (for example keepalived with a shared address) sends traffic to the standby, and you promote it.</value></data>
+  <data name="The two talk only over their own port with mutual TLS: each accepts only the other's certificate, which they exchanged when you paired them with a one-time code. Open that port between the two machines only." xml:space="preserve"><value>The two talk only over their own port with mutual TLS: each accepts only the other's certificate, which they exchanged when you paired them with a one-time code. Open that port between the two machines only.</value></data>
+  <data name="High availability is switched off on this gateway (&lt;code&gt;Gateway:HighAvailability:Port&lt;/code&gt; is 0)." xml:space="preserve"><value>High availability is switched off on this gateway (&lt;code&gt;Gateway:HighAvailability:Port&lt;/code&gt; is 0).</value></data>
+  <data name="This gateway" xml:space="preserve"><value>This gateway</value></data>
+  <data name="Role" xml:space="preserve"><value>Role</value></data>
+  <data name="Replication port" xml:space="preserve"><value>Replication port</value></data>
+  <data name="Primary" xml:space="preserve"><value>Primary</value></data>
+  <data name="Standby" xml:space="preserve"><value>Standby</value></data>
+  <data name="Last contact" xml:space="preserve"><value>Last contact</value></data>
+  <data name="in sync" xml:space="preserve"><value>in sync</value></data>
+  <data name="{0} versions behind" xml:space="preserve"><value>{0} versions behind</value></data>
+  <data name="not in sync" xml:space="preserve"><value>not in sync</value></data>
+  <data name="version {0} runs there" xml:space="preserve"><value>version {0} runs there</value></data>
+  <data name="Last problem: {0}" xml:space="preserve"><value>Last problem: {0}</value></data>
+  <data name="Both gateways act as primary. Make one of them the standby again." xml:space="preserve"><value>Both gateways act as primary. Make one of them the standby again.</value></data>
+  <data name="Make this gateway the primary" xml:space="preserve"><value>Make this gateway the primary</value></data>
+  <data name="Enter this code on the other gateway (High availability → Join as standby) within 10 minutes, with this gateway's address and port {0}:" xml:space="preserve"><value>Enter this code on the other gateway (High availability → Join as standby) within 10 minutes, with this gateway's address and port {0}:</value></data>
+  <data name="Valid until {0}. It works once." xml:space="preserve"><value>Valid until {0}. It works once.</value></data>
+  <data name="Opens a pairing: you get a one-time code to enter on the gateway that becomes the standby. Its configuration is then replaced by this one's." xml:space="preserve"><value>Opens a pairing: you get a one-time code to enter on the gateway that becomes the standby. Its configuration is then replaced by this one's.</value></data>
+  <data name="Show a pairing code" xml:space="preserve"><value>Show a pairing code</value></data>
+  <data name="Join as standby" xml:space="preserve"><value>Join as standby</value></data>
+  <data name="This gateway becomes the standby of another one: its configuration is replaced by the primary's, and changes are made on the primary from then on." xml:space="preserve"><value>This gateway becomes the standby of another one: its configuration is replaced by the primary's, and changes are made on the primary from then on.</value></data>
+  <data name="Address of the primary" xml:space="preserve"><value>Address of the primary</value></data>
+  <data name="Its address on the network between the two, with the replication port when it is not 8901." xml:space="preserve"><value>Its address on the network between the two, with the replication port when it is not 8901.</value></data>
+  <data name="Pairing code" xml:space="preserve"><value>Pairing code</value></data>
+  <data name="Change the pair" xml:space="preserve"><value>Change the pair</value></data>
+  <data name="Promote to primary" xml:space="preserve"><value>Promote to primary</value></data>
+  <data name="Become the standby of {0}" xml:space="preserve"><value>Become the standby of {0}</value></data>
+  <data name="End the pairing" xml:space="preserve"><value>End the pairing</value></data>
+  <data name="Promote a standby after its primary failed, or with &lt;code&gt;wafctl ha promote&lt;/code&gt; on its machine. Ending the pairing leaves both gateways running on their own with the configuration they have." xml:space="preserve"><value>Promote a standby after its primary failed, or with &lt;code&gt;wafctl ha promote&lt;/code&gt; on its machine. Ending the pairing leaves both gateways running on their own with the configuration they have.</value></data>
+  <data name="Not paired" xml:space="preserve"><value>Not paired</value></data>
+  <data name="Pairing code made." xml:space="preserve"><value>Pairing code made.</value></data>
+  <data name="This gateway is now the standby. The primary's configuration arrives within seconds." xml:space="preserve"><value>This gateway is now the standby. The primary's configuration arrives within seconds.</value></data>
+  <data name="This gateway is now the primary." xml:space="preserve"><value>This gateway is now the primary.</value></data>
+  <data name="This gateway is now the standby." xml:space="preserve"><value>This gateway is now the standby.</value></data>
+  <data name="The pairing is ended." xml:space="preserve"><value>The pairing is ended.</value></data>
+  <data name="Enter the primary's address, e.g. 10.0.0.5 or 10.0.0.5:8901." xml:space="preserve"><value>Enter the primary's address, e.g. 10.0.0.5 or 10.0.0.5:8901.</value></data>
+  <data name="This gateway is already paired. End the pairing first." xml:space="preserve"><value>This gateway is already paired. End the pairing first.</value></data>
+  <data name="The other gateway has no open pairing. Open one there and enter its code within 10 minutes." xml:space="preserve"><value>The other gateway has no open pairing. Open one there and enter its code within 10 minutes.</value></data>
+  <data name="The other gateway could not be reached: {0}" xml:space="preserve"><value>The other gateway could not be reached: {0}</value></data>
+  <data name="The other gateway did not show a certificate." xml:space="preserve"><value>The other gateway did not show a certificate.</value></data>
+  <data name="The pairing code is wrong or has expired." xml:space="preserve"><value>The pairing code is wrong or has expired.</value></data>
+  <data name="The other gateway could not prove it knows the pairing code. Nothing was changed." xml:space="preserve"><value>The other gateway could not prove it knows the pairing code. Nothing was changed.</value></data>
+  <data name="This gateway is the standby of {0}: make configuration changes on the primary, or promote this gateway first (High availability page)." xml:space="preserve"><value>This gateway is the standby of {0}: make configuration changes on the primary, or promote this gateway first (High availability page).</value></data>
+  <data name="Both gateways act as primary, and {0} has the newer configuration. Changes are refused here until this gateway is made the standby again (High availability page)." xml:space="preserve"><value>Both gateways act as primary, and {0} has the newer configuration. Changes are refused here until this gateway is made the standby again (High availability page).</value></data>
+  <data name="This gateway is a standby: open the pairing on the primary." xml:space="preserve"><value>This gateway is a standby: open the pairing on the primary.</value></data>
+  <data name="This gateway is not paired." xml:space="preserve"><value>This gateway is not paired.</value></data>
+  <data name="The pair has been out of sync or out of contact for {0} minutes." xml:space="preserve"><value>The pair has been out of sync or out of contact for {0} minutes.</value></data>
+  <data name="A failover now would run an older configuration." xml:space="preserve"><value>A failover now would run an older configuration.</value></data>
+  <data name="Monitoring" xml:space="preserve"><value>Monitoring</value></data>
+  <data name="Prometheus, Grafana and other monitoring tools can read the gateway's numbers: requests by outcome and route, blocks by kind, backend response times, certificates, the fail-closed state and more. They never contain client addresses, paths or user names." xml:space="preserve"><value>Prometheus, Grafana and other monitoring tools can read the gateway's numbers: requests by outcome and route, blocks by kind, backend response times, certificates, the fail-closed state and more. They never contain client addresses, paths or user names.</value></data>
+  <data name="A ready Grafana dashboard and alert rules are in the documentation (docs/monitoring)." xml:space="preserve"><value>A ready Grafana dashboard and alert rules are in the documentation (docs/monitoring).</value></data>
+  <data name="The new token for the metrics port. Copy it now: it is not shown again." xml:space="preserve"><value>The new token for the metrics port. Copy it now: it is not shown again.</value></data>
+  <data name="On this machine" xml:space="preserve"><value>On this machine</value></data>
+  <data name="Always on, for a Prometheus on this machine: &lt;code&gt;{0}&lt;/code&gt;. Only on this machine, never through remote access or the public ports." xml:space="preserve"><value>Always on, for a Prometheus on this machine: &lt;code&gt;{0}&lt;/code&gt;. Only on this machine, never through remote access or the public ports.</value></data>
+  <data name="Prometheus scrape configuration" xml:space="preserve"><value>Prometheus scrape configuration</value></data>
+  <data name="Metrics port for other machines" xml:space="preserve"><value>Metrics port for other machines</value></data>
+  <data name="0: off. Otherwise a Prometheus on another machine reads http://&lt;this gateway&gt;:&lt;port&gt;/metrics, with the token below. Plain HTTP: use it on a private network." xml:space="preserve"><value>0: off. Otherwise a Prometheus on another machine reads http://&lt;this gateway&gt;:&lt;port&gt;/metrics, with the token below. Plain HTTP: use it on a private network.</value></data>
+  <data name="Addresses or ranges of your Prometheus servers, one per line. Empty: any address with the token." xml:space="preserve"><value>Addresses or ranges of your Prometheus servers, one per line. Empty: any address with the token.</value></data>
+  <data name="No token yet: the port refuses everyone until you make one." xml:space="preserve"><value>No token yet: the port refuses everyone until you make one.</value></data>
+  <data name="A token is set; only its fingerprint is stored." xml:space="preserve"><value>A token is set; only its fingerprint is stored.</value></data>
+  <data name="The port is open." xml:space="preserve"><value>The port is open.</value></data>
+  <data name="Labels" xml:space="preserve"><value>Labels</value></data>
+  <data name="Label attack blocks with the signature id" xml:space="preserve"><value>Label attack blocks with the signature id</value></data>
+  <data name="Shows which signatures block most, at the cost of many more series in Prometheus." xml:space="preserve"><value>Shows which signatures block most, at the cost of many more series in Prometheus.</value></data>
+  <data name="OpenTelemetry export (OTLP)" xml:space="preserve"><value>OpenTelemetry export (OTLP)</value></data>
+  <data name="Endpoint" xml:space="preserve"><value>Endpoint</value></data>
+  <data name="Empty: no export. The gateway sends its metrics there; traces are not sent." xml:space="preserve"><value>Empty: no export. The gateway sends its metrics there; traces are not sent.</value></data>
+  <data name="Protocol" xml:space="preserve"><value>Protocol</value></data>
+  <data name="Every (seconds)" xml:space="preserve"><value>Every (seconds)</value></data>
+  <data name="name=value, separated by commas, e.g. an API key of your monitoring service. Stored encrypted; leave empty to keep the stored ones." xml:space="preserve"><value>name=value, separated by commas, e.g. an API key of your monitoring service. Stored encrypted; leave empty to keep the stored ones.</value></data>
+  <data name="Remove the stored headers" xml:space="preserve"><value>Remove the stored headers</value></data>
+  <data name="Exporting now." xml:space="preserve"><value>Exporting now.</value></data>
+  <data name="Not exporting." xml:space="preserve"><value>Not exporting.</value></data>
+  <data name="Changes apply at once and are in the audit log." xml:space="preserve"><value>Changes apply at once and are in the audit log.</value></data>
+  <data name="Make a new token" xml:space="preserve"><value>Make a new token</value></data>
+  <data name="The previous token stops working at once." xml:space="preserve"><value>The previous token stops working at once.</value></data>
+  <data name="Monitoring settings saved." xml:space="preserve"><value>Monitoring settings saved.</value></data>
+  <data name="Use a port from 1 to 65535, or 0 for no port of its own." xml:space="preserve"><value>Use a port from 1 to 65535, or 0 for no port of its own.</value></data>
+  <data name="This port is used by the gateway already: choose another one." xml:space="preserve"><value>This port is used by the gateway already: choose another one.</value></data>
+  <data name="'{0}' is not an address or range: {1}" xml:space="preserve"><value>'{0}' is not an address or range: {1}</value></data>
+  <data name="Enter the OTLP endpoint as an http:// or https:// address, e.g. https://otlp.example.com:4318." xml:space="preserve"><value>Enter the OTLP endpoint as an http:// or https:// address, e.g. https://otlp.example.com:4318.</value></data>
+  <data name="Choose gRPC or HTTP for the OTLP export." xml:space="preserve"><value>Choose gRPC or HTTP for the OTLP export.</value></data>
+  <data name="Export every 5 to 3600 seconds." xml:space="preserve"><value>Export every 5 to 3600 seconds.</value></data>
+  <data name="Write the OTLP headers as name=value, separated by commas." xml:space="preserve"><value>Write the OTLP headers as name=value, separated by commas.</value></data>
+  <data name="Port {0} could not be opened: {1}" xml:space="preserve"><value>Port {0} could not be opened: {1}</value></data>
 </root>

@@ -54,6 +54,9 @@ public enum WafEventKind
 
     /// <summary>The client sent a wrong, expired, reused or foreign answer to the browser check (step 71, 403).</summary>
     ChallengeFailed,
+
+    /// <summary>The client address is banned (step 72): refused with 403 without inspecting the request.</summary>
+    Banned,
 }
 
 /// <summary>A security event, e.g. a request rejected by a rule.</summary>

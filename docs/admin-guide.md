@@ -221,7 +221,10 @@ go on to the page they asked for. When that time is over, they sign in again.
 ![The sign-in page](images/public-sign-in.png)
 
 - Removing someone from a team, deleting a user or taking a name off the route ends their access at their next click.
-- A new password ends their open sessions too. A restart of the gateway ends everybody's.
+- A new password ends their open sessions too.
+- A restart of the gateway (an update, a reboot) does not end them: visitors go on without signing in again, within the
+  limits they chose. Untick **Keep sign-ins across restarts** on the Open routes page to end every access at a
+  restart instead (nothing is then kept on disk).
 - Users who have not finished their invitation (own password and two-factor sign-in) cannot sign in yet.
 - Turned-away requests show in the request log as **needs sign-in**; the sign-ins are in the login history and the
   audit log.
@@ -280,7 +283,9 @@ addresses and ranges, one per line.
 
 **Rate limits** allow a number of requests per time window, counted per client address, per client and route, or for a
 whole route. Clients over the limit get `429` until they slow down, or, with **When over the limit: Challenge**, the
-[browser check](#browser-check) first.
+[browser check](#browser-check) first. The counts are kept when you change the configuration or the gateway restarts,
+so a client at its limit stays limited for the rest of its window; only a limit you changed (its number, window, what
+is counted, routes or conditions) starts again from zero.
 
 **Attack score and sensitivity.** Attack detection adds up a score for everything it finds in a request: 5 for a
 critical finding, 4 for an error, 3 for a warning, 2 for a notice. The request is blocked when the score reaches the
@@ -393,6 +398,32 @@ normal editor, pre-filled; nothing changes until you save.
 - **Block this country**: a new rule that blocks every request from the client's country (with client locations).
 
 The entry also shows where the client is: country, region, city, network and whether it is a known proxy.
+
+#### Flood protection and banned addresses
+
+The gateway protects itself against floods, on the public ports only: the admin UI on this machine is never limited.
+
+- **Connection limits** (Banned addresses → Flood protection settings): at most 100 open and 50 new connections a second
+  per client address (an IPv6 address counts with its /64 network), 2,000 for a trusted proxy (all its visitors share
+  it), 10,000 connections and 1,000 WebSockets in total. A connection over a limit is closed at once; the page counts
+  them, and the service log gets one line a minute while it happens. These apply at once.
+- **Slow and greedy clients**: the time for the request headers (30 seconds; a slowloris client is disconnected), how
+  long an idle connection stays open, the slowest request body and the HTTP/2 requests at once per connection. These
+  take effect at the next start of the gateway; the page says so when they differ from the running values. A client
+  that keeps opening and cancelling HTTP/2 requests (rapid reset) is disconnected by the web server itself.
+- **Ban addresses that keep attacking** (on for a new installation; an installation from before is not changed, switch
+  it on here): 20 blocked requests within 5 minutes ban the address for 30 minutes, every next ban twice as long, up to
+  24 hours. Blocked means refused by a rule, attack detection, a rate limit or a failed browser check. A banned address
+  gets `403` without inspection, and its new connections are closed.
+- **Never banned automatically:** this machine's own address, trusted proxies, the networks of your Allow rules (for
+  example the office), and an address an administrator signed in from (for a day). "Ban now" refuses them too.
+- The **Banned addresses** page (menu, after Blocklists) lists every ban: the address, since when, the time left, the
+  reason and how many times it was banned. **Unban** lifts a ban; **Ban now** bans an address for the minutes you
+  choose. Both are in the audit log. The request that started a ban says so in the request log; requests refused
+  while banned show as *Refused: banned* there and on the Performance page.
+- From the command line: `wafctl bans list` and `wafctl bans remove <address>` (a running gateway lifts it within
+  seconds).
+- Bans are kept in `bans.db` in the data folder, so a restart keeps them. The file is not in backups.
 
 #### Browser check
 
@@ -550,6 +581,30 @@ Linux.
 
 To switch it off, use the page, or on the gateway's machine run `wafctl admin unregister-url`.
 
+### Two gateways: primary and standby
+
+With two gateways you can keep your sites up when one machine fails or is updated (**High availability**, in the
+menu after Remote access):
+
+1. On the gateway that keeps its configuration (the primary), choose **Show a pairing code**.
+2. On the other one, choose **Join as standby** and enter the first one's address (and port, when it is not 8901)
+   and the code, within 10 minutes. Its configuration is replaced by the primary's.
+3. From then on, make every change on the primary: the standby has it within seconds. Its pages show a banner and
+   refuse changes.
+
+Open port 8901 between the two machines only; the two accept no other client. Moving traffic to the standby when the
+primary fails is done by the network: keepalived with a shared address on Linux (an example comes with the package),
+a load balancer or DNS on Windows. [High availability](high-availability.md) explains the setup, failover, updates one
+gateway at a time, and what to do when something is wrong. When the pair has been out of sync or out of contact for
+more than 5 minutes, the dashboard shows a red alert. When the primary fails, promote the
+standby (**Promote to primary**, or `wafctl ha promote` on its machine). When the old primary comes back, both act as
+primary: the one with the older configuration refuses changes until you choose **Become the standby of …** on it.
+Certificates, users, teams, two-factor sign-in, the e-mail, AI and location settings, the signature pack, the IP lists,
+the bans and the sign-ins of protected routes are copied too, within the check interval (15 seconds; bans at once), so
+after a failover visitors stay signed in and banned addresses stay banned. The request log, the traffic counts and the
+rate-limit counters stay on each gateway. The standby's own users are replaced by the primary's: sign in there with your account
+of the primary.
+
 ## 9. The AI assistant
 
 Optional; off until you add an Anthropic API key under **AI assistant → Settings and what is sent**. The page shows
@@ -689,6 +744,23 @@ log, and a running gateway applies it within seconds.
 
 `wafctl status` shows the data folder, the active configuration, the admin accounts and remote access. `wafctl config
 history` lists the versions. The [README](../README.md#recovery-tool) has every command.
+
+### Monitoring
+
+The **Monitoring** page (menu, after High availability) connects the gateway to Prometheus, Grafana or an
+OpenTelemetry service:
+
+- A Prometheus on the gateway's own machine reads `http://127.0.0.1:8900/metrics`; the page shows the scrape
+  configuration to copy.
+- For a Prometheus on another machine, choose a **port**, then **Make a new token**: copy it at once, it is not shown
+  again. Add the addresses of your Prometheus servers to keep everyone else out. The port uses plain HTTP: keep it on
+  a private network.
+- For an OpenTelemetry service, enter its **endpoint** (for example `https://otlp.example.com:4318`), the protocol and,
+  when it needs one, a header such as `api-key=…`.
+- A ready Grafana dashboard and alert rules (fail-closed, certificates, drops, backends, the pair) are in
+  [docs/monitoring](monitoring/README.md).
+
+The numbers never contain visitors' addresses, paths or user names.
 
 ## 13. Maintenance
 

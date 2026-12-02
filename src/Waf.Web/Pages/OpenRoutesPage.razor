@@ -1,15 +1,34 @@
 @page "/open-routes"
 @inject IOpenRoutes OpenRoutes
 @inject IGatewayConfigurationService Configurations
+@inject NavigationManager Navigation
 
 <PageTitle>@T("Open routes") · @ProductInfo.Name</PageTitle>
 
 <h1>
     @T("Open routes")
     <HelpTip Title="@T("Open routes")">
-        <p>@T("Who has which protected route open: they signed in on it and their access has not ended yet. Close an access, or all of a route, and the next request needs a new sign-in. Closing is in the audit log. A restart of the gateway closes all of them.")</p>
+        <p>@T("Who has which protected route open: they signed in on it and their access has not ended yet. Close an access, or all of a route, and the next request needs a new sign-in. Closing is in the audit log.")</p>
+        <p>@T("A restart of the gateway (an update, a reboot) keeps them, unless \"Keep sign-ins across restarts\" is off: then a restart closes all of them.")</p>
     </HelpTip>
 </h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
 
 <form method="get" action="open-routes" class="perf-filter" data-auto-apply role="search" aria-label="@T("Filter the open routes")">
     <div class="field">
@@ -36,9 +55,29 @@ else
                      EmptyText="@(Route is null ? T("Nobody has a protected route open.") : T("Nobody has this route open."))" />
 }
 
+<form method="post" @formname="keep-sign-ins" @onsubmit="SaveKeepAsync" data-enhance class="form section">
+    <AntiforgeryToken />
+    <input type="hidden" name="version" value="@_version" />
+    <div class="field checkbox-field">
+        <input type="checkbox" id="keep" name="keep" value="true" checked="@_keep" aria-describedby="keep-help" />
+        <label for="keep">@T("Keep sign-ins across restarts")</label>
+        <p class="field-help" id="keep-help">@T("On: a visitor who signed in stays signed in when the gateway restarts, within the limits they chose. The sessions are kept in identity.db, as a hash of their cookie, never the cookie itself. Off: a restart closes every access, and nothing is kept.")</p>
+    </div>
+    <button type="submit" class="button button-secondary">@T("Save")</button>
+</form>
+
 @code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
     private IReadOnlyList<string> _routes = [];
     private Dictionary<string, int> _counts = [];
+    private IReadOnlyList<string> _errors = [];
+    private bool _keep = true;
+    private long _version;
 
     [SupplyParameterFromQuery(Name = "route")]
     public string? RouteQuery { get; set; }
@@ -48,6 +87,8 @@ else
     protected override async Task OnInitializedAsync()
     {
         var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        _keep = active?.Configuration.Settings.KeepsSignInsAcrossRestarts ?? true;
+        _version = active?.Version ?? 0;
         var open = OpenRoutes.List();
         _counts = open.GroupBy(o => o.Route, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
         // The protected routes, and routes that still have open accesses (protection switched off or route deleted since).
@@ -55,5 +96,24 @@ else
             .Concat(_counts.Keys)
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    private async Task SaveKeepAsync()
+    {
+        var form = HttpContext!.Request.Form;
+        var keep = form["keep"] == "true";
+        var version = long.TryParse(form["version"], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0;
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        var configuration = ConfigurationEditing.Clone(active!.Configuration);
+        configuration.Settings.KeepSignInsAcrossRestarts = keep ? null : false; // on is the default and is not written
+        var result = await Configurations.ActivateIfCurrentAsync(version, configuration, AdminActor.From(HttpContext),
+            keep ? "Sign-ins are kept across restarts." : "Sign-ins are no longer kept across restarts.", CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errors = result.Errors;
+            return;
+        }
+
+        Navigation.NavigateTo($"open-routes?saved={Uri.EscapeDataString(Text.F("Saved (version {0}).", result.Version!.Version))}");
     }
 }

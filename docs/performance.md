@@ -116,6 +116,25 @@ with the board, the storage (SD card or SSD) and the gateway's memory from `syst
 |---|---|---|---:|---:|---:|---:|---:|
 | | | | | | | | |
 
+## Flood protection
+
+`waf-loadtest flood --gateway <WafGateway>` (step 72) starts the backend and the gateway with a TLS certificate for
+`localhost` and a 5-second header timeout, and floods it. Meanwhile another client (from 127.0.0.2) and the admin UI
+are asked once a second; the last two columns show how many of those were answered.
+
+2026-12-02, the desktop above, framework-dependent Release build, default limits (100 connections and 50 new
+connections a second per address):
+
+| Flood | What the gateway did | Other client served | Admin UI served |
+|---|---|---|---|
+| 500 connections from one address at once | 50 kept open, 450 refused (limit 100 per address, 50 new per second) | 5/5 | 5/5 |
+| Slowloris: 100 connections from 25 addresses sending a header byte per second | 100 disconnected after 6.0–7.1 s (header timeout 5 s), 0 still open | 9/9 | 9/9 |
+| HTTP/2 rapid reset: streams opened and cancelled on one connection | connection closed by the gateway after 9,989 streams in 0.1 s | 1/1 | 1/1 |
+
+The 500 connections are opened faster than 50 a second, so the limit per second refuses most of them before the
+limit of open connections is reached. The rapid-reset connection was closed without a GOAWAY frame, which is how
+Kestrel's own rapid-reset protection ends a connection that keeps resetting streams faster than they finish.
+
 ## Running the load tests
 
 Build the tool once (it needs the .NET SDK; the gateway under test does not):

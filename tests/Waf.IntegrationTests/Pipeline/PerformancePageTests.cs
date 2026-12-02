@@ -465,7 +465,9 @@ public sealed class PerformancePageTests
     [FactSkippedOnSelfHostedWindows]
     public async Task A_simulated_attack_shows_a_notice_on_the_dashboard_until_notices_are_switched_off()
     {
-        await using var gateway = new Gateway();
+        // 90 connections at once from one address: more than the 50 new connections per second the gateway accepts from
+        // one address by default (step 72), so this test allows more.
+        await using var gateway = new Gateway("--Gateway:Settings:Connections:PerClientNewPerSecond=1000");
         await gateway.InitializeAsync();
 
         // Two days of history: 1 request a second, nothing bad.

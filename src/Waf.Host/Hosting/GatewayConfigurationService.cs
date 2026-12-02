@@ -29,9 +29,13 @@ internal sealed partial class GatewayConfigurationService(
     IpListHolder ipLists,
     StoragePaths paths,
     TimeProvider time,
-    ILogger<GatewayConfigurationService> logger) : IGatewayConfigurationService, IDisposable
+    ILogger<GatewayConfigurationService> logger,
+    HaGate? ha = null) : IGatewayConfigurationService, IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    /// <summary>A configuration version was activated here (step 74: the primary tells its standby at once).</summary>
+    public event Action<StoredConfiguration>? Activated;
 
     /// <summary>Tag of a version activated elsewhere that could not be applied; not retried until it changes.</summary>
     private string? _failedExternalTag;
@@ -74,6 +78,10 @@ internal sealed partial class GatewayConfigurationService(
     {
         ArgumentNullException.ThrowIfNull(backup);
         ArgumentNullException.ThrowIfNull(actor);
+        if (ha?.RefusalFor(actor) is { } refusal)
+        {
+            return RestoreResult.Failed([refusal]);
+        }
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -391,6 +399,12 @@ internal sealed partial class GatewayConfigurationService(
         ArgumentNullException.ThrowIfNull(candidate);
         ArgumentNullException.ThrowIfNull(actor);
 
+        // High availability (step 74): a standby, and the older primary in a split brain, take no changes of their own.
+        if (ha?.RefusalFor(actor) is { } refusal)
+        {
+            return ActivationResult.Failed([refusal]);
+        }
+
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -455,6 +469,7 @@ internal sealed partial class GatewayConfigurationService(
         await certificates.ReloadAsync(cancellationToken).ConfigureAwait(false);
 
         LogActivated(logger, stored.Version, actor.UserName);
+        Activated?.Invoke(stored);
         return new ActivationResult(true, [], stored);
     }
 

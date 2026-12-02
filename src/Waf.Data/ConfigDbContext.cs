@@ -50,6 +50,9 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
 
     public DbSet<LocationSettings> LocationSettings => Set<LocationSettings>();
 
+    /// <summary>The monitoring settings: metrics port and OpenTelemetry export (step 75).</summary>
+    public DbSet<MonitoringSettings> MonitoringSettings => Set<MonitoringSettings>();
+
     /// <summary>The e-mail settings (one row).</summary>
     public DbSet<MailSettings> MailSettings => Set<MailSettings>();
 
@@ -173,6 +176,19 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
             entity.Property(s => s.Id).ValueGeneratedNever();
             entity.Property(s => s.ProtectedApiKey).IsRequired();
             entity.Property(s => s.KeyHint).IsRequired().HasMaxLength(8);
+            entity.Property(s => s.UpdatedBy).IsRequired().HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<MonitoringSettings>(entity =>
+        {
+            entity.ToTable("MonitoringSettings");
+            entity.HasKey(s => s.Id);
+            entity.Property(s => s.Id).ValueGeneratedNever();
+            entity.Property(s => s.AllowedNetworks).IsRequired();
+            entity.Property(s => s.TokenHash).IsRequired().HasMaxLength(64);
+            entity.Property(s => s.OtlpEndpoint).IsRequired().HasMaxLength(FASoft.Waf.Data.MonitoringSettings.MaxEndpointLength);
+            entity.Property(s => s.OtlpProtocol).IsRequired().HasMaxLength(8);
+            entity.Property(s => s.ProtectedOtlpHeaders).IsRequired();
             entity.Property(s => s.UpdatedBy).IsRequired().HasMaxLength(256);
         });
 

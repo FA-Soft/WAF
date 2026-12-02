@@ -425,6 +425,7 @@ internal static class PerformanceText
         TrafficKind.ChallengeShown => Text.T("Browser check asked"),
         TrafficKind.ChallengePassed => Text.T("Browser check passed"),
         TrafficKind.ChallengeFailed => Text.T("Browser check failed"),
+        TrafficKind.Banned => Text.T("Refused: banned address"),
         TrafficKind.NoBackend => Text.T("No backend (503)"),
         TrafficKind.BackendError => Text.T("Backend error (502)"),
         TrafficKind.BackendTimeout => Text.T("Backend timeout (504)"),
@@ -522,6 +523,10 @@ internal static class PerformanceText
                 case TrafficKind.ChallengePassed:
                     parameters["show"] = nameof(LogView.Challenged);
                     parameters["status"] = "303";
+                    break;
+                case TrafficKind.Banned:
+                    parameters["show"] = nameof(LogView.Blocked);
+                    parameters["q"] = TrafficClassifier.BannedDetailPrefix;
                     break;
                 case TrafficKind.ChallengeFailed:
                     parameters["show"] = nameof(LogView.Challenged);

@@ -35,6 +35,8 @@ public static class GatewayConfigurationValidator
         ValidateLogRetention(configuration.Settings?.LogRetention, errors);
         ValidateTrafficAlerts(configuration.Settings?.TrafficAlerts, errors);
         ValidateChallenge(configuration.Settings?.Challenge, errors);
+        errors.AddRange(configuration.Settings?.Connections?.Problems() ?? []);
+        errors.AddRange(configuration.Settings?.AutoBan?.Problems() ?? []);
         ValidateCertificates(configuration.Certificates, configuration.Settings, errors);
         ValidateHttps(configuration, errors);
         ValidateIpLists(configuration, errors);

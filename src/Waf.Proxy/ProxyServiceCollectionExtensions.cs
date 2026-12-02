@@ -42,6 +42,10 @@ public static class ProxyServiceCollectionExtensions
         // Search engine verification (step 71): the host registers its DNS verifier; without one no client is verified.
         services.TryAddSingleton<ISearchEngineVerifier>(NoSearchEngineVerifier.Instance);
 
+        // Temporary bans of addresses that keep attacking (step 72).
+        services.TryAddSingleton<BanList>();
+        services.TryAddSingleton<AutoBans>();
+
         // The browser check (step 71): passes signed with the gateway's Data Protection keys.
         services.AddDataProtection();
         services.TryAddSingleton<ChallengePasses>();

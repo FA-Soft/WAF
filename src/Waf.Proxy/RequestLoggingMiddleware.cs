@@ -75,7 +75,7 @@ public sealed class RequestLogFeature(DateTimeOffset startedAt, long startTimest
     private static int Importance(WafEventKind kind) => kind switch
     {
         WafEventKind.FailClosed or WafEventKind.RuleBlocked or WafEventKind.AttackBlocked or WafEventKind.RateLimited or WafEventKind.BodyTooLarge
-            or WafEventKind.Challenged or WafEventKind.ChallengePassed or WafEventKind.ChallengeFailed => 3,
+            or WafEventKind.Challenged or WafEventKind.ChallengePassed or WafEventKind.ChallengeFailed or WafEventKind.Banned => 3,
         WafEventKind.RuleDetected or WafEventKind.AttackDetected or WafEventKind.RateLimitDetected or WafEventKind.BodyTooLargeDetected => 2,
         _ => 1,
     };
@@ -88,7 +88,7 @@ public sealed class RequestLogFeature(DateTimeOffset startedAt, long startTimest
 /// </summary>
 public sealed class RequestLoggingMiddleware(
     RequestDelegate next, IRequestLog log, IRequestMetrics metrics, LiveTraffic live, TimeProvider time, IClientLocations locations,
-    ISearchEngineVerifier crawlers)
+    ISearchEngineVerifier crawlers, AutoBans? bans = null, WafMeters? meters = null)
 {
     public const int MaxHostLength = 255;
     public const int MaxPathLength = 2048;
@@ -131,9 +131,23 @@ public sealed class RequestLoggingMiddleware(
                 {
                     origin = TrafficCounter.LocalCountry;
                 }
+
+                // A blocked request counts towards a ban (step 72); the one that starts it says so in the request log.
+                if (bans?.Observe(client, entry.Action) is { } ban)
+                {
+                    var started = AutoBans.StartedDetail(ban);
+                    entry = entry with { Detail = Truncate(entry.Detail is null ? started : $"{entry.Detail} · {started}", MaxDetailLength) };
+                }
             }
 
             metrics.Record(entry, failed);
+            if (meters is not null)
+            {
+                // The Prometheus / OpenTelemetry counters (step 75): no allocation for a request that is not refused.
+                var (kind, name) = TrafficClassifier.Classify(entry, failed);
+                meters.Record(entry, kind, name);
+            }
+
             live.Record(entry, failed, origin); // the live window; per second only while a dashboard watches
             log.Write(entry);
         }
@@ -154,6 +168,7 @@ public sealed class RequestLoggingMiddleware(
             WafEventKind.Challenged => RequestAction.Challenged,
             WafEventKind.ChallengePassed => RequestAction.ChallengePassed,
             WafEventKind.ChallengeFailed => RequestAction.ChallengeFailed,
+            WafEventKind.Banned => RequestAction.Banned,
             _ when context.Items.ContainsKey(HttpsEnforcementMiddleware.RedirectedItemKey) => RequestAction.Redirected,
             _ when context.Items.ContainsKey(RouteAccessMiddleware.RequiredItemKey) => RequestAction.AccessRequired,
             _ when feature.BackendError is not null => RequestAction.BackendUnavailable,

@@ -33,6 +33,9 @@ public sealed class AdminIdentityDbContext(DbContextOptions<AdminIdentityDbConte
     /// <summary>The invitations of users.</summary>
     public DbSet<UserInvite> UserInvites => Set<UserInvite>();
 
+    /// <summary>The sign-in sessions of protected routes, kept across restarts (step 73).</summary>
+    public DbSet<RouteSessionRecord> RouteSessions => Set<RouteSessionRecord>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -80,6 +83,17 @@ public sealed class AdminIdentityDbContext(DbContextOptions<AdminIdentityDbConte
             entity.Property(i => i.Language).HasMaxLength(16);
             entity.Property(i => i.InvitedBy).HasMaxLength(256);
             entity.HasOne<IdentityUser>().WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<RouteSessionRecord>(entity =>
+        {
+            entity.ToTable("RouteSessions");
+            entity.HasKey(s => s.TokenHash);
+            entity.Property(s => s.TokenHash).HasMaxLength(64);
+            entity.Property(s => s.Id).IsRequired().HasMaxLength(32);
+            entity.Property(s => s.Route).IsRequired().HasMaxLength(100);
+            entity.Property(s => s.UserId).IsRequired().HasMaxLength(450);
+            entity.Property(s => s.SecurityStamp).IsRequired().HasMaxLength(256);
+            entity.HasIndex(s => s.Route);
         });
         builder.Entity<AdminAccess>(entity =>
         {
@@ -218,4 +232,37 @@ internal sealed class AdminIdentityDbContextDesignTimeFactory : IDesignTimeDbCon
 {
     public AdminIdentityDbContext CreateDbContext(string[] args) =>
         new(new DbContextOptionsBuilder<AdminIdentityDbContext>().UseSqlite("Data Source=design-time-identity.db").Options);
+}
+
+/// <summary>
+/// A sign-in session of a protected route in <c>identity.db</c> (step 73), so a restart does not end it. Holds the SHA-256
+/// of the cookie's token, never the token: the table cannot be used to open a route. The gateway's memory is what is
+/// checked; this is its copy, written in the background.
+/// </summary>
+public sealed class RouteSessionRecord
+{
+    /// <summary>SHA-256 of the token (hex).</summary>
+    public string TokenHash { get; set; } = string.Empty;
+
+    /// <summary>Names the session in the admin UI.</summary>
+    public string Id { get; set; } = string.Empty;
+
+    public string Route { get; set; } = string.Empty;
+
+    public string UserId { get; set; } = string.Empty;
+
+    /// <summary>The user's security stamp at signing in: a password or two-factor change ends the session.</summary>
+    public string SecurityStamp { get; set; } = string.Empty;
+
+    /// <summary>When the visitor signed in, as Unix time in milliseconds (UTC).</summary>
+    public long SignedInMs { get; set; }
+
+    /// <summary>The idle limit in seconds; null: none.</summary>
+    public int? IdleSeconds { get; set; }
+
+    /// <summary>The maximum open time in seconds; null: none.</summary>
+    public int? MaxOpenSeconds { get; set; }
+
+    /// <summary>The last request, as Unix time in milliseconds (UTC); written at most every 30 seconds.</summary>
+    public long LastSeenMs { get; set; }
 }

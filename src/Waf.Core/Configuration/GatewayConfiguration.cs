@@ -113,6 +113,31 @@ public sealed class GatewaySettings
     /// </summary>
     public ChallengeSettings? Challenge { get; set; }
 
+    /// <summary>
+    /// Connection limits of the public listeners (step 72). Null means the defaults; only written when changed.
+    /// </summary>
+    public ConnectionSettings? Connections { get; set; }
+
+    /// <summary>The connection limits in effect: <see cref="Connections"/> or the defaults.</summary>
+    [JsonIgnore]
+    public ConnectionSettings ConnectionsOrDefault => Connections ?? ConnectionSettings.Defaults;
+
+    /// <summary>
+    /// Automatic temporary bans of addresses that keep attacking (step 72). Null means off: a configuration from before
+    /// step 72 keeps working as it did; a new installation starts with them on.
+    /// </summary>
+    public AutoBanSettings? AutoBan { get; set; }
+
+    /// <summary>
+    /// Keep the sign-in sessions of protected routes across a restart of the gateway (step 73; in <c>identity.db</c>).
+    /// Null means on; only written when switched off.
+    /// </summary>
+    public bool? KeepSignInsAcrossRestarts { get; set; }
+
+    /// <summary>Whether sign-in sessions are kept across restarts (<see cref="KeepSignInsAcrossRestarts"/>, on by default).</summary>
+    [JsonIgnore]
+    public bool KeepsSignInsAcrossRestarts => KeepSignInsAcrossRestarts ?? true;
+
     /// <summary>The browser check settings in effect: <see cref="Challenge"/> or the defaults.</summary>
     [JsonIgnore]
     public ChallengeSettings ChallengeOrDefault => Challenge ?? ChallengeSettings.Defaults;

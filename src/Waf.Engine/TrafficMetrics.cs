@@ -70,6 +70,9 @@ public enum TrafficKind
     /// <summary>Failed the browser check: a wrong, expired, reused or foreign answer (403, step 71).</summary>
     ChallengeFailed = 17,
 
+    /// <summary>Refused because the client address is banned for a while (403, step 72).</summary>
+    Banned = 18,
+
     /// <summary>A route matched, but it had no available backend (503).</summary>
     NoBackend = 20,
 
@@ -197,6 +200,7 @@ public static class TrafficClassifier
             RequestAction.RateLimited => (TrafficKind.RateLimited, Name(entry.RuleName)),
             RequestAction.FailClosed => (TrafficKind.FailClosed, string.Empty),
             RequestAction.ChallengeFailed => (TrafficKind.ChallengeFailed, string.Empty),
+            RequestAction.Banned => (TrafficKind.Banned, string.Empty),
             RequestAction.NoRoute => (TrafficKind.NoRoute, string.Empty),
             RequestAction.BackendUnavailable => (entry.StatusCode switch
             {
@@ -219,6 +223,9 @@ public static class TrafficClassifier
             },
         };
     }
+
+    /// <summary>The start of the detail of a request refused because its address is banned (step 72).</summary>
+    public const string BannedDetailPrefix = "Banned address, refused until ";
 
     /// <summary>The start of the detail of a failed browser check (step 71), followed by the reason.</summary>
     public const string ChallengeFailedDetailPrefix = "Browser check failed: ";

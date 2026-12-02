@@ -46,6 +46,9 @@ internal static class ConfigurationBootstrap
                 throw new OptionsValidationException(GatewayConfigurationLoader.SectionName, typeof(GatewayConfiguration), errors);
             }
 
+            // A new installation bans addresses that keep attacking (step 72); one from before keeps its configuration.
+            candidate.Settings.AutoBan ??= new AutoBanSettings();
+
             var (stored, _) = store.SaveIfChangedAsync(candidate, ImportActor, "Imported from appsettings at startup.", CancellationToken.None)
                 .GetAwaiter().GetResult();
             store.SetLastKnownGoodAsync(stored.Version, CancellationToken.None).GetAwaiter().GetResult();

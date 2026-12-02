@@ -290,7 +290,7 @@ public sealed class RequestLogReader(StoragePaths paths)
         switch (filter.Show)
         {
             case LogView.Blocked:
-                where.Append(" AND Action IN ('Blocked', 'RateLimited', 'FailClosed')");
+                where.Append(" AND Action IN ('Blocked', 'RateLimited', 'FailClosed', 'Banned')");
                 break;
             case LogView.WouldBlock:
                 where.Append(" AND Event IN ('RuleDetected', 'AttackDetected', 'RateLimitDetected')");

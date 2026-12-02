@@ -191,6 +191,7 @@ internal static class LogFormat
             "Challenged" => (Text.T("Browser check asked"), "badge-warning"),
             "ChallengePassed" => (Text.T("Browser check passed"), "badge-ok"),
             "ChallengeFailed" => (Text.T("Browser check failed"), "badge-danger"),
+            "Banned" => (Text.T("Refused: banned"), "badge-danger"),
             _ => (Text.T("Answered by the gateway"), "badge-muted"),
         };
     }

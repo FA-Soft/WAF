@@ -66,6 +66,12 @@ public sealed class AuditEntry
 public static class AuditActions
 {
     public const string ConfigSaved = "config.saved";
+    public const string HaPairingStarted = "ha.pairing-started";
+    public const string HaPaired = "ha.paired";
+    public const string HaPromoted = "ha.promoted";
+    public const string HaDemoted = "ha.demoted";
+    public const string HaUnpaired = "ha.unpaired";
+    public const string HaSecretsCopied = "ha.secrets-copied";
     public const string ConfigRestored = "config.restored";
     public const string ConfigBackfilled = "config.recorded";
     public const string BackupRestored = "backup.restored";
@@ -160,6 +166,43 @@ public sealed class AuditLogStore(IDbContextFactory<ConfigDbContext> contexts, T
             .UseSqlite(DataServiceCollectionExtensions.ConnectionString(paths))
             .Options;
         return new AuditLogStore(new PooledDbContextFactory<ConfigDbContext>(options), time);
+    }
+
+    /// <summary>
+    /// The entries after <paramref name="afterId"/>, oldest first, at most <paramref name="take"/> (to copy them to the
+    /// standby of a high-availability pair, step 74).
+    /// </summary>
+    public async Task<IReadOnlyList<AuditEntry>> ReadAfterAsync(long afterId, int take, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        return await db.AuditEntries.AsNoTracking().Where(e => e.Id > afterId).OrderBy(e => e.Id).Take(take)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Adds copies of another gateway's entries (step 74), keeping their time, user and summary; their source says where
+    /// they come from.
+    /// </summary>
+    public async Task AppendCopiesAsync(IEnumerable<AuditEntry> entries, string source, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var entry in entries)
+        {
+            db.AuditEntries.Add(new AuditEntry
+            {
+                TimestampUtc = entry.TimestampUtc,
+                Category = entry.Category,
+                Action = entry.Action,
+                UserName = entry.UserName,
+                ClientIp = entry.ClientIp,
+                Source = source.Length > AuditEntry.MaxSourceLength ? source[..AuditEntry.MaxSourceLength] : source,
+                Summary = entry.Summary,
+                Details = entry.Details,
+            });
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<AuditEntry> RecordAsync(

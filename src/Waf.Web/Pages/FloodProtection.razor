@@ -1,0 +1,245 @@
+@page "/flood-protection"
+@using System.ComponentModel.DataAnnotations
+@inject IGatewayConfigurationService Configurations
+@inject IBans Bans
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Flood protection") · @ProductInfo.Name</PageTitle>
+
+<p><a href="bans">← @T("Banned addresses")</a></p>
+<h1>@T("Flood protection")</h1>
+<p>@T("Limits on the connections of the public ports, and bans of addresses that keep attacking. The admin UI on this machine is never limited by them.")</p>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>@T("The settings were not saved.")</strong> @T("The running configuration is unchanged.")
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (_restartNeeded)
+{
+    <div class="alert alert-warning" role="status">@T("Some connection settings take effect at the next start of the gateway: it still uses the values it started with.")</div>
+}
+
+@if (Model is not null)
+{
+    <EditForm Model="Model" FormName="flood-protection" OnValidSubmit="SaveAsync" Enhance class="form">
+        <DataAnnotationsValidator />
+        <ValidationList Class="alert alert-danger validation-summary" />
+        <input type="hidden" name="Model.BaseVersion" value="@Model.BaseVersion" />
+
+        <fieldset>
+            <legend>@T("Ban addresses that keep attacking")</legend>
+            <div class="field checkbox-field">
+                <InputCheckbox id="ban-enabled" @bind-Value="Model.BanEnabled" />
+                <label for="ban-enabled">@T("Ban addresses that keep attacking")</label>
+                <p class="field-help">@T("Blocked requests by rules, attack detection, rate limits and the browser check count.")</p>
+            </div>
+            <div class="field-row">
+                <FormField Id="blocked" Label="@T("Blocked requests")" Help="@T("This many blocked requests …")" For="() => Model.BlockedRequests">
+                    <InputNumber id="blocked" aria-describedby="blocked-help" @bind-Value="Model.BlockedRequests" min="2" max="100000" />
+                </FormField>
+                <FormField Id="window" Label="@T("Within (minutes)")" Help="@T("… within this many minutes start a ban.")" For="() => Model.WindowMinutes">
+                    <InputNumber id="window" aria-describedby="window-help" @bind-Value="Model.WindowMinutes" min="1" max="1440" />
+                </FormField>
+            </div>
+            <div class="field-row">
+                <FormField Id="ban-minutes" Label="@T("First ban (minutes)")" Help="@T("Every next ban of the same address lasts twice as long.")" For="() => Model.BanMinutes">
+                    <InputNumber id="ban-minutes" aria-describedby="ban-minutes-help" @bind-Value="Model.BanMinutes" min="1" max="10080" />
+                </FormField>
+                <FormField Id="max-hours" Label="@T("Longest ban (hours)")" Help="@T("Bans never last longer than this.")" For="() => Model.MaxBanHours">
+                    <InputNumber id="max-hours" aria-describedby="max-hours-help" @bind-Value="Model.MaxBanHours" min="1" max="720" />
+                </FormField>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("Connections per address (apply at once)")</legend>
+            <div class="field-row">
+                <FormField Id="per-client" Label="@T("Open connections per address")" Help="@T("IPv6: per /64 network. A browser opens at most a few.")" For="() => Model.PerClientConnections">
+                    <InputNumber id="per-client" aria-describedby="per-client-help" @bind-Value="Model.PerClientConnections" min="2" max="100000" />
+                </FormField>
+                <FormField Id="per-second" Label="@T("New connections per second per address")" Help="@T("More in one second are refused.")" For="() => Model.PerClientNewPerSecond">
+                    <InputNumber id="per-second" aria-describedby="per-second-help" @bind-Value="Model.PerClientNewPerSecond" min="1" max="100000" />
+                </FormField>
+            </div>
+            <FormField Id="proxy" Label="@T("Open connections per trusted proxy")" Help="@T("A trusted proxy carries the traffic of many visitors, so it gets a higher limit and no limit per second.")" For="() => Model.TrustedProxyConnections">
+                <InputNumber id="proxy" aria-describedby="proxy-help" @bind-Value="Model.TrustedProxyConnections" min="2" max="1000000" />
+            </FormField>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("Gateway-wide limits")</legend>
+            <div class="field-row">
+                <FormField Id="max" Label="@T("Open connections in total")" Help="@T("All public connections together; applies at once.")" For="() => Model.MaxConnections">
+                    <InputNumber id="max" aria-describedby="max-help" @bind-Value="Model.MaxConnections" min="100" max="1000000" />
+                </FormField>
+                <FormField Id="upgraded" Label="@T("Open WebSockets in total")" Help="@T("Applies at once; one more gets 503.")" For="() => Model.MaxUpgradedConnections">
+                    <InputNumber id="upgraded" aria-describedby="upgraded-help" @bind-Value="Model.MaxUpgradedConnections" min="1" max="1000000" />
+                </FormField>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("Slow and greedy clients (at the next start)")</legend>
+            <div class="field-row">
+                <FormField Id="headers" Label="@T("Time for the request headers (seconds)")" Help="@T("A client that sends its headers more slowly (slowloris) is disconnected.")" For="() => Model.RequestHeadersTimeoutSeconds">
+                    <InputNumber id="headers" aria-describedby="headers-help" @bind-Value="Model.RequestHeadersTimeoutSeconds" min="1" max="300" />
+                </FormField>
+                <FormField Id="keep-alive" Label="@T("Idle connection kept open (seconds)")" Help="@T("Between two requests of the same connection.")" For="() => Model.KeepAliveTimeoutSeconds">
+                    <InputNumber id="keep-alive" aria-describedby="keep-alive-help" @bind-Value="Model.KeepAliveTimeoutSeconds" min="1" max="3600" />
+                </FormField>
+            </div>
+            <div class="field-row">
+                <FormField Id="body-rate" Label="@T("Slowest request body (bytes per second)")" Help="@T("After 5 seconds, a slower upload is ended. 0: no minimum.")" For="() => Model.MinRequestBodyBytesPerSecond">
+                    <InputNumber id="body-rate" aria-describedby="body-rate-help" @bind-Value="Model.MinRequestBodyBytesPerSecond" min="0" max="1000000" />
+                </FormField>
+                <FormField Id="streams" Label="@T("HTTP/2 requests at once per connection")" Help="@T("A connection that keeps opening and cancelling requests (rapid reset) is closed.")" For="() => Model.Http2MaxStreams">
+                    <InputNumber id="streams" aria-describedby="streams-help" @bind-Value="Model.Http2MaxStreams" min="1" max="1000" />
+                </FormField>
+            </div>
+        </fieldset>
+
+        <div class="actions">
+            <button type="submit" class="button">@T("Save")</button>
+        </div>
+        <p class="muted">@T("Saving creates a new configuration version.")</p>
+    </EditForm>
+}
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    private IReadOnlyList<string> _errors = [];
+    private bool _restartNeeded;
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    [SupplyParameterFromForm(FormName = "flood-protection")]
+    private FloodFormModel? Model { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        var connections = active?.Configuration.Settings.ConnectionsOrDefault ?? new ConnectionSettings();
+        var ban = active?.Configuration.Settings.AutoBan;
+        _restartNeeded = connections.StartupSettingsDiffer(Bans.Connections.StartedWith);
+        Model ??= new FloodFormModel
+        {
+            BaseVersion = active?.Version ?? 0,
+            BanEnabled = ban?.Enabled == true,
+            BlockedRequests = ban?.BlockedRequests ?? AutoBanSettings.DefaultBlockedRequests,
+            WindowMinutes = ban?.WindowMinutes ?? AutoBanSettings.DefaultWindowMinutes,
+            BanMinutes = ban?.BanMinutes ?? AutoBanSettings.DefaultBanMinutes,
+            MaxBanHours = ban?.MaxBanHours ?? AutoBanSettings.DefaultMaxBanHours,
+            MaxConnections = connections.MaxConnections,
+            MaxUpgradedConnections = connections.MaxUpgradedConnections,
+            PerClientConnections = connections.PerClientConnections,
+            PerClientNewPerSecond = connections.PerClientNewPerSecond,
+            TrustedProxyConnections = connections.TrustedProxyConnections,
+            Http2MaxStreams = connections.Http2MaxStreams,
+            RequestHeadersTimeoutSeconds = connections.RequestHeadersTimeoutSeconds,
+            KeepAliveTimeoutSeconds = connections.KeepAliveTimeoutSeconds,
+            MinRequestBodyBytesPerSecond = connections.MinRequestBodyBytesPerSecond,
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        var model = Model!;
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        var configuration = ConfigurationEditing.Clone(active!.Configuration);
+        configuration.Settings.AutoBan = new AutoBanSettings
+        {
+            Enabled = model.BanEnabled,
+            BlockedRequests = model.BlockedRequests,
+            WindowMinutes = model.WindowMinutes,
+            BanMinutes = model.BanMinutes,
+            MaxBanHours = model.MaxBanHours,
+        };
+        var connections = new ConnectionSettings
+        {
+            MaxConnections = model.MaxConnections,
+            MaxUpgradedConnections = model.MaxUpgradedConnections,
+            PerClientConnections = model.PerClientConnections,
+            PerClientNewPerSecond = model.PerClientNewPerSecond,
+            TrustedProxyConnections = model.TrustedProxyConnections,
+            Http2MaxStreams = model.Http2MaxStreams,
+            RequestHeadersTimeoutSeconds = model.RequestHeadersTimeoutSeconds,
+            KeepAliveTimeoutSeconds = model.KeepAliveTimeoutSeconds,
+            MinRequestBodyBytesPerSecond = model.MinRequestBodyBytesPerSecond,
+        };
+        configuration.Settings.Connections = connections.IsDefault ? null : connections; // the defaults are not written
+
+        var result = await Configurations.ActivateIfCurrentAsync(model.BaseVersion, configuration, AdminActor.From(HttpContext), "Flood protection settings changed.", CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errors = result.Errors;
+            return;
+        }
+
+        Navigation.NavigateTo($"flood-protection?saved={Uri.EscapeDataString(Text.F("Flood protection settings saved (version {0}).", result.Version!.Version))}");
+    }
+
+    /// <summary>Form model of the flood protection settings.</summary>
+    private sealed class FloodFormModel
+    {
+        public long BaseVersion { get; set; }
+
+        // Checkbox: an unticked box is not posted, so the default must be false.
+        public bool BanEnabled { get; set; }
+
+        [Range(2, 100_000, ErrorMessage = "Use 2 to 100000 blocked requests.")]
+        public int BlockedRequests { get; set; }
+
+        [Range(1, 1_440, ErrorMessage = "Use 1 to 1440 minutes.")]
+        public int WindowMinutes { get; set; }
+
+        [Range(1, 10_080, ErrorMessage = "Use a first ban of 1 to 10080 minutes.")]
+        public int BanMinutes { get; set; }
+
+        [Range(1, 720, ErrorMessage = "Use a longest ban of 1 to 720 hours.")]
+        public int MaxBanHours { get; set; }
+
+        [Range(100, 1_000_000, ErrorMessage = "Use 100 to 1000000 connections in total.")]
+        public int MaxConnections { get; set; }
+
+        [Range(1, 1_000_000, ErrorMessage = "Use 1 to 1000000 WebSockets.")]
+        public int MaxUpgradedConnections { get; set; }
+
+        [Range(2, 100_000, ErrorMessage = "Use 2 to 100000 connections per address.")]
+        public int PerClientConnections { get; set; }
+
+        [Range(1, 100_000, ErrorMessage = "Use 1 to 100000 new connections per second.")]
+        public int PerClientNewPerSecond { get; set; }
+
+        [Range(2, 1_000_000, ErrorMessage = "Use 2 to 1000000 connections per trusted proxy.")]
+        public int TrustedProxyConnections { get; set; }
+
+        [Range(1, 1_000, ErrorMessage = "Use 1 to 1000 HTTP/2 requests at once.")]
+        public int Http2MaxStreams { get; set; }
+
+        [Range(1, 300, ErrorMessage = "Use 1 to 300 seconds for the headers.")]
+        public int RequestHeadersTimeoutSeconds { get; set; }
+
+        [Range(1, 3_600, ErrorMessage = "Use 1 to 3600 seconds for an idle connection.")]
+        public int KeepAliveTimeoutSeconds { get; set; }
+
+        [Range(0, 1_000_000, ErrorMessage = "Use 0 to 1000000 bytes per second.")]
+        public int MinRequestBodyBytesPerSecond { get; set; }
+    }
+}
