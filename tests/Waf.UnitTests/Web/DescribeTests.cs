@@ -93,4 +93,17 @@ public class DescribeTests
             Describe.EnabledDetections(settings));
         Assert.Empty(Describe.EnabledDetections(new AttackDetectionSettings { Enabled = false }));
     }
+
+    /// <summary>The dashboard shows "n of total": with every check on, n is the total (it said "13 of 5").</summary>
+    [Fact]
+    public void Every_check_switched_on_counts_as_all_of_them()
+    {
+        var settings = new AttackDetectionSettings();
+        foreach (var category in AttackDetectionSettings.ModeCategories)
+        {
+            settings.SetMode(category, DetectionMode.Block);
+        }
+
+        Assert.Equal(Describe.DetectionCount, Describe.EnabledDetections(settings).Count);
+    }
 }

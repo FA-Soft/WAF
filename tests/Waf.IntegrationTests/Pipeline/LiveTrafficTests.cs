@@ -134,6 +134,31 @@ public sealed partial class LiveTrafficTests
         Assert.Equal(quiet.Second + 1, next.Second);
     }
 
+    /// <summary>The dashboard's Request log and Traffic counts cards update every second: the totals come with the snapshots.</summary>
+    [Fact]
+    public async Task The_snapshots_carry_the_request_log_and_traffic_count_totals()
+    {
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+        await using var dashboard = await Dashboard.OpenAsync(gateway);
+
+        for (var i = 0; i < 4; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, await SendAsync(gateway, "www.example.com"));
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        LiveTotals? totals = null;
+        while (totals is not { Log.Written: >= 4, Counts.Counted: >= 4 })
+        {
+            totals = (await dashboard.Snapshots.Reader.ReadAsync(timeout.Token)).Totals ?? totals;
+        }
+
+        Assert.Equal(0, totals.Log!.Dropped);
+        Assert.Equal(0, totals.Counts!.Dropped);
+    }
+
     [Fact]
     public async Task A_dashboard_can_watch_one_route()
     {

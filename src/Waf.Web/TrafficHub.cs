@@ -128,7 +128,9 @@ public sealed partial class LiveTrafficBroadcaster(
     IHubContext<TrafficHub> hub,
     IServiceScopeFactory scopes,
     TimeProvider time,
-    ILogger<LiveTrafficBroadcaster> logger) : BackgroundService
+    ILogger<LiveTrafficBroadcaster> logger,
+    IRequestLogMonitor? requestLog = null,
+    IRequestMetricsMonitor? requestMetrics = null) : BackgroundService
 {
     /// <summary>How often the sessions of connected dashboards are checked.</summary>
     public static readonly TimeSpan DefaultRevalidateInterval = TimeSpan.FromSeconds(10);
@@ -253,9 +255,15 @@ public sealed partial class LiveTrafficBroadcaster(
             var secondCounts = _pending.Remove(second, out var list) ? list : [];
             foreach (var (group, route) in groups)
             {
-                // The breakdowns of the last minutes (up to now) go with the newest second only.
-                var window = second == current - 1 ? live.Breakdown(current, route) : null;
+                // The breakdowns of the last minutes (up to now) and the totals since the start go with the newest second only.
+                var newest = second == current - 1;
+                var window = newest ? live.Breakdown(current, route) : null;
                 var snapshot = LiveTraffic.Build(second, route, secondCounts, _sourceWindow, window);
+                if (newest)
+                {
+                    snapshot = snapshot with { Totals = new LiveTotals(requestLog?.Statistics, requestMetrics?.Statistics) };
+                }
+
                 Interlocked.Increment(ref _snapshotsBuilt);
                 await hub.Clients.Group(group!).SendAsync("snapshot", snapshot, cancellationToken).ConfigureAwait(false);
             }

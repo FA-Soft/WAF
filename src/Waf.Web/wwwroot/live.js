@@ -52,7 +52,48 @@
             }
         }
 
+        showTotals(snapshot.totals);
         setStatus('Live', 'live');
+    };
+
+    // The Request log and Traffic counts cards (outside the live card): their totals since the start come with the
+    // newest second. "{0}" in a data-text attribute is the number.
+    const showTotals = (totals) => {
+        if (!totals) {
+            return;
+        }
+
+        const find = (name) => document.querySelector(`[data-live-count="${name}"]`);
+        const put = (name, value) => {
+            const element = find(name);
+            if (element) {
+                element.textContent = format(value);
+            }
+        };
+        const badge = (name, value) => {
+            const element = find(name);
+            const label = element && element.querySelector('[data-text]');
+            if (element && label) {
+                element.hidden = value <= 0;
+                label.textContent = label.dataset.text.replace('{0}', format(value));
+            }
+        };
+
+        if (totals.log) {
+            put('log-written', totals.log.written);
+            const status = find('log-status');
+            if (status) {
+                status.textContent = totals.log.queued > 0
+                    ? status.dataset.textWaiting.replace('{0}', format(totals.log.queued))
+                    : status.dataset.textIdle;
+            }
+            badge('log-dropped', totals.log.dropped);
+        }
+
+        if (totals.counts) {
+            put('counted', totals.counts.counted);
+            badge('count-dropped', totals.counts.dropped);
+        }
     };
 
     // Retry every 1, 2, 4, 8, 16, then 30 seconds, without end: a restarted gateway is found again.

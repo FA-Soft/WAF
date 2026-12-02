@@ -1805,8 +1805,9 @@
   <data name="{0} is already covered by this list." xml:space="preserve"><value>{0} is already covered by this list.</value></data>
   <data name="{0} is used by route {1}. Use a host name of its own for the admin UI." xml:space="preserve"><value>{0} is used by route {1}. Use a host name of its own for the admin UI.</value></data>
   <data name="{0} is {1}× higher than usual since {2} (up to {3} per second)." xml:space="preserve"><value>{0} is {1}× higher than usual since {2} (up to {3} per second).</value></data>
+  <data name="{0} dropped" xml:space="preserve"><value>{0} dropped</value></data>
   <data name="{0} not counted" xml:space="preserve"><value>{0} not counted</value></data>
-  <data name="{0} of 5" xml:space="preserve"><value>{0} of 5</value></data>
+  <data name="{0} of {1}" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="{0} per second on average" xml:space="preserve"><value>{0} per second on average</value></data>
   <data name="{0} recovery code left" xml:space="preserve"><value>{0} recovery code left</value></data>
   <data name="{0} recovery codes left" xml:space="preserve"><value>{0} recovery codes left</value></data>

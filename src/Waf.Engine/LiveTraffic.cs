@@ -12,9 +12,16 @@ namespace FASoft.Waf.Engine;
 /// <param name="Kinds">Requests per kind and name (rule, attack category, rate limit), most first.</param>
 /// <param name="TopSources">The sources with the most bad requests in the last minute, most first.</param>
 /// <param name="Window">The breakdowns of the last <see cref="LiveTraffic.Window"/> (the Performance page's pie charts); null when not built.</param>
+/// <param name="Totals">The request log's and the traffic counts' totals since the start (the dashboard's cards); null when not sent.</param>
 public sealed record LiveTrafficSnapshot(
     long Second, string? Route, long Total, long Good, long Bad, long Failed, IReadOnlyList<LiveKindCount> Kinds, IReadOnlyList<LiveSourceCount> TopSources,
-    LiveBreakdown? Window = null);
+    LiveBreakdown? Window = null, LiveTotals? Totals = null);
+
+/// <summary>
+/// The totals since the gateway started, sent with the newest second so the dashboard's Request log and Traffic counts
+/// cards update every second too. Each is null when that store is switched off.
+/// </summary>
+public sealed record LiveTotals(RequestLogStatistics? Log, RequestMetricsStatistics? Counts);
 
 /// <summary>
 /// The traffic of the last <see cref="LiveTraffic.Window"/>, broken down like the Performance page's history: by the

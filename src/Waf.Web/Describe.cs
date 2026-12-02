@@ -206,6 +206,9 @@ internal static class Describe
     }
 
     /// <summary>The attack categories that are switched on, in plain language.</summary>
+    /// <summary>How many checks attack detection has: the five switches plus the categories with a mode.</summary>
+    public static int DetectionCount => 5 + AttackDetectionSettings.ModeCategories.Count;
+
     public static IReadOnlyList<string> EnabledDetections(AttackDetectionSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
