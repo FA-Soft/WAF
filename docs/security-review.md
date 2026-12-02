@@ -126,7 +126,12 @@ event, or at shutdown. The request log (`events.db`) still records every request
     `HttpOnly`, `SameSite=Lax`, per route and path, never forwarded. The visitor chooses the idle and maximum time at
     signing in, within the fixed ranges (1 to 60 minutes, 1 to 12 hours, at least one; anything else is refused); they
     are stored with the session and checked against the server's own last-seen time, so an old cookie cannot extend a
-    session. Every request is checked against an
+    session. Since step 73 the sessions survive a restart: they are written in the background to `identity.db`
+    (table `RouteSessions`: the SHA-256 of the token, never the token, so the table cannot open a route; route, user id,
+    security stamp, chosen limits, signed-in and last-seen time), restored at start and checked as before, so a password
+    or two-factor change made while the gateway was down still ends them. `identity.db` is readable only by the service
+    account, and is not part of exports or backups. Off with `KeepSignInsAcrossRestarts: false`. Every request is
+    checked against an
     in-memory picture of users and teams (rebuilt before a directory change is answered, and every 2 seconds); the
     security stamp is part of the check. No picture: protected routes 503.
   - Sign-in page: same lockout and per-address throttle as the admin UI, the same message for unknown user, wrong
@@ -229,6 +234,23 @@ event, or at shutdown. The request log (`events.db`) still records every request
   - Linux: a system user without login, `CAP_NET_BIND_SERVICE` as its only capability, `NoNewPrivileges`,
     `ProtectSystem=strict` with only its data folder writable (checked by `deploy/linux/test-install.sh`).
   - Windows: a virtual service account, with the data folder restricted to SYSTEM, Administrators and the service.
+
+## State kept across restarts (step 73)
+
+What the gateway writes so that a restart forgets nothing, all in the data folder (readable only by the service account;
+not in exports or backups), all written in the background and never waited for on the request path:
+
+- **Route sign-in sessions** in `identity.db`, table `RouteSessions`: the SHA-256 of the cookie's token (never the
+  token), the route, user id, the user's security stamp at signing in, the chosen idle and maximum time, signed-in and
+  last-seen time (written at most every 30 seconds per session). Restored at start before the first request, within
+  the visitor's limits; the security stamp is checked at the next request as always. Closing an access, signing out
+  and expiry delete the row. Off with `Settings.KeepSignInsAcrossRestarts: false`, which also deletes the table's rows.
+- **Rate-limit counters** in `ratelimits.bin` (mode 0600 on Linux, written to a new file and moved over the old one):
+  per counter the fingerprint of its limit's definition, the client network or route, the window number and two
+  counts; no addresses in clear text beyond what the counter key is (an IPv4 address or IPv6 /64 as a number). Taken
+  over only by a limit with the same definition. A damaged or foreign file is ignored with a warning; the gateway
+  then starts with empty counters, as before.
+- **Bans** in `bans.db` (step 72).
 
 ## Automatic bans (step 72)
 

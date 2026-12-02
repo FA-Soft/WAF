@@ -50,6 +50,9 @@ public sealed class WafEngine
     /// <summary>The connection limits (step 72; <c>Settings.Connections</c> or the defaults).</summary>
     public ConnectionSettings Connections { get; private init; } = new();
 
+    /// <summary>Whether the sign-in sessions of protected routes are kept across restarts (step 73).</summary>
+    public bool KeepsSignInsAcrossRestarts { get; private init; } = true;
+
     /// <summary>Automatic bans (step 72); null when they are off.</summary>
     public AutoBanSettings? AutoBan { get; private init; }
 
@@ -86,6 +89,7 @@ public sealed class WafEngine
             GlobalBodyPolicy = BodyInspectionPolicy.For(configuration.Settings.AttackDetection, null),
             Challenge = configuration.Settings.ChallengeOrDefault,
             Connections = configuration.Settings.ConnectionsOrDefault,
+            KeepsSignInsAcrossRestarts = configuration.Settings.KeepsSignInsAcrossRestarts,
             AutoBan = configuration.Settings.AutoBan is { Enabled: true } autoBan ? autoBan : null,
             AllowedNetworks = [.. configuration.Rules
                 .Where(r => r.Enabled && r.Action == RuleAction.Allow)
@@ -160,6 +164,14 @@ public sealed class WafEngineHolder
         ArgumentNullException.ThrowIfNull(engine);
 
         var current = Volatile.Read(ref _state).Engine;
+
+        // A new configuration keeps the counters of the rate limits it did not change (step 73), so a configuration
+        // change gives no client a fresh allowance.
+        if (current is not null && !ReferenceEquals(current, engine) && current.RateLimiter.HasLimits && engine.RateLimiter.HasLimits)
+        {
+            engine.RateLimiter.Import(current.RateLimiter.Export());
+        }
+
         Volatile.Write(ref _state, new State(engine, current, null));
     }
 

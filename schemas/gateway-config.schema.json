@@ -423,6 +423,12 @@
           },
           "additionalProperties": false
         },
+        "KeepSignInsAcrossRestarts": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "RateLimitMaxTrackedClients": {
           "type": "integer"
         }

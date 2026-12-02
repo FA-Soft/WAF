@@ -15,7 +15,7 @@ partial class AdminIdentityDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129155942_AddUsersAndTeams";
+    public override string LastMigrationId => "20261202074551_AddRouteSessions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -41,6 +41,51 @@ partial class AdminIdentityDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("AdminAccess");
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.RouteSessionRecord", b =>
+            {
+                b.Property<string>("TokenHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Id")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("IdleSeconds")
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("LastSeenMs")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int?>("MaxOpenSeconds")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Route")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("SecurityStamp")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.Property<long>("SignedInMs")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("TokenHash");
+
+                b.HasIndex("Route");
+
+                b.ToTable("RouteSessions");
             });
 
         modelBuilder.Entity("FASoft.Waf.Data.SignInEvent", b =>

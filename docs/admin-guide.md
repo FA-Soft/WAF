@@ -221,7 +221,10 @@ go on to the page they asked for. When that time is over, they sign in again.
 ![The sign-in page](images/public-sign-in.png)
 
 - Removing someone from a team, deleting a user or taking a name off the route ends their access at their next click.
-- A new password ends their open sessions too. A restart of the gateway ends everybody's.
+- A new password ends their open sessions too.
+- A restart of the gateway (an update, a reboot) does not end them: visitors go on without signing in again, within the
+  limits they chose. Untick **Keep sign-ins across restarts** on the Open routes page to end every access at a
+  restart instead (nothing is then kept on disk).
 - Users who have not finished their invitation (own password and two-factor sign-in) cannot sign in yet.
 - Turned-away requests show in the request log as **needs sign-in**; the sign-ins are in the login history and the
   audit log.
@@ -280,7 +283,9 @@ addresses and ranges, one per line.
 
 **Rate limits** allow a number of requests per time window, counted per client address, per client and route, or for a
 whole route. Clients over the limit get `429` until they slow down, or, with **When over the limit: Challenge**, the
-[browser check](#browser-check) first.
+[browser check](#browser-check) first. The counts are kept when you change the configuration or the gateway restarts,
+so a client at its limit stays limited for the rest of its window; only a limit you changed (its number, window, what
+is counted, routes or conditions) starts again from zero.
 
 **Attack score and sensitivity.** Attack detection adds up a score for everything it finds in a request: 5 for a
 critical finding, 4 for an error, 3 for a warning, 2 for a notice. The request is blocked when the score reaches the

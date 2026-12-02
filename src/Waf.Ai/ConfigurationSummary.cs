@@ -23,7 +23,7 @@ public static class ConfigurationSummary
     internal static readonly string[] AllowedSettings =
         [nameof(GatewaySettings.DetectionOnly), nameof(GatewaySettings.TrustedProxies), nameof(GatewaySettings.AttackDetection),
          nameof(GatewaySettings.LogRetention), nameof(GatewaySettings.Hsts), nameof(GatewaySettings.Challenge),
-         nameof(GatewaySettings.Connections), nameof(GatewaySettings.AutoBan)];
+         nameof(GatewaySettings.Connections), nameof(GatewaySettings.AutoBan), nameof(GatewaySettings.KeepSignInsAcrossRestarts)];
 
     /// <summary>The sanitized summary of <paramref name="configuration"/> as indented JSON.</summary>
     public static string Create(GatewayConfiguration configuration)

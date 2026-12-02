@@ -128,6 +128,16 @@ public sealed class GatewaySettings
     /// </summary>
     public AutoBanSettings? AutoBan { get; set; }
 
+    /// <summary>
+    /// Keep the sign-in sessions of protected routes across a restart of the gateway (step 73; in <c>identity.db</c>).
+    /// Null means on; only written when switched off.
+    /// </summary>
+    public bool? KeepSignInsAcrossRestarts { get; set; }
+
+    /// <summary>Whether sign-in sessions are kept across restarts (<see cref="KeepSignInsAcrossRestarts"/>, on by default).</summary>
+    [JsonIgnore]
+    public bool KeepsSignInsAcrossRestarts => KeepSignInsAcrossRestarts ?? true;
+
     /// <summary>The browser check settings in effect: <see cref="Challenge"/> or the defaults.</summary>
     [JsonIgnore]
     public ChallengeSettings ChallengeOrDefault => Challenge ?? ChallengeSettings.Defaults;

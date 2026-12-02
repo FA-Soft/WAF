@@ -201,6 +201,10 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<FASoft.Waf.Web.IBans>(sp => sp.GetRequiredService<BanService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<BanService>());
 
+        // Sign-in sessions and rate-limit counters kept across restarts (step 73); after the account database is migrated.
+        builder.Services.AddSingleton<StateKeeper>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<StateKeeper>());
+
         // A restart (an upgrade) first finishes the requests in progress; new connections wait meanwhile (with socket
         // activation in the kernel's queue). Connections that stay open (WebSockets, long downloads) end after this.
         builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = ShutdownTimeout);
