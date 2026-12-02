@@ -867,6 +867,67 @@ CommonSecurityLog
           Route = DeviceCustomString1, Rule = DeviceCustomString2, Category = DeviceCustomString3
 ```
 
+#### Webhooks for alerts
+
+Below the syslog servers, **Webhooks for alerts** posts a message when something needs attention. Add up to five
+webhooks; each chooses its alerts:
+
+| Alert | Sent when | And when it is fine again |
+|---|---|---|
+| **The WAF unavailable** | Public traffic is refused (fail-closed): the configuration could not be loaded or the engine failed. | The WAF is available again. |
+| **Certificates** | A certificate is within 14 days of its end (once per certificate), has expired, or Let's Encrypt could not obtain or renew it (at most once a day per host name). | — |
+| **Unusual traffic** | A notice of unusual traffic starts (the same notices as on the dashboard and the Performance page). | The traffic is back to normal. |
+| **Sign-ins** | An admin signs in from an address that account never used before, or an account is locked out after too many failed sign-ins. | — |
+| **High availability** | The pair has been out of sync or out of contact for more than 5 minutes. | The pair is in sync again. |
+
+Each alert is sent once per change. When the webhook does not answer, answers 408, 429 or 5xx, it is tried again
+after 2, 4, 8 and 16 seconds, then given up and counted (the page and the metric `waf_alerts_dropped_total`). Other
+answers, such as 404 when the webhook was removed, are not tried again; the page shows the problem. **Send a test
+alert** sends one at once. Alerts are in English. Only the active gateway of a high-availability pair sends them; the
+standby has the same webhooks and takes over when it is promoted.
+
+**Microsoft Teams**: in the channel, open **Workflows** (⋯ next to the channel name) and choose the template **Post to a
+channel when a webhook request is received**; copy the URL it shows. On the gateway, choose the format **Microsoft
+Teams** and paste the URL. (The old Office 365 connectors are retired; their URLs no longer work.)
+
+**Slack**: create a Slack app for your workspace, switch on **Incoming Webhooks**, **Add New Webhook to Workspace** and
+choose the channel; copy the URL (`https://hooks.slack.com/services/…`). On the gateway, choose **Slack**.
+
+**JSON** (a ticket system or a receiver of your own) gets:
+
+```json
+{"alert":"waf.unavailable","kind":"fail-closed","severity":"critical","title":"The WAF is unavailable",
+ "text":"Every public request is refused (fail-closed) until the WAF works again. Check the dashboard and the service log.",
+ "time":"2026-12-02T10:15:30Z","gateway":"gw1","facts":{"Reason":"The configuration could not be loaded."}}
+```
+
+`severity` is `critical`, `warning`, `info` or `resolved`. Every message, in every format, has these headers:
+
+| Header | What |
+|---|---|
+| `X-WAF-Event` | The alert, e.g. `waf.unavailable`, `certificate.expiring`, `signin.new-address`. |
+| `X-WAF-Delivery` | An id per alert, the same for every attempt: a receiver can recognise a repeated delivery. |
+| `X-WAF-Timestamp` | When the message was signed, in Unix seconds. |
+| `X-WAF-Signature` | `sha256=` and the HMAC-SHA256 (hex) of the timestamp, a dot and the body, with the webhook's secret. |
+
+The secret is shown once, when the webhook is added or with **Make a new secret**; store it in your receiver. A
+receiver checks that the message comes from this gateway and is recent, for example in Python:
+
+```python
+import hashlib, hmac, time
+
+def is_from_the_gateway(secret: str, headers, body: bytes) -> bool:
+    timestamp = headers["X-WAF-Timestamp"]
+    if abs(time.time() - int(timestamp)) > 300:  # older than 5 minutes: a replay
+        return False
+    expected = "sha256=" + hmac.new(secret.encode(), timestamp.encode() + b"." + body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, headers["X-WAF-Signature"])
+```
+
+Use the body exactly as received (the raw bytes, before parsing the JSON). The URL must start with `https://`
+(`http://` only to this machine, for a local relay). The gateway does not follow redirects, and the URL is stored
+encrypted and never shown again (only its host name), because Teams and Slack put their key in it.
+
 ## 13. Maintenance
 
 - **Upgrades:** download the new package and run its installer again (`Install.ps1` or `sudo bash install.sh`). The

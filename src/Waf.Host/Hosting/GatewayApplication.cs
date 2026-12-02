@@ -218,6 +218,12 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<FASoft.Waf.Web.IEventExportAdmin>(sp => sp.GetRequiredService<EventExportService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<EventExportService>());
 
+        // Alerts to webhooks (step 76.2): Teams, Slack or JSON, signed.
+        builder.Services.AddSingleton(sp => WebhookStore.Create(storagePaths, sp.GetRequiredService<IApiKeyProtector>(), TimeProvider.System));
+        builder.Services.AddSingleton(sp => ActivatorUtilities.CreateInstance<AlertService>(sp, TimeProvider.System));
+        builder.Services.AddSingleton<FASoft.Waf.Web.IAlertWebhooks>(sp => sp.GetRequiredService<AlertService>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<AlertService>());
+
         // High availability (step 74): pairing and the replication channel; the gate tells the rest the role.
         builder.Services.AddOptions<HighAvailabilityOptions>().Bind(builder.Configuration.GetSection(HighAvailabilityOptions.SectionName));
         builder.Services.AddSingleton<HaGate>();

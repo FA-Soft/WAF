@@ -252,6 +252,26 @@ event, or at shutdown. The request log (`events.db`) still records every request
 - **Dependency:** `OpenTelemetry.Exporter.Prometheus.AspNetCore` is a prerelease (beta) package of the OpenTelemetry
   project; it only formats the metrics, it receives no input but the scrape request.
 
+## Alert webhooks (step 76, part 2)
+
+- **What is sent:** a title, a short text and facts made by the gateway (host names, account names, addresses of
+  sign-ins, the reason the WAF is unavailable, traffic figures). No request content, no secrets. Values in Slack
+  messages have `&`, `<` and `>` escaped, so a host or account name cannot become a link or a mention; JSON is written by
+  `Utf8JsonWriter`.
+- **Where to:** `https://` only, or `http://` to a loopback address; no user name or password in the URL; redirects are
+  not followed (a webhook cannot send the gateway elsewhere); connect 10 s and request 15 s time limits. The URL is chosen
+  by an administrator, so it is not an SSRF from outside; it may point inside the network.
+- **Secrets:** the URL (Teams and Slack put their key in it) and the signing secret (256 random bits) are encrypted with
+  the Data Protection keys, never shown again (the secret once, when made), not part of backups or configuration exports,
+  and copied to a high-availability standby re-encrypted with its keys. The audit log names the host only.
+- **Authenticity:** every message has `X-WAF-Signature`, HMAC-SHA256 over the timestamp and the body; the documented check
+  compares in constant time and refuses messages older than 5 minutes. `X-WAF-Delivery` lets a receiver drop repeats.
+- **No floods:** each alert once per change (fail-closed and back, a certificate once per certificate and state, a
+  Let's Encrypt failure at most daily per host, a traffic notice when it starts and ends); a bounded queue of 100 per
+  webhook; retries only for network errors, 408, 429 and 5xx, at most four, Retry-After honoured up to a minute. Alerts
+  are raised off the request path.
+- **A pair:** only the active gateway sends; the standby keeps quiet, so an alert is not sent twice.
+
 ## Event export (step 76, part 1)
 
 - **What leaves the gateway:** only the fields listed in the admin guide. The query string, cookies and other header

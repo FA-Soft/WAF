@@ -2418,4 +2418,57 @@
   <data name="it is not signed by a CA this machine trusts ({0}); add the CA of your syslog server" xml:space="preserve"><value>het is niet ondertekend door een CA die deze machine vertrouwt ({0}); voeg de CA van uw syslogserver toe</value></data>
   <data name="it is not signed by the CA entered for this destination ({0})" xml:space="preserve"><value>het is niet ondertekend door de CA die voor deze bestemming is ingevuld ({0})</value></data>
   <data name="Format" xml:space="preserve"><value>Formaat</value></data>
+  <data name="A receiver of your own checks the X-WAF-Signature header with it; Microsoft Teams and Slack do not need it." xml:space="preserve"><value>Een eigen ontvanger controleert er de header X-WAF-Signature mee; Microsoft Teams en Slack hebben het niet nodig.</value></data>
+  <data name="Add a webhook" xml:space="preserve"><value>Een webhook toevoegen</value></data>
+  <data name="Alerts" xml:space="preserve"><value>Meldingen</value></data>
+  <data name="At most {0} webhooks." xml:space="preserve"><value>Hoogstens {0} webhooks.</value></data>
+  <data name="Back to the event export" xml:space="preserve"><value>Terug naar het exporteren van gebeurtenissen</value></data>
+  <data name="Certificates expiring or not renewed" xml:space="preserve"><value>Certificaten die verlopen of niet vernieuwd werden</value></data>
+  <data name="Delete webhook '{0}'?" xml:space="preserve"><value>Webhook '{0}' verwijderen?</value></data>
+  <data name="Delete webhook {0}" xml:space="preserve"><value>Webhook {0} verwijderen</value></data>
+  <data name="Delivered" xml:space="preserve"><value>Afgeleverd</value></data>
+  <data name="Each alert is sent once per change, and tried again for half a minute when the webhook does not answer. Every message is signed with the webhook's secret (HMAC-SHA256), so the receiver can check that it comes from this gateway." xml:space="preserve"><value>Elke melding wordt één keer per wijziging verstuurd, en een halve minuut opnieuw geprobeerd als de webhook niet antwoordt. Elk bericht is ondertekend met het geheim van de webhook (HMAC-SHA256), zodat de ontvanger kan controleren dat het van deze gateway komt.</value></data>
+  <data name="JSON (signed)" xml:space="preserve"><value>JSON (ondertekend)</value></data>
+  <data name="Make a new secret" xml:space="preserve"><value>Een nieuw geheim maken</value></data>
+  <data name="Messages are signed with the new secret at once; a receiver that checks the old one refuses them until you enter the new one there." xml:space="preserve"><value>Berichten worden meteen met het nieuwe geheim ondertekend; een ontvanger die het oude controleert, weigert ze tot u daar het nieuwe invult.</value></data>
+  <data name="Microsoft Teams: the URL of a Teams workflow that posts webhook requests to a channel. Slack: the URL of an incoming webhook. JSON: for a ticket system or a receiver of your own. The admin guide shows how to make them." xml:space="preserve"><value>Microsoft Teams: de URL van een Teams-workflow die webhookverzoeken in een kanaal plaatst. Slack: de URL van een incoming webhook. JSON: voor een ticketsysteem of een eigen ontvanger. De beheerdershandleiding toont hoe u ze maakt.</value></data>
+  <data name="No webhooks yet. Alerts show on the dashboard only." xml:space="preserve"><value>Nog geen webhooks. Meldingen staan alleen op het dashboard.</value></data>
+  <data name="Not delivered" xml:space="preserve"><value>Niet afgeleverd</value></data>
+  <data name="Posts a message to Microsoft Teams, Slack or any HTTPS address when something needs attention: the WAF going fail-closed and back, a certificate that expires within 14 days or could not be renewed, unusual traffic, an admin sign-in from a new address or a lockout, and the high-availability pair out of sync." xml:space="preserve"><value>Plaatst een bericht in Microsoft Teams, Slack of op een HTTPS-adres als iets aandacht vraagt: de WAF die fail-closed gaat en terugkomt, een certificaat dat binnen 14 dagen verloopt of niet vernieuwd kon worden, ongewoon verkeer, een beheerdersaanmelding van een nieuw adres of een geblokkeerd account, en het high-availability-paar dat niet gelijkloopt.</value></data>
+  <data name="Send a test alert" xml:space="preserve"><value>Een testmelding versturen</value></data>
+  <data name="Send alerts to this webhook" xml:space="preserve"><value>Meldingen naar deze webhook sturen</value></data>
+  <data name="Sends to" xml:space="preserve"><value>Stuurt naar</value></data>
+  <data name="Sign-ins from a new address and lockouts" xml:space="preserve"><value>Aanmeldingen van een nieuw adres en geblokkeerde accounts</value></data>
+  <data name="Starts with https://. The URL often holds a key, so it is stored encrypted and not shown again." xml:space="preserve"><value>Begint met https://. De URL bevat vaak een sleutel, daarom wordt hij versleuteld bewaard en niet meer getoond.</value></data>
+  <data name="Stored: a URL at {0}. Leave empty to keep it." xml:space="preserve"><value>Bewaard: een URL bij {0}. Laat leeg om hem te houden.</value></data>
+  <data name="Syslog servers and SIEMs" xml:space="preserve"><value>Syslogservers en SIEM's</value></data>
+  <data name="The WAF unavailable (fail-closed) and back" xml:space="preserve"><value>De WAF onbeschikbaar (fail-closed) en terug</value></data>
+  <data name="The gateway stops sending alerts to {0}." xml:space="preserve"><value>De gateway stopt met meldingen naar {0} te sturen.</value></data>
+  <data name="The high-availability pair out of sync" xml:space="preserve"><value>Het high-availability-paar loopt niet gelijk</value></data>
+  <data name="The signing secret of this webhook. Copy it now: it is not shown again." xml:space="preserve"><value>Het ondertekeningsgeheim van deze webhook. Kopieer het nu: het wordt niet meer getoond.</value></data>
+  <data name="The webhook is deleted." xml:space="preserve"><value>De webhook is verwijderd.</value></data>
+  <data name="The webhook is saved. Send a test alert to check it." xml:space="preserve"><value>De webhook is opgeslagen. Verstuur een testmelding om hem te controleren.</value></data>
+  <data name="The webhook was not saved." xml:space="preserve"><value>De webhook is niet opgeslagen.</value></data>
+  <data name="This webhook no longer exists." xml:space="preserve"><value>Deze webhook bestaat niet meer.</value></data>
+  <data name="Unusual traffic" xml:space="preserve"><value>Ongewoon verkeer</value></data>
+  <data name="Waiting for alerts" xml:space="preserve"><value>Wacht op meldingen</value></data>
+  <data name="Webhook URL" xml:space="preserve"><value>URL van de webhook</value></data>
+  <data name="Webhook {0}" xml:space="preserve"><value>Webhook {0}</value></data>
+  <data name="Webhooks for alerts" xml:space="preserve"><value>Webhooks voor meldingen</value></data>
+  <data name="{0} not delivered" xml:space="preserve"><value>{0} niet afgeleverd</value></data>
+  <data name="Give the webhook a name of at most 100 characters." xml:space="preserve"><value>Geef de webhook een naam van hoogstens 100 tekens.</value></data>
+  <data name="There is a webhook named '{0}' already." xml:space="preserve"><value>Er is al een webhook met de naam '{0}'.</value></data>
+  <data name="Enter the webhook's URL, starting with https:// (http:// only for this machine)." xml:space="preserve"><value>Vul de URL van de webhook in, beginnend met https:// (http:// alleen voor deze machine).</value></data>
+  <data name="Choose Microsoft Teams, Slack or JSON." xml:space="preserve"><value>Kies Microsoft Teams, Slack of JSON.</value></data>
+  <data name="Choose at least one kind of alert." xml:space="preserve"><value>Kies minstens één soort melding.</value></data>
+  <data name="The webhook at {0} accepted the test alert. Check that it arrived." xml:space="preserve"><value>De webhook bij {0} aanvaardde de testmelding. Controleer of ze aankwam.</value></data>
+  <data name="The webhook at {0} answered {1} (a redirect, which is not followed): enter the final URL." xml:space="preserve"><value>De webhook bij {0} antwoordde {1} (een omleiding, die niet gevolgd wordt): vul de uiteindelijke URL in.</value></data>
+  <data name="The webhook at {0} refused the alert ({1}): check the URL, it may have been removed or its key changed." xml:space="preserve"><value>De webhook bij {0} weigerde de melding ({1}): controleer de URL, misschien is hij verwijderd of zijn sleutel gewijzigd.</value></data>
+  <data name="The webhook at {0} was not found ({1}): check the URL, it may have been removed." xml:space="preserve"><value>De webhook bij {0} werd niet gevonden ({1}): controleer de URL, misschien is hij verwijderd.</value></data>
+  <data name="The webhook at {0} answered {1}; trying again." xml:space="preserve"><value>De webhook bij {0} antwoordde {1}; opnieuw aan het proberen.</value></data>
+  <data name="The webhook at {0} refused the alert ({1})." xml:space="preserve"><value>De webhook bij {0} weigerde de melding ({1}).</value></data>
+  <data name="The webhook at {0} did not answer in time." xml:space="preserve"><value>De webhook bij {0} antwoordde niet op tijd.</value></data>
+  <data name="The certificate of {0} is not trusted: {1}" xml:space="preserve"><value>Het certificaat van {0} wordt niet vertrouwd: {1}</value></data>
+  <data name="{0} refused the connection: nothing answers on that address and port." xml:space="preserve"><value>{0} weigerde de verbinding: niets antwoordt op dat adres en die poort.</value></data>
+  <data name="The webhook at {0} could not be reached: {1}" xml:space="preserve"><value>De webhook bij {0} was niet bereikbaar: {1}</value></data>
 </root>

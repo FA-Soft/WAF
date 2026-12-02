@@ -2418,4 +2418,57 @@
   <data name="it is not signed by a CA this machine trusts ({0}); add the CA of your syslog server" xml:space="preserve"><value>es ist nicht von einer CA signiert, der dieser Rechner vertraut ({0}); fügen Sie die CA Ihres Syslog-Servers hinzu</value></data>
   <data name="it is not signed by the CA entered for this destination ({0})" xml:space="preserve"><value>es ist nicht von der für dieses Ziel eingegebenen CA signiert ({0})</value></data>
   <data name="Format" xml:space="preserve"><value>Format</value></data>
+  <data name="A receiver of your own checks the X-WAF-Signature header with it; Microsoft Teams and Slack do not need it." xml:space="preserve"><value>Ein eigener Empfänger prüft damit den Header X-WAF-Signature; Microsoft Teams und Slack brauchen es nicht.</value></data>
+  <data name="Add a webhook" xml:space="preserve"><value>Einen Webhook hinzufügen</value></data>
+  <data name="Alerts" xml:space="preserve"><value>Meldungen</value></data>
+  <data name="At most {0} webhooks." xml:space="preserve"><value>Höchstens {0} Webhooks.</value></data>
+  <data name="Back to the event export" xml:space="preserve"><value>Zurück zum Ereignisexport</value></data>
+  <data name="Certificates expiring or not renewed" xml:space="preserve"><value>Ablaufende oder nicht erneuerte Zertifikate</value></data>
+  <data name="Delete webhook '{0}'?" xml:space="preserve"><value>Webhook '{0}' löschen?</value></data>
+  <data name="Delete webhook {0}" xml:space="preserve"><value>Webhook {0} löschen</value></data>
+  <data name="Delivered" xml:space="preserve"><value>Zugestellt</value></data>
+  <data name="Each alert is sent once per change, and tried again for half a minute when the webhook does not answer. Every message is signed with the webhook's secret (HMAC-SHA256), so the receiver can check that it comes from this gateway." xml:space="preserve"><value>Jede Meldung wird einmal pro Änderung gesendet und eine halbe Minute lang erneut versucht, wenn der Webhook nicht antwortet. Jede Nachricht ist mit dem Geheimnis des Webhooks signiert (HMAC-SHA256), damit der Empfänger prüfen kann, dass sie von diesem Gateway kommt.</value></data>
+  <data name="JSON (signed)" xml:space="preserve"><value>JSON (signiert)</value></data>
+  <data name="Make a new secret" xml:space="preserve"><value>Ein neues Geheimnis erstellen</value></data>
+  <data name="Messages are signed with the new secret at once; a receiver that checks the old one refuses them until you enter the new one there." xml:space="preserve"><value>Nachrichten werden sofort mit dem neuen Geheimnis signiert; ein Empfänger, der das alte prüft, lehnt sie ab, bis Sie dort das neue eingeben.</value></data>
+  <data name="Microsoft Teams: the URL of a Teams workflow that posts webhook requests to a channel. Slack: the URL of an incoming webhook. JSON: for a ticket system or a receiver of your own. The admin guide shows how to make them." xml:space="preserve"><value>Microsoft Teams: die URL eines Teams-Workflows, der Webhook-Anfragen in einem Kanal veröffentlicht. Slack: die URL eines Incoming Webhooks. JSON: für ein Ticketsystem oder einen eigenen Empfänger. Das Administratorhandbuch zeigt, wie man sie erstellt.</value></data>
+  <data name="No webhooks yet. Alerts show on the dashboard only." xml:space="preserve"><value>Noch keine Webhooks. Meldungen erscheinen nur auf dem Dashboard.</value></data>
+  <data name="Not delivered" xml:space="preserve"><value>Nicht zugestellt</value></data>
+  <data name="Posts a message to Microsoft Teams, Slack or any HTTPS address when something needs attention: the WAF going fail-closed and back, a certificate that expires within 14 days or could not be renewed, unusual traffic, an admin sign-in from a new address or a lockout, and the high-availability pair out of sync." xml:space="preserve"><value>Sendet eine Nachricht an Microsoft Teams, Slack oder eine HTTPS-Adresse, wenn etwas Aufmerksamkeit braucht: die WAF, die fail-closed geht und zurückkommt, ein Zertifikat, das innerhalb von 14 Tagen abläuft oder nicht erneuert werden konnte, ungewöhnlicher Verkehr, eine Admin-Anmeldung von einer neuen Adresse oder eine Kontosperre, und das Hochverfügbarkeitspaar nicht synchron.</value></data>
+  <data name="Send a test alert" xml:space="preserve"><value>Eine Testmeldung senden</value></data>
+  <data name="Send alerts to this webhook" xml:space="preserve"><value>Meldungen an diesen Webhook senden</value></data>
+  <data name="Sends to" xml:space="preserve"><value>Sendet an</value></data>
+  <data name="Sign-ins from a new address and lockouts" xml:space="preserve"><value>Anmeldungen von einer neuen Adresse und Kontosperren</value></data>
+  <data name="Starts with https://. The URL often holds a key, so it is stored encrypted and not shown again." xml:space="preserve"><value>Beginnt mit https://. Die URL enthält oft einen Schlüssel, daher wird sie verschlüsselt gespeichert und nicht wieder angezeigt.</value></data>
+  <data name="Stored: a URL at {0}. Leave empty to keep it." xml:space="preserve"><value>Gespeichert: eine URL bei {0}. Leer lassen, um sie zu behalten.</value></data>
+  <data name="Syslog servers and SIEMs" xml:space="preserve"><value>Syslog-Server und SIEMs</value></data>
+  <data name="The WAF unavailable (fail-closed) and back" xml:space="preserve"><value>Die WAF nicht verfügbar (fail-closed) und zurück</value></data>
+  <data name="The gateway stops sending alerts to {0}." xml:space="preserve"><value>Das Gateway sendet keine Meldungen mehr an {0}.</value></data>
+  <data name="The high-availability pair out of sync" xml:space="preserve"><value>Das Hochverfügbarkeitspaar nicht synchron</value></data>
+  <data name="The signing secret of this webhook. Copy it now: it is not shown again." xml:space="preserve"><value>Das Signaturgeheimnis dieses Webhooks. Kopieren Sie es jetzt: Es wird nicht wieder angezeigt.</value></data>
+  <data name="The webhook is deleted." xml:space="preserve"><value>Der Webhook ist gelöscht.</value></data>
+  <data name="The webhook is saved. Send a test alert to check it." xml:space="preserve"><value>Der Webhook ist gespeichert. Senden Sie eine Testmeldung, um ihn zu prüfen.</value></data>
+  <data name="The webhook was not saved." xml:space="preserve"><value>Der Webhook wurde nicht gespeichert.</value></data>
+  <data name="This webhook no longer exists." xml:space="preserve"><value>Dieser Webhook existiert nicht mehr.</value></data>
+  <data name="Unusual traffic" xml:space="preserve"><value>Ungewöhnlicher Verkehr</value></data>
+  <data name="Waiting for alerts" xml:space="preserve"><value>Wartet auf Meldungen</value></data>
+  <data name="Webhook URL" xml:space="preserve"><value>Webhook-URL</value></data>
+  <data name="Webhook {0}" xml:space="preserve"><value>Webhook {0}</value></data>
+  <data name="Webhooks for alerts" xml:space="preserve"><value>Webhooks für Meldungen</value></data>
+  <data name="{0} not delivered" xml:space="preserve"><value>{0} nicht zugestellt</value></data>
+  <data name="Give the webhook a name of at most 100 characters." xml:space="preserve"><value>Geben Sie dem Webhook einen Namen mit höchstens 100 Zeichen.</value></data>
+  <data name="There is a webhook named '{0}' already." xml:space="preserve"><value>Es gibt bereits einen Webhook namens '{0}'.</value></data>
+  <data name="Enter the webhook's URL, starting with https:// (http:// only for this machine)." xml:space="preserve"><value>Geben Sie die URL des Webhooks ein, beginnend mit https:// (http:// nur für diesen Rechner).</value></data>
+  <data name="Choose Microsoft Teams, Slack or JSON." xml:space="preserve"><value>Wählen Sie Microsoft Teams, Slack oder JSON.</value></data>
+  <data name="Choose at least one kind of alert." xml:space="preserve"><value>Wählen Sie mindestens eine Art von Meldung.</value></data>
+  <data name="The webhook at {0} accepted the test alert. Check that it arrived." xml:space="preserve"><value>Der Webhook bei {0} hat die Testmeldung angenommen. Prüfen Sie, ob sie angekommen ist.</value></data>
+  <data name="The webhook at {0} answered {1} (a redirect, which is not followed): enter the final URL." xml:space="preserve"><value>Der Webhook bei {0} hat {1} geantwortet (eine Umleitung, der nicht gefolgt wird): Geben Sie die endgültige URL ein.</value></data>
+  <data name="The webhook at {0} refused the alert ({1}): check the URL, it may have been removed or its key changed." xml:space="preserve"><value>Der Webhook bei {0} hat die Meldung abgelehnt ({1}): Prüfen Sie die URL, vielleicht wurde er entfernt oder sein Schlüssel geändert.</value></data>
+  <data name="The webhook at {0} was not found ({1}): check the URL, it may have been removed." xml:space="preserve"><value>Der Webhook bei {0} wurde nicht gefunden ({1}): Prüfen Sie die URL, vielleicht wurde er entfernt.</value></data>
+  <data name="The webhook at {0} answered {1}; trying again." xml:space="preserve"><value>Der Webhook bei {0} hat {1} geantwortet; es wird erneut versucht.</value></data>
+  <data name="The webhook at {0} refused the alert ({1})." xml:space="preserve"><value>Der Webhook bei {0} hat die Meldung abgelehnt ({1}).</value></data>
+  <data name="The webhook at {0} did not answer in time." xml:space="preserve"><value>Der Webhook bei {0} hat nicht rechtzeitig geantwortet.</value></data>
+  <data name="The certificate of {0} is not trusted: {1}" xml:space="preserve"><value>Dem Zertifikat von {0} wird nicht vertraut: {1}</value></data>
+  <data name="{0} refused the connection: nothing answers on that address and port." xml:space="preserve"><value>{0} hat die Verbindung abgelehnt: Auf dieser Adresse und diesem Port antwortet nichts.</value></data>
+  <data name="The webhook at {0} could not be reached: {1}" xml:space="preserve"><value>Der Webhook bei {0} war nicht erreichbar: {1}</value></data>
 </root>

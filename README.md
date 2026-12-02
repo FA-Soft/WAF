@@ -143,6 +143,14 @@ matching snippet. Sending never slows down requests: events wait in a queue per 
 whether it worked. Examples for rsyslog, Graylog, Wazuh and Sentinel are in the
 [admin guide](docs/admin-guide.md#event-export).
 
+On the same page, **webhooks for alerts** (step 76.2) post a message to Microsoft Teams (a Workflows webhook), Slack (an
+incoming webhook) or any HTTPS address as signed JSON, when something needs attention: the WAF going fail-closed and
+back, a certificate within 14 days of its end or not renewed by Let's Encrypt, unusual traffic starting and ending, an
+admin sign-in from an address the account never used and a lockout, and the high-availability pair out of sync. Each
+alert is sent once per change and tried again for half a minute; every message is signed with HMAC-SHA256 over a
+timestamp and the body (`X-WAF-Signature`), with a secret shown once. The URL and the secret are stored encrypted. Only
+the active gateway of a pair sends alerts.
+
 ### High availability
 
 Two gateways can run as an **active-passive pair** (step 74; the full guide: [docs/high-availability.md](docs/high-availability.md)): the **primary**, where configuration

@@ -10,7 +10,8 @@ namespace FASoft.Waf.Host.Hosting;
 /// <summary>
 /// Everything a standby needs to take over that is not configuration (step 74, part 2): certificates with their keys,
 /// the ACME account, the users and teams of <c>identity.db</c> (password hashes, two-factor keys and recovery codes,
-/// invitations, remote access), the e-mail, AI, location and monitoring settings, and the event export destinations. Secrets travel unencrypted inside the
+/// invitations, remote access), the e-mail, AI, location and monitoring settings, the event export destinations and the
+/// alert webhooks. Secrets travel unencrypted inside the
 /// mutual-TLS channel only: the primary decrypts them with its Data Protection keys and the standby encrypts them with
 /// its own.
 /// </summary>
@@ -25,7 +26,8 @@ internal sealed record HaSecretBundle(
     LocationSettings? Location,
     HaIdentity Identity,
     MonitoringSettings? Monitoring = null,
-    List<EventExportDestination>? EventExport = null);
+    List<EventExportDestination>? EventExport = null,
+    List<WebhookDestination>? Webhooks = null);
 
 /// <summary>The rows of <c>identity.db</c> that are copied (not the login history and not the route sign-in sessions).</summary>
 internal sealed record HaIdentity(
@@ -103,6 +105,13 @@ internal sealed class HaSecrets(
             destination.ProtectedClientCertificate = Open(keys, destination.ProtectedClientCertificate);
         }
 
+        var webhooks = await config.WebhookDestinations.AsNoTracking().OrderBy(w => w.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var webhook in webhooks)
+        {
+            webhook.ProtectedUrl = Open(keys, webhook.ProtectedUrl);
+            webhook.ProtectedSecret = Open(keys, webhook.ProtectedSecret);
+        }
+
         await using var scope = scopes.CreateAsyncScope();
         var identity = scope.ServiceProvider.GetRequiredService<AdminIdentityDbContext>();
         var bundle = new HaSecretBundle(certificateRows, accounts, mail, ai, location, new HaIdentity(
@@ -117,7 +126,7 @@ internal sealed class HaSecrets(
             await identity.TeamMembers.AsNoTracking().OrderBy(m => m.TeamId).ThenBy(m => m.UserId).ToListAsync(cancellationToken).ConfigureAwait(false),
             await identity.TeamRoles.AsNoTracking().OrderBy(r => r.TeamId).ThenBy(r => r.RoleId).ToListAsync(cancellationToken).ConfigureAwait(false),
             await identity.UserInvites.AsNoTracking().OrderBy(i => i.UserId).ToListAsync(cancellationToken).ConfigureAwait(false),
-            await identity.AdminAccessSettings.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false)), monitoring, export);
+            await identity.AdminAccessSettings.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false)), monitoring, export, webhooks);
 
         var json = JsonSerializer.Serialize(bundle, Options);
         return (json, Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json))));
@@ -139,6 +148,7 @@ internal sealed class HaSecrets(
             await config.LocationSettings.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await config.MonitoringSettings.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await config.EventExportDestinations.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await config.WebhookDestinations.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
             foreach (var row in bundle.Certificates)
             {
@@ -182,6 +192,13 @@ internal sealed class HaSecrets(
             {
                 destination.ProtectedClientCertificate = Close(keys, destination.ProtectedClientCertificate);
                 config.EventExportDestinations.Add(destination);
+            }
+
+            foreach (var webhook in bundle.Webhooks ?? [])
+            {
+                webhook.ProtectedUrl = Close(keys, webhook.ProtectedUrl);
+                webhook.ProtectedSecret = Close(keys, webhook.ProtectedSecret);
+                config.WebhookDestinations.Add(webhook);
             }
 
             await config.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -237,6 +254,11 @@ internal sealed class HaSecrets(
         if (services.ServiceProvider.GetService<EventExportService>() is { } exportService)
         {
             await exportService.ReloadAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        if (services.ServiceProvider.GetService<AlertService>() is { } alertService)
+        {
+            await alertService.ReloadAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 

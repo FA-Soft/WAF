@@ -1,5 +1,6 @@
 @page "/event-export"
 @inject IEventExportAdmin Export
+@inject IAlertWebhooks Webhooks
 
 <PageTitle>@T("Event export") · @ProductInfo.Name</PageTitle>
 
@@ -21,6 +22,8 @@
 {
     <div class="alert @(test.Ok ? "alert-ok" : "alert-danger")" role="status">@Message(test.Message)</div>
 }
+
+<h2 id="syslog-heading">@T("Syslog servers and SIEMs")</h2>
 
 @if (_destinations is { } destinations)
 {
@@ -110,14 +113,128 @@
     }
 }
 
+<section aria-labelledby="webhooks-heading">
+    <h2 id="webhooks-heading">
+        @T("Webhooks for alerts")
+        <HelpTip Title="@T("Webhooks for alerts")">
+            <p>@T("Posts a message to Microsoft Teams, Slack or any HTTPS address when something needs attention: the WAF going fail-closed and back, a certificate that expires within 14 days or could not be renewed, unusual traffic, an admin sign-in from a new address or a lockout, and the high-availability pair out of sync.")</p>
+            <p>@T("Each alert is sent once per change, and tried again for half a minute when the webhook does not answer. Every message is signed with the webhook's secret (HMAC-SHA256), so the receiver can check that it comes from this gateway.")</p>
+        </HelpTip>
+    </h2>
+
+    @if (_webhooks is { } webhooks)
+    {
+        <p class="actions">
+            @if (webhooks.Count < FASoft.Waf.Data.WebhookDestination.MaxWebhooks)
+            {
+                <a class="button" href="event-export/webhooks/new">@T("Add a webhook")</a>
+            }
+            else
+            {
+                <span class="muted">@T("At most {0} webhooks.", FASoft.Waf.Data.WebhookDestination.MaxWebhooks)</span>
+            }
+        </p>
+
+        @if (webhooks.Count == 0)
+        {
+            <p>@T("No webhooks yet. Alerts show on the dashboard only.")</p>
+        }
+        else
+        {
+            <table>
+                <thead>
+                    <tr><th scope="col">@T("Name")</th><th scope="col">@T("Sends to")</th><th scope="col">@T("Alerts")</th><th scope="col">@T("Status")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var webhook in webhooks)
+                    {
+                        <tr>
+                            <td>@webhook.Name</td>
+                            <td><code>@webhook.UrlHost</code><div class="muted">@FormatLabel(webhook.Format)</div></td>
+                            <td>@string.Join(", ", webhook.AlertList.Select(AlertLabel))</td>
+                            <td>
+                                @if (!webhook.Enabled)
+                                {
+                                    <span class="badge">@T("Sending switched off")</span>
+                                }
+                                else if (Webhooks.Status(webhook.Id) is { } status)
+                                {
+                                    @if (status.LastError is not null)
+                                    {
+                                        <span class="badge badge-danger">@T("Not delivered")</span>
+                                        <div class="field-error">@Message(status.LastError)</div>
+                                    }
+                                    else if (status.Sent > 0)
+                                    {
+                                        <span class="badge badge-ok">@T("Delivered")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge">@T("Waiting for alerts")</span>
+                                    }
+                                    <div class="muted">
+                                        @T("{0} sent", status.Sent.ToString("N0", CultureInfo.CurrentCulture))
+                                        @if (status.LastSentAt is { } sent)
+                                        {
+                                            @(" · ")@T("last {0}", Describe.Time(sent))
+                                        }
+                                    </div>
+                                    @if (status.Dropped > 0)
+                                    {
+                                        <span class="badge badge-warning">@T("{0} not delivered", status.Dropped.ToString("N0", CultureInfo.CurrentCulture))</span>
+                                    }
+                                }
+                            </td>
+                            <td>
+                                <div class="row-actions">
+                                    <ActionIcon Kind="ActionIconKind.Edit" Of="@webhook.Name" Href="@($"event-export/webhooks/{webhook.Id}")" />
+                                    <ActionIcon Kind="ActionIconKind.Delete" Of="@webhook.Name" Href="@($"event-export/webhooks/{webhook.Id}/delete")" />
+                                </div>
+                                <form method="post" @formname="@($"test-webhook-{webhook.Id}")" @onsubmit="() => TestWebhookAsync(webhook.Id)" data-enhance>
+                                    <AntiforgeryToken />
+                                    <button type="submit" class="button button-secondary">@T("Send a test alert")</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    }
+</section>
+
 @code {
     [SupplyParameterFromQuery]
     public string? Saved { get; set; }
 
     private IReadOnlyList<FASoft.Waf.Data.EventExportDestination>? _destinations;
+    private IReadOnlyList<FASoft.Waf.Data.WebhookDestination>? _webhooks;
     private EventExportTestResult? _test;
 
-    protected override async Task OnInitializedAsync() => _destinations = await Export.ListAsync(CancellationToken.None);
+    protected override async Task OnInitializedAsync()
+    {
+        _destinations = await Export.ListAsync(CancellationToken.None);
+        _webhooks = await Webhooks.ListAsync(CancellationToken.None);
+    }
+
+    /// <summary>A kind of alert, in words.</summary>
+    internal static string AlertLabel(string kind) => kind switch
+    {
+        AlertKinds.FailClosed => Text.T("The WAF unavailable (fail-closed) and back"),
+        AlertKinds.Certificate => Text.T("Certificates expiring or not renewed"),
+        AlertKinds.Traffic => Text.T("Unusual traffic"),
+        AlertKinds.SignIn => Text.T("Sign-ins from a new address and lockouts"),
+        AlertKinds.HighAvailability => Text.T("The high-availability pair out of sync"),
+        _ => kind,
+    };
+
+    /// <summary>A webhook format, in words.</summary>
+    internal static string FormatLabel(string format) => format switch
+    {
+        "teams" => "Microsoft Teams",
+        "slack" => "Slack",
+        _ => Text.T("JSON (signed)"),
+    };
 
     /// <summary>What a destination receives, in words.</summary>
     internal static string FilterLabel(string filter) => filter switch
@@ -128,4 +245,6 @@
     };
 
     private async Task TestAsync(int id) => _test = await Export.TestAsync(id, CancellationToken.None);
+
+    private async Task TestWebhookAsync(int id) => _test = await Webhooks.TestAsync(id, CancellationToken.None);
 }

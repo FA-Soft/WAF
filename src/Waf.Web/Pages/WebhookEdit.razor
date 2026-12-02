@@ -1,0 +1,141 @@
+@page "/event-export/webhooks/new"
+@page "/event-export/webhooks/{Id:int}"
+@inject IAlertWebhooks Webhooks
+@inject NavigationManager Navigation
+
+<PageTitle>@(Id == 0 ? T("Add a webhook") : T("Webhook {0}", _webhook?.Name ?? string.Empty)) · @ProductInfo.Name</PageTitle>
+
+<p><a href="event-export#webhooks-heading">← @T("Event export")</a></p>
+<h1>@(Id == 0 ? T("Add a webhook") : T("Webhook {0}", _webhook?.Name ?? string.Empty))</h1>
+
+@if (_secret is not null)
+{
+    <div class="alert alert-warning" role="status">
+        <p><strong>@T("The signing secret of this webhook. Copy it now: it is not shown again.")</strong></p>
+        <p><code class="token">@_secret</code></p>
+        <p>@T("A receiver of your own checks the X-WAF-Signature header with it; Microsoft Teams and Slack do not need it.")</p>
+        <p><a href="event-export#webhooks-heading">@T("Back to the event export")</a></p>
+    </div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>@T("The webhook was not saved.")</strong>
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (_webhook is null)
+{
+    <div class="alert alert-danger" role="alert">@T("This webhook no longer exists.") <a href="event-export">@T("Event export")</a></div>
+}
+else if (_secret is null)
+{
+    var w = _webhook;
+    <form method="post" @formname="webhook" @onsubmit="SaveAsync" data-enhance class="form">
+        <AntiforgeryToken />
+        <div class="field">
+            <label for="name">@T("Name")</label>
+            <input id="name" name="name" value="@w.Name" maxlength="100" required placeholder="Teams: security" />
+        </div>
+        <div class="field checkbox-field">
+            <input type="checkbox" id="enabled" name="enabled" value="true" checked="@w.Enabled" />
+            <label for="enabled">@T("Send alerts to this webhook")</label>
+        </div>
+        <div class="field">
+            <label for="format">@T("Format")</label>
+            <select id="format" name="format" aria-describedby="format-help">
+                <option value="teams" selected="@(w.Format == "teams")">Microsoft Teams</option>
+                <option value="slack" selected="@(w.Format == "slack")">Slack</option>
+                <option value="json" selected="@(w.Format == "json")">@T("JSON (signed)")</option>
+            </select>
+            <p class="field-help" id="format-help">@T("Microsoft Teams: the URL of a Teams workflow that posts webhook requests to a channel. Slack: the URL of an incoming webhook. JSON: for a ticket system or a receiver of your own. The admin guide shows how to make them.")</p>
+        </div>
+        <div class="field">
+            <label for="url">@T("Webhook URL")</label>
+            <input type="password" id="url" name="url" autocomplete="off" maxlength="2000" required="@(Id == 0)" aria-describedby="url-help" placeholder="https://" />
+            <p class="field-help" id="url-help">
+                @T("Starts with https://. The URL often holds a key, so it is stored encrypted and not shown again.")
+                @if (Id != 0)
+                {
+                    @(" ")@T("Stored: a URL at {0}. Leave empty to keep it.", w.UrlHost)
+                }
+            </p>
+        </div>
+        <fieldset>
+            <legend>@T("Alerts")</legend>
+            @foreach (var kind in AlertKinds.All)
+            {
+                <div class="field checkbox-field">
+                    <input type="checkbox" id="@($"alert-{kind}")" name="alerts" value="@kind" checked="@(Id == 0 || w.AlertList.Contains(kind))" />
+                    <label for="@($"alert-{kind}")">@EventExport.AlertLabel(kind)</label>
+                </div>
+            }
+        </fieldset>
+
+        <button type="submit" class="button">@T("Save")</button>
+        <p class="muted">@T("Changes apply at once and are in the audit log.")</p>
+    </form>
+
+    @if (Id != 0)
+    {
+        <form method="post" @formname="webhook-secret" @onsubmit="NewSecretAsync" data-enhance class="section">
+            <AntiforgeryToken />
+            <button type="submit" class="button button-secondary">@T("Make a new secret")</button>
+            <p class="muted">@T("Messages are signed with the new secret at once; a receiver that checks the old one refuses them until you enter the new one there.")</p>
+        </form>
+    }
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    private WebhookDestination? _webhook;
+    private IReadOnlyList<string> _errors = [];
+    private string? _secret;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _webhook = Id == 0
+            ? new WebhookDestination { Format = "teams" }
+            : (await Webhooks.ListAsync(CancellationToken.None)).FirstOrDefault(w => w.Id == Id);
+    }
+
+    private string Form(string name) => HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form[name].ToString().Trim() : string.Empty;
+
+    private async Task SaveAsync()
+    {
+        var alerts = HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form["alerts"].Select(a => a ?? string.Empty).ToList() : [];
+        var input = new WebhookInput(Id, Form("name"), Form("enabled") == "true", Form("url"), Form("format"), alerts);
+        var result = await Webhooks.SaveAsync(input, AdminActor.From(HttpContext), CancellationToken.None);
+        if (result.Problems.Count > 0)
+        {
+            _errors = result.Problems;
+            _webhook = new WebhookDestination
+            {
+                Id = Id, Name = input.Name, Enabled = input.Enabled, Format = input.Format, Alerts = string.Join(',', alerts), UrlHost = _webhook?.UrlHost ?? string.Empty,
+            };
+            return;
+        }
+
+        if (result.Secret is not null)
+        {
+            _secret = result.Secret; // a new webhook: its secret, once
+            return;
+        }
+
+        Navigation.NavigateTo($"event-export?saved={Uri.EscapeDataString(Text.N("The webhook is saved. Send a test alert to check it."))}");
+    }
+
+    private async Task NewSecretAsync() => _secret = await Webhooks.NewSecretAsync(Id, AdminActor.From(HttpContext), CancellationToken.None);
+}

@@ -56,6 +56,9 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
     /// <summary>The syslog servers and SIEMs that receive the gateway's events (step 76).</summary>
     public DbSet<EventExportDestination> EventExportDestinations => Set<EventExportDestination>();
 
+    /// <summary>The webhooks that receive alerts (step 76.2).</summary>
+    public DbSet<WebhookDestination> WebhookDestinations => Set<WebhookDestination>();
+
     /// <summary>The e-mail settings (one row).</summary>
     public DbSet<MailSettings> MailSettings => Set<MailSettings>();
 
@@ -210,6 +213,21 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
             entity.Property(d => d.ProtectedClientCertificate).IsRequired();
             entity.Property(d => d.ClientCertificateThumbprint).IsRequired().HasMaxLength(64);
             entity.Property(d => d.UpdatedBy).IsRequired().HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<WebhookDestination>(entity =>
+        {
+            entity.ToTable("WebhookDestinations");
+            entity.HasKey(w => w.Id);
+            entity.Property(w => w.Id).ValueGeneratedOnAdd();
+            entity.Property(w => w.Name).IsRequired().HasMaxLength(WebhookDestination.MaxNameLength);
+            entity.Property(w => w.ProtectedUrl).IsRequired();
+            entity.Property(w => w.UrlHost).IsRequired().HasMaxLength(253);
+            entity.Property(w => w.Format).IsRequired().HasMaxLength(8);
+            entity.Property(w => w.Alerts).IsRequired().HasMaxLength(200);
+            entity.Property(w => w.ProtectedSecret).IsRequired();
+            entity.Property(w => w.UpdatedBy).IsRequired().HasMaxLength(256);
+            entity.Ignore(w => w.AlertList);
         });
 
         modelBuilder.Entity<AiProposal>(entity =>

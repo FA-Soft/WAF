@@ -1,0 +1,42 @@
+@page "/event-export/webhooks/{Id:int}/delete"
+@inject IAlertWebhooks Webhooks
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Delete webhook {0}", _webhook?.Name ?? string.Empty) · @ProductInfo.Name</PageTitle>
+
+<p><a href="event-export#webhooks-heading">← @T("Event export")</a></p>
+
+@if (_webhook is null)
+{
+    <h1>@T("Event export")</h1>
+    <div class="alert alert-danger" role="alert">@T("This webhook no longer exists.") <a href="event-export">@T("Event export")</a></div>
+}
+else
+{
+    <h1>@T("Delete webhook '{0}'?", _webhook.Name)</h1>
+    <p>@T("The gateway stops sending alerts to {0}.", _webhook.UrlHost)</p>
+    <form method="post" @formname="webhook-delete" @onsubmit="DeleteAsync" data-enhance class="actions">
+        <AntiforgeryToken />
+        <button type="submit" class="button button-danger">@T("Delete")</button>
+        <a class="button button-secondary" href="event-export#webhooks-heading">@T("Cancel")</a>
+    </form>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    private WebhookDestination? _webhook;
+
+    protected override async Task OnInitializedAsync() =>
+        _webhook = (await Webhooks.ListAsync(CancellationToken.None)).FirstOrDefault(w => w.Id == Id);
+
+    private async Task DeleteAsync()
+    {
+        await Webhooks.DeleteAsync(Id, AdminActor.From(HttpContext), CancellationToken.None);
+        Navigation.NavigateTo($"event-export?saved={Uri.EscapeDataString(Text.N("The webhook is deleted."))}");
+    }
+}

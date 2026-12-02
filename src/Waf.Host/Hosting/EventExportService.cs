@@ -23,27 +23,21 @@ internal sealed partial class EventExportService : BackgroundService, IEventExpo
 
     private const int AuditPage = 200;
 
-    /// <summary>How long the WAF may be unavailable after the start before that is reported (the first configuration loading).</summary>
-    private static readonly TimeSpan StartGrace = TimeSpan.FromSeconds(30);
-
     private readonly EventExportStore _store;
     private readonly AuditLogStore _audit;
-    private readonly WafEngineHolder _engines;
     private readonly IServiceProvider _services;
     private readonly TimeProvider _time;
     private readonly ILogger<EventExportService> _logger;
     private readonly ILogger<SyslogSender> _senderLogger;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly int _capacity;
-    private readonly DateTimeOffset _started;
+    private readonly AvailabilityWatch _availability;
 
     private volatile SyslogSender[] _senders = [];
     private long _version;
     private long _retiredDropped;
     private long _retiredSent;
     private long? _auditCursor;
-    private bool? _available;
-    private readonly Lock _availabilityLock = new();
 
     public EventExportService(
         EventExportStore store, AuditLogStore audit, WafEngineHolder engines, IServiceProvider services, IConfiguration configuration, long initialVersion,
@@ -51,7 +45,6 @@ internal sealed partial class EventExportService : BackgroundService, IEventExpo
     {
         _store = store;
         _audit = audit;
-        _engines = engines;
         _services = services;
         _time = time;
         _logger = logger;
@@ -59,7 +52,10 @@ internal sealed partial class EventExportService : BackgroundService, IEventExpo
         _version = initialVersion;
         _capacity = Math.Max(10, configuration.GetValue("Gateway:EventExport:QueueCapacity", DefaultQueueCapacity));
         GatewayName = configuration["Gateway:HighAvailability:NodeName"] is { Length: > 0 } name ? name : Environment.MachineName;
-        _started = time.GetUtcNow();
+        _availability = new AvailabilityWatch(engines, time, (available, reason) => Publish(available
+            ? new SecurityEvent(_time.GetUtcNow(), SecurityEvent.WafAvailable, SecurityEvent.GatewayCategory, null, null, "The WAF is available again; public traffic is judged and forwarded.")
+            : new SecurityEvent(_time.GetUtcNow(), SecurityEvent.WafUnavailable, SecurityEvent.GatewayCategory, null, null,
+                $"The WAF is unavailable: every public request is refused (fail-closed). {reason}".Trim())));
     }
 
     /// <summary>This gateway's name in the messages (the syslog HOSTNAME): the high-availability node name or the machine name.</summary>
@@ -100,7 +96,7 @@ internal sealed partial class EventExportService : BackgroundService, IEventExpo
         }
 
         // At once, so an outage shorter than the check every second is reported too.
-        _engines.AvailabilityChanged += available => WatchAvailability(available);
+        _availability.Start();
 
         try
         {
@@ -332,7 +328,7 @@ internal sealed partial class EventExportService : BackgroundService, IEventExpo
             {
                 try
                 {
-                    WatchAvailability();
+                    _availability.Check();
                     if (++tick % 2 == 0)
                     {
                         await ReadAuditAsync(stoppingToken).ConfigureAwait(false);
@@ -348,46 +344,6 @@ internal sealed partial class EventExportService : BackgroundService, IEventExpo
         {
             // Shutting down.
         }
-    }
-
-    /// <summary>
-    /// Reports the WAF becoming unavailable (fail-closed) or available again, once per change: from the engine holder's
-    /// event, and checked every second (for a WAF that is unavailable from the start).
-    /// </summary>
-    internal void WatchAvailability(bool? changedTo = null)
-    {
-        lock (_availabilityLock)
-        {
-            ReportAvailability(changedTo ?? _engines.Current is not null);
-        }
-    }
-
-    private void ReportAvailability(bool available)
-    {
-        if (_available is null)
-        {
-            // The first loading: report only an unavailable WAF that stays so for a while.
-            if (available)
-            {
-                _available = true;
-                return;
-            }
-
-            if (_time.GetUtcNow() - _started < StartGrace)
-            {
-                return;
-            }
-        }
-        else if (_available == available)
-        {
-            return;
-        }
-
-        _available = available;
-        Publish(available
-            ? new SecurityEvent(_time.GetUtcNow(), SecurityEvent.WafAvailable, SecurityEvent.GatewayCategory, null, null, "The WAF is available again; public traffic is judged and forwarded.")
-            : new SecurityEvent(_time.GetUtcNow(), SecurityEvent.WafUnavailable, SecurityEvent.GatewayCategory, null, null,
-                $"The WAF is unavailable: every public request is refused (fail-closed). {_engines.UnavailableReason}".Trim()));
     }
 
     /// <summary>
