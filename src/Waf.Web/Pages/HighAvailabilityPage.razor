@@ -1,0 +1,203 @@
+@page "/high-availability"
+@using FASoft.Waf.Data
+@inject IHighAvailability Ha
+@inject NavigationManager Navigation
+
+<PageTitle>@T("High availability") · @ProductInfo.Name</PageTitle>
+
+<h1>
+    @T("High availability")
+    <HelpTip Title="@T("High availability")">
+        <p>@T("Two gateways can form a pair: the primary, where you make configuration changes, and a standby that gets every change within seconds and serves traffic exactly the same way. When the primary fails, the network (for example keepalived with a shared address) sends traffic to the standby, and you promote it.")</p>
+        <p>@T("The two talk only over their own port with mutual TLS: each accepts only the other's certificate, which they exchanged when you paired them with a one-time code. Open that port between the two machines only.")</p>
+    </HelpTip>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@Message(_error)</div>
+}
+
+@{
+    var status = Ha.Status;
+}
+
+@if (status.Port == 0)
+{
+    <p>@TM("High availability is switched off on this gateway (<code>Gateway:HighAvailability:Port</code> is 0).")</p>
+}
+else
+{
+    <section aria-labelledby="pair-heading">
+        <h2 id="pair-heading">@T("This gateway")</h2>
+        <dl class="facts">
+            <dt>@T("Name")</dt>
+            <dd>@status.NodeName</dd>
+            <dt>@T("Role")</dt>
+            <dd>@Role(status.Role)</dd>
+            <dt>@T("Replication port")</dt>
+            <dd>@status.Port</dd>
+            @if (status.Peer is { } peer)
+            {
+                <dt>@(status.Role == HaRole.Standby ? T("Primary") : T("Standby"))</dt>
+                <dd>@peer.Name <span class="muted">(@peer.Url)</span></dd>
+                <dt>@T("Last contact")</dt>
+                <dd>@(status.LastContact is { } contact ? LogFormat.Time(contact.ToUnixTimeMilliseconds()) : T("not yet"))</dd>
+                <dt>@T("Configuration")</dt>
+                <dd>
+                    @if (status.InSync)
+                    {
+                        <span class="badge badge-ok">@T("in sync")</span>
+                    }
+                    else if (status.VersionLag is { } lag && lag > 0)
+                    {
+                        <span class="badge badge-warning">@T("{0} versions behind", lag)</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge-warning">@T("not in sync")</span>
+                    }
+                    @if (status.PeerVersion is { } version)
+                    {
+                        <span class="muted"> @T("version {0} runs there", version)</span>
+                    }
+                </dd>
+            }
+        </dl>
+        @if (status.LastError is { } problem)
+        {
+            <div class="alert alert-warning" role="status">@T("Last problem: {0}", problem)</div>
+        }
+        @if (status.SplitBrain)
+        {
+            <div class="alert alert-danger" role="alert">@T("Both gateways act as primary. Make one of them the standby again.")</div>
+        }
+        @if (status.ChangesRefused is { } refused)
+        {
+            <p class="muted">@Message(refused)</p>
+        }
+    </section>
+
+    @if (status.Role == HaRole.Alone)
+    {
+        <section class="card section" aria-labelledby="open-heading">
+            <h2 id="open-heading">@T("Make this gateway the primary")</h2>
+            @if (status.PairingCode is { } pairingCode)
+            {
+                <p>@T("Enter this code on the other gateway (High availability → Join as standby) within 10 minutes, with this gateway's address and port {0}:", status.Port)</p>
+                <p class="pairing-code"><strong><code>@pairingCode</code></strong></p>
+                <p class="muted">@T("Valid until {0}. It works once.", LogFormat.Time(status.PairingExpires!.Value.ToUnixTimeMilliseconds()))</p>
+            }
+            else
+            {
+                <p>@T("Opens a pairing: you get a one-time code to enter on the gateway that becomes the standby. Its configuration is then replaced by this one's.")</p>
+                <form method="post" @formname="start-pairing" @onsubmit="StartAsync" data-enhance>
+                    <AntiforgeryToken />
+                    <button type="submit" class="button">@T("Show a pairing code")</button>
+                </form>
+            }
+        </section>
+
+        <section class="card section" aria-labelledby="join-heading">
+            <h2 id="join-heading">@T("Join as standby")</h2>
+            <p>@T("This gateway becomes the standby of another one: its configuration is replaced by the primary's, and changes are made on the primary from then on.")</p>
+            <form method="post" @formname="join" @onsubmit="JoinAsync" data-enhance class="form">
+                <AntiforgeryToken />
+                <div class="field">
+                    <label for="address">@T("Address of the primary")</label>
+                    <input type="text" id="address" name="address" required autocomplete="off" placeholder="10.0.0.5:8901" aria-describedby="address-help" />
+                    <p class="field-help" id="address-help">@T("Its address on the network between the two, with the replication port when it is not 8901.")</p>
+                </div>
+                <div class="field">
+                    <label for="code">@T("Pairing code")</label>
+                    <input type="text" id="code" name="code" required autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH-JKLM-NPQR" />
+                </div>
+                <button type="submit" class="button">@T("Join as standby")</button>
+            </form>
+        </section>
+    }
+    else
+    {
+        <section class="card section" aria-labelledby="actions-heading">
+            <h2 id="actions-heading">@T("Change the pair")</h2>
+            <div class="row-actions">
+                @if (status.Role == HaRole.Standby)
+                {
+                    <form method="post" @formname="promote" @onsubmit="PromoteAsync" data-enhance>
+                        <AntiforgeryToken />
+                        <button type="submit" class="button">@T("Promote to primary")</button>
+                    </form>
+                }
+                else if (status.Peer is not null)
+                {
+                    <form method="post" @formname="demote" @onsubmit="DemoteAsync" data-enhance>
+                        <AntiforgeryToken />
+                        <button type="submit" class="button button-secondary">@T("Become the standby of {0}", status.Peer.Name)</button>
+                    </form>
+                }
+                <form method="post" @formname="unpair" @onsubmit="UnpairAsync" data-enhance>
+                    <AntiforgeryToken />
+                    <button type="submit" class="button button-secondary">@T("End the pairing")</button>
+                </form>
+            </div>
+            <p class="muted">@TM("Promote a standby after its primary failed, or with <code>wafctl ha promote</code> on its machine. Ending the pairing leaves both gateways running on their own with the configuration they have.")</p>
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    private string? _error;
+
+    private static string Role(HaRole role) => role switch
+    {
+        HaRole.Primary => Text.T("Primary"),
+        HaRole.Standby => Text.T("Standby"),
+        _ => Text.T("Not paired"),
+    };
+
+    private string Form(string name) => HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form[name].ToString().Trim() : string.Empty;
+
+    private async Task RunAsync(Func<Task> action, string saved)
+    {
+        try
+        {
+            await action();
+            Navigation.NavigateTo($"high-availability?saved={Uri.EscapeDataString(saved)}");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private Task StartAsync() => RunAsync(() => Ha.StartPairingAsync(AdminActor.From(HttpContext), CancellationToken.None), Text.N("Pairing code made."));
+
+    private async Task JoinAsync()
+    {
+        var error = await Ha.JoinAsync(Form("address"), Form("code"), AdminActor.From(HttpContext), CancellationToken.None);
+        if (error is not null)
+        {
+            _error = error;
+            return;
+        }
+
+        Navigation.NavigateTo($"high-availability?saved={Uri.EscapeDataString(Text.N("This gateway is now the standby. The primary's configuration arrives within seconds."))}");
+    }
+
+    private Task PromoteAsync() => RunAsync(() => Ha.PromoteAsync(AdminActor.From(HttpContext), CancellationToken.None), Text.N("This gateway is now the primary."));
+
+    private Task DemoteAsync() => RunAsync(() => Ha.DemoteAsync(AdminActor.From(HttpContext), CancellationToken.None), Text.N("This gateway is now the standby."));
+
+    private Task UnpairAsync() => RunAsync(() => Ha.UnpairAsync(AdminActor.From(HttpContext), CancellationToken.None), Text.N("The pairing is ended."));
+}

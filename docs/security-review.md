@@ -235,6 +235,24 @@ event, or at shutdown. The request log (`events.db`) still records every request
     `ProtectSystem=strict` with only its data folder writable (checked by `deploy/linux/test-install.sh`).
   - Windows: a virtual service account, with the data folder restricted to SYSTEM, Administrators and the service.
 
+## Replication channel (step 74, part 1)
+
+- **Authentication:** each gateway makes its own self-signed certificate (ECDSA P-256), kept in `ha.json` encrypted
+  with its Data Protection keys. Pairing needs a one-time code (16 characters, about 80 bits, valid 10 minutes, usable
+  once) shown on the primary to an administrator. The standby proves it knows the code with an HMAC over the code, its
+  own and the primary's certificate fingerprint; the primary answers with an HMAC in the other direction. A man in the
+  middle without the code cannot produce either, and with the code it would have to present the fingerprints it
+  intercepted, which the other side rejects. A wrong code is logged and changes nothing.
+- **Transport:** mutual TLS 1.2/1.3 on its own port (`Gateway:HighAvailability:Port`, default 8901). The TLS handshake
+  only completes with the paired certificate (or, while a pairing is open, with any certificate, for the pairing
+  endpoint only); every endpoint checks the client certificate again. The port is only open while paired or while a
+  pairing is open (`HighAvailabilityTests`: no certificate and a foreign certificate are refused).
+- **What crosses it (part 1):** the active configuration (JSON with its secrets, such as header values of rules; only
+  over this channel) and the audit log. The standby validates and activates it like any change.
+- **Trust:** the standby runs what the primary sends: whoever controls the primary's admin UI controls both. A standby
+  never sends configuration to the primary. In a split brain the older configuration refuses changes, so the pair
+  cannot silently diverge.
+
 ## State kept across restarts (step 73)
 
 What the gateway writes so that a restart forgets nothing, all in the data folder (readable only by the service account;

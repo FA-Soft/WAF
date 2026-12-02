@@ -61,6 +61,10 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
                                             Sign a pack (FA-Soft's release workflow; no data folder needed). The key
                                             can also be given as PEM text in the WAF_SIGNATURE_KEY variable.
 
+        High availability:
+          ha status                         This gateway's role in its pair, and the other gateway.
+          ha promote                        Make this standby the primary (a running gateway applies it within seconds).
+
         Banned addresses:
           bans list                         The addresses banned now, with the time left and the reason.
           bans remove <address>             Lift a ban (a running gateway applies it within seconds).
@@ -123,6 +127,8 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
             ("signatures status", 2) => SignatureStatusAsync,
             ("signatures rollback", 2) => SignatureRollbackAsync,
             ("bans list", 2) => BansListAsync,
+            ("ha status", 2) => HaStatusAsync,
+            ("ha promote", 2) => HaPromoteAsync,
             ("bans remove", 3) => (s, ct) => BansRemoveAsync(s, words[2], ct),
             _ => null,
         };
@@ -413,6 +419,34 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
             output.WriteLine("* = active");
         }
 
+        return Success;
+    }
+
+    private Task<int> HaStatusAsync(Session session, CancellationToken cancellationToken)
+    {
+        var state = HaState.Read(session.Paths.DataDirectory);
+        output.WriteLine(state.Role switch
+        {
+            HaRole.Primary => $"This gateway is the primary of a pair; its standby is {state.Peer?.Name} ({state.Peer?.Url}).",
+            HaRole.Standby => $"This gateway is the standby of {state.Peer?.Name} ({state.Peer?.Url}).",
+            _ => "This gateway is not paired.",
+        });
+        return Task.FromResult(Success);
+    }
+
+    private async Task<int> HaPromoteAsync(Session session, CancellationToken cancellationToken)
+    {
+        var state = HaState.Read(session.Paths.DataDirectory);
+        if (state.Role != HaRole.Standby)
+        {
+            error.WriteLine(state.Role == HaRole.Primary ? "This gateway is already the primary." : "This gateway is not paired.");
+            return Failed;
+        }
+
+        (state with { Role = HaRole.Primary, PrimarySince = time.GetUtcNow(), PrimaryVersion = null }).Write(session.Paths.DataDirectory);
+        await session.Audit.RecordAsync(AuditCategory.Security, AuditActions.HaPromoted, Actor, "This gateway is now the primary (wafctl).",
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        output.WriteLine($"This gateway is now the primary; {state.Peer?.Name} should be made its standby. A running gateway applies it within seconds.");
         return Success;
     }
 

@@ -115,6 +115,33 @@ Accounts are stored in identity.db in the data folder, apart from the configurat
 
 ![The audit log](docs/images/admin-audit.png)
 
+### High availability
+
+Two gateways can run as an **active-passive pair** (step 74; part 1 of 4, #197): the **primary**, where configuration
+changes are made, and a **standby** that receives every configuration version within seconds and serves traffic with
+the same engine. On the **High availability** page of the first gateway, **Show a pairing code** opens a pairing for 10
+minutes; on the second, **Join as standby** with the first one's address and that code. Each gateway makes its own
+certificate; the code proves the exchange of their fingerprints (an HMAC over the code and both fingerprints, in each
+direction), so a man in the middle without the code cannot pair. From then on the two talk only over the replication
+port, `Gateway:HighAvailability:Port` (default 8901, opened only while paired or while a pairing is open; `0` switches
+high availability off), with mutual TLS that completes a handshake only with the paired certificate. Open that port
+between the two machines only.
+
+- **Replicated now:** the active configuration (activated on the standby as a new version, with the same checks; it
+  says which version of the primary it is) and the audit log. The primary tells the standby at once after every
+  change; each side also asks the other for its state every 15 seconds (`CheckIntervalSeconds`). Certificates,
+  accounts and settings (#198) and sign-in sessions, bans, signature packs and IP lists (#199) follow in the next
+  parts; until then, set them up on both gateways.
+- **The standby** refuses configuration changes of its own (the admin UI shows a banner "This is the standby of …")
+  and does not talk to Let's Encrypt. **Promote to primary** on its page, or `wafctl ha promote` on its machine, makes it
+  the primary.
+- **Split brain:** when both act as primary, the one with the older configuration refuses changes, with a message,
+  until it is made the standby again (**Become the standby of …**).
+- The dashboard shows the pair: role, in sync or how many versions behind, last contact. `ha.json` in the data folder
+  holds the role, the peer and this gateway's certificate (encrypted with its Data Protection keys).
+- Failover itself is the network's job (keepalived with a shared address, a load balancer or DNS); the example
+  configuration and `docs/high-availability.md` come with part 4 (#200).
+
 ### Remote access
 
 ![Remote access page](docs/images/admin-remote-access.png)
@@ -735,6 +762,8 @@ wafctl admin reset-2fa                       # turn two-factor sign-in off
 wafctl admin allow-ip <address-or-cidr>      # add an address range to the remote admin allowlist
 wafctl admin unregister-url                  # turn remote admin access off
 wafctl status                                # data folder, active configuration, admin accounts, remote access
+wafctl ha status                             # this gateway's role in its high-availability pair
+wafctl ha promote                            # make this standby the primary
 ```
 
 - **Local privileges only.** `wafctl` needs no network and no sign-in: it works directly on the data folder (`config.db`, `identity.db`). Run it as Administrator on Windows. On Linux, run it with `sudo` (`sudo wafctl status`): the installed `wafctl` switches to the service account, so files it writes stay the service's. It finds the data folder the same way the service does (the same appsettings and environment variables); `--data-dir <path>` points it elsewhere.

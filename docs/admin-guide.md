@@ -581,6 +581,22 @@ Linux.
 
 To switch it off, use the page, or on the gateway's machine run `wafctl admin unregister-url`.
 
+### Two gateways: primary and standby
+
+With two gateways you can keep your sites up when one machine fails or is updated (**High availability**, in the
+menu after Remote access):
+
+1. On the gateway that keeps its configuration (the primary), choose **Show a pairing code**.
+2. On the other one, choose **Join as standby** and enter the first one's address (and port, when it is not 8901)
+   and the code, within 10 minutes. Its configuration is replaced by the primary's.
+3. From then on, make every change on the primary: the standby has it within seconds. Its pages show a banner and
+   refuse changes.
+
+Open port 8901 between the two machines only; the two accept no other client. When the primary fails, promote the
+standby (**Promote to primary**, or `wafctl ha promote` on its machine). When the old primary comes back, both act as
+primary: the one with the older configuration refuses changes until you choose **Become the standby of …** on it.
+For now, certificates, users and settings are not copied yet: set them up on both gateways.
+
 ## 9. The AI assistant
 
 Optional; off until you add an Anthropic API key under **AI assistant → Settings and what is sent**. The page shows

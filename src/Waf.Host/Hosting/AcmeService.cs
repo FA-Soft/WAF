@@ -122,7 +122,8 @@ internal sealed partial class AcmeService(
     AuditLogStore audit,
     IOptions<AcmeHostOptions> options,
     TimeProvider time,
-    ILogger<AcmeService> logger) : BackgroundService
+    ILogger<AcmeService> logger,
+    HaGate? ha = null) : BackgroundService
 {
     /// <summary>Renewal starts at the latest this long before the end date.</summary>
     public static readonly TimeSpan RenewBefore = TimeSpan.FromDays(30);
@@ -183,6 +184,11 @@ internal sealed partial class AcmeService(
     /// <summary>Obtains or renews what is due; returns how many certificates were issued.</summary>
     public async Task<int> RunOnceAsync(CancellationToken cancellationToken)
     {
+        if (ha?.IsStandby == true)
+        {
+            return 0; // only the primary of a pair talks to Let's Encrypt (step 74)
+        }
+
         await _run.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

@@ -2242,4 +2242,62 @@
   <data name="Keep sign-ins across restarts" xml:space="preserve"><value>Conserver les connexions lors d'un redémarrage</value></data>
   <data name="On: a visitor who signed in stays signed in when the gateway restarts, within the limits they chose. The sessions are kept in identity.db, as a hash of their cookie, never the cookie itself. Off: a restart closes every access, and nothing is kept." xml:space="preserve"><value>Activé : un visiteur connecté le reste quand la passerelle redémarre, dans les limites qu'il a choisies. Les sessions sont conservées dans identity.db, sous forme d'empreinte de leur cookie, jamais le cookie lui-même. Désactivé : un redémarrage ferme chaque accès, et rien n'est conservé.</value></data>
   <data name="Saved (version {0})." xml:space="preserve"><value>Enregistré (version {0}).</value></data>
+  <data name="Standby of {0}" xml:space="preserve"><value>Secours de {0}</value></data>
+  <data name="Primary, standby {0}" xml:space="preserve"><value>Principal, secours {0}</value></data>
+  <data name="Both gateways act as primary." xml:space="preserve"><value>Les deux passerelles agissent comme principale.</value></data>
+  <data name="Configuration in sync." xml:space="preserve"><value>Configuration synchronisée.</value></data>
+  <data name="{0} versions behind." xml:space="preserve"><value>{0} versions de retard.</value></data>
+  <data name="Configuration not in sync." xml:space="preserve"><value>Configuration non synchronisée.</value></data>
+  <data name="Last contact {0}." xml:space="preserve"><value>Dernier contact {0}.</value></data>
+  <data name="No contact yet." xml:space="preserve"><value>Pas encore de contact.</value></data>
+  <data name="High availability" xml:space="preserve"><value>Haute disponibilité</value></data>
+  <data name="This is the standby of {0}: its configuration comes from there and cannot be changed here." xml:space="preserve"><value>Ceci est la passerelle de secours de {0} : sa configuration vient de là et ne peut pas être modifiée ici.</value></data>
+  <data name="Both gateways of the pair act as primary." xml:space="preserve"><value>Les deux passerelles de la paire agissent comme principale.</value></data>
+  <data name="Two gateways can form a pair: the primary, where you make configuration changes, and a standby that gets every change within seconds and serves traffic exactly the same way. When the primary fails, the network (for example keepalived with a shared address) sends traffic to the standby, and you promote it." xml:space="preserve"><value>Deux passerelles peuvent former une paire : la principale, où vous modifiez la configuration, et une passerelle de secours qui reçoit chaque modification en quelques secondes et traite le trafic exactement de la même façon. Quand la principale tombe en panne, le réseau (par exemple keepalived avec une adresse partagée) envoie le trafic vers celle de secours, et vous la promouvez.</value></data>
+  <data name="The two talk only over their own port with mutual TLS: each accepts only the other's certificate, which they exchanged when you paired them with a one-time code. Open that port between the two machines only." xml:space="preserve"><value>Les deux ne communiquent que par leur propre port avec TLS mutuel : chacune n'accepte que le certificat de l'autre, échangé lors de l'appairage avec un code à usage unique. N'ouvrez ce port qu'entre les deux machines.</value></data>
+  <data name="High availability is switched off on this gateway (&lt;code&gt;Gateway:HighAvailability:Port&lt;/code&gt; is 0)." xml:space="preserve"><value>La haute disponibilité est désactivée sur cette passerelle (&lt;code&gt;Gateway:HighAvailability:Port&lt;/code&gt; vaut 0).</value></data>
+  <data name="This gateway" xml:space="preserve"><value>Cette passerelle</value></data>
+  <data name="Role" xml:space="preserve"><value>Rôle</value></data>
+  <data name="Replication port" xml:space="preserve"><value>Port de réplication</value></data>
+  <data name="Primary" xml:space="preserve"><value>Principale</value></data>
+  <data name="Standby" xml:space="preserve"><value>Secours</value></data>
+  <data name="Last contact" xml:space="preserve"><value>Dernier contact</value></data>
+  <data name="in sync" xml:space="preserve"><value>synchronisée</value></data>
+  <data name="{0} versions behind" xml:space="preserve"><value>{0} versions de retard</value></data>
+  <data name="not in sync" xml:space="preserve"><value>non synchronisée</value></data>
+  <data name="version {0} runs there" xml:space="preserve"><value>la version {0} y tourne</value></data>
+  <data name="Last problem: {0}" xml:space="preserve"><value>Dernier problème : {0}</value></data>
+  <data name="Both gateways act as primary. Make one of them the standby again." xml:space="preserve"><value>Les deux passerelles agissent comme principale. Faites de l'une d'elles à nouveau la passerelle de secours.</value></data>
+  <data name="Make this gateway the primary" xml:space="preserve"><value>Faire de cette passerelle la principale</value></data>
+  <data name="Enter this code on the other gateway (High availability → Join as standby) within 10 minutes, with this gateway's address and port {0}:" xml:space="preserve"><value>Saisissez ce code sur l'autre passerelle (Haute disponibilité → Rejoindre comme secours) dans les 10 minutes, avec l'adresse de cette passerelle et le port {0} :</value></data>
+  <data name="Valid until {0}. It works once." xml:space="preserve"><value>Valable jusqu'à {0}. Utilisable une seule fois.</value></data>
+  <data name="Opens a pairing: you get a one-time code to enter on the gateway that becomes the standby. Its configuration is then replaced by this one's." xml:space="preserve"><value>Ouvre un appairage : vous obtenez un code à usage unique à saisir sur la passerelle qui devient celle de secours. Sa configuration est alors remplacée par celle de celle-ci.</value></data>
+  <data name="Show a pairing code" xml:space="preserve"><value>Afficher un code d'appairage</value></data>
+  <data name="Join as standby" xml:space="preserve"><value>Rejoindre comme secours</value></data>
+  <data name="This gateway becomes the standby of another one: its configuration is replaced by the primary's, and changes are made on the primary from then on." xml:space="preserve"><value>Cette passerelle devient la passerelle de secours d'une autre : sa configuration est remplacée par celle de la principale, et les modifications se font ensuite sur la principale.</value></data>
+  <data name="Address of the primary" xml:space="preserve"><value>Adresse de la principale</value></data>
+  <data name="Its address on the network between the two, with the replication port when it is not 8901." xml:space="preserve"><value>Son adresse sur le réseau entre les deux, avec le port de réplication s'il n'est pas 8901.</value></data>
+  <data name="Pairing code" xml:space="preserve"><value>Code d'appairage</value></data>
+  <data name="Change the pair" xml:space="preserve"><value>Modifier la paire</value></data>
+  <data name="Promote to primary" xml:space="preserve"><value>Promouvoir en principale</value></data>
+  <data name="Become the standby of {0}" xml:space="preserve"><value>Devenir la passerelle de secours de {0}</value></data>
+  <data name="End the pairing" xml:space="preserve"><value>Mettre fin à l'appairage</value></data>
+  <data name="Promote a standby after its primary failed, or with &lt;code&gt;wafctl ha promote&lt;/code&gt; on its machine. Ending the pairing leaves both gateways running on their own with the configuration they have." xml:space="preserve"><value>Promouvez une passerelle de secours après la panne de sa principale, ou avec &lt;code&gt;wafctl ha promote&lt;/code&gt; sur sa machine. Mettre fin à l'appairage laisse les deux passerelles fonctionner seules avec leur configuration actuelle.</value></data>
+  <data name="Not paired" xml:space="preserve"><value>Non appairée</value></data>
+  <data name="Pairing code made." xml:space="preserve"><value>Code d'appairage créé.</value></data>
+  <data name="This gateway is now the standby. The primary's configuration arrives within seconds." xml:space="preserve"><value>Cette passerelle est maintenant celle de secours. La configuration de la principale arrive en quelques secondes.</value></data>
+  <data name="This gateway is now the primary." xml:space="preserve"><value>Cette passerelle est maintenant la principale.</value></data>
+  <data name="This gateway is now the standby." xml:space="preserve"><value>Cette passerelle est maintenant celle de secours.</value></data>
+  <data name="The pairing is ended." xml:space="preserve"><value>L'appairage est terminé.</value></data>
+  <data name="Enter the primary's address, e.g. 10.0.0.5 or 10.0.0.5:8901." xml:space="preserve"><value>Saisissez l'adresse de la principale, p. ex. 10.0.0.5 ou 10.0.0.5:8901.</value></data>
+  <data name="This gateway is already paired. End the pairing first." xml:space="preserve"><value>Cette passerelle est déjà appairée. Mettez d'abord fin à l'appairage.</value></data>
+  <data name="The other gateway has no open pairing. Open one there and enter its code within 10 minutes." xml:space="preserve"><value>L'autre passerelle n'a pas d'appairage ouvert. Ouvrez-en un là-bas et saisissez son code dans les 10 minutes.</value></data>
+  <data name="The other gateway could not be reached: {0}" xml:space="preserve"><value>L'autre passerelle n'a pas pu être jointe : {0}</value></data>
+  <data name="The other gateway did not show a certificate." xml:space="preserve"><value>L'autre passerelle n'a présenté aucun certificat.</value></data>
+  <data name="The pairing code is wrong or has expired." xml:space="preserve"><value>Le code d'appairage est faux ou a expiré.</value></data>
+  <data name="The other gateway could not prove it knows the pairing code. Nothing was changed." xml:space="preserve"><value>L'autre passerelle n'a pas pu prouver qu'elle connaît le code d'appairage. Rien n'a été modifié.</value></data>
+  <data name="This gateway is the standby of {0}: make configuration changes on the primary, or promote this gateway first (High availability page)." xml:space="preserve"><value>Cette passerelle est celle de secours de {0} : modifiez la configuration sur la principale, ou promouvez d'abord cette passerelle (page Haute disponibilité).</value></data>
+  <data name="Both gateways act as primary, and {0} has the newer configuration. Changes are refused here until this gateway is made the standby again (High availability page)." xml:space="preserve"><value>Les deux passerelles agissent comme principale, et {0} a la configuration la plus récente. Les modifications sont refusées ici jusqu'à ce que cette passerelle redevienne celle de secours (page Haute disponibilité).</value></data>
+  <data name="This gateway is a standby: open the pairing on the primary." xml:space="preserve"><value>Cette passerelle est une passerelle de secours : ouvrez l'appairage sur la principale.</value></data>
+  <data name="This gateway is not paired." xml:space="preserve"><value>Cette passerelle n'est pas appairée.</value></data>
 </root>

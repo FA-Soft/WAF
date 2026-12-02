@@ -2242,4 +2242,62 @@
   <data name="Keep sign-ins across restarts" xml:space="preserve"><value>Aanmeldingen behouden bij een herstart</value></data>
   <data name="On: a visitor who signed in stays signed in when the gateway restarts, within the limits they chose. The sessions are kept in identity.db, as a hash of their cookie, never the cookie itself. Off: a restart closes every access, and nothing is kept." xml:space="preserve"><value>Aan: een bezoeker die zich aanmeldde, blijft aangemeld als de gateway herstart, binnen de limieten die hij koos. De sessies worden bewaard in identity.db, als een hash van hun cookie, nooit de cookie zelf. Uit: een herstart sluit elke toegang, en er wordt niets bewaard.</value></data>
   <data name="Saved (version {0})." xml:space="preserve"><value>Opgeslagen (versie {0}).</value></data>
+  <data name="Standby of {0}" xml:space="preserve"><value>Standby van {0}</value></data>
+  <data name="Primary, standby {0}" xml:space="preserve"><value>Primair, standby {0}</value></data>
+  <data name="Both gateways act as primary." xml:space="preserve"><value>Beide gateways gedragen zich als primair.</value></data>
+  <data name="Configuration in sync." xml:space="preserve"><value>Configuratie gelijk.</value></data>
+  <data name="{0} versions behind." xml:space="preserve"><value>{0} versies achter.</value></data>
+  <data name="Configuration not in sync." xml:space="preserve"><value>Configuratie niet gelijk.</value></data>
+  <data name="Last contact {0}." xml:space="preserve"><value>Laatste contact {0}.</value></data>
+  <data name="No contact yet." xml:space="preserve"><value>Nog geen contact.</value></data>
+  <data name="High availability" xml:space="preserve"><value>Hoge beschikbaarheid</value></data>
+  <data name="This is the standby of {0}: its configuration comes from there and cannot be changed here." xml:space="preserve"><value>Dit is de standby van {0}: de configuratie komt van daar en kan hier niet gewijzigd worden.</value></data>
+  <data name="Both gateways of the pair act as primary." xml:space="preserve"><value>Beide gateways van het paar gedragen zich als primair.</value></data>
+  <data name="Two gateways can form a pair: the primary, where you make configuration changes, and a standby that gets every change within seconds and serves traffic exactly the same way. When the primary fails, the network (for example keepalived with a shared address) sends traffic to the standby, and you promote it." xml:space="preserve"><value>Twee gateways kunnen een paar vormen: de primaire, waar u de configuratie wijzigt, en een standby die elke wijziging binnen enkele seconden krijgt en het verkeer precies hetzelfde behandelt. Valt de primaire uit, dan stuurt het netwerk (bijvoorbeeld keepalived met een gedeeld adres) het verkeer naar de standby, en promoveert u die.</value></data>
+  <data name="The two talk only over their own port with mutual TLS: each accepts only the other's certificate, which they exchanged when you paired them with a one-time code. Open that port between the two machines only." xml:space="preserve"><value>De twee praten alleen via hun eigen poort met wederzijdse TLS: elk aanvaardt alleen het certificaat van de ander, dat ze uitwisselden toen u ze koppelde met een eenmalige code. Open die poort alleen tussen de twee machines.</value></data>
+  <data name="High availability is switched off on this gateway (&lt;code&gt;Gateway:HighAvailability:Port&lt;/code&gt; is 0)." xml:space="preserve"><value>Hoge beschikbaarheid staat uit op deze gateway (&lt;code&gt;Gateway:HighAvailability:Port&lt;/code&gt; is 0).</value></data>
+  <data name="This gateway" xml:space="preserve"><value>Deze gateway</value></data>
+  <data name="Role" xml:space="preserve"><value>Rol</value></data>
+  <data name="Replication port" xml:space="preserve"><value>Replicatiepoort</value></data>
+  <data name="Primary" xml:space="preserve"><value>Primair</value></data>
+  <data name="Standby" xml:space="preserve"><value>Standby</value></data>
+  <data name="Last contact" xml:space="preserve"><value>Laatste contact</value></data>
+  <data name="in sync" xml:space="preserve"><value>gelijk</value></data>
+  <data name="{0} versions behind" xml:space="preserve"><value>{0} versies achter</value></data>
+  <data name="not in sync" xml:space="preserve"><value>niet gelijk</value></data>
+  <data name="version {0} runs there" xml:space="preserve"><value>daar draait versie {0}</value></data>
+  <data name="Last problem: {0}" xml:space="preserve"><value>Laatste probleem: {0}</value></data>
+  <data name="Both gateways act as primary. Make one of them the standby again." xml:space="preserve"><value>Beide gateways gedragen zich als primair. Maak een van beide weer de standby.</value></data>
+  <data name="Make this gateway the primary" xml:space="preserve"><value>Maak deze gateway de primaire</value></data>
+  <data name="Enter this code on the other gateway (High availability → Join as standby) within 10 minutes, with this gateway's address and port {0}:" xml:space="preserve"><value>Vul deze code binnen 10 minuten in op de andere gateway (Hoge beschikbaarheid → Aansluiten als standby), met het adres van deze gateway en poort {0}:</value></data>
+  <data name="Valid until {0}. It works once." xml:space="preserve"><value>Geldig tot {0}. Werkt één keer.</value></data>
+  <data name="Opens a pairing: you get a one-time code to enter on the gateway that becomes the standby. Its configuration is then replaced by this one's." xml:space="preserve"><value>Opent een koppeling: u krijgt een eenmalige code om in te vullen op de gateway die de standby wordt. Zijn configuratie wordt dan vervangen door die van deze.</value></data>
+  <data name="Show a pairing code" xml:space="preserve"><value>Koppelcode tonen</value></data>
+  <data name="Join as standby" xml:space="preserve"><value>Aansluiten als standby</value></data>
+  <data name="This gateway becomes the standby of another one: its configuration is replaced by the primary's, and changes are made on the primary from then on." xml:space="preserve"><value>Deze gateway wordt de standby van een andere: zijn configuratie wordt vervangen door die van de primaire, en wijzigingen gebeuren vanaf dan op de primaire.</value></data>
+  <data name="Address of the primary" xml:space="preserve"><value>Adres van de primaire</value></data>
+  <data name="Its address on the network between the two, with the replication port when it is not 8901." xml:space="preserve"><value>Het adres op het netwerk tussen de twee, met de replicatiepoort als die niet 8901 is.</value></data>
+  <data name="Pairing code" xml:space="preserve"><value>Koppelcode</value></data>
+  <data name="Change the pair" xml:space="preserve"><value>Het paar wijzigen</value></data>
+  <data name="Promote to primary" xml:space="preserve"><value>Promoveren tot primair</value></data>
+  <data name="Become the standby of {0}" xml:space="preserve"><value>De standby van {0} worden</value></data>
+  <data name="End the pairing" xml:space="preserve"><value>De koppeling beëindigen</value></data>
+  <data name="Promote a standby after its primary failed, or with &lt;code&gt;wafctl ha promote&lt;/code&gt; on its machine. Ending the pairing leaves both gateways running on their own with the configuration they have." xml:space="preserve"><value>Promoveer een standby nadat zijn primaire uitviel, of met &lt;code&gt;wafctl ha promote&lt;/code&gt; op zijn machine. Bij het beëindigen van de koppeling draaien beide gateways op zichzelf verder met de configuratie die ze hebben.</value></data>
+  <data name="Not paired" xml:space="preserve"><value>Niet gekoppeld</value></data>
+  <data name="Pairing code made." xml:space="preserve"><value>Koppelcode gemaakt.</value></data>
+  <data name="This gateway is now the standby. The primary's configuration arrives within seconds." xml:space="preserve"><value>Deze gateway is nu de standby. De configuratie van de primaire komt binnen enkele seconden aan.</value></data>
+  <data name="This gateway is now the primary." xml:space="preserve"><value>Deze gateway is nu de primaire.</value></data>
+  <data name="This gateway is now the standby." xml:space="preserve"><value>Deze gateway is nu de standby.</value></data>
+  <data name="The pairing is ended." xml:space="preserve"><value>De koppeling is beëindigd.</value></data>
+  <data name="Enter the primary's address, e.g. 10.0.0.5 or 10.0.0.5:8901." xml:space="preserve"><value>Vul het adres van de primaire in, bv. 10.0.0.5 of 10.0.0.5:8901.</value></data>
+  <data name="This gateway is already paired. End the pairing first." xml:space="preserve"><value>Deze gateway is al gekoppeld. Beëindig eerst de koppeling.</value></data>
+  <data name="The other gateway has no open pairing. Open one there and enter its code within 10 minutes." xml:space="preserve"><value>De andere gateway heeft geen open koppeling. Open er daar een en vul de code binnen 10 minuten in.</value></data>
+  <data name="The other gateway could not be reached: {0}" xml:space="preserve"><value>De andere gateway kon niet bereikt worden: {0}</value></data>
+  <data name="The other gateway did not show a certificate." xml:space="preserve"><value>De andere gateway toonde geen certificaat.</value></data>
+  <data name="The pairing code is wrong or has expired." xml:space="preserve"><value>De koppelcode is fout of verlopen.</value></data>
+  <data name="The other gateway could not prove it knows the pairing code. Nothing was changed." xml:space="preserve"><value>De andere gateway kon niet bewijzen dat hij de koppelcode kent. Er werd niets gewijzigd.</value></data>
+  <data name="This gateway is the standby of {0}: make configuration changes on the primary, or promote this gateway first (High availability page)." xml:space="preserve"><value>Deze gateway is de standby van {0}: wijzig de configuratie op de primaire, of promoveer eerst deze gateway (pagina Hoge beschikbaarheid).</value></data>
+  <data name="Both gateways act as primary, and {0} has the newer configuration. Changes are refused here until this gateway is made the standby again (High availability page)." xml:space="preserve"><value>Beide gateways gedragen zich als primair, en {0} heeft de nieuwere configuratie. Wijzigingen worden hier geweigerd tot deze gateway weer de standby wordt (pagina Hoge beschikbaarheid).</value></data>
+  <data name="This gateway is a standby: open the pairing on the primary." xml:space="preserve"><value>Deze gateway is een standby: open de koppeling op de primaire.</value></data>
+  <data name="This gateway is not paired." xml:space="preserve"><value>Deze gateway is niet gekoppeld.</value></data>
 </root>
