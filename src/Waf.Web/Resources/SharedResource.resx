@@ -2302,4 +2302,41 @@
   <data name="This gateway is not paired." xml:space="preserve"><value>This gateway is not paired.</value></data>
   <data name="The pair has been out of sync or out of contact for {0} minutes." xml:space="preserve"><value>The pair has been out of sync or out of contact for {0} minutes.</value></data>
   <data name="A failover now would run an older configuration." xml:space="preserve"><value>A failover now would run an older configuration.</value></data>
+  <data name="Monitoring" xml:space="preserve"><value>Monitoring</value></data>
+  <data name="Prometheus, Grafana and other monitoring tools can read the gateway's numbers: requests by outcome and route, blocks by kind, backend response times, certificates, the fail-closed state and more. They never contain client addresses, paths or user names." xml:space="preserve"><value>Prometheus, Grafana and other monitoring tools can read the gateway's numbers: requests by outcome and route, blocks by kind, backend response times, certificates, the fail-closed state and more. They never contain client addresses, paths or user names.</value></data>
+  <data name="A ready Grafana dashboard and alert rules are in the documentation (docs/monitoring)." xml:space="preserve"><value>A ready Grafana dashboard and alert rules are in the documentation (docs/monitoring).</value></data>
+  <data name="The new token for the metrics port. Copy it now: it is not shown again." xml:space="preserve"><value>The new token for the metrics port. Copy it now: it is not shown again.</value></data>
+  <data name="On this machine" xml:space="preserve"><value>On this machine</value></data>
+  <data name="Always on, for a Prometheus on this machine: &lt;code&gt;{0}&lt;/code&gt;. Only on this machine, never through remote access or the public ports." xml:space="preserve"><value>Always on, for a Prometheus on this machine: &lt;code&gt;{0}&lt;/code&gt;. Only on this machine, never through remote access or the public ports.</value></data>
+  <data name="Prometheus scrape configuration" xml:space="preserve"><value>Prometheus scrape configuration</value></data>
+  <data name="Metrics port for other machines" xml:space="preserve"><value>Metrics port for other machines</value></data>
+  <data name="0: off. Otherwise a Prometheus on another machine reads http://&lt;this gateway&gt;:&lt;port&gt;/metrics, with the token below. Plain HTTP: use it on a private network." xml:space="preserve"><value>0: off. Otherwise a Prometheus on another machine reads http://&lt;this gateway&gt;:&lt;port&gt;/metrics, with the token below. Plain HTTP: use it on a private network.</value></data>
+  <data name="Addresses or ranges of your Prometheus servers, one per line. Empty: any address with the token." xml:space="preserve"><value>Addresses or ranges of your Prometheus servers, one per line. Empty: any address with the token.</value></data>
+  <data name="No token yet: the port refuses everyone until you make one." xml:space="preserve"><value>No token yet: the port refuses everyone until you make one.</value></data>
+  <data name="A token is set; only its fingerprint is stored." xml:space="preserve"><value>A token is set; only its fingerprint is stored.</value></data>
+  <data name="The port is open." xml:space="preserve"><value>The port is open.</value></data>
+  <data name="Labels" xml:space="preserve"><value>Labels</value></data>
+  <data name="Label attack blocks with the signature id" xml:space="preserve"><value>Label attack blocks with the signature id</value></data>
+  <data name="Shows which signatures block most, at the cost of many more series in Prometheus." xml:space="preserve"><value>Shows which signatures block most, at the cost of many more series in Prometheus.</value></data>
+  <data name="OpenTelemetry export (OTLP)" xml:space="preserve"><value>OpenTelemetry export (OTLP)</value></data>
+  <data name="Endpoint" xml:space="preserve"><value>Endpoint</value></data>
+  <data name="Empty: no export. The gateway sends its metrics there; traces are not sent." xml:space="preserve"><value>Empty: no export. The gateway sends its metrics there; traces are not sent.</value></data>
+  <data name="Protocol" xml:space="preserve"><value>Protocol</value></data>
+  <data name="Every (seconds)" xml:space="preserve"><value>Every (seconds)</value></data>
+  <data name="name=value, separated by commas, e.g. an API key of your monitoring service. Stored encrypted; leave empty to keep the stored ones." xml:space="preserve"><value>name=value, separated by commas, e.g. an API key of your monitoring service. Stored encrypted; leave empty to keep the stored ones.</value></data>
+  <data name="Remove the stored headers" xml:space="preserve"><value>Remove the stored headers</value></data>
+  <data name="Exporting now." xml:space="preserve"><value>Exporting now.</value></data>
+  <data name="Not exporting." xml:space="preserve"><value>Not exporting.</value></data>
+  <data name="Changes apply at once and are in the audit log." xml:space="preserve"><value>Changes apply at once and are in the audit log.</value></data>
+  <data name="Make a new token" xml:space="preserve"><value>Make a new token</value></data>
+  <data name="The previous token stops working at once." xml:space="preserve"><value>The previous token stops working at once.</value></data>
+  <data name="Monitoring settings saved." xml:space="preserve"><value>Monitoring settings saved.</value></data>
+  <data name="Use a port from 1 to 65535, or 0 for no port of its own." xml:space="preserve"><value>Use a port from 1 to 65535, or 0 for no port of its own.</value></data>
+  <data name="This port is used by the gateway already: choose another one." xml:space="preserve"><value>This port is used by the gateway already: choose another one.</value></data>
+  <data name="'{0}' is not an address or range: {1}" xml:space="preserve"><value>'{0}' is not an address or range: {1}</value></data>
+  <data name="Enter the OTLP endpoint as an http:// or https:// address, e.g. https://otlp.example.com:4318." xml:space="preserve"><value>Enter the OTLP endpoint as an http:// or https:// address, e.g. https://otlp.example.com:4318.</value></data>
+  <data name="Choose gRPC or HTTP for the OTLP export." xml:space="preserve"><value>Choose gRPC or HTTP for the OTLP export.</value></data>
+  <data name="Export every 5 to 3600 seconds." xml:space="preserve"><value>Export every 5 to 3600 seconds.</value></data>
+  <data name="Write the OTLP headers as name=value, separated by commas." xml:space="preserve"><value>Write the OTLP headers as name=value, separated by commas.</value></data>
+  <data name="Port {0} could not be opened: {1}" xml:space="preserve"><value>Port {0} could not be opened: {1}</value></data>
 </root>

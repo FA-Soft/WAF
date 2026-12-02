@@ -2302,4 +2302,41 @@
   <data name="This gateway is not paired." xml:space="preserve"><value>Deze gateway is niet gekoppeld.</value></data>
   <data name="The pair has been out of sync or out of contact for {0} minutes." xml:space="preserve"><value>Het paar is al {0} minuten niet gelijk of zonder contact.</value></data>
   <data name="A failover now would run an older configuration." xml:space="preserve"><value>Een failover nu zou een oudere configuratie draaien.</value></data>
+  <data name="Monitoring" xml:space="preserve"><value>Monitoring</value></data>
+  <data name="Prometheus, Grafana and other monitoring tools can read the gateway's numbers: requests by outcome and route, blocks by kind, backend response times, certificates, the fail-closed state and more. They never contain client addresses, paths or user names." xml:space="preserve"><value>Prometheus, Grafana en andere monitoringtools kunnen de cijfers van de gateway lezen: verzoeken per uitkomst en route, blokkeringen per soort, antwoordtijden van backends, certificaten, de fail-closed-toestand en meer. Ze bevatten nooit adressen van clients, paden of gebruikersnamen.</value></data>
+  <data name="A ready Grafana dashboard and alert rules are in the documentation (docs/monitoring)." xml:space="preserve"><value>Een kant-en-klaar Grafana-dashboard en alarmregels staan in de documentatie (docs/monitoring).</value></data>
+  <data name="The new token for the metrics port. Copy it now: it is not shown again." xml:space="preserve"><value>Het nieuwe token voor de metriekpoort. Kopieer het nu: het wordt niet meer getoond.</value></data>
+  <data name="On this machine" xml:space="preserve"><value>Op deze machine</value></data>
+  <data name="Always on, for a Prometheus on this machine: &lt;code&gt;{0}&lt;/code&gt;. Only on this machine, never through remote access or the public ports." xml:space="preserve"><value>Altijd aan, voor een Prometheus op deze machine: &lt;code&gt;{0}&lt;/code&gt;. Alleen op deze machine, nooit via toegang op afstand of de publieke poorten.</value></data>
+  <data name="Prometheus scrape configuration" xml:space="preserve"><value>Prometheus-scrapeconfiguratie</value></data>
+  <data name="Metrics port for other machines" xml:space="preserve"><value>Metriekpoort voor andere machines</value></data>
+  <data name="0: off. Otherwise a Prometheus on another machine reads http://&lt;this gateway&gt;:&lt;port&gt;/metrics, with the token below. Plain HTTP: use it on a private network." xml:space="preserve"><value>0: uit. Anders leest een Prometheus op een andere machine http://&lt;deze gateway&gt;:&lt;poort&gt;/metrics, met het token hieronder. Gewoon HTTP: gebruik het op een privénetwerk.</value></data>
+  <data name="Addresses or ranges of your Prometheus servers, one per line. Empty: any address with the token." xml:space="preserve"><value>Adressen of bereiken van uw Prometheus-servers, één per regel. Leeg: elk adres met het token.</value></data>
+  <data name="No token yet: the port refuses everyone until you make one." xml:space="preserve"><value>Nog geen token: de poort weigert iedereen tot u er een maakt.</value></data>
+  <data name="A token is set; only its fingerprint is stored." xml:space="preserve"><value>Er is een token ingesteld; alleen zijn vingerafdruk wordt bewaard.</value></data>
+  <data name="The port is open." xml:space="preserve"><value>De poort is open.</value></data>
+  <data name="Labels" xml:space="preserve"><value>Labels</value></data>
+  <data name="Label attack blocks with the signature id" xml:space="preserve"><value>Blokkeringen van aanvallen labelen met de id van de signatuur</value></data>
+  <data name="Shows which signatures block most, at the cost of many more series in Prometheus." xml:space="preserve"><value>Toont welke signaturen het meest blokkeren, ten koste van veel meer reeksen in Prometheus.</value></data>
+  <data name="OpenTelemetry export (OTLP)" xml:space="preserve"><value>OpenTelemetry-export (OTLP)</value></data>
+  <data name="Endpoint" xml:space="preserve"><value>Eindpunt</value></data>
+  <data name="Empty: no export. The gateway sends its metrics there; traces are not sent." xml:space="preserve"><value>Leeg: geen export. De gateway stuurt er zijn metrieken naartoe; traces worden niet verstuurd.</value></data>
+  <data name="Protocol" xml:space="preserve"><value>Protocol</value></data>
+  <data name="Every (seconds)" xml:space="preserve"><value>Elke (seconden)</value></data>
+  <data name="name=value, separated by commas, e.g. an API key of your monitoring service. Stored encrypted; leave empty to keep the stored ones." xml:space="preserve"><value>naam=waarde, gescheiden door komma's, bv. een API-sleutel van uw monitoringdienst. Versleuteld bewaard; laat leeg om de bewaarde te houden.</value></data>
+  <data name="Remove the stored headers" xml:space="preserve"><value>De bewaarde headers verwijderen</value></data>
+  <data name="Exporting now." xml:space="preserve"><value>Exporteert nu.</value></data>
+  <data name="Not exporting." xml:space="preserve"><value>Exporteert niet.</value></data>
+  <data name="Changes apply at once and are in the audit log." xml:space="preserve"><value>Wijzigingen werken meteen en staan in het auditlogboek.</value></data>
+  <data name="Make a new token" xml:space="preserve"><value>Een nieuw token maken</value></data>
+  <data name="The previous token stops working at once." xml:space="preserve"><value>Het vorige token werkt meteen niet meer.</value></data>
+  <data name="Monitoring settings saved." xml:space="preserve"><value>Monitoringinstellingen opgeslagen.</value></data>
+  <data name="Use a port from 1 to 65535, or 0 for no port of its own." xml:space="preserve"><value>Gebruik een poort van 1 tot 65535, of 0 voor geen eigen poort.</value></data>
+  <data name="This port is used by the gateway already: choose another one." xml:space="preserve"><value>Deze poort wordt al door de gateway gebruikt: kies een andere.</value></data>
+  <data name="'{0}' is not an address or range: {1}" xml:space="preserve"><value>'{0}' is geen adres of bereik: {1}</value></data>
+  <data name="Enter the OTLP endpoint as an http:// or https:// address, e.g. https://otlp.example.com:4318." xml:space="preserve"><value>Vul het OTLP-eindpunt in als een http://- of https://-adres, bv. https://otlp.example.com:4318.</value></data>
+  <data name="Choose gRPC or HTTP for the OTLP export." xml:space="preserve"><value>Kies gRPC of HTTP voor de OTLP-export.</value></data>
+  <data name="Export every 5 to 3600 seconds." xml:space="preserve"><value>Exporteer elke 5 tot 3600 seconden.</value></data>
+  <data name="Write the OTLP headers as name=value, separated by commas." xml:space="preserve"><value>Schrijf de OTLP-headers als naam=waarde, gescheiden door komma's.</value></data>
+  <data name="Port {0} could not be opened: {1}" xml:space="preserve"><value>Poort {0} kon niet geopend worden: {1}</value></data>
 </root>

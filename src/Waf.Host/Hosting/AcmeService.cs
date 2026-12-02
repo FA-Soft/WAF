@@ -123,7 +123,8 @@ internal sealed partial class AcmeService(
     IOptions<AcmeHostOptions> options,
     TimeProvider time,
     ILogger<AcmeService> logger,
-    HaGate? ha = null) : BackgroundService
+    HaGate? ha = null,
+    FASoft.Waf.Engine.WafMeters? meters = null) : BackgroundService
 {
     /// <summary>Renewal starts at the latest this long before the end date.</summary>
     public static readonly TimeSpan RenewBefore = TimeSpan.FromDays(30);
@@ -316,6 +317,7 @@ internal sealed partial class AcmeService(
     {
         state.Failed(host, error, time.GetUtcNow().UtcDateTime);
         LogFailed(logger, host, error, state.Get(host)?.NextAttemptUtc);
+        meters?.AcmeFailed();
     }
 
     /// <summary>The message with the inner causes (e.g. why a TLS connection to the ACME server failed).</summary>

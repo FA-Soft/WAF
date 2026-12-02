@@ -42,6 +42,11 @@ internal static class AdminPipeline
         // The loopback listener: only loopback host names (DNS rebinding). Remote admin requests matched the registered host.
         admin.UseWhen(context => !remote.IsRemoteAdmin(context), branch => branch.UseMiddleware<LoopbackHostGuardMiddleware>());
 
+        // Prometheus metrics (step 75): on the loopback listener only, for a local Prometheus; never through remote admin
+        // access (its host name is on a public port), where /metrics is an ordinary path of the admin UI (not found).
+        admin.UseOpenTelemetryPrometheusScrapingEndpoint(
+            context => context.Request.Path == MonitoringService.MetricsPath && !remote.IsRemoteAdmin(context));
+
         admin.Use((context, next) =>
         {
             var headers = context.Response.Headers;

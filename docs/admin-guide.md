@@ -745,6 +745,23 @@ log, and a running gateway applies it within seconds.
 `wafctl status` shows the data folder, the active configuration, the admin accounts and remote access. `wafctl config
 history` lists the versions. The [README](../README.md#recovery-tool) has every command.
 
+### Monitoring
+
+The **Monitoring** page (menu, after High availability) connects the gateway to Prometheus, Grafana or an
+OpenTelemetry service:
+
+- A Prometheus on the gateway's own machine reads `http://127.0.0.1:8900/metrics`; the page shows the scrape
+  configuration to copy.
+- For a Prometheus on another machine, choose a **port**, then **Make a new token**: copy it at once, it is not shown
+  again. Add the addresses of your Prometheus servers to keep everyone else out. The port uses plain HTTP: keep it on
+  a private network.
+- For an OpenTelemetry service, enter its **endpoint** (for example `https://otlp.example.com:4318`), the protocol and,
+  when it needs one, a header such as `api-key=…`.
+- A ready Grafana dashboard and alert rules (fail-closed, certificates, drops, backends, the pair) are in
+  [docs/monitoring](monitoring/README.md).
+
+The numbers never contain visitors' addresses, paths or user names.
+
 ## 13. Maintenance
 
 - **Upgrades:** download the new package and run its installer again (`Install.ps1` or `sudo bash install.sh`). The

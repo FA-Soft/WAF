@@ -16,9 +16,10 @@ license. Those licenses apply to those components only.
 | uPlot (charts, sent to the admin UI's browser) | npm package uplot 1.6.32 (`dist/uPlot.iife.min.js`, `dist/uPlot.min.css`, unchanged) | MIT | Leon Sorokin |
 | SignalR JavaScript client (sent to the admin UI's browser) | npm package @microsoft/signalr 11.0.0 (`dist/browser/signalr.min.js`, unchanged) | MIT | .NET Foundation and Contributors |
 | QRCoder | QRCoder | MIT | Raffael Herrmann; Shane Krueger |
-| MailKit and MimeKit (e-mail) | MailKit, MimeKit | MIT | .NET Foundation and Contributors |
+| MailKit and MimeKit (e-mail) | MailKit, MimeKit, MimeKit.Core | MIT | .NET Foundation and Contributors |
 | Bouncy Castle (used by MimeKit) | BouncyCastle.Cryptography | MIT | The Legion of the Bouncy Castle Inc. |
 | Anthropic SDK for .NET | Anthropic | Apache-2.0 | Anthropic, PBC |
+| OpenTelemetry .NET (metrics, Prometheus and OTLP export; the Prometheus exporter is a prerelease, 1.21.0-beta.1) | OpenTelemetry, OpenTelemetry.Api, OpenTelemetry.Api.ProviderBuilderExtensions, OpenTelemetry.Extensions.Hosting, OpenTelemetry.Exporter.OpenTelemetryProtocol, OpenTelemetry.Exporter.Prometheus.AspNetCore | Apache-2.0 | The OpenTelemetry Authors |
 | SQLitePCLRaw | SQLitePCLRaw.bundle_e_sqlite3, SQLitePCLRaw.config.e_sqlite3, SQLitePCLRaw.core, SQLitePCLRaw.provider.e_sqlite3 | Apache-2.0 | Eric Sink |
 | SQLite | SQLite | Public domain | — |
 
@@ -62,7 +63,9 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 ## Apache License 2.0
 
 Applies to the components marked Apache-2.0 above (copyright 2023 Anthropic, PBC for the Anthropic SDK; Eric Sink for
-SQLitePCLRaw). Neither includes a NOTICE file.
+SQLitePCLRaw; The OpenTelemetry Authors for OpenTelemetry .NET). None of them includes a NOTICE file. OpenTelemetry .NET
+contains code of .NET (MIT, .NET Foundation and Contributors) and of gRPC for .NET (Apache-2.0, copyright 2019 The gRPC
+Authors), as its own THIRD-PARTY-NOTICES.TXT says.
 
 ```text
                                  Apache License

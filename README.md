@@ -115,6 +115,20 @@ Accounts are stored in identity.db in the data folder, apart from the configurat
 
 ![The audit log](docs/images/admin-audit.png)
 
+### Monitoring
+
+Prometheus, Grafana and OpenTelemetry tools can watch the gateway (step 75). `http://127.0.0.1:8900/metrics` on the
+admin listener always serves the Prometheus metrics, for a Prometheus on the same machine: requests by outcome, kind and
+route, blocks by kind and reason, backend response times (histogram), the fail-closed state, the configuration
+version, backend health, certificate days left, ACME failures, queues and drops, sessions, bans, connections and the
+pair's state, plus the ASP.NET Core, Kestrel and .NET runtime meters. Labels never carry a client address, a path or a
+user name (signature ids only when switched on). `/metrics` is never served on the public ports or through remote admin
+access. The **Monitoring** page adds an optional port for other machines (a bearer token, shown once and stored as a
+hash, and an address allowlist) and an optional OTLP export (gRPC or HTTP, headers encrypted at rest); changes apply at
+once and are audited. Counting a request allocates nothing. A Grafana dashboard and Prometheus alert rules are in
+[docs/monitoring](docs/monitoring/README.md). The exporter is OpenTelemetry's (`OpenTelemetry.Exporter.Prometheus.AspNetCore`,
+a prerelease package).
+
 ### High availability
 
 Two gateways can run as an **active-passive pair** (step 74; the full guide: [docs/high-availability.md](docs/high-availability.md)): the **primary**, where configuration

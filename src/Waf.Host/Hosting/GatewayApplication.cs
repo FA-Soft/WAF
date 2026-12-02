@@ -14,6 +14,7 @@ using Microsoft.Extensions.Configuration.Json;
 using FASoft.Waf.Data;
 using FASoft.Waf.Proxy;
 using FASoft.Waf.Web;
+using OpenTelemetry.Metrics;
 
 namespace FASoft.Waf.Host.Hosting;
 
@@ -200,6 +201,15 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<BanService>();
         builder.Services.AddSingleton<FASoft.Waf.Web.IBans>(sp => sp.GetRequiredService<BanService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<BanService>());
+
+        // Monitoring (step 75): the gateway's meter, Prometheus on the admin listener (and optionally its own port), OTLP.
+        builder.Services.AddSingleton<WafMeters>();
+        builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(MonitoringService.Meters).AddPrometheusExporter());
+        builder.Services.AddSingleton(sp => new GatewayGauges(sp.GetRequiredService<WafMeters>(), sp, bootstrap.Version.Version));
+        builder.Services.AddSingleton(sp => MonitoringSettingsStore.Create(storagePaths, sp.GetRequiredService<IApiKeyProtector>(), TimeProvider.System));
+        builder.Services.AddSingleton<MonitoringService>();
+        builder.Services.AddSingleton<FASoft.Waf.Web.IMonitoring>(sp => sp.GetRequiredService<MonitoringService>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<MonitoringService>());
 
         // High availability (step 74): pairing and the replication channel; the gate tells the rest the role.
         builder.Services.AddOptions<HighAvailabilityOptions>().Bind(builder.Configuration.GetSection(HighAvailabilityOptions.SectionName));

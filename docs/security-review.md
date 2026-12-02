@@ -235,6 +235,23 @@ event, or at shutdown. The request log (`events.db`) still records every request
     `ProtectSystem=strict` with only its data folder writable (checked by `deploy/linux/test-install.sh`).
   - Windows: a virtual service account, with the data folder restricted to SYSTEM, Administrators and the service.
 
+## Metrics (step 75)
+
+- **What `/metrics` exposes:** counts and times by outcome, kind, route, rule, limit, list, attack category, cluster,
+  destination and host name; the configuration version; queue lengths. No client address, path, query string, header,
+  cookie or user name is ever a label (`WafMetersTests`, `MonitoringTests` check the output). Rule and route names and
+  the configuration version can tell an attacker something about the setup, so the endpoint is not public:
+  - on the admin listener only (127.0.0.1, with the loopback host check against DNS rebinding); a request for
+    `/metrics` through remote admin access or on the public ports never reaches it (`MonitoringTests`);
+  - on its own port only when switched on: every request needs the bearer token (256 random bits, stored as a
+    SHA-256 hash only, compared in constant time) and an address on the allowlist when there is one. Plain HTTP: the
+    token can be read on the network path, so the port belongs on a private network.
+- **OTLP:** the export goes to the configured endpoint only; its headers (API keys) are encrypted with the Data
+  Protection keys, never shown again, and copied to a high-availability standby re-encrypted, like the other secrets.
+- **Signature ids** as labels are opt-in: they multiply the series (memory in Prometheus), not the gateway's.
+- **Dependency:** `OpenTelemetry.Exporter.Prometheus.AspNetCore` is a prerelease (beta) package of the OpenTelemetry
+  project; it only formats the metrics, it receives no input but the scrape request.
+
 ## Replication channel (step 74, parts 1 to 3)
 
 - **Authentication:** each gateway makes its own self-signed certificate (ECDSA P-256), kept in `ha.json` encrypted

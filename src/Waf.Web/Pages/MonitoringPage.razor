@@ -1,0 +1,178 @@
+@page "/monitoring"
+@inject IMonitoring Monitoring
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Monitoring") · @ProductInfo.Name</PageTitle>
+
+<h1>
+    @T("Monitoring")
+    <HelpTip Title="@T("Monitoring")">
+        <p>@T("Prometheus, Grafana and other monitoring tools can read the gateway's numbers: requests by outcome and route, blocks by kind, backend response times, certificates, the fail-closed state and more. They never contain client addresses, paths or user names.")</p>
+        <p>@T("A ready Grafana dashboard and alert rules are in the documentation (docs/monitoring).")</p>
+    </HelpTip>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_token is not null)
+{
+    <div class="alert alert-warning" role="status">
+        <p><strong>@T("The new token for the metrics port. Copy it now: it is not shown again.")</strong></p>
+        <p><code class="token">@_token</code></p>
+    </div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>@T("The settings were not saved.")</strong>
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+@{
+    var status = Monitoring.Status;
+}
+
+<section aria-labelledby="local-heading">
+    <h2 id="local-heading">@T("On this machine")</h2>
+    <p>@TM("Always on, for a Prometheus on this machine: <code>{0}</code>. Only on this machine, never through remote access or the public ports.", status.AdminUrl)</p>
+    <label for="scrape">@T("Prometheus scrape configuration")</label>
+    <textarea id="scrape" class="code-block" rows="7" readonly>@ScrapeConfig(status.AdminUrl, _settings?.Port ?? 0)</textarea>
+    @if (status.LastError is { } problem)
+    {
+        <div class="alert alert-warning" role="status">@Message(problem)</div>
+    }
+</section>
+
+@if (_settings is { } settings)
+{
+    <form method="post" @formname="monitoring" @onsubmit="SaveAsync" data-enhance class="form section">
+        <AntiforgeryToken />
+        <fieldset>
+            <legend>@T("Metrics port for other machines")</legend>
+            <div class="field">
+                <label for="port">@T("Port")</label>
+                <input type="number" id="port" name="port" value="@settings.Port" min="0" max="65535" aria-describedby="port-help" />
+                <p class="field-help" id="port-help">@T("0: off. Otherwise a Prometheus on another machine reads http://<this gateway>:<port>/metrics, with the token below. Plain HTTP: use it on a private network.")</p>
+            </div>
+            <div class="field">
+                <label for="allowed">@T("Allowed addresses") <span class="optional">@T("(optional)")</span></label>
+                <textarea id="allowed" name="allowed" rows="3" aria-describedby="allowed-help">@settings.AllowedNetworks</textarea>
+                <p class="field-help" id="allowed-help">@T("Addresses or ranges of your Prometheus servers, one per line. Empty: any address with the token.")</p>
+            </div>
+            <p>
+                @(settings.TokenHash.Length == 0 ? T("No token yet: the port refuses everyone until you make one.") : T("A token is set; only its fingerprint is stored."))
+                @(status.PortListening ? T("The port is open.") : null)
+            </p>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("Labels")</legend>
+            <div class="field checkbox-field">
+                <input type="checkbox" id="signatures" name="signatures" value="true" checked="@settings.SignatureIds" aria-describedby="signatures-help" />
+                <label for="signatures">@T("Label attack blocks with the signature id")</label>
+                <p class="field-help" id="signatures-help">@T("Shows which signatures block most, at the cost of many more series in Prometheus.")</p>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("OpenTelemetry export (OTLP)")</legend>
+            <div class="field">
+                <label for="otlp">@T("Endpoint") <span class="optional">@T("(optional)")</span></label>
+                <input type="url" id="otlp" name="otlp" value="@settings.OtlpEndpoint" autocomplete="off" placeholder="https://otlp.example.com:4318" aria-describedby="otlp-help" />
+                <p class="field-help" id="otlp-help">@T("Empty: no export. The gateway sends its metrics there; traces are not sent.")</p>
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label for="protocol">@T("Protocol")</label>
+                    <select id="protocol" name="protocol">
+                        <option value="http" selected="@(settings.OtlpProtocol == "http")">HTTP (protobuf)</option>
+                        <option value="grpc" selected="@(settings.OtlpProtocol == "grpc")">gRPC</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="interval">@T("Every (seconds)")</label>
+                    <input type="number" id="interval" name="interval" value="@settings.OtlpIntervalSeconds" min="5" max="3600" />
+                </div>
+            </div>
+            <div class="field">
+                <label for="headers">@T("Headers") <span class="optional">@T("(optional)")</span></label>
+                <input type="password" id="headers" name="headers" autocomplete="off" aria-describedby="headers-help" />
+                <p class="field-help" id="headers-help">@T("name=value, separated by commas, e.g. an API key of your monitoring service. Stored encrypted; leave empty to keep the stored ones.")</p>
+                <label class="inline"><input type="checkbox" name="removeHeaders" value="true" /> @T("Remove the stored headers")</label>
+            </div>
+            <p class="muted">@(status.OtlpExporting ? T("Exporting now.") : T("Not exporting."))</p>
+        </fieldset>
+
+        <button type="submit" class="button">@T("Save")</button>
+        <p class="muted">@T("Changes apply at once and are in the audit log.")</p>
+    </form>
+
+    <form method="post" @formname="new-token" @onsubmit="NewTokenAsync" data-enhance class="section">
+        <AntiforgeryToken />
+        <button type="submit" class="button button-secondary">@T("Make a new token")</button>
+        <p class="muted">@T("The previous token stops working at once.")</p>
+    </form>
+}
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    private MonitoringSettings? _settings;
+    private IReadOnlyList<string> _errors = [];
+    private string? _token;
+
+    protected override async Task OnInitializedAsync() => _settings = await Monitoring.GetAsync(CancellationToken.None);
+
+    private string Form(string name) => HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form[name].ToString().Trim() : string.Empty;
+
+    private static int Number(string text, int fallback) =>
+        int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : fallback;
+
+    /// <summary>A Prometheus scrape_configs block for this gateway.</summary>
+    private static string ScrapeConfig(string adminUrl, int port)
+    {
+        var local = new Uri(adminUrl);
+        var text = $"scrape_configs:\n  - job_name: waf-gateway\n    static_configs:\n      - targets: ['{local.Authority}']\n";
+        if (port > 0)
+        {
+            text += $"  # From another machine:\n  - job_name: waf-gateway-remote\n    authorization:\n      credentials: <the token>\n    static_configs:\n      - targets: ['<this gateway>:{port}']\n";
+        }
+
+        return text;
+    }
+
+    private async Task SaveAsync()
+    {
+        var headers = Form("removeHeaders") == "true" ? string.Empty : Form("headers") is { Length: > 0 } value ? value : null;
+        _errors = await Monitoring.SaveAsync(
+            new MonitoringInput(Number(Form("port"), 0), Form("allowed"), Form("signatures") == "true", Form("otlp"), Form("protocol"), headers, Number(Form("interval"), 60)),
+            AdminActor.From(HttpContext), CancellationToken.None);
+        if (_errors.Count == 0)
+        {
+            Navigation.NavigateTo($"monitoring?saved={Uri.EscapeDataString(Text.N("Monitoring settings saved."))}");
+            return;
+        }
+
+        _settings = await Monitoring.GetAsync(CancellationToken.None);
+    }
+
+    private async Task NewTokenAsync()
+    {
+        _token = await Monitoring.NewTokenAsync(AdminActor.From(HttpContext), CancellationToken.None);
+        _settings = await Monitoring.GetAsync(CancellationToken.None);
+    }
+}

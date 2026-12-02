@@ -23,7 +23,8 @@ internal sealed record HaSecretBundle(
     MailSettings? Mail,
     AiSettings? Ai,
     LocationSettings? Location,
-    HaIdentity Identity);
+    HaIdentity Identity,
+    MonitoringSettings? Monitoring = null);
 
 /// <summary>The rows of <c>identity.db</c> that are copied (not the login history and not the route sign-in sessions).</summary>
 internal sealed record HaIdentity(
@@ -89,6 +90,12 @@ internal sealed class HaSecrets(
             location.ProtectedApiKey = Open(keys, location.ProtectedApiKey);
         }
 
+        var monitoring = await config.MonitoringSettings.AsNoTracking().FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (monitoring is not null)
+        {
+            monitoring.ProtectedOtlpHeaders = Open(keys, monitoring.ProtectedOtlpHeaders);
+        }
+
         await using var scope = scopes.CreateAsyncScope();
         var identity = scope.ServiceProvider.GetRequiredService<AdminIdentityDbContext>();
         var bundle = new HaSecretBundle(certificateRows, accounts, mail, ai, location, new HaIdentity(
@@ -103,7 +110,7 @@ internal sealed class HaSecrets(
             await identity.TeamMembers.AsNoTracking().OrderBy(m => m.TeamId).ThenBy(m => m.UserId).ToListAsync(cancellationToken).ConfigureAwait(false),
             await identity.TeamRoles.AsNoTracking().OrderBy(r => r.TeamId).ThenBy(r => r.RoleId).ToListAsync(cancellationToken).ConfigureAwait(false),
             await identity.UserInvites.AsNoTracking().OrderBy(i => i.UserId).ToListAsync(cancellationToken).ConfigureAwait(false),
-            await identity.AdminAccessSettings.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false)));
+            await identity.AdminAccessSettings.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false)), monitoring);
 
         var json = JsonSerializer.Serialize(bundle, Options);
         return (json, Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json))));
@@ -123,6 +130,7 @@ internal sealed class HaSecrets(
             await config.MailSettings.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await config.AiSettings.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await config.LocationSettings.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await config.MonitoringSettings.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
             foreach (var row in bundle.Certificates)
             {
@@ -154,6 +162,12 @@ internal sealed class HaSecrets(
             {
                 location.ProtectedApiKey = Close(keys, location.ProtectedApiKey);
                 config.LocationSettings.Add(location);
+            }
+
+            if (bundle.Monitoring is { } monitoring)
+            {
+                monitoring.ProtectedOtlpHeaders = Close(keys, monitoring.ProtectedOtlpHeaders);
+                config.MonitoringSettings.Add(monitoring);
             }
 
             await config.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -198,8 +212,13 @@ internal sealed class HaSecrets(
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        // The certificates are served from memory: take the new ones in now.
+        // The certificates are served from memory: take the new ones in now; the monitoring settings too.
         await serving.ReloadAsync(cancellationToken).ConfigureAwait(false);
+        await using var services = scopes.CreateAsyncScope();
+        if (services.ServiceProvider.GetService<MonitoringService>() is { } monitoringService)
+        {
+            await monitoringService.ReloadAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private static byte[] Open(IApiKeyProtector protector, byte[] value) => value.Length == 0 ? value : protector.Unprotect(value);

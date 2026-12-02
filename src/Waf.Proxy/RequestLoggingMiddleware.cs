@@ -88,7 +88,7 @@ public sealed class RequestLogFeature(DateTimeOffset startedAt, long startTimest
 /// </summary>
 public sealed class RequestLoggingMiddleware(
     RequestDelegate next, IRequestLog log, IRequestMetrics metrics, LiveTraffic live, TimeProvider time, IClientLocations locations,
-    ISearchEngineVerifier crawlers, AutoBans? bans = null)
+    ISearchEngineVerifier crawlers, AutoBans? bans = null, WafMeters? meters = null)
 {
     public const int MaxHostLength = 255;
     public const int MaxPathLength = 2048;
@@ -141,6 +141,13 @@ public sealed class RequestLoggingMiddleware(
             }
 
             metrics.Record(entry, failed);
+            if (meters is not null)
+            {
+                // The Prometheus / OpenTelemetry counters (step 75): no allocation for a request that is not refused.
+                var (kind, name) = TrafficClassifier.Classify(entry, failed);
+                meters.Record(entry, kind, name);
+            }
+
             live.Record(entry, failed, origin); // the live window; per second only while a dashboard watches
             log.Write(entry);
         }
