@@ -1,5 +1,6 @@
 # Release builds: the self-contained packages for Windows (win-x64), the Raspberry Pi (linux-arm64) and Linux x64,
-# each started once on a machine without .NET (smoke test), and attached to a GitHub release.
+# each started once on a machine without .NET (smoke test), and attached to a GitHub release; and the container image
+# ghcr.io/fa-soft/wafgateway (linux/amd64 and linux/arm64), scanned, smoke-tested, pushed and signed (job "image").
 #
 #   git tag v1.2.0 && git push origin v1.2.0      builds, tests and publishes the release "v1.2.0"
 #   Actions > Release > Run workflow              builds and tests only; the packages are kept as workflow artifacts
@@ -196,6 +197,130 @@ jobs:
           path: artifacts/*/${{ matrix.file }}
           if-no-files-found: error
           retention-days: 30
+
+  # The container image (step 77): ghcr.io/fa-soft/wafgateway for linux/amd64 and linux/arm64, from the same packages.
+  # Every architecture is scanned with Trivy (high or critical findings stop the release) and smoke-tested (arm64 under
+  # QEMU). Only a tag pushes it: tags <version>, <major>.<minor> and latest (not for a pre-release), with an SBOM and a
+  # provenance attestation, signed with cosign (keyless: GitHub's OpenID Connect token, recorded in Sigstore's log).
+  image:
+    name: Container image
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write   # push to ghcr.io
+      id-token: write   # cosign keyless signing
+    env:
+      IMAGE: ghcr.io/fa-soft/wafgateway
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the Linux packages
+        uses: actions/download-artifact@v8
+        with:
+          pattern: package-linux-*
+          path: dist
+          merge-multiple: true
+
+      - name: Unpack them where the Dockerfile expects them
+        run: |
+          mkdir -p artifacts/linux
+          for archive in dist/*/wafgateway-linux-*.tar.gz; do tar -xzf "$archive" -C artifacts/linux; done
+          ls artifacts/linux
+
+      - name: Version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"; else version="${INPUT_VERSION:-0.0.0-dev.$RUN_NUMBER}"; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build for testing (amd64 and arm64, loaded locally)
+        run: |
+          for arch in amd64 arm64; do
+            docker buildx build --platform "linux/$arch" --file deploy/docker/Dockerfile \
+              --build-arg "VERSION=${{ steps.version.outputs.version }}" --tag "wafgateway:test-$arch" --load .
+          done
+
+      - name: Scan with Trivy (amd64)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: wafgateway:test-amd64
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Scan with Trivy (arm64)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: wafgateway:test-arm64
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          skip-setup-trivy: true
+
+      - name: Smoke test (amd64)
+        run: bash deploy/docker/smoke-test.sh wafgateway:test-amd64
+
+      - name: Smoke test (arm64, emulated)
+        env:
+          SMOKE_TIMEOUT: '600'
+        run: bash deploy/docker/smoke-test.sh wafgateway:test-arm64 linux/arm64
+
+      - name: Tags
+        id: meta
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=auto
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Sign in to ghcr.io
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push (amd64 and arm64, SBOM and provenance)
+        id: push
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=${{ steps.version.outputs.version }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          sbom: true
+          provenance: mode=max
+          push: true
+
+      - uses: sigstore/cosign-installer@v4.1.4
+        if: startsWith(github.ref, 'refs/tags/v')
+
+      - name: Sign the image (cosign, keyless)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          cosign sign --yes "$IMAGE@$DIGEST"
+          echo "Signed $IMAGE@$DIGEST" >> "$GITHUB_STEP_SUMMARY"
 
   release:
     name: GitHub release

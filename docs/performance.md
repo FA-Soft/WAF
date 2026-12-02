@@ -68,8 +68,8 @@ One connection, 10 s per scenario after 3 s warm-up. This shows the latency the 
   `dotnet run -c Release --project tests/Waf.Benchmarks -- --filter *TrafficCounter* --inProcess`, on the Windows
   machine above. Storing the counts happens in the background, once every 5 seconds.
 - **Memory:** the Windows build uses the server garbage collector, with heaps per core. On a 20-thread machine it
-  starts at about 240 MB and stays below 420 MB under load. The `linux-arm64` build uses the workstation collector,
-  which needs much less (see [Raspberry Pi tuning](../README.md#raspberry-pi-tuning)).
+  starts at about 240 MB and stays below 420 MB under load. [Memory](#memory-step-78) has newer, more detailed numbers
+  for every collector setting.
 - **CPU:** `waf-loadtest` also reports the gateway's CPU time. On a machine with many cores it mostly shows .NET's
   thread pool spinning while it waits for work: even the single-connection run showed more than 2 cores busy. So it
   is left out of the tables; compare throughput and latency instead.
@@ -105,16 +105,100 @@ The whole suite on the same build (all scenarios, 32 connections, 10 s each): cl
 Every CI run load-tests the `linux-x64` package on the Ubuntu runner (job *Load test*, 10 s per scenario). The report
 is on the run's summary page and is uploaded as the `loadtest-linux-x64` artifact. The runner's few shared cores carry
 the load generator, backend and gateway together, so the numbers vary between runs and are far below a dedicated
-machine. The job checks that no request fails under load.
+machine. The job checks that no request fails under load, and that the gateway's peak memory stays within 20% of the
+committed baseline (see [Memory](#memory-step-78)).
 
 ### Raspberry Pi
 
-Not measured yet: no Raspberry Pi was available for this step. Measure as described below and add the results here,
-with the board, the storage (SD card or SSD) and the gateway's memory from `systemctl status wafgateway`.
+Not measured yet: no Raspberry Pi was available (step 78.2, #206). `deploy/linux/measure-memory.sh` measures one: it
+runs the package and the load test in a temporary folder on spare ports (nothing installed, no root), idles an hour by
+default, runs every scenario and writes the report and the memory as Markdown and JSON, with the board and the storage
+of the data folder:
+
+```bash
+# On a PC: the load-test tool for the Pi
+dotnet publish tests/Waf.LoadTests -c Release -r linux-arm64 --self-contained -p:PublishSingleFile=true -o loadtest-linux-arm64
+# On the Pi, with the package unpacked (TMPDIR on the SSD to measure the SSD):
+bash deploy/linux/measure-memory.sh wafgateway-linux-arm64 loadtest-linux-arm64/waf-loadtest
+```
 
 | Board | Storage | Scenario | Connections | Requests/s | p50 ms | p99 ms | Gateway memory (peak) |
 |---|---|---|---:|---:|---:|---:|---:|
 | | | | | | | | |
+
+## Memory (step 78)
+
+Measured 2026-12-02 with `waf-loadtest suite --seconds 10 --warmup 3 --idle-seconds 30` (32 connections, request log
+and body inspection on), each setting on a freshly started gateway. The working set is what the operating system
+counts for the process; *idle* is after 30 seconds without traffic; *peak* is the highest working set during the
+scenarios. The requests per second of a run vary by a third or more from run to run on these shared machines, so read
+the throughput columns as "about the same", not as an effect of the setting.
+
+**Windows**: the desktop above (i9-12900HK, 20 logical cores, 64 GB), package `WafGateway-win-x64`:
+
+| Garbage collector | After start | Idle | Peak | Clean GET/s | Blocked/s | 1 MB uploads/s |
+|---|---:|---:|---:|---:|---:|---:|
+| Server with DATAS (the default) | 188 MB | 196 MB | 458 MB | 7,984 | 53,042 | 512 |
+| Server without DATAS (`DOTNET_GCDynamicAdaptationMode=0`, as .NET 8) | 205 MB | 219 MB | 953 MB | 11,924 | 55,214 | 630 |
+| Workstation (`DOTNET_gcServer=0`) | 175 MB | 184 MB | 529 MB | 13,088 | 46,576 | 667 |
+| Workstation without background collections (`DOTNET_gcConcurrent=0` too) | 185 MB | 195 MB | 519 MB | 12,975 | 47,945 | 492 |
+| Server with DATAS and `DOTNET_GCConserveMemory=5` | 186 MB | 195 MB | 451 MB | 15,810 | 42,568 | 221 |
+
+**Linux x64**: the same machine, package `wafgateway-linux-x64` in an Ubuntu 24.04 container limited to 4 CPUs (as the
+GitHub runner; .NET sees 4 cores, so the server collector has at most 4 heaps):
+
+| Garbage collector | After start | Idle | Peak | Clean GET/s | Blocked/s | 1 MB uploads/s |
+|---|---:|---:|---:|---:|---:|---:|
+| Server with DATAS (the default of the x64 builds) | 207 MB | 222 MB | 364 MB | 2,182 | 8,728 | 276 |
+| Workstation (`DOTNET_gcServer=0`) | 211 MB | 226 MB | 508 MB | 1,873 | 10,710 | 255 |
+| Workstation without background collections (the `linux-arm64` build's setting) | 211 MB | 228 MB | 464 MB | 1,930 | 10,582 | 270 |
+
+**What these numbers say:**
+
+- **DATAS is on** in the x64 builds (the gateway logs its collector at startup: `Garbage collector: server, background
+  collections, DATAS on, …`), and it halves the peak on a machine with many cores: 458 MB against 953 MB without it.
+- **Idle memory hardly depends on the collector**: 175 to 228 MB with every setting. The managed heap is only about
+  35 MB of it (57 MB committed); the rest is the runtime itself and the code it runs: about 36,000 methods compiled at
+  start, the framework's precompiled code of the single-file program as far as it is used, native libraries and
+  thread stacks. On Linux the operating system counts the parts of the 134 MB program file that were used, which is
+  why Linux idles somewhat higher than Windows.
+- **On 4 cores the default collector peaks lowest.** The workstation collector, which the `linux-arm64` build uses to
+  save memory on a Raspberry Pi, peaked 100 to 150 MB *higher* here, mostly during the 1 MB uploads. Whether that holds
+  on a Raspberry Pi is measured in step 78.2 (#206) before the setting changes.
+- **Conserve-memory** (`DOTNET_GCConserveMemory=5`) changed little: the heap is compact already.
+
+**Where the memory goes.** Heap dumps (`dotnet-gcdump`, `dotnet-dump`; both in the repository's tool manifest:
+`dotnet tool restore`) of the Windows gateway, idle and after the scenarios:
+
+| | Idle | After the scenarios (2.5 minutes later) |
+|---|---:|---:|
+| Working set | 190 MB | 400 MB |
+| Live managed heap | 36 MB | 92 MB |
+| of which the caches of the non-backtracking regex engine (attack detection) | 2.5 MB | about 47 MB |
+| of which buffers (Kestrel's pinned memory pool, byte arrays) | 0.6 MB | 14 MB |
+| of which OpenTelemetry's metric points (51 metrics with 2,000 points each, allocated in advance) | 9 MB | 9 MB |
+| Free space inside the heap (fragmentation) | small | 36 MB |
+
+- **The regex caches grow with the variety of the input** and stay: the non-backtracking engine (no catastrophic
+  backtracking, step 26) builds its state machine lazily and keeps every state it built. The signatures' regexes are
+  shared by every engine, so a configuration change does not reset them.
+- **Old engines are released after a configuration change**: after four changes with `wafctl` only two `WafEngine`
+  objects were alive, the current one and the previous one (kept for the requests that were routed just before the
+  swap).
+- **The memory is not handed back soon after a burst**: 2.5 minutes after the load the live heap was still 92 MB and the
+  working set 400 MB. Smaller regex caches, fewer pre-allocated metric points and handing memory back are step 78.2.
+- **Trimming** (`PublishTrimmed`) would shrink the program from 139 MB to 38 MB, but the trimmed gateway does not start
+  (Entity Framework Core, Blazor and ASP.NET Core Identity do not support trimming): see `Publish.props`.
+
+**Targets** (step 78): idle under 150 MB on Windows is not met: 196 MB, of which about 140 MB is the runtime and its
+code, not the gateway's data, so the managed-heap reductions of step 78.2 cannot get it there alone. The Raspberry Pi
+targets (idle under 120 MB, peak under 200 MB in the Pi load test) wait for the Pi measurement.
+
+**Memory in CI.** The CI load test (job *Load test*) reports the gateway's memory after start, idle and per scenario,
+and fails when its peak is more than 20% above the committed baseline `tests/Waf.LoadTests/memory-baseline.json`
+(351 MB, measured as above with 4 CPUs and the CI settings). The memory is also uploaded as `loadtest-memory.json`.
+After an intended change, copy `peakMb` and `idleMb` (the idle working set) from the `loadtest-memory.json` of a CI run
+into the baseline, with a line in `measured` about why.
 
 ## Flood protection
 

@@ -1,0 +1,8 @@
+# Build context: the repository root. Only the Linux packages go into the image (deploy/linux/build-package.sh).
+*
+!artifacts/linux/wafgateway-linux-x64/
+!artifacts/linux/wafgateway-linux-arm64/
+artifacts/linux/*/install.sh
+artifacts/linux/*/keepalived/
+artifacts/linux/*/wafgateway.service
+artifacts/linux/*/wafgateway.socket

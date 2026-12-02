@@ -101,8 +101,34 @@ public sealed class WafEngine
             _routeBodyPolicies = configuration.Routes
                 .Where(r => r.Inspection is { IsEmpty: false })
                 .ToDictionary(r => r.Name, r => BodyInspectionPolicy.For(configuration.Settings.AttackDetection, r.Inspection), StringComparer.OrdinalIgnoreCase),
+            _contracts = CompileContracts(configuration),
         };
     }
+
+    /// <summary>
+    /// The API contracts of the routes (step 79), compiled now. A document that cannot be used refuses the configuration
+    /// (an <see cref="ArgumentException"/>), also when its contract is switched off, so a broken document is never kept.
+    /// </summary>
+    private static Dictionary<string, Contracts.ApiContract> CompileContracts(GatewayConfiguration configuration)
+    {
+        var contracts = new Dictionary<string, Contracts.ApiContract>(StringComparer.OrdinalIgnoreCase);
+        foreach (var route in configuration.Routes.Where(r => r.Api is not null))
+        {
+            var contract = Contracts.ApiContractCompiler.CompileOrThrow(route.Name, route.Api!);
+            if (route.Api!.Mode != FASoft.Waf.Core.Routing.ApiContractMode.Off)
+            {
+                contracts[route.Name] = contract;
+            }
+        }
+
+        return contracts;
+    }
+
+    private Dictionary<string, Contracts.ApiContract> _contracts = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The API contract a request of <paramref name="routeName"/> is checked against; null when there is none (or it is off).</summary>
+    public Contracts.ApiContract? ContractFor(string? routeName) =>
+        routeName is not null && _contracts.TryGetValue(routeName, out var contract) ? contract : null;
 
     private Dictionary<string, BodyInspectionPolicy> _routeBodyPolicies = new(StringComparer.OrdinalIgnoreCase);
 

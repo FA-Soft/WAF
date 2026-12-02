@@ -9,6 +9,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- OpenAPI contracts of routes (step 79): reading the document; the checks are compiled by the gateway itself. -->
+    <PackageReference Include="Microsoft.OpenApi" />
+    <PackageReference Include="Microsoft.OpenApi.YamlReader" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The body parsers (multipart, content sniffing) are tested directly. -->
     <InternalsVisibleTo Include="Waf.UnitTests" />
   </ItemGroup>

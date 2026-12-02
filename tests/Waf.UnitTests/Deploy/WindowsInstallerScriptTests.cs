@@ -108,6 +108,29 @@ public sealed class WindowsInstallerScriptTests
         Assert.Equal(["CommitChanges in Move-IisBinding"], lines.Where(l => l.StartsWith("CommitChanges", StringComparison.Ordinal)));
     }
 
+    /// <summary>-MemoryMax (step 78): the heap gets 75% of the size, in the hex form DOTNET_GCHeapHardLimit takes.</summary>
+    [Fact]
+    public async Task MemoryMax_sets_the_heap_limit_to_three_quarters_of_the_size()
+    {
+        const string Check = """
+            param([string] $Path)
+            $ast = [System.Management.Automation.Language.Parser]::ParseFile($Path, [ref] $null, [ref] $null)
+            $function = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'ConvertTo-HeapHardLimit' }, $true)
+            . ([scriptblock]::Create($function.Extent.Text))
+            "512M=$(ConvertTo-HeapHardLimit '512M')"
+            "1G=$(ConvertTo-HeapHardLimit '1G')"
+            "none=$(if ($null -eq (ConvertTo-HeapHardLimit 'none')) { 'null' })"
+            try { ConvertTo-HeapHardLimit '100M' | Out-Null; 'small=accepted' } catch { "small=$($_.Exception.Message)" }
+            """;
+
+        var lines = (await PowerShellAsync(Check, Script("Install.ps1"))).Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.Equal("512M=0x18000000", lines[0]); // 384 MB
+        Assert.Equal("1G=0x30000000", lines[1]);   // 768 MB
+        Assert.Equal("none=null", lines[2]);
+        Assert.Equal("small=-MemoryMax must be at least 128M (was: 100M).", lines[3]);
+    }
+
     [Fact]
     public void The_installer_needs_an_administrator_and_supports_WhatIf()
     {

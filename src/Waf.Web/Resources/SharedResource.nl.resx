@@ -2471,4 +2471,63 @@
   <data name="The certificate of {0} is not trusted: {1}" xml:space="preserve"><value>Het certificaat van {0} wordt niet vertrouwd: {1}</value></data>
   <data name="{0} refused the connection: nothing answers on that address and port." xml:space="preserve"><value>{0} weigerde de verbinding: niets antwoordt op dat adres en die poort.</value></data>
   <data name="The webhook at {0} could not be reached: {1}" xml:space="preserve"><value>De webhook bij {0} was niet bereikbaar: {1}</value></data>
+  <data name="(from the document)" xml:space="preserve"><value>(uit het document)</value></data>
+  <data name="(set here)" xml:space="preserve"><value>(hier ingesteld)</value></data>
+  <data name="403 Forbidden" xml:space="preserve"><value>403 Verboden</value></data>
+  <data name="404 Not found" xml:space="preserve"><value>404 Niet gevonden</value></data>
+  <data name="A new contract starts in Log only: nothing is refused until you switch it to Enforce." xml:space="preserve"><value>Een nieuw contract begint in Alleen loggen: niets wordt geweigerd tot u het op Afdwingen zet.</value></data>
+  <data name="A query parameter that is not in the contract" xml:space="preserve"><value>Een queryparameter die niet in het contract staat</value></data>
+  <data name="API contract" xml:space="preserve"><value>API-contract</value></data>
+  <data name="API contract of route '{0}'" xml:space="preserve"><value>API-contract van route '{0}'</value></data>
+  <data name="API contract of route {0}" xml:space="preserve"><value>API-contract van route {0}</value></data>
+  <data name="Add an API contract" xml:space="preserve"><value>Een API-contract toevoegen</value></data>
+  <data name="Add an API contract (OpenAPI)" xml:space="preserve"><value>Een API-contract toevoegen (OpenAPI)</value></data>
+  <data name="Allow" xml:space="preserve"><value>Toestaan</value></data>
+  <data name="Allow and log" xml:space="preserve"><value>Toestaan en loggen</value></data>
+  <data name="An endpoint that is not in the contract" xml:space="preserve"><value>Een endpoint dat niet in het contract staat</value></data>
+  <data name="At most 5 MB, with everything it refers to in the one file (bundle it first if it refers to other files). Download it from the API's documentation page: the admin UI does not fetch other sites." xml:space="preserve"><value>Hoogstens 5 MB, met alles waarnaar het verwijst in het ene bestand (bundel het eerst als het naar andere bestanden verwijst). Download het van de documentatiepagina van de API: de beheerinterface haalt geen andere sites op.</value></data>
+  <data name="Base path" xml:space="preserve"><value>Basispad</value></data>
+  <data name="Check and save" xml:space="preserve"><value>Controleren en opslaan</value></data>
+  <data name="Choose an OpenAPI document or paste one." xml:space="preserve"><value>Kies een OpenAPI-document of plak er een.</value></data>
+  <data name="Document" xml:space="preserve"><value>Document</value></data>
+  <data name="Enforce: refuse requests that break the contract" xml:space="preserve"><value>Afdwingen: verzoeken weigeren die het contract breken</value></data>
+  <data name="Log only: forward everything, log what would be refused" xml:space="preserve"><value>Alleen loggen: alles doorsturen, loggen wat geweigerd zou worden</value></data>
+  <data name="Manage the API contract" xml:space="preserve"><value>Het API-contract beheren</value></data>
+  <data name="Mode" xml:space="preserve"><value>Modus</value></data>
+  <data name="None: the requests are judged by the rules, rate limits and attack detection only." xml:space="preserve"><value>Geen: de verzoeken worden alleen beoordeeld door de regels, snelheidslimieten en aanvalsdetectie.</value></data>
+  <data name="Not (fully) checked" xml:space="preserve"><value>Niet (volledig) gecontroleerd</value></data>
+  <data name="Off: not checked" xml:space="preserve"><value>Uit: niet gecontroleerd</value></data>
+  <data name="One path per line, e.g. /health or /.well-known: these paths and everything below them are let through without checking the contract." xml:space="preserve"><value>Eén pad per regel, bv. /health of /.well-known: deze paden en alles eronder worden doorgelaten zonder het contract te controleren.</value></data>
+  <data name="OpenAPI document (JSON or YAML)" xml:space="preserve"><value>OpenAPI-document (JSON of YAML)</value></data>
+  <data name="Operations ({0})" xml:space="preserve"><value>Operaties ({0})</value></data>
+  <data name="Or paste it" xml:space="preserve"><value>Of plak het</value></data>
+  <data name="Paths outside the contract" xml:space="preserve"><value>Paden buiten het contract</value></data>
+  <data name="Refuse" xml:space="preserve"><value>Weigeren</value></data>
+  <data name="Refused by the API contract" xml:space="preserve"><value>Geweigerd door het API-contract</value></data>
+  <data name="Refused requests show &quot;Refused by the API contract&quot; and the reason; in Log only, &quot;Would be refused by the API contract&quot;." xml:space="preserve"><value>Geweigerde verzoeken tonen "Geweigerd door het API-contract" en de reden; in Alleen loggen "Zou geweigerd worden door het API-contract".</value></data>
+  <data name="Remove the API contract" xml:space="preserve"><value>Het API-contract verwijderen</value></data>
+  <data name="Requests of this route in the request log" xml:space="preserve"><value>Verzoeken van deze route in het verzoekenlogboek</value></data>
+  <data name="Servers in the document" xml:space="preserve"><value>Servers in het document</value></data>
+  <data name="Start in Log only: every request is forwarded, and the request log shows what would be refused and why. Switch to Enforce once the log shows that the description is complete." xml:space="preserve"><value>Begin in Alleen loggen: elk verzoek wordt doorgestuurd, en het verzoekenlogboek toont wat geweigerd zou worden en waarom. Zet het op Afdwingen zodra het logboek toont dat de beschrijving volledig is.</value></data>
+  <data name="The API contract is removed." xml:space="preserve"><value>Het API-contract is verwijderd.</value></data>
+  <data name="The API contract is saved." xml:space="preserve"><value>Het API-contract is opgeslagen.</value></data>
+  <data name="The API contract was not saved." xml:space="preserve"><value>Het API-contract is niet opgeslagen.</value></data>
+  <data name="The OpenAPI document is larger than 5 MB." xml:space="preserve"><value>Het OpenAPI-document is groter dan 5 MB.</value></data>
+  <data name="The contract" xml:space="preserve"><value>Het contract</value></data>
+  <data name="The path the document's paths are under on this route. Empty: the path of the document's first server URL." xml:space="preserve"><value>Het pad waaronder de paden van het document op deze route staan. Leeg: het pad van de eerste server-URL van het document.</value></data>
+  <data name="The settings above are kept." xml:space="preserve"><value>De instellingen hierboven blijven behouden.</value></data>
+  <data name="The settings of the API contract are saved." xml:space="preserve"><value>De instellingen van het API-contract zijn opgeslagen.</value></data>
+  <data name="This route has no API contract: its requests are judged by the rules, rate limits and attack detection only." xml:space="preserve"><value>Deze route heeft geen API-contract: de verzoeken worden alleen beoordeeld door de regels, snelheidslimieten en aanvalsdetectie.</value></data>
+  <data name="Upload a new version" xml:space="preserve"><value>Een nieuwe versie uploaden</value></data>
+  <data name="Upload the OpenAPI description (3.0 or 3.1) of the API behind this route, and the gateway checks every request against it before it reaches the API: an endpoint that does not exist, a parameter of the wrong type, a missing or extra field is refused, whatever it contains. This catches attacks no signature knows, such as mass assignment and probing for hidden endpoints." xml:space="preserve"><value>Upload de OpenAPI-beschrijving (3.0 of 3.1) van de API achter deze route, en de gateway controleert elk verzoek ermee voor het de API bereikt: een endpoint dat niet bestaat, een parameter van het verkeerde type, een ontbrekend of extra veld wordt geweigerd, wat het ook bevat. Zo worden aanvallen gestopt die geen signatuur kent, zoals mass assignment en het zoeken naar verborgen endpoints.</value></data>
+  <data name="Would be refused by the API contract" xml:space="preserve"><value>Zou geweigerd worden door het API-contract</value></data>
+  <data name="pasted text" xml:space="preserve"><value>geplakte tekst</value></data>
+  <data name="API contract (refused, would be refused, responses)" xml:space="preserve"><value>API-contract (geweigerd, zou geweigerd worden, antwoorden)</value></data>
+  <data name="Adding what is missing to the contract from the request log is planned (API discovery)." xml:space="preserve"><value>Wat ontbreekt vanuit het verzoekenlogboek aan het contract toevoegen is gepland (API discovery).</value></data>
+  <data name="Contract violations of this route in the request log" xml:space="preserve"><value>Contractschendingen van deze route in het verzoekenlogboek</value></data>
+  <data name="Operation" xml:space="preserve"><value>Operatie</value></data>
+  <data name="Response breaks the API contract" xml:space="preserve"><value>Antwoord breekt het API-contract</value></data>
+  <data name="Responses are always only logged: a status, content type or field the contract does not describe for the response, such as a password hash that leaks, or a write-only field." xml:space="preserve"><value>Antwoorden worden altijd alleen gelogd: een status, inhoudstype of veld dat het contract niet beschrijft voor het antwoord, zoals een wachtwoordhash die uitlekt, of een veld dat alleen geschreven mag worden.</value></data>
+  <data name="The requests and responses of this route that broke the contract, grouped by operation and reason. In Log only, every row is something the API accepts today but the contract does not describe: complete the description before switching to Enforce, or the API's clients get refused." xml:space="preserve"><value>De verzoeken en antwoorden van deze route die het contract braken, gegroepeerd per operatie en reden. In Alleen loggen is elke rij iets wat de API vandaag aanvaardt maar het contract niet beschrijft: vul de beschrijving aan voor u op Afdwingen zet, anders worden de clients van de API geweigerd.</value></data>
+  <data name="Violations" xml:space="preserve"><value>Schendingen</value></data>
 </root>

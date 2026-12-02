@@ -235,6 +235,30 @@ event, or at shutdown. The request log (`events.db`) still records every request
     `ProtectSystem=strict` with only its data folder writable (checked by `deploy/linux/test-install.sh`).
   - Windows: a virtual service account, with the data folder restricted to SYSTEM, Administrators and the service.
 
+## Container image and container mode (step 77)
+
+- **Container mode** (`Gateway:Admin:ContainerMode`) moves the admin listener from loopback to every interface of the
+  container, because the host cannot reach a container's loopback. What stays: the listener is still only the admin
+  port, chosen by the connection's local port (never the Host header); the Host-header check against DNS rebinding
+  (only `localhost`, `127.0.0.1`, `[::1]`); sign-in with the same throttling; first-run setup without an account
+  only with the one-time token from the log, because the connection comes from Docker's address, not from loopback
+  (`deploy/docker/smoke-test.sh` checks both). What changes: anything that can reach the container's address on port
+  8900 reaches the sign-in page and `/metrics`, for example other containers on the same Docker network. The docs
+  only show publishing it as `127.0.0.1:8900`; the compose example gives the gateway its own network.
+- **Only from the environment:** the setting is accepted only as the environment variable
+  `Gateway__Admin__ContainerMode` (the image sets it); in `appsettings.json` or on the command line the gateway refuses
+  to start (`ContainerModeTests`), so a normal installation cannot open its admin port by a stray setting. Without it
+  the admin listener stays loopback-only: the smoke test starts the image with it switched off and finds the admin port
+  closed from another container.
+- **The image:** chiseled Ubuntu (no shell, no package manager), the same self-contained build as the packages, a
+  non-root user (UID 1654) with no capabilities, `HEALTHCHECK` through `wafctl health` (no curl in the image). The
+  compose example adds a read-only root file system, `cap_drop: [ALL]` and `no-new-privileges`, and still works.
+- **Supply chain:** release images are built by the release workflow from the packages it just built and tested, scanned
+  with Trivy (high or critical findings, with a fix available, stop the release), pushed with an SBOM and a provenance
+  attestation (SLSA, `mode=max`), and signed with cosign keyless (the GitHub OIDC identity of the release workflow,
+  recorded in Sigstore's transparency log). Trivy sees the Ubuntu packages; the .NET dependencies inside the
+  single-file programs are checked by the NuGet vulnerability audit in CI.
+
 ## Metrics (step 75)
 
 - **What `/metrics` exposes:** counts and times by outcome, kind, route, rule, limit, list, attack category, cluster,
@@ -251,6 +275,31 @@ event, or at shutdown. The request log (`events.db`) still records every request
 - **Signature ids** as labels are opt-in: they multiply the series (memory in Prometheus), not the gateway's.
 - **Dependency:** `OpenTelemetry.Exporter.Prometheus.AspNetCore` is a prerelease (beta) package of the OpenTelemetry
   project; it only formats the metrics, it receives no input but the scrape request.
+
+## API contract (step 79, part 1)
+
+- **Untrusted document, compiled once:** the OpenAPI document is administrator input, but it may come from anywhere.
+  It is read with OpenAPI.NET with external references off (no file or network access from the configuration check:
+  a reference to another file is refused) and the YAML reader's limits on depth, nodes and alias expansion (no
+  "billion laughs"); at most 5 MB. It is compiled when the configuration is activated, never on the request path; a
+  document that cannot be compiled refuses the configuration, also when its contract is off.
+- **No slow regex on the request path:** every `pattern` runs on .NET's non-backtracking engine (linear time) with a
+  100 ms timeout as a second guard; a pattern it cannot run is not checked and listed as a warning. Schemas that refer
+  to themselves are compiled once; JSON nesting is limited to 64 levels; unique-items checks stop at 1,000 items.
+- **Positive model, not a replacement:** a request the contract accepts still goes through attack detection (a valid
+  string can hold an injection); the contract runs after the rules and rate limits, so an Allow rule still skips it.
+- **What is logged:** the reason names the operation and the location (`Body.items[2].price`, `Query limit`) and what
+  is wrong, never a string from the request (it could be a password or token); numbers only for parameters. The
+  visitor gets a generic text.
+- **Credentials:** the security schemes only require that a credential is present (an API key, a bearer token, Basic);
+  validating tokens is a separate step (#183). Mutual TLS and unknown schemes are not checked and listed as warnings.
+- **Fail-closed:** an exception while checking is handled like any WAF evaluation error: `503`, never forwarded.
+- **Responses (part 2):** checked only to log, never to change or hold a response: a tee stream passes every write
+  through at once and keeps a copy of at most the inspection limit (64 KB at most, from the shared array pool) for the
+  check after the response is complete; an error in that check is logged and cannot affect the response. Properties
+  that are not in the response schema are reported by name only, never with their value.
+- **Grouped violations:** the contract page groups the request log's contract events by operation and reason with a
+  bounded SQL query (one route, at most 30 days, at most 100 groups); the reasons hold no request strings (see above).
 
 ## Alert webhooks (step 76, part 2)
 

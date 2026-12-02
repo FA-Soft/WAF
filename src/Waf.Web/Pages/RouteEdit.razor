@@ -227,6 +227,24 @@ else if (Model is not null)
             </FormField>
         </fieldset>
 
+        @if (!Model.IsNew)
+        {
+            <fieldset id="api-contract">
+                <legend>@T("API contract")</legend>
+                <p>
+                    @if (_api is null)
+                    {
+                        @T("None: the requests are judged by the rules, rate limits and attack detection only.")
+                    }
+                    else
+                    {
+                        @ApiContractPage.ModeLabel(_api.Mode)@(_api.FileName is { } file ? $" · {file}" : string.Empty)
+                    }
+                </p>
+                <p><a href="@($"routes/{Uri.EscapeDataString(RouteName ?? string.Empty)}/api")">@(_api is null ? T("Add an API contract (OpenAPI)") : T("Manage the API contract"))</a></p>
+            </fieldset>
+        }
+
         <fieldset id="sign-in">
             <legend>
                 @T("Sign-in")
@@ -467,12 +485,16 @@ else if (Model is not null)
         }
 
         Model = RouteFormModel.FromRoute(route, version);
+        _api = route.Api;
         _accessEnabled = route.Access.Enabled;
         _routeId = route.Name;
     }
 
     /// <summary>The route needs a sign-in (as saved): who has it open is shown under the form.</summary>
     private bool _accessEnabled;
+
+    /// <summary>The route's API contract (step 79), managed on its own page; kept when the route is saved here.</summary>
+    private RouteApiOptions? _api;
 
     /// <summary>The route's name as configured (the address may differ in case).</summary>
     private string? _routeId;
@@ -528,6 +550,7 @@ else if (Model is not null)
         }
         else
         {
+            route.Api = configuration.Routes[index].Api; // managed on its own page (step 79): kept as it is
             configuration.Routes[index] = route;
         }
 

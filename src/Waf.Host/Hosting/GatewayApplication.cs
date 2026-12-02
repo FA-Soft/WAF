@@ -180,6 +180,10 @@ internal static partial class GatewayApplication
                 GatewayEndpointOptions.SectionName, typeof(GatewayEndpointOptions), errors);
         }
 
+        // Container mode (step 77): the admin listener on all interfaces of the container; only from the environment.
+        var containerMode = ContainerMode.Resolve(builder.Configuration, Environment.GetEnvironmentVariable);
+        builder.Services.AddSingleton(containerMode);
+
         // A remote admin URL with its own port: that port is opened at startup (a later change needs a restart).
         var dedicatedPort = DedicatedAdminPort(AdminAccessStore.ReadAtStartup(storagePaths), endpoints);
         builder.Services.AddSingleton(sp => new RemoteAdminAccess(
@@ -191,7 +195,7 @@ internal static partial class GatewayApplication
         // Ports systemd keeps open across restarts (socket activation, wafgateway.socket); the others are opened here.
         var inherited = SystemdSocketActivation.TakeListeners();
         builder.WebHost.ConfigureKestrel(kestrel => KestrelListeners.Configure(
-            kestrel, endpoints, dedicatedPort, inherited, gatewayConfiguration.Settings.ConnectionsOrDefault));
+            kestrel, endpoints, dedicatedPort, inherited, gatewayConfiguration.Settings.ConnectionsOrDefault, containerMode.Enabled));
 
         // Flood protection (step 72): limits per client address and in total on the public listeners, and the bans.
         builder.Services.AddSingleton(sp => new ConnectionGuard(
@@ -245,6 +249,15 @@ internal static partial class GatewayApplication
         var app = builder.Build();
 
         LogBootstrap(app.Logger, bootstrap, storagePaths);
+        if (app.Logger.IsEnabled(LogLevel.Information))
+        {
+            var collector = GarbageCollectorInfo.Describe();
+            LogGarbageCollector(app.Logger, collector);
+        }
+        if (containerMode.Enabled)
+        {
+            LogContainerMode(app.Logger, endpoints.AdminPort);
+        }
         LoadSignaturePack(app);
         LoadIpLists(app);
         ActivateWafEngine(app, gatewayConfiguration, configTag);
@@ -580,6 +593,13 @@ internal static partial class GatewayApplication
     [LoggerMessage(EventId = 12, Level = LogLevel.Warning,
         Message = "The Gateway section in appsettings was edited ({Validity}). It is NOT applied: the configuration database is the source of truth. Import or dismiss the change in the admin UI.")]
     private static partial void LogAppSettingsIgnored(ILogger logger, string validity);
+
+    [LoggerMessage(EventId = 14, Level = LogLevel.Information, Message = "Garbage collector: {Settings}.")]
+    private static partial void LogGarbageCollector(ILogger logger, string settings);
+
+    [LoggerMessage(EventId = 13, Level = LogLevel.Warning,
+        Message = "Container mode: the admin UI listens on port {AdminPort} of every interface of the container. Publish it only to 127.0.0.1 of the host (-p 127.0.0.1:{AdminPort}:{AdminPort}).")]
+    private static partial void LogContainerMode(ILogger logger, int adminPort);
 
     [LoggerMessage(EventId = 2, Level = LogLevel.Critical, Message = "The WAF engine could not be built; public traffic is refused with 503 until the configuration is fixed.")]
     private static partial void LogEngineUnavailable(ILogger logger, Exception exception);

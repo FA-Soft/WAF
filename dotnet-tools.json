@@ -8,6 +8,27 @@
         "dotnet-ef"
       ],
       "rollForward": false
+    },
+    "dotnet-gcdump": {
+      "version": "10.0.750501",
+      "commands": [
+        "dotnet-gcdump"
+      ],
+      "rollForward": false
+    },
+    "dotnet-counters": {
+      "version": "10.0.750501",
+      "commands": [
+        "dotnet-counters"
+      ],
+      "rollForward": false
+    },
+    "dotnet-dump": {
+      "version": "10.0.750501",
+      "commands": [
+        "dotnet-dump"
+      ],
+      "rollForward": false
     }
   }
 }

@@ -37,6 +37,17 @@ public static class VisitorTexts
         ["Please try again in a few minutes."] = (
             "Probeer het over een paar minuten opnieuw.", "Veuillez réessayer dans quelques minutes.", "Bitte versuchen Sie es in ein paar Minuten erneut."),
         ["Error {0} · {1}"] = ("Fout {0} · {1}", "Erreur {0} · {1}", "Fehler {0} · {1}"),
+
+        // Answers to requests that break a route's API contract (step 79).
+        ["Bad request. The request does not match what this API accepts."] = (
+            "Ongeldig verzoek. Het verzoek komt niet overeen met wat deze API aanvaardt.",
+            "Requête incorrecte. La requête ne correspond pas à ce que cette API accepte.",
+            "Ungültige Anfrage. Die Anfrage entspricht nicht dem, was diese API annimmt."),
+        ["Unsupported media type. This API does not accept this type of content."] = (
+            "Niet-ondersteund mediatype. Deze API aanvaardt dit soort inhoud niet.",
+            "Type de média non pris en charge. Cette API n'accepte pas ce type de contenu.",
+            "Nicht unterstützter Medientyp. Diese API nimmt diese Art von Inhalt nicht an."),
+        ["Not found."] = ("Niet gevonden.", "Introuvable.", "Nicht gefunden."),
         ["Request ID {0} · {1}"] = ("Verzoek-ID {0} · {1}", "ID de requête {0} · {1}", "Anfrage-ID {0} · {1}"),
         ["{0}: {1}"] = ("{0}: {1}", "{0} : {1}", "{0}: {1}"),
 

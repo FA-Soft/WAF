@@ -136,12 +136,12 @@ jobs:
       - name: Deprecated NuGet packages (report only)
         run: dotnet list WafGateway.sln package --deprecated --include-transitive
 
-      - name: ShellCheck (Linux installer and package scripts)
+      - name: ShellCheck (Linux installer, package and container scripts)
         run: |
           shellcheck --version
-          shellcheck --severity=error deploy/linux/*.sh
+          shellcheck --severity=error deploy/linux/*.sh deploy/docker/*.sh
           echo 'Warnings and style notes (not failing):'
-          shellcheck --format=gcc deploy/linux/*.sh || true
+          shellcheck --format=gcc deploy/linux/*.sh deploy/docker/*.sh || true
 
       - name: PSScriptAnalyzer (Windows installer and package scripts)
         shell: pwsh
@@ -181,12 +181,14 @@ jobs:
         run: bash deploy/linux/build-package.sh linux-x64
 
       # Backend, gateway and load generator share the runner's few cores: the numbers vary from run to run and are
-      # far below a dedicated machine (docs/performance.md). The job fails only when requests fail.
+      # far below a dedicated machine (docs/performance.md). The job fails when requests fail, or when the gateway's
+      # peak memory is more than 20% above the committed baseline (step 78; docs/performance.md says how to update it).
       - name: Load test (tests/Waf.LoadTests)
         run: >
           dotnet run --project tests/Waf.LoadTests -c "$CONFIGURATION" --
           suite --gateway "$PWD/artifacts/linux/wafgateway-linux-x64/WafGateway"
-          --seconds 10 --warmup 5 --output loadtest.md
+          --seconds 10 --warmup 5 --idle-seconds 10 --output loadtest.md --json loadtest-memory.json
+          --baseline tests/Waf.LoadTests/memory-baseline.json
 
       - name: Report
         if: ${{ !cancelled() && hashFiles('loadtest.md') != '' }}
@@ -197,8 +199,50 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: loadtest-linux-x64
-          path: loadtest.md
+          path: |
+            loadtest.md
+            loadtest-memory.json
           retention-days: 30
+
+  # The container image (step 77), built from the linux-x64 package and smoke-tested as the release does: healthy as a
+  # non-root user, the admin UI on 127.0.0.1 of the host, the first admin with the token from the log, a request
+  # forwarded, the data kept by a new container. Trivy reports high and critical findings here; the release fails on them.
+  docker:
+    name: Container image (linux/amd64)
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-publish-linux-x64-${{ hashFiles('global.json', '**/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-publish-linux-x64-
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the package and the image
+        run: bash deploy/docker/build-image.sh linux/amd64
+
+      - name: Smoke test
+        run: bash deploy/docker/smoke-test.sh wafgateway:dev
+
+      - name: Scan with Trivy (report)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: wafgateway:dev
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: '0'
 
   # GoTestWAF (wallarm/gotestwaf, MIT) sends its own attack and normal-request payloads, in many encodings and places,
   # to the published gateway in front of the load-test backend. A report, not a gate (yet): the scan step may fail

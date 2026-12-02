@@ -20,6 +20,14 @@
     <PublishReadyToRun>false</PublishReadyToRun>
 
     <!--
+      No trimming (step 78, measured 2026-12-02 for win-x64): PublishTrimmed=true would make WafGateway.exe much smaller
+      (139 MB to 38 MB), but the trimmed gateway does not start: Entity Framework Core fails in its change tracking
+      (MissingMethodException for a constructor the trimmer removed), and the build reports 106 trim warnings, mostly in
+      Blazor components, EF Core and ASP.NET Core Identity, which do not support trimming. Revisit when they do.
+    -->
+    <PublishTrimmed>false</PublishTrimmed>
+
+    <!--
       The admin UI's languages: English, Dutch, French and German (the gateway's own translations, and those of the
       framework and packages). Other languages are left out. Single-file packages embed them.
     -->

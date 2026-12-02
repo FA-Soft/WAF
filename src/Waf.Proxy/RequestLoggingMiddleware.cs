@@ -75,8 +75,9 @@ public sealed class RequestLogFeature(DateTimeOffset startedAt, long startTimest
     private static int Importance(WafEventKind kind) => kind switch
     {
         WafEventKind.FailClosed or WafEventKind.RuleBlocked or WafEventKind.AttackBlocked or WafEventKind.RateLimited or WafEventKind.BodyTooLarge
-            or WafEventKind.Challenged or WafEventKind.ChallengePassed or WafEventKind.ChallengeFailed or WafEventKind.Banned => 3,
-        WafEventKind.RuleDetected or WafEventKind.AttackDetected or WafEventKind.RateLimitDetected or WafEventKind.BodyTooLargeDetected => 2,
+            or WafEventKind.Challenged or WafEventKind.ChallengePassed or WafEventKind.ChallengeFailed or WafEventKind.Banned or WafEventKind.ContractRefused => 3,
+        WafEventKind.RuleDetected or WafEventKind.AttackDetected or WafEventKind.RateLimitDetected or WafEventKind.BodyTooLargeDetected
+            or WafEventKind.ContractDetected => 2,
         _ => 1,
     };
 }
@@ -163,7 +164,7 @@ public sealed class RequestLoggingMiddleware(
 
         var action = feature.Event switch
         {
-            WafEventKind.RuleBlocked or WafEventKind.AttackBlocked or WafEventKind.BodyTooLarge => RequestAction.Blocked,
+            WafEventKind.RuleBlocked or WafEventKind.AttackBlocked or WafEventKind.BodyTooLarge or WafEventKind.ContractRefused => RequestAction.Blocked,
             WafEventKind.RateLimited => RequestAction.RateLimited,
             WafEventKind.FailClosed => RequestAction.FailClosed,
             WafEventKind.Challenged => RequestAction.Challenged,

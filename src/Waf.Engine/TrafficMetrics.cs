@@ -73,6 +73,9 @@ public enum TrafficKind
     /// <summary>Refused because the client address is banned for a while (403, step 72).</summary>
     Banned = 18,
 
+    /// <summary>Refused by the API contract of the route (step 79): 400, 415, or 404/403 for an unknown endpoint.</summary>
+    ContractRefused = 19,
+
     /// <summary>A route matched, but it had no available backend (503).</summary>
     NoBackend = 20,
 
@@ -195,6 +198,7 @@ public static class TrafficClassifier
         {
             RequestAction.Blocked when entry.Event == WafEventKind.AttackBlocked => (TrafficKind.AttackBlocked, AttackCategoryOf(entry.Detail)),
             RequestAction.Blocked when entry.Event == WafEventKind.BodyTooLarge => (TrafficKind.BodyTooLarge, string.Empty),
+            RequestAction.Blocked when entry.Event == WafEventKind.ContractRefused => (TrafficKind.ContractRefused, Name(entry.RuleName)),
             RequestAction.Blocked when entry.Event == WafEventKind.RuleBlocked && IpListOf(entry.Detail) is { } list => (TrafficKind.IpListBlocked, Name(list)),
             RequestAction.Blocked => (TrafficKind.RuleBlocked, Name(entry.RuleName)),
             RequestAction.RateLimited => (TrafficKind.RateLimited, Name(entry.RuleName)),
@@ -216,7 +220,8 @@ public static class TrafficClassifier
             RequestAction.Answered => (TrafficKind.Answered, string.Empty),
             _ => entry.Event switch
             {
-                WafEventKind.RuleDetected or WafEventKind.RateLimitDetected or WafEventKind.BodyTooLargeDetected => (TrafficKind.WouldBeBlocked, Name(entry.RuleName)),
+                WafEventKind.RuleDetected or WafEventKind.RateLimitDetected or WafEventKind.BodyTooLargeDetected or WafEventKind.ContractDetected =>
+                    (TrafficKind.WouldBeBlocked, Name(entry.RuleName)),
                 WafEventKind.BodyTooLargeLogged => (TrafficKind.BodyNotFullyInspected, string.Empty),
                 WafEventKind.AttackDetected => (TrafficKind.WouldBeBlocked, AttackCategoryOf(entry.Detail)),
                 _ => (TrafficKind.Forwarded, string.Empty),

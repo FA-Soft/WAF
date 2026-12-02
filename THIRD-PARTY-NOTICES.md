@@ -18,6 +18,8 @@ license. Those licenses apply to those components only.
 | QRCoder | QRCoder | MIT | Raffael Herrmann; Shane Krueger |
 | MailKit and MimeKit (e-mail) | MailKit, MimeKit, MimeKit.Core | MIT | .NET Foundation and Contributors |
 | Bouncy Castle (used by MimeKit) | BouncyCastle.Cryptography | MIT | The Legion of the Bouncy Castle Inc. |
+| OpenAPI.NET (reading the API contracts of routes) | Microsoft.OpenApi, Microsoft.OpenApi.YamlReader | MIT | Microsoft Corporation |
+| SharpYaml (YAML for OpenAPI.NET) | SharpYaml | MIT | Alexandre Mutel |
 | Anthropic SDK for .NET | Anthropic | Apache-2.0 | Anthropic, PBC |
 | OpenTelemetry .NET (metrics, Prometheus and OTLP export; the Prometheus exporter is a prerelease, 1.21.0-beta.1) | OpenTelemetry, OpenTelemetry.Api, OpenTelemetry.Api.ProviderBuilderExtensions, OpenTelemetry.Extensions.Hosting, OpenTelemetry.Exporter.OpenTelemetryProtocol, OpenTelemetry.Exporter.Prometheus.AspNetCore | Apache-2.0 | The OpenTelemetry Authors |
 | SQLitePCLRaw | SQLitePCLRaw.bundle_e_sqlite3, SQLitePCLRaw.config.e_sqlite3, SQLitePCLRaw.core, SQLitePCLRaw.provider.e_sqlite3 | Apache-2.0 | Eric Sink |
@@ -28,6 +30,15 @@ The .NET runtime and ASP.NET Core contain third-party code of their own; their n
 [dotnet/aspnetcore THIRD-PARTY-NOTICES.txt](https://github.com/dotnet/aspnetcore/blob/main/THIRD-PARTY-NOTICES.txt).
 
 SQLite is in the public domain: <https://sqlite.org/copyright.html>.
+
+## Container image
+
+The container image `ghcr.io/fa-soft/wafgateway` contains the release package above on Microsoft's .NET base image
+`mcr.microsoft.com/dotnet/runtime-deps` (chiseled Ubuntu, "extra" variant). That base image holds Ubuntu packages under
+their own licenses: the GNU C library (LGPL-2.1-or-later), the GCC runtime library (GPL-3.0-or-later with the GCC
+Runtime Library Exception), OpenSSL (Apache-2.0), ICU (Unicode-3.0), zlib (Zlib), Zstandard (BSD-3-Clause), the
+CA certificates (MPL-2.0) and the time zone database (public domain), among others. Their copyright and license texts
+are in the image, in `/usr/share/doc/<package>/copyright`.
 
 ## Test data (not in the release packages)
 

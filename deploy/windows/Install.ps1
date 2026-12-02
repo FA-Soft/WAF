@@ -48,6 +48,10 @@
 .PARAMETER IisHttpsPort
     New port for IIS https bindings moved with -MoveIisBindings. Default: 8443.
 
+.PARAMETER MemoryMax
+    Limits the gateway's memory, for a small machine: a size such as 512M or 1G, or none to remove the limit. As on
+    Linux (install.sh --memory-max), .NET keeps its heap below 75% of the size: the installer sets
+    DOTNET_GCHeapHardLimit in the service's own environment. Without -MemoryMax an existing limit is kept.
 .PARAMETER NoStart
     Installs (or upgrades) without starting the service.
 
@@ -66,6 +70,9 @@
     .\Install.ps1 -MoveIisBindings
     Also moves IIS sites from ports 80 and 443 to 127.0.0.1:8080 and 127.0.0.1:8443 (backing up IIS first).
 
+.EXAMPLE
+    .\Install.ps1 -MemoryMax 512M
+    Installs or upgrades and keeps the gateway's heap below 384 MB (75% of 512 MB).
 .EXAMPLE
     .\Install.ps1 -Uninstall
     Removes the service; keeps the data folder.
@@ -97,6 +104,9 @@ param(
     [ValidateRange(1, 65535)]
     [int] $IisHttpsPort = 8443,
 
+    [Parameter(ParameterSetName = 'Install')]
+    [ValidatePattern('^([1-9][0-9]*[KMG]?|none)$')]
+    [string] $MemoryMax,
     [Parameter(ParameterSetName = 'Install')]
     [switch] $NoStart,
 
@@ -347,6 +357,33 @@ function Install-StagedProgram {
     Write-Note "Program files in place in $InstallPath."
 }
 
+# The value of DOTNET_GCHeapHardLimit for a -MemoryMax size: 75% of it, in hex, as .NET keeps its heap below 75% of a
+# Linux service's MemoryMax (the rest is for the runtime itself); $null for "none".
+function ConvertTo-HeapHardLimit([string] $Size) {
+    if ($Size -eq 'none') { return $null }
+    if ($Size -notmatch '^(?<n>[1-9][0-9]*)(?<unit>[KMG]?)$') { throw "-MemoryMax takes a size such as 512M or 1G, or none (was: $Size)." }
+    $unit = switch ($Matches['unit']) { 'K' { 1KB } 'M' { 1MB } 'G' { 1GB } default { 1 } }
+    $bytes = [long] $Matches['n'] * $unit
+    if ($bytes -lt 128MB) { throw "-MemoryMax must be at least 128M (was: $Size)." }
+    return '0x{0:X}' -f [long] ($bytes * 3 / 4)
+}
+
+# Sets ($Value) or removes ($null) one variable of the service's own environment: the registry value Environment
+# (REG_MULTI_SZ) of the service, which Windows passes to the service process only.
+function Set-ServiceEnvironmentVariable([string] $Name, [AllowNull()] [string] $Value) {
+    $key = "HKLM:\SYSTEM\CurrentControlSet\Services\$ServiceName"
+    $item = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
+    $current = if ($null -ne $item -and $null -ne $item.PSObject.Properties['Environment']) { @($item.Environment) } else { @() }
+    $kept = @($current | Where-Object { $_ -and -not $_.StartsWith("$Name=", [StringComparison]::OrdinalIgnoreCase) })
+    $new = if ($Value) { @($kept) + "$Name=$Value" } else { $kept }
+    if ($new.Count -gt 0) {
+        New-ItemProperty -LiteralPath $key -Name Environment -PropertyType MultiString -Value ([string[]] $new) -Force | Out-Null
+    }
+    elseif ($null -ne $item -and $null -ne $item.PSObject.Properties['Environment']) {
+        Remove-ItemProperty -LiteralPath $key -Name Environment
+    }
+}
+
 function Invoke-Sc([string[]] $Arguments) {
     $output = & sc.exe @Arguments 2>&1
     if ($LASTEXITCODE -ne 0) { throw "sc.exe $($Arguments -join ' ') failed (exit code $LASTEXITCODE): $output" }
@@ -518,6 +555,14 @@ if ($PSCmdlet.ShouldProcess($ServiceName, 'Create or update the Windows service'
     Invoke-Sc @('config', $ServiceName, 'obj=', $ServiceAccount)
     Invoke-Sc @('failure', $ServiceName, 'reset=', '86400', 'actions=', 'restart/5000/restart/10000/restart/60000')
     Write-Note "Service '$ServiceName' runs as $ServiceAccount and restarts after a failure."
+}
+
+# 2b. Memory limit (-MemoryMax): the heap hard limit in the service's environment; applies when the service (re)starts.
+if ($MemoryMax -and $PSCmdlet.ShouldProcess($ServiceName, "Limit the memory to $MemoryMax")) {
+    $heapLimit = ConvertTo-HeapHardLimit $MemoryMax
+    Set-ServiceEnvironmentVariable 'DOTNET_GCHeapHardLimit' $heapLimit
+    if ($null -eq $heapLimit) { Write-Note 'Memory limit removed.' }
+    else { Write-Note "Memory limit: $MemoryMax (the .NET heap stays below $([long] $heapLimit / 1MB) MB); change with -MemoryMax, remove with -MemoryMax none." }
 }
 
 # 3. Data folder: only the service account, SYSTEM and Administrators.

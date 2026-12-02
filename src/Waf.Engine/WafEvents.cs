@@ -57,6 +57,21 @@ public enum WafEventKind
 
     /// <summary>The client address is banned (step 72): refused with 403 without inspecting the request.</summary>
     Banned,
+
+    /// <summary>
+    /// The request breaks the API contract of its route (step 79): refused with 400, 415, or 404/403 for an unknown
+    /// endpoint. Rule name: the operation ("POST /pets" or "unknown endpoint"); detail: the reason.
+    /// </summary>
+    ContractRefused,
+
+    /// <summary>As <see cref="ContractRefused"/>, in Log only mode (or detection-only): forwarded and logged as "would be refused".</summary>
+    ContractDetected,
+
+    /// <summary>
+    /// The response breaks the API contract (step 79.2, always log only): a status, content type or field the operation
+    /// does not describe, such as a <c>passwordHash</c> that leaks. Status: the response's.
+    /// </summary>
+    ContractResponse,
 }
 
 /// <summary>A security event, e.g. a request rejected by a rule.</summary>

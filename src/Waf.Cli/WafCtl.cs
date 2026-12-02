@@ -71,6 +71,8 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
 
         Other:
           status                            Data folder, active configuration, admin accounts and remote access.
+          health                            Whether the running gateway answers on its admin port (/healthz); exit
+                                            code 0 when it does (the Docker image's health check). No data folder needed.
 
         Options:
           --data-dir <path>   The gateway's data folder (default: as configured for the service, else
@@ -136,6 +138,11 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
         if ((string.Join(' ', words.Take(2)), words.Count) == ("signatures sign", 2))
         {
             return SignPack(); // needs no data folder
+        }
+
+        if ((string.Join(' ', words), words.Count) == ("health", 1))
+        {
+            return await HealthAsync(cancellationToken).ConfigureAwait(false); // needs no data folder
         }
         if (command is null)
         {
@@ -346,6 +353,38 @@ internal sealed class WafCtl(TextWriter output, TextWriter error, TextReader inp
 
     /// <summary>The key id of FA-Soft's current signing key (see SignaturePackKeys).</summary>
     public const string DefaultKeyId = "fa-soft-signatures-2026";
+
+    /// <summary>
+    /// Asks the running gateway's admin listener for <c>/healthz</c> on 127.0.0.1 (the port from
+    /// <c>Gateway__Endpoints__AdminPort</c>, else the default): 0 when it answers 200, 1 otherwise. The Docker image's
+    /// HEALTHCHECK runs it; the image has no shell or curl (step 77).
+    /// </summary>
+    private async Task<int> HealthAsync(CancellationToken cancellationToken)
+    {
+        var port = int.TryParse(Environment.GetEnvironmentVariable("Gateway__Endpoints__AdminPort"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var configured)
+            ? configured
+            : ProductInfo.DefaultAdminPort;
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        try
+        {
+            using var response = await http.GetAsync(new Uri(string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{port}/healthz")), cancellationToken)
+                .ConfigureAwait(false);
+            var body = (await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false)).Trim();
+            if (response.IsSuccessStatusCode)
+            {
+                output.WriteLine($"Healthy: {body}");
+                return Success;
+            }
+
+            error.WriteLine($"Not healthy: HTTP {(int)response.StatusCode} {body}");
+            return Failed;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            error.WriteLine($"The gateway does not answer on port {port}: {ex.Message}");
+            return Failed;
+        }
+    }
 
     private int SignPack()
     {

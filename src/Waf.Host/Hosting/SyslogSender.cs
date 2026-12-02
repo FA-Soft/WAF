@@ -446,12 +446,49 @@ internal sealed partial class SyslogSender : IAsyncDisposable
         {
             if (Stream is not null)
             {
+                await CloseGracefullyAsync().ConfigureAwait(false);
                 await Stream.DisposeAsync().ConfigureAwait(false);
             }
 
             tcp?.Dispose();
             udp?.Dispose();
             ClientCertificate?.Dispose();
+        }
+
+        /// <summary>
+        /// Closes TCP and TLS in order, so the server keeps what was sent: a TLS close-notify, the end of sending, then
+        /// reading until the server closes too (at most 2 seconds). Closing a socket with unread data (TLS 1.3 sends
+        /// session tickets after the handshake, which nothing here reads) resets the connection, and the server then
+        /// throws away the messages it had not read yet.
+        /// </summary>
+        private async Task CloseGracefullyAsync()
+        {
+            if (tcp?.Client is not { Connected: true } socket)
+            {
+                return;
+            }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            try
+            {
+                if (Stream is SslStream tls)
+                {
+                    await tls.ShutdownAsync().WaitAsync(timeout.Token).ConfigureAwait(false);
+                }
+
+                socket.Shutdown(SocketShutdown.Send);
+                var drain = new byte[4096];
+                while (await socket.ReceiveAsync(drain, SocketFlags.None, timeout.Token).ConfigureAwait(false) > 0)
+                {
+                    // the server's last records (session tickets, its close-notify): discarded
+                }
+            }
+#pragma warning disable CA1031 // Closing is best effort: a server that is gone or slow must not hold up the sender.
+            catch (Exception)
+#pragma warning restore CA1031
+            {
+                // reset or timed out: nothing more to do
+            }
         }
     }
 }

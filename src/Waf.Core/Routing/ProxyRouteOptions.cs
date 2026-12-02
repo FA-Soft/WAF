@@ -51,6 +51,9 @@ public sealed class ProxyRouteOptions
     /// </summary>
     public RouteAccessOptions Access { get; set; } = new();
 
+    /// <summary>The contract of the API behind the route (its OpenAPI description, step 79); null: none.</summary>
+    public RouteApiOptions? Api { get; set; }
+
     /// <summary>
     /// Optional short text for visitors when no backend answers, e.g. "Planned maintenance until 14:00". Shown in the
     /// error response, in every format.

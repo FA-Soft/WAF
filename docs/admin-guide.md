@@ -32,7 +32,8 @@ setting, the file locations, the build) are in the [README](../README.md); scree
   the internet if you want Let's Encrypt certificates.
 - **Install** with the package for your platform: [Windows](../README.md#windows) or
   [Ubuntu / Raspberry Pi](../README.md#ubuntu--raspberry-pi). The installer starts the service and waits until the
-  admin UI answers.
+  admin UI answers. Or run the [Docker image](../README.md#docker) (`deploy/docker/compose.yaml`): the admin UI is then
+  at `http://127.0.0.1:8900` on the Docker host, and the setup token for the first admin is in `docker logs wafgateway`.
 
 The admin UI is at **`http://127.0.0.1:8900`** on the gateway's own machine. It is never reachable from the network
 unless you set up [remote access](#8-remote-access). From your PC, reach a Raspberry Pi's admin UI with an SSH
@@ -307,6 +308,32 @@ that only takes uploads or streams), its own largest size, and what happens to a
 and forward it (the default), **refuse it** with `413` (for an API that only takes small JSON), or inspect the first
 part, forward and **log** it. Refusals show in the request log as blocked (413) and on the Performance page as "Refused:
 body too large to inspect"; logged ones as "body partly inspected".
+
+**API contract.** For a route in front of an API, upload the API's **OpenAPI** description (route editor → *API
+contract* → **Add an API contract**): a JSON or YAML file of at most 5 MB, with everything it refers to in the one
+file, or pasted text. The admin UI does not fetch other sites, so download the file from the API's documentation page
+first (most frameworks publish it, for example at `/swagger/v1/swagger.json` or `/openapi.json`). The page then shows
+the operations it found, the base path, and what it does not (fully) check. Then:
+
+- The contract starts in **Log only**: every request is forwarded, and the request log shows "Would be refused by the
+  API contract" with the operation and the reason. Watch it for a few days of normal use: every such entry from a real
+  client means the description is incomplete or wrong (an endpoint, a field, a type it does not list).
+- Fix the description in the API (or its OpenAPI annotations), upload it again, and switch to **Enforce** when the log
+  stays quiet. A refused request gets `400` (`415` for a content type the API does not accept, `404` or `403` for an
+  endpoint that is not in the contract) and shows "Refused by the API contract".
+- **Base path**: where the description's paths are on this route; by default the path of its first server (`/v1` for
+  `https://api.example.com/v1`). **Paths outside the contract**: `/health`, `/.well-known` and the like, let through
+  unchecked. **Unknown query parameters**: allowed (the default; many clients add their own), logged, or refused.
+- A description with `additionalProperties: false` on its objects is the strongest: then a field that is not in the
+  description (`isAdmin`, `role`) is refused. The page warns about objects that allow extra fields.
+- Bodies larger than the route's inspection limit, and compressed bodies, are only checked for their content type.
+- **Violations** on the contract page lists what broke the contract in the last 24 hours, 7 or 30 days, grouped by
+  operation and reason, with the number of requests and a link to them in the request log (view **API contract**).
+  An "unknown endpoint" row with a real client's path usually means the description lacks that endpoint.
+- **Responses** are checked as well, but never refused: "Response breaks the API contract" in the request log means
+  the API answered with a status or content type the description does not list, or a field its response schema does
+  not describe, such as a password hash or an internal id. Check whether the API leaks it, or whether the description
+  is incomplete. Compressed responses (gzip) and the part beyond the inspection limit are not checked.
 
 **Try before you enforce.** Mark a new rule or rate limit **Detection only**, or switch the whole firewall to detection
 only, and watch the request log for "would be blocked" entries for a while. Then switch enforcement on.
