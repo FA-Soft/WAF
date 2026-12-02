@@ -31,6 +31,7 @@ internal sealed record LogQuery
         (LogView.NoRoute, Text.N("No route (404)")),
         (LogView.Errors, Text.N("Server errors (5xx)")),
         (LogView.Challenged, Text.N("Browser check (challenged, passed, failed)")),
+        (LogView.Contract, Text.N("API contract (refused, would be refused, responses)")),
     ];
 
     public static readonly int[] PageSizes = [25, 50, 100, 200];
@@ -213,6 +214,7 @@ internal static class LogFormat
             "BodyTooLargeLogged" => (Text.T("Body partly inspected"), "badge-warning"),
             "AttackBelowThreshold" => (Text.T("Below the threshold"), "badge-muted"),
             "ContractDetected" => (Text.T("Would be refused by the API contract"), "badge-warning"),
+            "ContractResponse" => (Text.T("Response breaks the API contract"), "badge-warning"),
             _ => null,
         };
     }

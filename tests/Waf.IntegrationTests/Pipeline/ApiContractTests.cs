@@ -148,6 +148,59 @@ public sealed class ApiContractTests : IAsyncLifetime
         Assert.Contains(logged, d => d!.StartsWith("No operation of the API contract matches DELETE /v1/pets", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// Step 79.2: the test backend answers every request with JSON about it (backend, method, path, host, …); this
+    /// contract describes only three of those fields for GET /pets/{petId}, so the others look like a leak.
+    /// </summary>
+    private const string Responses = """
+        openapi: 3.0.3
+        info: { title: Petstore, version: 1.0.0 }
+        servers: [ { url: /v1 } ]
+        paths:
+          /pets/{petId}:
+            get:
+              parameters: [ { name: petId, in: path, required: true, schema: { type: integer } } ]
+              responses:
+                '200':
+                  description: ok
+                  content:
+                    application/json:
+                      schema:
+                        type: object
+                        properties:
+                          backend: { type: string }
+                          method: { type: string }
+                          path: { type: string }
+        """;
+
+    [Fact]
+    public async Task Responses_that_leak_fields_are_logged_and_violations_are_grouped_by_operation_and_reason()
+    {
+        Assert.True((await _gateway.SetContractAsync(ApiContractMode.LogOnly, Responses)).Succeeded);
+
+        Assert.Equal(HttpStatusCode.OK, (await _gateway.SendAsync(HttpMethod.Get, "/v1/pets/abc")).Status);
+        Assert.Equal(HttpStatusCode.OK, (await _gateway.SendAsync(HttpMethod.Get, "/v1/pets/xyz")).Status);
+        var leaked = await _gateway.SendAsync(HttpMethod.Get, "/v1/pets/5");
+        Assert.Equal(HttpStatusCode.OK, leaked.Status);
+        Assert.Contains("\"host\"", leaked.Body, StringComparison.Ordinal); // the response itself is not changed
+
+        var log = await _gateway.LogAsync();
+        Assert.Contains(log, e => e.Event == nameof(WafEventKind.ContractResponse) && e.StatusCode == 200
+            && e.Detail == "Response 200: property `host` is not in the response schema");
+
+        var reader = _gateway.App.Services.GetRequiredService<RequestLogReader>();
+        var groups = await reader.ContractViolationsAsync("api", DateTimeOffset.UtcNow.AddHours(-1), 50, Ct);
+        Assert.Contains(groups, g => (g.Event, g.Operation, g.Reason, g.Count) == ("ContractDetected", "GET /pets/{petId}", "Path `petId`: must be a whole number", 2));
+        Assert.Contains(groups, g => g.Event == "ContractResponse" && g.Count == 1);
+
+        var page = await _gateway.GetPageAsync("/routes/api/api");
+        Assert.Contains("Path `petId`: must be a whole number", page, StringComparison.Ordinal);
+        Assert.Contains("Response breaks the API contract", page, StringComparison.Ordinal);
+        var view = await _gateway.GetPageAsync("/logs?route=api&show=Contract");
+        Assert.Contains("Response breaks the API contract", view, StringComparison.Ordinal);
+        Assert.Contains("Would be refused by the API contract", view, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Attack_detection_still_inspects_what_the_contract_accepts()
     {

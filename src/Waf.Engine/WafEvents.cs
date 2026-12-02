@@ -66,6 +66,12 @@ public enum WafEventKind
 
     /// <summary>As <see cref="ContractRefused"/>, in Log only mode (or detection-only): forwarded and logged as "would be refused".</summary>
     ContractDetected,
+
+    /// <summary>
+    /// The response breaks the API contract (step 79.2, always log only): a status, content type or field the operation
+    /// does not describe, such as a <c>passwordHash</c> that leaks. Status: the response's.
+    /// </summary>
+    ContractResponse,
 }
 
 /// <summary>A security event, e.g. a request rejected by a rule.</summary>

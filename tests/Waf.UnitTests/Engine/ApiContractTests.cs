@@ -224,6 +224,67 @@ public sealed class ApiContractTests
         Assert.Equal("Body.children: has more than 2 items", contract.Check(request, Body("""{"name": "r", "children": [{"name": "a"}, {"name": "b"}, {"name": "c"}]}"""))!.Reason);
     }
 
+    /// <summary>Step 79.2: a user API whose responses describe a User (open schema) and a password that is write-only.</summary>
+    private const string Users = """
+        openapi: 3.0.3
+        info: { title: Users, version: 1.0.0 }
+        components:
+          schemas:
+            Named:
+              type: object
+              properties:
+                name: { type: string }
+            User:
+              allOf:
+                - $ref: '#/components/schemas/Named'
+                - type: object
+                  properties:
+                    id: { type: integer }
+                    password: { type: string, writeOnly: true }
+                    settings: { type: object, additionalProperties: { type: string } }
+        paths:
+          /users/{id}:
+            get:
+              parameters: [ { name: id, in: path, required: true, schema: { type: integer } } ]
+              responses:
+                '200':
+                  description: ok
+                  content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+                '4XX':
+                  description: client error
+                  content: { application/problem+json: { schema: { type: object } } }
+        """;
+
+    private static string? Response(int status, string json, string contentType = "application/json", bool truncated = false, string? encoding = null)
+    {
+        var contract = Contract(Users);
+        var operation = contract.Match(Get("/users/1")).Operation!;
+        return ApiContract.CheckResponse(operation, status, contentType, Encoding.UTF8.GetBytes(json), truncated, encoding);
+    }
+
+    [Fact]
+    public void A_response_with_a_field_that_is_not_in_its_schema_is_reported_by_name()
+    {
+        Assert.Null(Response(200, """{"id": 1, "name": "Ann", "settings": {"theme": "dark"}}"""));
+        Assert.Equal("Response 200: property `passwordHash` is not in the response schema",
+            Response(200, """{"id": 1, "name": "Ann", "passwordHash": "$2b$12$abc"}"""));
+        Assert.Equal("Response 200: property `password` is write-only and must not be in a response",
+            Response(200, """{"id": 1, "password": "secret"}"""));
+        Assert.Equal("Response 200.settings.theme: must be a string, not a number", Response(200, """{"id": 1, "settings": {"theme": 3}}"""));
+    }
+
+    [Fact]
+    public void A_response_status_or_content_type_the_contract_does_not_describe_is_reported()
+    {
+        Assert.Equal("Response status 500 is not in the contract of GET /users/{id}.", Response(500, "{}"));
+        Assert.Null(Response(404, """{"title": "Not found", "anything": 1}""", "application/problem+json")); // 4XX, a free-form object
+        Assert.StartsWith("Response 200: content type `text/html` is not in the contract", Response(200, "<html/>", "text/html"), StringComparison.Ordinal);
+
+        // A cut-off or compressed body cannot be checked.
+        Assert.Null(Response(200, """{"id": 1, "passwordHash": "x""", truncated: true));
+        Assert.Null(Response(200, "\u001f\u008b", encoding: "gzip"));
+    }
+
     [Theory]
     [InlineData("swagger: '2.0'\ninfo: { title: x, version: '1' }\npaths: {}\n", "Only OpenAPI 3.0")]
     [InlineData("not an api", "")]

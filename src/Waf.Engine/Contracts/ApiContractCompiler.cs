@@ -239,7 +239,34 @@ public static class ApiContractCompiler
             BodyRequired = bodyRequired,
             Media = media,
             Security = CompileSecurity(operation.Security ?? document.Security, display, context),
+            Responses = CompileResponses(operation, display, context),
         };
+    }
+
+    /// <summary>The responses of an operation (step 79.2), each status with its media types; JSON ones with their schema.</summary>
+    private static List<ResponseRule> CompileResponses(OpenApiOperation operation, string display, Context context)
+    {
+        var rules = new List<ResponseRule>();
+        foreach (var (status, response) in operation.Responses ?? [])
+        {
+            if (Unresolved(response) is { } reference)
+            {
+                context.Errors.Add(Unbundled(display, reference));
+                continue;
+            }
+
+            var media = new List<MediaRule>();
+            foreach (var (mediaType, content) in response?.Content ?? new Dictionary<string, IOpenApiMediaType>())
+            {
+                var (type, subType) = ApiContract.SplitMediaType(mediaType);
+                var json = subType.Equals("json", StringComparison.OrdinalIgnoreCase) || subType.EndsWith("+json", StringComparison.OrdinalIgnoreCase);
+                media.Add(new MediaRule(type, subType, json ? BodyKind.Json : BodyKind.Other, json && content?.Schema is { } schema ? context.Compile(schema, display) : null));
+            }
+
+            rules.Add(new ResponseRule(status, media));
+        }
+
+        return rules;
     }
 
     private static List<IReadOnlyList<CredentialRule>> CompileSecurity(IList<OpenApiSecurityRequirement>? requirements, string display, Context context)
@@ -303,6 +330,7 @@ public static class ApiContractCompiler
         OpenApiRequestBodyReference r when r.Target is null => r.Reference?.ReferenceV3 ?? "(unknown)",
         OpenApiSecuritySchemeReference r when r.Target is null => r.Reference?.ReferenceV3 ?? "(unknown)",
         OpenApiSchemaReference r when r.Target is null => r.Reference?.ReferenceV3 ?? "(unknown)",
+        OpenApiResponseReference r when r.Target is null => r.Reference?.ReferenceV3 ?? "(unknown)",
         _ => null,
     };
 
@@ -395,6 +423,7 @@ public static class ApiContractCompiler
         private void Fill(SchemaCheck check, IOpenApiSchema schema, string display)
         {
             check.Types = ToTypes(schema.Type);
+            check.WriteOnly = schema.WriteOnly;
             if (schema.Enum is { Count: > 0 } values)
             {
                 check.Enum = [.. values.Select(v => v is null ? JsonElement.Parse("null") : JsonSerializer.SerializeToElement(v))];

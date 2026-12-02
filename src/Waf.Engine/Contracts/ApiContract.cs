@@ -75,6 +75,17 @@ public sealed record CredentialRule(ParameterIn In, string Name, string? Authori
     }
 }
 
+/// <summary>A response an operation describes: its status ("200", "2XX" or "default") and media types.</summary>
+public sealed record ResponseRule(string Status, IReadOnlyList<MediaRule> Media)
+{
+    /// <summary>Whether this rule describes <paramref name="status"/> exactly (not as a range or the default).</summary>
+    public bool IsExactly(int status) => Status == status.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Whether this rule's range ("2XX") covers <paramref name="status"/>.</summary>
+    public bool CoversRange(int status) =>
+        Status.Length == 3 && Status[1] is 'X' or 'x' && Status[2] is 'X' or 'x' && Status[0] - '0' == status / 100;
+}
+
 /// <summary>One operation of the contract (a method on a path template), compiled.</summary>
 public sealed class ContractOperation
 {
@@ -93,6 +104,9 @@ public sealed class ContractOperation
     public IReadOnlyList<IReadOnlyList<CredentialRule>> Security { get; init; } = [];
 
     public string Display => $"{Method} {PathTemplate}";
+
+    /// <summary>The responses the operation describes (step 79.2); empty when it describes none.</summary>
+    public IReadOnlyList<ResponseRule> Responses { get; init; } = [];
 
     /// <summary>Whether checking this operation needs the body.</summary>
     public bool NeedsBody => Media is { Count: > 0 } media && media.Any(m => m.Schema is not null) || BodyRequired;
@@ -271,6 +285,56 @@ public sealed class ApiContract
         }
 
         return logged;
+    }
+
+    /// <summary>
+    /// The first problem of a response to <paramref name="operation"/> (step 79.2, log only); null when it keeps to the
+    /// contract, or cannot be checked (no responses described, a compressed or cut-off body). A status the operation does
+    /// not describe, a content type it does not list, or a JSON body against its schema in <see cref="CheckMode.Response"/>:
+    /// a property that is not in the schema (a data leak such as <c>passwordHash</c>) or a write-only one is reported.
+    /// </summary>
+    public static string? CheckResponse(ContractOperation operation, int status, string? contentType, ReadOnlyMemory<byte> body, bool truncated, string? contentEncoding)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        if (operation.Responses.Count == 0)
+        {
+            return null;
+        }
+
+        var rule = operation.Responses.FirstOrDefault(r => r.IsExactly(status))
+            ?? operation.Responses.FirstOrDefault(r => r.CoversRange(status))
+            ?? operation.Responses.FirstOrDefault(r => r.Status == "default");
+        if (rule is null)
+        {
+            return $"Response status {status} is not in the contract of {operation.Display}.";
+        }
+
+        if (body.IsEmpty || rule.Media.Count == 0 || truncated || contentEncoding is not null)
+        {
+            return null;
+        }
+
+        var (type, subType) = SplitMediaType(contentType ?? string.Empty);
+        var media = rule.Media.FirstOrDefault(m => m.Matches(type, subType));
+        if (media is null)
+        {
+            return $"Response {status}: content type `{Truncate(contentType ?? "(none)", 80)}` is not in the contract (described: {string.Join(", ", rule.Media.Select(m => m.ToString()))}).";
+        }
+
+        if (media.Kind != BodyKind.Json || media.Schema is not { } schema)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(body, new JsonDocumentOptions { MaxDepth = MaxBodyDepth });
+            return schema.Check(document.RootElement, $"Response {status}", 0, CheckMode.Response);
+        }
+        catch (JsonException)
+        {
+            return $"Response {status}: not valid JSON.";
+        }
     }
 
     private static string Describe(CredentialRule rule) => rule.AuthorizationScheme is { } scheme

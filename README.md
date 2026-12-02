@@ -376,6 +376,15 @@ request: checking a 2 KB JSON body takes about 0.02 ms. Patterns run on the non-
 cannot run (back-references, look-arounds), formats and keywords that are not checked, and object schemas that allow
 extra properties are listed on the page as warnings. Reading the document uses OpenAPI.NET (Microsoft.OpenApi, MIT).
 
+The contract page also lists the route's **violations** of the last 24 hours, 7 or 30 days, grouped by operation and
+reason with their counts and links to the request log (which has an **API contract** view): what to complete in the
+description before switching to Enforce. **Responses** are checked too, always log only (step 79.2): a status the
+operation does not describe, a content type it does not list, or a JSON body against its response schema. In a
+response, a property the schema does not describe is reported even without `additionalProperties: false` (a data leak
+such as `passwordHash`), and so is a `writeOnly` property such as a password. The response goes to the client unchanged
+and at once; a copy of its first part (up to the route's inspection limit, at most 64 KB) is checked when it is
+complete, so a compressed or longer response is not checked.
+
 ### Targets
 
 ![Targets page with a machine and its labelled ports](docs/images/admin-targets.png)

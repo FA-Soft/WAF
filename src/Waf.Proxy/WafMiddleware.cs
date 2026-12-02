@@ -59,9 +59,10 @@ public sealed partial class WafMiddleware(
         }
 
         bool proceed;
+        var request = new HttpContextWafRequest(context);
         try
         {
-            proceed = await JudgeAsync(context, new HttpContextWafRequest(context), engine).ConfigureAwait(false);
+            proceed = await JudgeAsync(context, request, engine).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
@@ -86,7 +87,51 @@ public sealed partial class WafMiddleware(
             GatewayPages.RemoveCookies(context.Request, pair => pair.StartsWith(ChallengePasses.CookieName + "=", StringComparison.Ordinal));
 
             // Outside the try: errors while proxying are backend errors (502), not WAF failures.
+            if (engine.ContractFor(request.RouteName) is { } contract && contract.Match(request) is { Exempt: false, Operation: { Responses.Count: > 0 } operation })
+            {
+                await ForwardAndCheckResponseAsync(context, request, engine, operation).ConfigureAwait(false);
+            }
+            else
+            {
+                await next(context).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Forwards the request and checks the response against the operation's responses in the API contract (step 79.2,
+    /// log only): the response goes to the client unchanged and at once; a copy of its first part (up to the route's
+    /// inspection limit) is checked when it is complete, and a problem is logged ("response breaks the API contract").
+    /// </summary>
+    private async Task ForwardAndCheckResponseAsync(HttpContext context, HttpContextWafRequest request, WafEngine engine, FASoft.Waf.Engine.Contracts.ContractOperation operation)
+    {
+        var original = context.Response.Body;
+        using var tee = new ResponseTee(original, engine.BodyPolicyFor(request.RouteName).MaxBodyBytes);
+        context.Response.Body = tee;
+        try
+        {
             await next(context).ConfigureAwait(false);
+        }
+        finally
+        {
+            context.Response.Body = original;
+        }
+
+        try
+        {
+            var encoding = context.Response.Headers.ContentEncoding;
+            var problem = FASoft.Waf.Engine.Contracts.ApiContract.CheckResponse(
+                operation, context.Response.StatusCode, context.Response.ContentType, tee.Copy, tee.Truncated, encoding.Count == 0 ? null : encoding.ToString());
+            if (problem is not null)
+            {
+                Publish(request, WafEventKind.ContractResponse, operation.Display, context.Response.StatusCode, problem);
+            }
+        }
+#pragma warning disable CA1031 // A check of a response that was already sent must never fail the request.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            LogResponseCheckFailed(logger, ex, operation.Display);
         }
     }
 
@@ -306,6 +351,9 @@ public sealed partial class WafMiddleware(
         RequestLogFeature.Record(request.Context, wafEvent);
         events.Publish(wafEvent);
     }
+
+    [LoggerMessage(EventId = 301, Level = LogLevel.Warning, Message = "The response check of {Operation} against the API contract failed; the response was not affected.")]
+    private static partial void LogResponseCheckFailed(ILogger logger, Exception exception, string operation);
 
     [LoggerMessage(EventId = 300, Level = LogLevel.Error, Message = "WAF evaluation failed for {Method} {Path}; the request was refused (fail-closed).")]
     private static partial void LogEvaluationFailed(ILogger logger, Exception exception, string method, PathString path);

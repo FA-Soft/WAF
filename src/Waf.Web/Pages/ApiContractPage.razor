@@ -2,6 +2,7 @@
 @using FASoft.Waf.Engine.Contracts
 @inject IGatewayConfigurationService Configurations
 @inject NavigationManager Navigation
+@inject RequestLogReader LogReader
 
 <PageTitle>@T("API contract of route {0}", RouteName) · @ProductInfo.Name</PageTitle>
 
@@ -74,7 +75,50 @@ else
                     }
                 </ul>
             }
-            <p><a href="@($"logs?route={Uri.EscapeDataString(RouteName)}")">@T("Requests of this route in the request log")</a> · @T("Refused requests show \"Refused by the API contract\" and the reason; in Log only, \"Would be refused by the API contract\".")</p>
+        </section>
+
+        <section aria-labelledby="violations-heading">
+            <h2 id="violations-heading">
+                @T("Violations")
+                <HelpTip Title="@T("Violations")">
+                    <p>@T("The requests and responses of this route that broke the contract, grouped by operation and reason. In Log only, every row is something the API accepts today but the contract does not describe: complete the description before switching to Enforce, or the API's clients get refused.")</p>
+                    <p>@T("Responses are always only logged: a status, content type or field the contract does not describe for the response, such as a password hash that leaks, or a write-only field.")</p>
+                </HelpTip>
+            </h2>
+            <nav class="source-levels" aria-label="@T("Period")">
+                @foreach (var (days, label) in Periods)
+                {
+                    <a href="@($"routes/{Uri.EscapeDataString(RouteName)}/api?days={days}")" aria-current="@(Days == days ? "page" : null)">@T(label)</a>
+                }
+            </nav>
+            @if (_violations.Count == 0)
+            {
+                <p class="muted">@T("None in this period.")</p>
+            }
+            else
+            {
+                <div class="table-scroll">
+                    <table class="perf-destinations">
+                        <thead><tr><th scope="col">@T("Operation")</th><th scope="col">@T("Reason")</th><th scope="col">@T("What happened")</th><th scope="col">@T("Requests")</th><th scope="col">@T("Last")</th></tr></thead>
+                        <tbody>
+                            @foreach (var group in _violations)
+                            {
+                                <tr>
+                                    <th scope="row"><code>@group.Operation</code></th>
+                                    <td>@group.Reason</td>
+                                    <td>@ViolationLabel(group.Event)</td>
+                                    <td><a href="@($"logs?route={Uri.EscapeDataString(RouteName)}&show={nameof(LogView.Contract)}&rule={Uri.EscapeDataString(group.Operation)}&period=30d")">@group.Count.ToString("N0", CultureInfo.CurrentCulture)</a></td>
+                                    <td>@Describe.Time(group.Last)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            <p>
+                <a href="@($"logs?route={Uri.EscapeDataString(RouteName)}&show={nameof(LogView.Contract)}")">@T("Contract violations of this route in the request log")</a> ·
+                @T("Adding what is missing to the contract from the request log is planned (API discovery).")
+            </p>
         </section>
 
         <form method="post" @formname="api-settings" @onsubmit="SaveSettingsAsync" data-enhance class="form section">
@@ -157,6 +201,22 @@ else
 
     private ProxyRouteOptions? _route;
     private ContractCompilation? _summary;
+    private IReadOnlyList<ContractViolationGroup> _violations = [];
+
+    /// <summary>The period of the violations, in days.</summary>
+    [SupplyParameterFromQuery]
+    public int Days { get; set; } = 7;
+
+    private static readonly (int Days, string Label)[] Periods =
+        [(1, Text.N("Last 24 hours")), (7, Text.N("Last 7 days")), (30, Text.N("Last 30 days"))];
+
+    /// <summary>What a violation did, in words.</summary>
+    private static string ViolationLabel(string kind) => kind switch
+    {
+        "ContractRefused" => Text.T("Refused by the API contract"),
+        "ContractResponse" => Text.T("Response breaks the API contract"),
+        _ => Text.T("Would be refused by the API contract"),
+    };
     private IReadOnlyList<string> _errors = [];
 
     protected override async Task OnInitializedAsync()
@@ -166,6 +226,8 @@ else
         if (_route?.Api is { } api)
         {
             _summary = ApiContractCompiler.Compile(_route.Name, api);
+            var days = Periods.Any(p => p.Days == Days) ? Days : 7;
+            _violations = await LogReader.ContractViolationsAsync(_route.Name, DateTimeOffset.UtcNow.AddDays(-days), 100, CancellationToken.None);
         }
     }
 

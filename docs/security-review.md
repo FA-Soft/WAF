@@ -294,6 +294,12 @@ event, or at shutdown. The request log (`events.db`) still records every request
 - **Credentials:** the security schemes only require that a credential is present (an API key, a bearer token, Basic);
   validating tokens is a separate step (#183). Mutual TLS and unknown schemes are not checked and listed as warnings.
 - **Fail-closed:** an exception while checking is handled like any WAF evaluation error: `503`, never forwarded.
+- **Responses (part 2):** checked only to log, never to change or hold a response: a tee stream passes every write
+  through at once and keeps a copy of at most the inspection limit (64 KB at most, from the shared array pool) for the
+  check after the response is complete; an error in that check is logged and cannot affect the response. Properties
+  that are not in the response schema are reported by name only, never with their value.
+- **Grouped violations:** the contract page groups the request log's contract events by operation and reason with a
+  bounded SQL query (one route, at most 30 days, at most 100 groups); the reasons hold no request strings (see above).
 
 ## Alert webhooks (step 76, part 2)
 

@@ -30,7 +30,18 @@ public enum LogView
 
     /// <summary>The browser check (step 71): asked for, passed or failed.</summary>
     Challenged,
+
+    /// <summary>The API contract of a route (step 79): refused, would be refused, or a response that breaks it.</summary>
+    Contract,
 }
+
+/// <summary>Contract violations of a route with the same operation and reason (step 79.2).</summary>
+/// <param name="Event">ContractRefused, ContractDetected or ContractResponse.</param>
+/// <param name="Operation">E.g. "POST /pets" or "unknown endpoint".</param>
+/// <param name="Reason">E.g. "Body: property `isAdmin` is not allowed".</param>
+/// <param name="Count">How many requests.</param>
+/// <param name="Last">The newest of them.</param>
+public sealed record ContractViolationGroup(string Event, string Operation, string Reason, long Count, DateTimeOffset Last);
 
 /// <summary>Filter of the log viewer. Every given criterion must match.</summary>
 public sealed record RequestLogFilter
@@ -152,6 +163,43 @@ public sealed class RequestLogReader(StoragePaths paths)
         return range is null
             ? []
             : await QueryAsync(connection, filter, range.Value, minExclusive: after, maxExclusive: upTo + 1, ascending: true, Math.Clamp(max, 1, MaxPageSize), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The contract violations of <paramref name="route"/> since <paramref name="from"/>, grouped by event, operation and
+    /// reason, most first (step 79.2): what the contract page shows before a route is switched to Enforce.
+    /// </summary>
+    public async Task<IReadOnlyList<ContractViolationGroup>> ContractViolationsAsync(string route, DateTimeOffset from, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        if (!DatabaseExists)
+        {
+            return [];
+        }
+
+        await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT Event, COALESCE(RuleName, ''), COALESCE(Detail, ''), COUNT(*), MAX(TimestampMs) FROM RequestEvents
+            WHERE Id >= COALESCE((SELECT Id FROM RequestEvents WHERE TimestampMs >= $from ORDER BY TimestampMs LIMIT 1), (SELECT COALESCE(MAX(Id), 0) + 1 FROM RequestEvents))
+              AND RouteName = $route COLLATE NOCASE
+              AND Event IN ('ContractRefused', 'ContractDetected', 'ContractResponse')
+            GROUP BY Event, RuleName, Detail
+            ORDER BY COUNT(*) DESC, MAX(TimestampMs) DESC
+            LIMIT $limit
+            """;
+        command.Parameters.AddWithValue("$from", from.ToUnixTimeMilliseconds());
+        command.Parameters.AddWithValue("$route", route);
+        command.Parameters.AddWithValue("$limit", Math.Clamp(limit, 1, 500));
+        var groups = new List<ContractViolationGroup>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            groups.Add(new ContractViolationGroup(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetInt64(3),
+                DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(4))));
+        }
+
+        return groups;
     }
 
     /// <summary>The newest entry id (0 when the log is empty): where the live view continues from.</summary>
@@ -309,6 +357,9 @@ public sealed class RequestLogReader(StoragePaths paths)
                 break;
             case LogView.Challenged:
                 where.Append(" AND Action IN ('Challenged', 'ChallengePassed', 'ChallengeFailed')");
+                break;
+            case LogView.Contract:
+                where.Append(" AND Event IN ('ContractRefused', 'ContractDetected', 'ContractResponse')");
                 break;
         }
 

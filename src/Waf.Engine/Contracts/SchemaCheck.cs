@@ -21,6 +21,23 @@ public enum JsonTypes
     Array = 64,
 }
 
+/// <summary>How strictly a value is checked.</summary>
+public enum CheckMode
+{
+    /// <summary>A request: properties the schema does not describe are allowed unless additionalProperties says otherwise.</summary>
+    Request,
+
+    /// <summary>
+    /// A response (step 79.2, log only): also a property the schema does not describe is reported, unless the schema
+    /// allows extra properties with a schema of its own or describes no properties at all (a free-form object); and a
+    /// write-only property (a password) must never be in it.
+    /// </summary>
+    Response,
+
+    /// <summary>A part of an allOf, anyOf or oneOf in a response: the whole schema checks for undeclared properties.</summary>
+    ResponsePart,
+}
+
 /// <summary>
 /// One JSON schema of an API contract, compiled when the engine is built (step 79): the keywords that request schemas
 /// use, checked without allocating more than the messages. Immutable once compiled; schemas that refer to themselves
@@ -89,8 +106,32 @@ public sealed class SchemaCheck
 
     public SchemaCheck? Not { get; set; }
 
+    /// <summary>Only sent by the client, never in a response (a password).</summary>
+    public bool WriteOnly { get; set; }
+
+    private HashSet<string>? _declared;
+
+    /// <summary>The properties this schema describes, with those of its allOf, anyOf and oneOf parts.</summary>
+    public IReadOnlySet<string> DeclaredNames => _declared ??= Declared([]);
+
+    private HashSet<string> Declared(HashSet<SchemaCheck> visiting)
+    {
+        var names = Properties is null ? new HashSet<string>(StringComparer.Ordinal) : new HashSet<string>(Properties.Keys, StringComparer.Ordinal);
+        if (!visiting.Add(this))
+        {
+            return names;
+        }
+
+        foreach (var part in (AllOf ?? []).Concat(AnyOf ?? []).Concat(OneOf ?? []))
+        {
+            names.UnionWith(part.Declared(visiting));
+        }
+
+        return names;
+    }
+
     /// <summary>The first problem of a JSON value; null when it matches.</summary>
-    public string? Check(JsonElement value, string at, int depth = 0)
+    public string? Check(JsonElement value, string at, int depth = 0, CheckMode mode = CheckMode.Request)
     {
         if (depth > MaxDepth)
         {
@@ -125,14 +166,14 @@ public sealed class SchemaCheck
 
                 break;
             case JsonValueKind.Object:
-                if (CheckObject(value, at, depth) is { } objectProblem)
+                if (CheckObject(value, at, depth, mode) is { } objectProblem)
                 {
                     return objectProblem;
                 }
 
                 break;
             case JsonValueKind.Array:
-                if (CheckArray(value, at, depth) is { } arrayProblem)
+                if (CheckArray(value, at, depth, mode) is { } arrayProblem)
                 {
                     return arrayProblem;
                 }
@@ -140,7 +181,7 @@ public sealed class SchemaCheck
                 break;
         }
 
-        return CheckCombinations(value, at, depth);
+        return CheckCombinations(value, at, depth, mode == CheckMode.Request ? CheckMode.Request : CheckMode.ResponsePart);
     }
 
     /// <summary>
@@ -256,27 +297,40 @@ public sealed class SchemaCheck
         return null;
     }
 
-    private string? CheckObject(JsonElement value, string at, int depth)
+    private string? CheckObject(JsonElement value, string at, int depth, CheckMode mode)
     {
         var count = 0;
+        var response = mode != CheckMode.Request;
+        var childMode = response ? CheckMode.Response : CheckMode.Request;
         foreach (var property in value.EnumerateObject())
         {
             count++;
-            var childAt = string.Concat(at, ".", property.Name);
             if (Properties is not null && Properties.TryGetValue(property.Name, out var child))
             {
-                if (child.Check(property.Value, childAt, depth + 1) is { } problem)
+                if (response && child.WriteOnly)
+                {
+                    return $"{at}: property `{Truncate(property.Name)}` is write-only and must not be in a response";
+                }
+
+                if (child.Check(property.Value, string.Concat(at, ".", property.Name), depth + 1, childMode) is { } problem)
                 {
                     return problem;
                 }
             }
             else if (!AdditionalAllowed)
             {
-                return $"{at}: property `{Truncate(property.Name)}` is not allowed";
+                return $"{at}: property `{Truncate(property.Name)}` is {(response ? "not in the response schema" : "not allowed")}";
             }
-            else if (AdditionalSchema is { } additional && additional.Check(property.Value, childAt, depth + 1) is { } problem)
+            else if (AdditionalSchema is { } additional)
             {
-                return problem;
+                if (additional.Check(property.Value, string.Concat(at, ".", property.Name), depth + 1, childMode) is { } problem)
+                {
+                    return problem;
+                }
+            }
+            else if (mode == CheckMode.Response && DeclaredNames.Count > 0 && !DeclaredNames.Contains(property.Name))
+            {
+                return $"{at}: property `{Truncate(property.Name)}` is not in the response schema";
             }
         }
 
@@ -299,7 +353,7 @@ public sealed class SchemaCheck
         return count > MaxProperties ? $"{at}: has more than {MaxProperties} properties" : null;
     }
 
-    private string? CheckArray(JsonElement value, string at, int depth)
+    private string? CheckArray(JsonElement value, string at, int depth, CheckMode mode)
     {
         var length = value.GetArrayLength();
         if (length < MinItems)
@@ -317,7 +371,7 @@ public sealed class SchemaCheck
             var index = 0;
             foreach (var item in value.EnumerateArray())
             {
-                if (items.Check(item, string.Create(CultureInfo.InvariantCulture, $"{at}[{index}]"), depth + 1) is { } problem)
+                if (items.Check(item, string.Create(CultureInfo.InvariantCulture, $"{at}[{index}]"), depth + 1, mode == CheckMode.Request ? CheckMode.Request : CheckMode.Response) is { } problem)
                 {
                     return problem;
                 }
@@ -343,34 +397,34 @@ public sealed class SchemaCheck
         return null;
     }
 
-    private string? CheckCombinations(JsonElement value, string at, int depth)
+    private string? CheckCombinations(JsonElement value, string at, int depth, CheckMode mode)
     {
         if (AllOf is { } all)
         {
             foreach (var part in all)
             {
-                if (part.Check(value, at, depth) is { } problem)
+                if (part.Check(value, at, depth, mode) is { } problem)
                 {
                     return problem;
                 }
             }
         }
 
-        if (AnyOf is { } any && !any.Any(part => part.Check(value, at, depth) is null))
+        if (AnyOf is { } any && !any.Any(part => part.Check(value, at, depth, mode) is null))
         {
             return $"{at}: matches none of the allowed forms (anyOf)";
         }
 
         if (OneOf is { } one)
         {
-            var matching = one.Count(part => part.Check(value, at, depth) is null);
+            var matching = one.Count(part => part.Check(value, at, depth, mode) is null);
             if (matching != 1)
             {
                 return matching == 0 ? $"{at}: matches none of the allowed forms (oneOf)" : $"{at}: matches more than one of the forms, but must match exactly one (oneOf)";
             }
         }
 
-        return Not is { } not && not.Check(value, at, depth) is null ? $"{at}: matches a form that is not allowed (not)" : null;
+        return Not is { } not && not.Check(value, at, depth, mode) is null ? $"{at}: matches a form that is not allowed (not)" : null;
     }
 
     private static bool Matches(IReadOnlyList<JsonElement> allowed, JsonElement value)

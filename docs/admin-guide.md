@@ -327,6 +327,13 @@ the operations it found, the base path, and what it does not (fully) check. Then
 - A description with `additionalProperties: false` on its objects is the strongest: then a field that is not in the
   description (`isAdmin`, `role`) is refused. The page warns about objects that allow extra fields.
 - Bodies larger than the route's inspection limit, and compressed bodies, are only checked for their content type.
+- **Violations** on the contract page lists what broke the contract in the last 24 hours, 7 or 30 days, grouped by
+  operation and reason, with the number of requests and a link to them in the request log (view **API contract**).
+  An "unknown endpoint" row with a real client's path usually means the description lacks that endpoint.
+- **Responses** are checked as well, but never refused: "Response breaks the API contract" in the request log means
+  the API answered with a status or content type the description does not list, or a field its response schema does
+  not describe, such as a password hash or an internal id. Check whether the API leaks it, or whether the description
+  is incomplete. Compressed responses (gzip) and the part beyond the inspection limit are not checked.
 
 **Try before you enforce.** Mark a new rule or rate limit **Detection only**, or switch the whole firewall to detection
 only, and watch the request log for "would be blocked" entries for a while. Then switch enforcement on.
