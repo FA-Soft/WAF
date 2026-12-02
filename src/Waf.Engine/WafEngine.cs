@@ -47,6 +47,18 @@ public sealed class WafEngine
     /// <summary>The browser check of Challenge rules and rate limits (step 71; <c>Settings.Challenge</c> or the defaults).</summary>
     public ChallengeSettings Challenge { get; private init; } = new();
 
+    /// <summary>The connection limits (step 72; <c>Settings.Connections</c> or the defaults).</summary>
+    public ConnectionSettings Connections { get; private init; } = new();
+
+    /// <summary>Automatic bans (step 72); null when they are off.</summary>
+    public AutoBanSettings? AutoBan { get; private init; }
+
+    /// <summary>
+    /// The client networks of enabled Allow rules (their client IP conditions that are not negated): never banned
+    /// automatically (step 72).
+    /// </summary>
+    public IReadOnlyList<System.Net.IPNetwork> AllowedNetworks { get; private init; } = [];
+
     /// <exception cref="ArgumentException">The configuration is not valid.</exception>
     /// <param name="packSignatures">The signatures of the installed signature pack (step 69); none when null.</param>
     /// <param name="ipLists">Where IP list conditions find their lists (step 70); none when null.</param>
@@ -73,6 +85,15 @@ public sealed class WafEngine
                 .ToHashSet(StringComparer.OrdinalIgnoreCase),
             GlobalBodyPolicy = BodyInspectionPolicy.For(configuration.Settings.AttackDetection, null),
             Challenge = configuration.Settings.ChallengeOrDefault,
+            Connections = configuration.Settings.ConnectionsOrDefault,
+            AutoBan = configuration.Settings.AutoBan is { Enabled: true } autoBan ? autoBan : null,
+            AllowedNetworks = [.. configuration.Rules
+                .Where(r => r.Enabled && r.Action == RuleAction.Allow)
+                .SelectMany(r => r.Conditions)
+                .Where(c => c.Field == ConditionField.ClientIp && c.Operator == ConditionOperator.InCidr && !c.Negate)
+                .SelectMany(c => c.Values)
+                .Select(v => StrictCidr.TryParse(v, out var network, out _) ? network : (System.Net.IPNetwork?)null)
+                .OfType<System.Net.IPNetwork>()],
             _routeBodyPolicies = configuration.Routes
                 .Where(r => r.Inspection is { IsEmpty: false })
                 .ToDictionary(r => r.Name, r => BodyInspectionPolicy.For(configuration.Settings.AttackDetection, r.Inspection), StringComparer.OrdinalIgnoreCase),

@@ -13,8 +13,11 @@ public sealed record SignInSummary(SignInEvent? PreviousSignIn, int FailedSince)
 /// <see cref="MaxEvents"/> entries of at most <see cref="MaxAge"/>. Sign-ins, sign-outs, lockouts and ended sessions
 /// are also written to the audit log (kept forever); single failed attempts are not, so guessing cannot flood it.
 /// </summary>
-public sealed class SignInHistory(AdminIdentityDbContext db, AuditLogStore audit, TimeProvider time)
+public sealed class SignInHistory(AdminIdentityDbContext db, AuditLogStore audit, TimeProvider time, FASoft.Waf.Engine.BanList? bans = null)
 {
+    /// <summary>How long the address of an administrator's sign-in is never banned automatically (step 72).</summary>
+    public static readonly TimeSpan ProtectAdminAddressFor = TimeSpan.FromDays(1);
+
     public const int MaxEvents = 1000;
     public static readonly TimeSpan MaxAge = TimeSpan.FromDays(90);
 
@@ -29,6 +32,11 @@ public sealed class SignInHistory(AdminIdentityDbContext db, AuditLogStore audit
     public async Task RecordAsync(HttpContext context, SignInOutcome result, IdentityUser? user, string? route = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
+
+        if (result == SignInOutcome.Succeeded && context.Connection.RemoteIpAddress is { } address)
+        {
+            bans?.Protect(address, ProtectAdminAddressFor); // an administrator never locks themselves out by a ban
+        }
 
         var userAgent = context.Request.Headers.UserAgent.ToString();
         db.SignInEvents.Add(new SignInEvent

@@ -503,6 +503,34 @@ public sealed partial class WafCtlTests
         }
     }
 
+    [Fact]
+    public async Task Bans_list_and_remove_work_with_the_running_gateway()
+    {
+        await WithGatewayAsync(async (gateway, data) =>
+        {
+            var bans = gateway.App.Services.GetRequiredService<FASoft.Waf.Web.IBans>();
+            await bans.BanAsync(IPAddress.Parse("81.82.83.84"), TimeSpan.FromHours(1), "scraping", AuditActor.System("test"), Ct);
+
+            var list = await WafCtlAsync(data, "bans", "list");
+            Assert.Equal(WafCtl.Success, list.ExitCode);
+            Assert.Contains("81.82.83.84", list.Output, StringComparison.Ordinal);
+            Assert.Contains("scraping", list.Output, StringComparison.Ordinal);
+
+            var remove = await WafCtlAsync(data, "bans", "remove", "81.82.83.84");
+            Assert.Equal(WafCtl.Success, remove.ExitCode);
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (bans.Active.Count > 0)
+            {
+                Assert.True(DateTime.UtcNow < deadline, "The running gateway did not lift the ban.");
+                await Task.Delay(100, Ct);
+            }
+
+            Assert.Contains("No address is banned.", (await WafCtlAsync(data, "bans", "list")).Output, StringComparison.Ordinal);
+            Assert.Equal(WafCtl.Failed, (await WafCtlAsync(data, "bans", "remove", "81.82.83.84")).ExitCode);
+            Assert.Equal(WafCtl.UsageError, (await WafCtlAsync(data, "bans", "remove", "not-an-address")).ExitCode);
+        });
+    }
+
     [GeneratedRegex("""name="__RequestVerificationToken" value="(?<token>[^"]+)""")]
     private static partial Regex TokenPattern();
 }

@@ -30,7 +30,8 @@ internal sealed class GatewayProcess : IAsyncDisposable
     public Uri PublicUrl => new($"http://127.0.0.1:{HttpPort}/");
 
     public static async Task<GatewayProcess> StartAsync(
-        string program, int httpPort, int adminPort, int backendPort, bool inspectBody, bool requestLog, CancellationToken cancellationToken)
+        string program, int httpPort, int adminPort, int backendPort, bool inspectBody, bool requestLog, CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? settings = null)
     {
         var work = Path.Combine(Path.GetTempPath(), "waf-loadtest-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(work, "data"));
@@ -67,6 +68,10 @@ internal sealed class GatewayProcess : IAsyncDisposable
         environment["Gateway__EventLog__Enabled"] = requestLog ? "true" : "false";
         // As in production: warnings and errors only (each blocked request is still logged as a WAF event).
         environment["Logging__LogLevel__Default"] = "Warning";
+        foreach (var (name, value) in settings ?? new Dictionary<string, string>())
+        {
+            environment[name] = value;
+        }
 
         var process = Process.Start(start) ?? throw new InvalidOperationException($"Could not start {program}.");
         process.OutputDataReceived += (_, _) => { };

@@ -2152,4 +2152,90 @@
   <data name="Challenged" xml:space="preserve"><value>Geprüft</value></data>
   <data name="Use a difficulty of 8 to 24 bits." xml:space="preserve"><value>Verwenden Sie eine Schwierigkeit von 8 bis 24 Bits.</value></data>
   <data name="Use 5 to 1440 minutes." xml:space="preserve"><value>Verwenden Sie 5 bis 1440 Minuten.</value></data>
+  <data name="Use 2 to 100000 blocked requests." xml:space="preserve"><value>Verwenden Sie 2 bis 100000 blockierte Anfragen.</value></data>
+  <data name="Use 1 to 1440 minutes." xml:space="preserve"><value>Verwenden Sie 1 bis 1440 Minuten.</value></data>
+  <data name="Use a first ban of 1 to 10080 minutes." xml:space="preserve"><value>Verwenden Sie eine erste Sperre von 1 bis 10080 Minuten.</value></data>
+  <data name="Use a longest ban of 1 to 720 hours." xml:space="preserve"><value>Verwenden Sie eine längste Sperre von 1 bis 720 Stunden.</value></data>
+  <data name="Use 100 to 1000000 connections in total." xml:space="preserve"><value>Verwenden Sie insgesamt 100 bis 1000000 Verbindungen.</value></data>
+  <data name="Use 1 to 1000000 WebSockets." xml:space="preserve"><value>Verwenden Sie 1 bis 1000000 WebSockets.</value></data>
+  <data name="Use 2 to 100000 connections per address." xml:space="preserve"><value>Verwenden Sie 2 bis 100000 Verbindungen pro Adresse.</value></data>
+  <data name="Use 1 to 100000 new connections per second." xml:space="preserve"><value>Verwenden Sie 1 bis 100000 neue Verbindungen pro Sekunde.</value></data>
+  <data name="Use 2 to 1000000 connections per trusted proxy." xml:space="preserve"><value>Verwenden Sie 2 bis 1000000 Verbindungen pro vertrauenswürdigem Proxy.</value></data>
+  <data name="Use 1 to 1000 HTTP/2 requests at once." xml:space="preserve"><value>Verwenden Sie 1 bis 1000 gleichzeitige HTTP/2-Anfragen.</value></data>
+  <data name="Use 1 to 300 seconds for the headers." xml:space="preserve"><value>Verwenden Sie 1 bis 300 Sekunden für die Header.</value></data>
+  <data name="Use 1 to 3600 seconds for an idle connection." xml:space="preserve"><value>Verwenden Sie 1 bis 3600 Sekunden für eine inaktive Verbindung.</value></data>
+  <data name="Use 0 to 1000000 bytes per second." xml:space="preserve"><value>Verwenden Sie 0 bis 1000000 Bytes pro Sekunde.</value></data>
+  <data name="Refused: banned" xml:space="preserve"><value>Abgelehnt: gesperrt</value></data>
+  <data name="Refused: banned address" xml:space="preserve"><value>Abgelehnt: gesperrte Adresse</value></data>
+  <data name="Banned addresses" xml:space="preserve"><value>Gesperrte Adressen</value></data>
+  <data name="An address that keeps getting blocked (by rules, attack detection, rate limits or the browser check) is banned for a while: its requests and connections are refused at once, without inspecting them. Every next ban of the same address lasts twice as long. IPv6 addresses are banned with their /64 network." xml:space="preserve"><value>Eine Adresse, die immer wieder blockiert wird (durch Regeln, Angriffserkennung, Limits oder die Browserprüfung), wird eine Weile gesperrt: Ihre Anfragen und Verbindungen werden sofort abgelehnt, ohne sie zu prüfen. Jede weitere Sperre derselben Adresse dauert doppelt so lange. IPv6-Adressen werden mit ihrem /64-Netz gesperrt.</value></data>
+  <data name="The gateway's own address, trusted proxies, the networks of Allow rules and addresses an administrator signed in from are never banned automatically." xml:space="preserve"><value>Die eigene Adresse des Gateways, vertrauenswürdige Proxys, die Netze von Zulassen-Regeln und Adressen, von denen sich ein Administrator angemeldet hat, werden nie automatisch gesperrt.</value></data>
+  <data name="Flood protection settings" xml:space="preserve"><value>Einstellungen zum Flutschutz</value></data>
+  <data name="Automatic bans are off. Switch them on in the flood protection settings; banning by hand works either way." xml:space="preserve"><value>Automatische Sperren sind aus. Schalten Sie sie in den Einstellungen zum Flutschutz ein; manuelles Sperren funktioniert in jedem Fall.</value></data>
+  <data name="Connections" xml:space="preserve"><value>Verbindungen</value></data>
+  <data name="{0} from {1} addresses" xml:space="preserve"><value>{0} von {1} Adressen</value></data>
+  <data name="Refused in the last minute" xml:space="preserve"><value>In der letzten Minute abgelehnt</value></data>
+  <data name="Refused since the start" xml:space="preserve"><value>Seit dem Start abgelehnt</value></data>
+  <data name="{0} over the limit per address, {1} too many new connections per second, {2} banned, {3} over the total limit" xml:space="preserve"><value>{0} über dem Limit pro Adresse, {1} zu viele neue Verbindungen pro Sekunde, {2} gesperrt, {3} über dem Gesamtlimit</value></data>
+  <data name="Banned now" xml:space="preserve"><value>Jetzt gesperrt</value></data>
+  <data name="No address is banned." xml:space="preserve"><value>Keine Adresse ist gesperrt.</value></data>
+  <data name="Since" xml:space="preserve"><value>Seit</value></data>
+  <data name="Time left" xml:space="preserve"><value>Verbleibende Zeit</value></data>
+  <data name="Ban {0} of this address" xml:space="preserve"><value>Sperre {0} dieser Adresse</value></data>
+  <data name="Unban {0}" xml:space="preserve"><value>Sperre von {0} aufheben</value></data>
+  <data name="Unban" xml:space="preserve"><value>Sperre aufheben</value></data>
+  <data name="Ban an address now" xml:space="preserve"><value>Eine Adresse jetzt sperren</value></data>
+  <data name="An IPv4 or IPv6 address; an IPv6 address is banned with its /64 network." xml:space="preserve"><value>Eine IPv4- oder IPv6-Adresse; eine IPv6-Adresse wird mit ihrem /64-Netz gesperrt.</value></data>
+  <data name="For (minutes)" xml:space="preserve"><value>Für (Minuten)</value></data>
+  <data name="Ban" xml:space="preserve"><value>Sperren</value></data>
+  <data name="Its requests and connections are refused at once. Banning and unbanning are in the audit log." xml:space="preserve"><value>Ihre Anfragen und Verbindungen werden sofort abgelehnt. Sperren und Aufheben stehen im Audit-Protokoll.</value></data>
+  <data name="From the command line: &lt;code&gt;wafctl bans list&lt;/code&gt; and &lt;code&gt;wafctl bans remove &amp;lt;address&amp;gt;&lt;/code&gt;." xml:space="preserve"><value>Auf der Befehlszeile: &lt;code&gt;wafctl bans list&lt;/code&gt; und &lt;code&gt;wafctl bans remove &amp;lt;Adresse&amp;gt;&lt;/code&gt;.</value></data>
+  <data name="{0} h {1} min" xml:space="preserve"><value>{0} Std. {1} Min.</value></data>
+  <data name="{0} min" xml:space="preserve"><value>{0} Min.</value></data>
+  <data name="{0} (by {1})" xml:space="preserve"><value>{0} (von {1})</value></data>
+  <data name="Enter an IPv4 or IPv6 address, e.g. 203.0.113.7." xml:space="preserve"><value>Geben Sie eine IPv4- oder IPv6-Adresse ein, z. B. 203.0.113.7.</value></data>
+  <data name="{0} is banned." xml:space="preserve"><value>{0} ist gesperrt.</value></data>
+  <data name="The ban of {0} is lifted." xml:space="preserve"><value>Die Sperre von {0} ist aufgehoben.</value></data>
+  <data name="That address is no longer banned." xml:space="preserve"><value>Diese Adresse ist nicht mehr gesperrt.</value></data>
+  <data name="Flood protection" xml:space="preserve"><value>Flutschutz</value></data>
+  <data name="Limits on the connections of the public ports, and bans of addresses that keep attacking. The admin UI on this machine is never limited by them." xml:space="preserve"><value>Limits für die Verbindungen der öffentlichen Ports und Sperren von Adressen, die immer wieder angreifen. Die Verwaltungsoberfläche auf diesem Rechner wird nie davon eingeschränkt.</value></data>
+  <data name="Some connection settings take effect at the next start of the gateway: it still uses the values it started with." xml:space="preserve"><value>Einige Verbindungseinstellungen gelten erst beim nächsten Start des Gateways: Es verwendet noch die Werte, mit denen es gestartet ist.</value></data>
+  <data name="Ban addresses that keep attacking" xml:space="preserve"><value>Adressen sperren, die immer wieder angreifen</value></data>
+  <data name="Blocked requests by rules, attack detection, rate limits and the browser check count." xml:space="preserve"><value>Durch Regeln, Angriffserkennung, Limits und die Browserprüfung blockierte Anfragen zählen.</value></data>
+  <data name="Blocked requests" xml:space="preserve"><value>Blockierte Anfragen</value></data>
+  <data name="This many blocked requests …" xml:space="preserve"><value>So viele blockierte Anfragen …</value></data>
+  <data name="Within (minutes)" xml:space="preserve"><value>Innerhalb von (Minuten)</value></data>
+  <data name="… within this many minutes start a ban." xml:space="preserve"><value>… innerhalb so vieler Minuten lösen eine Sperre aus.</value></data>
+  <data name="First ban (minutes)" xml:space="preserve"><value>Erste Sperre (Minuten)</value></data>
+  <data name="Every next ban of the same address lasts twice as long." xml:space="preserve"><value>Jede weitere Sperre derselben Adresse dauert doppelt so lange.</value></data>
+  <data name="Longest ban (hours)" xml:space="preserve"><value>Längste Sperre (Stunden)</value></data>
+  <data name="Bans never last longer than this." xml:space="preserve"><value>Sperren dauern nie länger als das.</value></data>
+  <data name="Connections per address (apply at once)" xml:space="preserve"><value>Verbindungen pro Adresse (gelten sofort)</value></data>
+  <data name="Open connections per address" xml:space="preserve"><value>Offene Verbindungen pro Adresse</value></data>
+  <data name="IPv6: per /64 network. A browser opens at most a few." xml:space="preserve"><value>IPv6: pro /64-Netz. Ein Browser öffnet höchstens einige.</value></data>
+  <data name="New connections per second per address" xml:space="preserve"><value>Neue Verbindungen pro Sekunde pro Adresse</value></data>
+  <data name="More in one second are refused." xml:space="preserve"><value>Mehr in einer Sekunde werden abgelehnt.</value></data>
+  <data name="Open connections per trusted proxy" xml:space="preserve"><value>Offene Verbindungen pro vertrauenswürdigem Proxy</value></data>
+  <data name="A trusted proxy carries the traffic of many visitors, so it gets a higher limit and no limit per second." xml:space="preserve"><value>Ein vertrauenswürdiger Proxy trägt den Verkehr vieler Besucher, daher erhält er ein höheres Limit und kein Limit pro Sekunde.</value></data>
+  <data name="Gateway-wide limits" xml:space="preserve"><value>Limits für das ganze Gateway</value></data>
+  <data name="Open connections in total" xml:space="preserve"><value>Offene Verbindungen insgesamt</value></data>
+  <data name="All public connections together; applies at once." xml:space="preserve"><value>Alle öffentlichen Verbindungen zusammen; gilt sofort.</value></data>
+  <data name="Open WebSockets in total" xml:space="preserve"><value>Offene WebSockets insgesamt</value></data>
+  <data name="Applies at once; one more gets 503." xml:space="preserve"><value>Gilt sofort; einer mehr erhält 503.</value></data>
+  <data name="Slow and greedy clients (at the next start)" xml:space="preserve"><value>Langsame und gierige Clients (beim nächsten Start)</value></data>
+  <data name="Time for the request headers (seconds)" xml:space="preserve"><value>Zeit für die Header einer Anfrage (Sekunden)</value></data>
+  <data name="A client that sends its headers more slowly (slowloris) is disconnected." xml:space="preserve"><value>Ein Client, der seine Header langsamer sendet (Slowloris), wird getrennt.</value></data>
+  <data name="Idle connection kept open (seconds)" xml:space="preserve"><value>Inaktive Verbindung offen gehalten (Sekunden)</value></data>
+  <data name="Between two requests of the same connection." xml:space="preserve"><value>Zwischen zwei Anfragen derselben Verbindung.</value></data>
+  <data name="Slowest request body (bytes per second)" xml:space="preserve"><value>Langsamster Anfrage-Body (Bytes pro Sekunde)</value></data>
+  <data name="After 5 seconds, a slower upload is ended. 0: no minimum." xml:space="preserve"><value>Nach 5 Sekunden wird ein langsamerer Upload beendet. 0: kein Minimum.</value></data>
+  <data name="HTTP/2 requests at once per connection" xml:space="preserve"><value>Gleichzeitige HTTP/2-Anfragen pro Verbindung</value></data>
+  <data name="A connection that keeps opening and cancelling requests (rapid reset) is closed." xml:space="preserve"><value>Eine Verbindung, die ständig Anfragen öffnet und abbricht (Rapid Reset), wird geschlossen.</value></data>
+  <data name="Saving creates a new configuration version." xml:space="preserve"><value>Speichern erstellt eine neue Konfigurationsversion.</value></data>
+  <data name="Flood protection settings saved (version {0})." xml:space="preserve"><value>Einstellungen zum Flutschutz gespeichert (Version {0}).</value></data>
+  <data name="{0} blocked requests within {1} minutes" xml:space="preserve"><value>{0} blockierte Anfragen innerhalb von {1} Minuten</value></data>
+  <data name="Banned by hand" xml:space="preserve"><value>Manuell gesperrt</value></data>
+  <data name="This is the gateway's own address." xml:space="preserve"><value>Das ist die eigene Adresse des Gateways.</value></data>
+  <data name="An administrator signed in from this address." xml:space="preserve"><value>Ein Administrator hat sich von dieser Adresse angemeldet.</value></data>
+  <data name="This address is a trusted proxy or allowed by an Allow rule." xml:space="preserve"><value>Diese Adresse ist ein vertrauenswürdiger Proxy oder durch eine Zulassen-Regel erlaubt.</value></data>
 </root>

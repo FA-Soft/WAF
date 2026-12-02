@@ -3,6 +3,7 @@ using System.Net.Security;
 using System.Security.Authentication;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.Server.Kestrel.Https;
+using FASoft.Waf.Core.Configuration;
 using FASoft.Waf.Core.Hosting;
 using FASoft.Waf.Core.Tls;
 
@@ -18,19 +19,27 @@ internal static class KestrelListeners
     /// Listening sockets passed by systemd (socket activation), by port: a public port found here is taken over
     /// instead of opened, so it stays open across restarts. The admin port is always opened here (loopback only).
     /// </param>
+    /// <param name="connections">
+    /// The connection settings of the configuration that runs at start (step 72): HTTP/2 streams and the timeouts are
+    /// Kestrel's and take effect now; the limits per client and in total are checked by <see cref="ConnectionGuard"/>
+    /// on the public listeners only, so the admin listener is never limited by them.
+    /// </param>
     public static void Configure(
-        KestrelServerOptions kestrel, GatewayEndpointOptions endpoints, int? dedicatedAdminPort = null, IReadOnlyDictionary<int, ulong>? inherited = null)
+        KestrelServerOptions kestrel, GatewayEndpointOptions endpoints, int? dedicatedAdminPort = null, IReadOnlyDictionary<int, ulong>? inherited = null,
+        ConnectionSettings? connections = null)
     {
         // The real server header gives attackers free fingerprinting.
         kestrel.AddServerHeader = false;
         inherited ??= new Dictionary<int, ulong>();
+        ApplyLimits(kestrel.Limits, connections ?? new ConnectionSettings());
 
-        ListenPublic(kestrel, endpoints.PublicBindAddress, endpoints.HttpPort, inherited, _ => { });
+        ListenPublic(kestrel, endpoints.PublicBindAddress, endpoints.HttpPort, inherited, Guarded(_ => { }));
 
-        ListenPublic(kestrel, endpoints.PublicBindAddress, endpoints.HttpsPort, inherited, UseCertificates);
+        ListenPublic(kestrel, endpoints.PublicBindAddress, endpoints.HttpsPort, inherited, Guarded(UseCertificates));
         if (dedicatedAdminPort is { } port)
         {
-            // Only serves remote admin requests (everything else gets 404); HTTPS with the same certificates.
+            // Only serves remote admin requests (everything else gets 404); HTTPS with the same certificates. Not guarded:
+            // only administrators use it, and its sign-in is throttled.
             ListenPublic(kestrel, endpoints.PublicBindAddress, port, inherited, UseCertificates);
         }
 
@@ -41,6 +50,28 @@ internal static class KestrelListeners
             kestrel.Listen(IPAddress.IPv6Loopback, endpoints.AdminPort);
         }
     }
+
+    /// <summary>
+    /// The per-connection limits of Kestrel (they apply to every listener, and only limit what one connection may do).
+    /// Rapid reset of HTTP/2 streams (CVE-2023-44487) is handled by Kestrel itself: a connection whose client keeps
+    /// resetting streams faster than they finish is told to calm down and then closed.
+    /// </summary>
+    internal static void ApplyLimits(KestrelServerLimits limits, ConnectionSettings connections)
+    {
+        limits.Http2.MaxStreamsPerConnection = connections.Http2MaxStreams;
+        limits.RequestHeadersTimeout = TimeSpan.FromSeconds(connections.RequestHeadersTimeoutSeconds);
+        limits.KeepAliveTimeout = TimeSpan.FromSeconds(connections.KeepAliveTimeoutSeconds);
+        limits.MinRequestBodyDataRate = connections.MinRequestBodyBytesPerSecond == 0
+            ? null
+            : new MinDataRate(connections.MinRequestBodyBytesPerSecond, TimeSpan.FromSeconds(5));
+    }
+
+    /// <summary>The connection guard first, before TLS, then <paramref name="configure"/>.</summary>
+    private static Action<ListenOptions> Guarded(Action<ListenOptions> configure) => listen =>
+    {
+        listen.Use(next => listen.ApplicationServices.GetRequiredService<ConnectionGuard>().Middleware(next));
+        configure(listen);
+    };
 
     private static void UseCertificates(ListenOptions listen) =>
             listen.UseHttps(new TlsHandshakeCallbackOptions

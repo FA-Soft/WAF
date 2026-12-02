@@ -41,6 +41,9 @@ public enum RequestAction
 
     /// <summary>The visitor's answer to the browser check was wrong, expired, reused or from another client (step 71).</summary>
     ChallengeFailed,
+
+    /// <summary>Refused (403) because the client address is banned for a while (step 72).</summary>
+    Banned,
 }
 
 /// <summary>

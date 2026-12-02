@@ -394,6 +394,32 @@ normal editor, pre-filled; nothing changes until you save.
 
 The entry also shows where the client is: country, region, city, network and whether it is a known proxy.
 
+#### Flood protection and banned addresses
+
+The gateway protects itself against floods, on the public ports only: the admin UI on this machine is never limited.
+
+- **Connection limits** (Banned addresses → Flood protection settings): at most 100 open and 50 new connections a second
+  per client address (an IPv6 address counts with its /64 network), 2,000 for a trusted proxy (all its visitors share
+  it), 10,000 connections and 1,000 WebSockets in total. A connection over a limit is closed at once; the page counts
+  them, and the service log gets one line a minute while it happens. These apply at once.
+- **Slow and greedy clients**: the time for the request headers (30 seconds; a slowloris client is disconnected), how
+  long an idle connection stays open, the slowest request body and the HTTP/2 requests at once per connection. These
+  take effect at the next start of the gateway; the page says so when they differ from the running values. A client
+  that keeps opening and cancelling HTTP/2 requests (rapid reset) is disconnected by the web server itself.
+- **Ban addresses that keep attacking** (on for a new installation; an installation from before is not changed, switch
+  it on here): 20 blocked requests within 5 minutes ban the address for 30 minutes, every next ban twice as long, up to
+  24 hours. Blocked means refused by a rule, attack detection, a rate limit or a failed browser check. A banned address
+  gets `403` without inspection, and its new connections are closed.
+- **Never banned automatically:** this machine's own address, trusted proxies, the networks of your Allow rules (for
+  example the office), and an address an administrator signed in from (for a day). "Ban now" refuses them too.
+- The **Banned addresses** page (menu, after Blocklists) lists every ban: the address, since when, the time left, the
+  reason and how many times it was banned. **Unban** lifts a ban; **Ban now** bans an address for the minutes you
+  choose. Both are in the audit log. The request that started a ban says so in the request log; requests refused
+  while banned show as *Refused: banned* there and on the Performance page.
+- From the command line: `wafctl bans list` and `wafctl bans remove <address>` (a running gateway lifts it within
+  seconds).
+- Bans are kept in `bans.db` in the data folder, so a restart keeps them. The file is not in backups.
+
 #### Browser check
 
 A **Challenge** rule or rate limit tells browsers from bots without blocking real visitors. A browser asking for a page

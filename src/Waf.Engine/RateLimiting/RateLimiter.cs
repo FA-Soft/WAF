@@ -286,7 +286,7 @@ public sealed class RateLimiter
     /// Client identity for counting: the IPv4 address, or the /64 network of an IPv6 address
     /// (one host can use any address in its /64).
     /// </summary>
-    internal static UInt128 ClientNetwork(IPAddress address)
+    public static UInt128 ClientNetwork(IPAddress address)
     {
         var ip = ClientIpResolver.Normalize(address);
         Span<byte> bytes = stackalloc byte[16];

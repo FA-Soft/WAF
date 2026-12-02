@@ -17,7 +17,7 @@ low or informational points are accepted and documented.
 | SR-4 | Low | Headers | Admin UI without Permissions-Policy and cross-origin isolation headers | Fixed |
 | SR-5 | Low | Secrets | Data protection keys are not encrypted at rest on Linux | Accepted |
 | SR-6 | Low | Detection | Request bodies are inspected only up to `MaxBodyBytes` | Accepted; on by default and with a refuse option since step 63 |
-| SR-7 | Info | Availability | No gateway-wide connection limit | Accepted |
+| SR-7 | Info | Availability | No gateway-wide connection limit | Fixed in step 72 |
 | SR-8 | Info | Secrets | The first-run setup token is written to the service log | Accepted |
 
 ### SR-1 DNS rebinding against the loopback admin listener (high, fixed)
@@ -85,12 +85,18 @@ event, or at shutdown. The request log (`events.db`) still records every request
   Both settings are documented; switch inspection on for routes that take form or JSON input. Since step 62 the
   limit also applies after decompression, so a compression bomb costs no more than a 64 KB body; multipart bodies
   and bodies with a misleading Content-Type are inspected (see [detection.md](detection.md)).
-- **SR-7 Connections.** The gateway sets no limit on simultaneous connections.
-  - Kestrel's defaults limit what one connection can do: 32 KB of headers, 30 MB per body, 30 s to send the headers,
-    and a minimum body rate of 240 bytes/s against slow clients.
-  - Rate limits apply per client.
+- **SR-7 Connections (fixed in step 72).** Until step 72 the gateway set no limit on simultaneous connections.
+  - Now the public ports limit open connections and new connections per second per client address (IPv6 per /64),
+    all connections together and WebSockets, in Kestrel's connection pipeline before TLS, so a refused connection
+    costs no handshake. A trusted proxy has its own, higher limit. The admin listener is not limited, so it stays
+    reachable during a flood (`FloodProtectionTests`, and the `flood` load test in
+    [performance.md](performance.md#flood-protection)).
+  - Kestrel limits what one connection can do: 32 KB of headers, 30 MB per body, a header timeout against slowloris,
+    a minimum body rate, a maximum of HTTP/2 streams, and its own protection against HTTP/2 rapid reset.
+  - Addresses that keep getting blocked are banned for a while (see "Automatic bans" below).
   - On a Raspberry Pi, `install.sh --memory-max` caps the memory the gateway can take.
-  - Against floods from many addresses, use the network's own protection.
+  - Against floods from very many addresses (a botnet filling the uplink), the network's own protection is still
+    needed: limits per address cannot help there.
 - **SR-8 Setup token in the log.** Until the first admin account exists, the service log shows a one-time token for
   creating it from another machine. Whoever can read the service log (administrators; on Linux the `adm` and
   `systemd-journal` groups) can use it during that window. The token is single-use and becomes invalid once an
@@ -223,6 +229,22 @@ event, or at shutdown. The request log (`events.db`) still records every request
   - Linux: a system user without login, `CAP_NET_BIND_SERVICE` as its only capability, `NoNewPrivileges`,
     `ProtectSystem=strict` with only its data folder writable (checked by `deploy/linux/test-install.sh`).
   - Windows: a virtual service account, with the data folder restricted to SYSTEM, Administrators and the service.
+
+## Automatic bans (step 72)
+
+- **What counts:** requests refused by a rule, attack detection, a rate limit or a failed browser check, counted per
+  client address (IPv6 per /64) after X-Forwarded-For from trusted proxies is resolved, so one attacker behind a
+  proxy does not ban the proxy. Counters, bans and repeat offenders are kept in memory-bounded tables (at most
+  100,000 each); a ban is one dictionary lookup on the request path.
+- **What cannot be banned automatically:** the loopback address, trusted proxies, the networks of enabled Allow
+  rules, and for a day an address an administrator signed in from; "Ban now" refuses them too, so an administrator
+  cannot lock themselves out of the remote admin UI by a ban. A spoofed address cannot be banned through
+  X-Forwarded-For, because that header is only honoured from trusted proxies.
+- **Abuse of the ban itself:** an attacker can only get its own addresses banned. A ban lasts at most `MaxBanHours`
+  (24 hours by default) and can be lifted from the admin UI or with `wafctl bans remove`.
+- **Logging:** refused connections are counted and summarized once a minute; automatic bans are written to the service
+  log at most 30 a minute (the rest summarized), so a flood cannot flood the log (SR-2). Manual bans and unbans are in
+  the audit log. `bans.db` holds addresses, times and reasons only.
 
 ## Browser check (step 71)
 

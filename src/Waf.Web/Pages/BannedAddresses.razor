@@ -1,0 +1,174 @@
+@page "/bans"
+@using System.Net
+@inject IBans Bans
+@inject IGatewayConfigurationService Configurations
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+
+<PageTitle>@T("Banned addresses") · @ProductInfo.Name</PageTitle>
+
+<p><a href="rules">← @T("Rules")</a></p>
+<h1>
+    @T("Banned addresses")
+    <HelpTip Title="@T("Banned addresses")">
+        <p>@T("An address that keeps getting blocked (by rules, attack detection, rate limits or the browser check) is banned for a while: its requests and connections are refused at once, without inspecting them. Every next ban of the same address lasts twice as long. IPv6 addresses are banned with their /64 network.")</p>
+        <p>@T("The gateway's own address, trusted proxies, the networks of Allow rules and addresses an administrator signed in from are never banned automatically.")</p>
+    </HelpTip>
+    <a class="heading-link" href="flood-protection">@T("Flood protection settings")</a>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@Message(_error)</div>
+}
+
+@if (_autoBanOff)
+{
+    <div class="alert alert-info" role="status">@T("Automatic bans are off. Switch them on in the flood protection settings; banning by hand works either way.")</div>
+}
+
+@{
+    var connections = Bans.Connections;
+    var bans = Bans.Active;
+    var now = Time.GetUtcNow();
+}
+
+<section aria-labelledby="connections-heading">
+    <h2 id="connections-heading">@T("Connections")</h2>
+    <dl class="facts">
+        <dt>@T("Open now")</dt>
+        <dd>@T("{0} from {1} addresses", connections.Open.ToString("N0", CultureInfo.CurrentCulture), connections.Clients.ToString("N0", CultureInfo.CurrentCulture))</dd>
+        <dt>@T("Refused in the last minute")</dt>
+        <dd>@connections.RefusedLastMinute.ToString("N0", CultureInfo.CurrentCulture)</dd>
+        <dt>@T("Refused since the start")</dt>
+        <dd>@T("{0} over the limit per address, {1} too many new connections per second, {2} banned, {3} over the total limit",
+            connections.RefusedPerClient.ToString("N0", CultureInfo.CurrentCulture), connections.RefusedRate.ToString("N0", CultureInfo.CurrentCulture),
+            connections.RefusedBanned.ToString("N0", CultureInfo.CurrentCulture), connections.RefusedTotal.ToString("N0", CultureInfo.CurrentCulture))</dd>
+    </dl>
+</section>
+
+<section aria-labelledby="bans-heading">
+    <h2 id="bans-heading">@T("Banned now")</h2>
+    @if (bans.Count == 0)
+    {
+        <p>@T("No address is banned.")</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th scope="col">@T("Address")</th><th scope="col">@T("Since")</th><th scope="col">@T("Time left")</th><th scope="col">@T("Reason")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr></thead>
+                <tbody>
+                    @foreach (var ban in bans)
+                    {
+                        var network = ban.Network;
+                        <tr>
+                            <th scope="row"><code>@ban.Network</code></th>
+                            <td>@LogFormat.Time(ban.Since.ToUnixTimeMilliseconds())</td>
+                            <td>@TimeLeft(ban.Until - now)</td>
+                            <td>
+                                @Reason(ban)
+                                @if (ban.Offence > 1)
+                                {
+                                    <br /><span class="muted">@T("Ban {0} of this address", ban.Offence)</span>
+                                }
+                            </td>
+                            <td class="row-actions">
+                                <form method="post" @formname="@($"unban-{network}")" @onsubmit="() => UnbanAsync(network)" data-enhance>
+                                    <AntiforgeryToken />
+                                    <button type="submit" class="button button-secondary button-small" aria-label="@T("Unban {0}", network)">@T("Unban")</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="card section" aria-labelledby="ban-heading">
+    <h2 id="ban-heading">@T("Ban an address now")</h2>
+    <form method="post" @formname="ban-now" @onsubmit="BanNowAsync" data-enhance class="form">
+        <AntiforgeryToken />
+        <div class="field">
+            <label for="address">@T("Address")</label>
+            <input type="text" id="address" name="address" autocomplete="off" required placeholder="203.0.113.7" aria-describedby="address-help" />
+            <p class="field-help" id="address-help">@T("An IPv4 or IPv6 address; an IPv6 address is banned with its /64 network.")</p>
+        </div>
+        <div class="field">
+            <label for="minutes">@T("For (minutes)")</label>
+            <input type="number" id="minutes" name="minutes" value="60" min="1" max="43200" required />
+        </div>
+        <div class="field">
+            <label for="reason">@T("Reason") <span class="optional">@T("(optional)")</span></label>
+            <input type="text" id="reason" name="reason" maxlength="200" autocomplete="off" />
+        </div>
+        <button type="submit" class="button">@T("Ban")</button>
+        <p class="muted">@T("Its requests and connections are refused at once. Banning and unbanning are in the audit log.")</p>
+    </form>
+</section>
+
+<p class="muted">@TM("From the command line: <code>wafctl bans list</code> and <code>wafctl bans remove &lt;address&gt;</code>.")</p>
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    private string? _error;
+    private bool _autoBanOff;
+
+    protected override async Task OnInitializedAsync() =>
+        _autoBanOff = (await Configurations.GetActiveAsync(CancellationToken.None))?.Configuration.Settings.AutoBan is not { Enabled: true };
+
+    private string Form(string name) => HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form[name].ToString().Trim() : string.Empty;
+
+    private static string TimeLeft(TimeSpan left) =>
+        left.TotalHours >= 1 ? Text.T("{0} h {1} min", (int)left.TotalHours, left.Minutes) : Text.T("{0} min", Math.Max(1, (int)Math.Ceiling(left.TotalMinutes)));
+
+    /// <summary>The reason in the admin's language when it is the automatic one.</summary>
+    private static string Reason(FASoft.Waf.Engine.Ban ban)
+    {
+        var text = Message(ban.Reason);
+        return ban.By is { } by ? Text.T("{0} (by {1})", text, by) : text;
+    }
+
+    private async Task BanNowAsync()
+    {
+        if (!FASoft.Waf.Engine.BanList.TryParseNetwork(Form("address"), out var address))
+        {
+            _error = Text.N("Enter an IPv4 or IPv6 address, e.g. 203.0.113.7.");
+            return;
+        }
+
+        if (Bans.WhyExempt(address) is { } why)
+        {
+            _error = why;
+            return;
+        }
+
+        var minutes = int.TryParse(Form("minutes"), NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? Math.Clamp(value, 1, 43_200) : 60;
+        var ban = await Bans.BanAsync(address, TimeSpan.FromMinutes(minutes), Form("reason"), AdminActor.From(HttpContext), CancellationToken.None);
+        Navigation.NavigateTo($"bans?saved={Uri.EscapeDataString(Text.F("{0} is banned.", ban.Network))}");
+    }
+
+    private async Task UnbanAsync(string network)
+    {
+        if (FASoft.Waf.Engine.BanList.TryParseNetwork(network, out var address)
+            && await Bans.UnbanAsync(address, AdminActor.From(HttpContext), CancellationToken.None) is not null)
+        {
+            Navigation.NavigateTo($"bans?saved={Uri.EscapeDataString(Text.F("The ban of {0} is lifted.", network))}");
+            return;
+        }
+
+        _error = Text.N("That address is no longer banned.");
+    }
+}

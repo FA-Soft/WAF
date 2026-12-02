@@ -360,6 +360,69 @@
           },
           "additionalProperties": false
         },
+        "Connections": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "MaxConnections": {
+              "type": "integer"
+            },
+            "MaxUpgradedConnections": {
+              "type": "integer"
+            },
+            "PerClientConnections": {
+              "type": "integer"
+            },
+            "PerClientNewPerSecond": {
+              "type": "integer"
+            },
+            "TrustedProxyConnections": {
+              "type": "integer"
+            },
+            "Http2MaxStreams": {
+              "type": "integer"
+            },
+            "RequestHeadersTimeoutSeconds": {
+              "type": "integer"
+            },
+            "KeepAliveTimeoutSeconds": {
+              "type": "integer"
+            },
+            "MinRequestBodyBytesPerSecond": {
+              "type": "integer"
+            },
+            "IsDefault": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "AutoBan": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "Enabled": {
+              "type": "boolean"
+            },
+            "BlockedRequests": {
+              "type": "integer"
+            },
+            "WindowMinutes": {
+              "type": "integer"
+            },
+            "BanMinutes": {
+              "type": "integer"
+            },
+            "MaxBanHours": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
         "RateLimitMaxTrackedClients": {
           "type": "integer"
         }

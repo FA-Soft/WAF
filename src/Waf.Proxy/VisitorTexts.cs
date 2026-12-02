@@ -121,6 +121,10 @@ public static class VisitorTexts
             "Die Prüfung hat zu lange gedauert, wurde bereits verwendet oder kam aus einem anderen Netzwerk oder Browser."),
         ["Try again"] = ("Opnieuw proberen", "Réessayer", "Erneut versuchen"),
 
+        ["Service unavailable. Too many open connections; try again in a moment."] = (
+            "Dienst niet beschikbaar. Te veel open verbindingen; probeer het zo opnieuw.",
+            "Service indisponible. Trop de connexions ouvertes ; réessayez dans un instant.",
+            "Dienst nicht verfügbar. Zu viele offene Verbindungen; versuchen Sie es gleich erneut."),
         ["Service unavailable. The web application firewall is not ready."] = (
             "Dienst niet beschikbaar. De webapplicatiefirewall is niet klaar.",
             "Service indisponible. Le pare-feu applicatif web n'est pas prêt.",

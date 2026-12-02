@@ -189,7 +189,17 @@ internal static partial class GatewayApplication
 
         // Ports systemd keeps open across restarts (socket activation, wafgateway.socket); the others are opened here.
         var inherited = SystemdSocketActivation.TakeListeners();
-        builder.WebHost.ConfigureKestrel(kestrel => KestrelListeners.Configure(kestrel, endpoints, dedicatedPort, inherited));
+        builder.WebHost.ConfigureKestrel(kestrel => KestrelListeners.Configure(
+            kestrel, endpoints, dedicatedPort, inherited, gatewayConfiguration.Settings.ConnectionsOrDefault));
+
+        // Flood protection (step 72): limits per client address and in total on the public listeners, and the bans.
+        builder.Services.AddSingleton(sp => new ConnectionGuard(
+            () => sp.GetRequiredService<WafEngineHolder>().Current, sp.GetRequiredService<BanList>(), sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILogger<ConnectionGuard>>()) { StartedWith = gatewayConfiguration.Settings.ConnectionsOrDefault });
+        builder.Services.AddSingleton(new BanStore(storagePaths));
+        builder.Services.AddSingleton<BanService>();
+        builder.Services.AddSingleton<FASoft.Waf.Web.IBans>(sp => sp.GetRequiredService<BanService>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<BanService>());
 
         // A restart (an upgrade) first finishes the requests in progress; new connections wait meanwhile (with socket
         // activation in the kernel's queue). Connections that stay open (WebSockets, long downloads) end after this.

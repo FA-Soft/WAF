@@ -23,6 +23,10 @@ internal static class PublicPipeline
         // 2. Real client IP (X-Forwarded-For honoured only from trusted proxies).
         app.UseClientIpResolution();
 
+        // 2b. Banned addresses (step 72): 403 at once, without inspecting the request; and at most so many WebSockets.
+        app.UseBans();
+        app.UseUpgradeLimit();
+
         // 3. Fail-closed guard: 503 while no WAF engine is active.
         app.UseFailClosedGuard();
 
