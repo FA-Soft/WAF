@@ -1,0 +1,290 @@
+@page "/routes/{RouteName}/api"
+@using FASoft.Waf.Engine.Contracts
+@inject IGatewayConfigurationService Configurations
+@inject NavigationManager Navigation
+
+<PageTitle>@T("API contract of route {0}", RouteName) · @ProductInfo.Name</PageTitle>
+
+<p><a href="@($"routes/{Uri.EscapeDataString(RouteName)}/edit")">← @T("Route '{0}'", RouteName)</a></p>
+<h1>
+    @T("API contract of route '{0}'", RouteName)
+    <HelpTip Title="@T("API contract")">
+        <p>@T("Upload the OpenAPI description (3.0 or 3.1) of the API behind this route, and the gateway checks every request against it before it reaches the API: an endpoint that does not exist, a parameter of the wrong type, a missing or extra field is refused, whatever it contains. This catches attacks no signature knows, such as mass assignment and probing for hidden endpoints.")</p>
+        <p>@T("Start in Log only: every request is forwarded, and the request log shows what would be refused and why. Switch to Enforce once the log shows that the description is complete.")</p>
+    </HelpTip>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>@T("The API contract was not saved.")</strong>
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (_route is null)
+{
+    <div class="alert alert-danger" role="alert">@T("Route '{0}' does not exist (any more).", RouteName) <a href="routes">@T("Back to the routes")</a>.</div>
+}
+else
+{
+    var api = _route.Api;
+    @if (api is null)
+    {
+        <p>@T("This route has no API contract: its requests are judged by the rules, rate limits and attack detection only.")</p>
+    }
+    else if (_summary is { } summary)
+    {
+        <section aria-labelledby="summary-heading">
+            <h2 id="summary-heading">@T("The contract")</h2>
+            <dl class="details">
+                <dt>@T("Document")</dt>
+                <dd>@(api.FileName ?? T("pasted text")) · @(summary.Title ?? "–") · OpenAPI @(summary.Version ?? "?")@(api.UploadedAtUtc is { } at ? $" · {Describe.Time(new DateTimeOffset(at, TimeSpan.Zero))}" : string.Empty)</dd>
+                <dt>@T("Mode")</dt>
+                <dd>@ModeLabel(api.Mode)</dd>
+                <dt>@T("Base path")</dt>
+                <dd><code>@(summary.BasePath.Length == 0 ? "/" : summary.BasePath)</code> @(api.BasePath is null ? T("(from the document)") : T("(set here)"))</dd>
+                <dt>@T("Servers in the document")</dt>
+                <dd>@(summary.Servers.Count == 0 ? "–" : string.Join(", ", summary.Servers))</dd>
+            </dl>
+            <h3>@T("Operations ({0})", summary.Operations.Count)</h3>
+            <ul class="plain-list operations">
+                @foreach (var operation in summary.Operations)
+                {
+                    <li><code>@operation</code></li>
+                }
+            </ul>
+            @if (summary.Warnings.Count > 0)
+            {
+                <h3>@T("Not (fully) checked")</h3>
+                <ul>
+                    @foreach (var warning in summary.Warnings)
+                    {
+                        <li>@warning</li>
+                    }
+                </ul>
+            }
+            <p><a href="@($"logs?route={Uri.EscapeDataString(RouteName)}")">@T("Requests of this route in the request log")</a> · @T("Refused requests show \"Refused by the API contract\" and the reason; in Log only, \"Would be refused by the API contract\".")</p>
+        </section>
+
+        <form method="post" @formname="api-settings" @onsubmit="SaveSettingsAsync" data-enhance class="form section">
+            <AntiforgeryToken />
+            <h2>@T("Settings")</h2>
+            <div class="field">
+                <label for="mode">@T("Mode")</label>
+                <select id="mode" name="mode">
+                    @foreach (var mode in Enum.GetValues<ApiContractMode>())
+                    {
+                        <option value="@mode" selected="@(api.Mode == mode)">@ModeLabel(mode)</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="basePath">@T("Base path") <span class="optional">@T("(optional)")</span></label>
+                <input id="basePath" name="basePath" value="@api.BasePath" placeholder="/api/v1" aria-describedby="basePath-help" />
+                <p class="field-help" id="basePath-help">@T("The path the document's paths are under on this route. Empty: the path of the document's first server URL.")</p>
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label for="unknownEndpoint">@T("An endpoint that is not in the contract")</label>
+                    <select id="unknownEndpoint" name="unknownEndpoint">
+                        <option value="@UnknownEndpointAnswer.NotFound" selected="@(api.UnknownEndpoint == UnknownEndpointAnswer.NotFound)">@T("404 Not found")</option>
+                        <option value="@UnknownEndpointAnswer.Forbidden" selected="@(api.UnknownEndpoint == UnknownEndpointAnswer.Forbidden)">@T("403 Forbidden")</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="unknownQuery">@T("A query parameter that is not in the contract")</label>
+                    <select id="unknownQuery" name="unknownQuery">
+                        <option value="@UnknownQueryParameters.Allow" selected="@(api.UnknownQuery == UnknownQueryParameters.Allow)">@T("Allow")</option>
+                        <option value="@UnknownQueryParameters.Log" selected="@(api.UnknownQuery == UnknownQueryParameters.Log)">@T("Allow and log")</option>
+                        <option value="@UnknownQueryParameters.Refuse" selected="@(api.UnknownQuery == UnknownQueryParameters.Refuse)">@T("Refuse")</option>
+                    </select>
+                </div>
+            </div>
+            <div class="field">
+                <label for="allowedPaths">@T("Paths outside the contract") <span class="optional">@T("(optional)")</span></label>
+                <textarea id="allowedPaths" name="allowedPaths" rows="3" aria-describedby="allowedPaths-help">@string.Join("\n", api.AllowedPaths)</textarea>
+                <p class="field-help" id="allowedPaths-help">@T("One path per line, e.g. /health or /.well-known: these paths and everything below them are let through without checking the contract.")</p>
+            </div>
+            <button type="submit" class="button">@T("Save")</button>
+        </form>
+    }
+
+    <form method="post" @formname="api-upload" @onsubmit="UploadAsync" enctype="multipart/form-data" data-enhance class="form section">
+        <AntiforgeryToken />
+        <h2>@(api is null ? T("Add an API contract") : T("Upload a new version"))</h2>
+        <div class="field">
+            <label for="document">@T("OpenAPI document (JSON or YAML)")</label>
+            <input type="file" id="document" name="document" accept=".json,.yaml,.yml" aria-describedby="document-help" />
+            <p class="field-help" id="document-help">@T("At most 5 MB, with everything it refers to in the one file (bundle it first if it refers to other files). Download it from the API's documentation page: the admin UI does not fetch other sites.")</p>
+        </div>
+        <div class="field">
+            <label for="pasted">@T("Or paste it") <span class="optional">@T("(optional)")</span></label>
+            <textarea id="pasted" name="pasted" rows="6" class="code-block" spellcheck="false"></textarea>
+        </div>
+        <p class="muted">@(api is null ? T("A new contract starts in Log only: nothing is refused until you switch it to Enforce.") : T("The settings above are kept."))</p>
+        <button type="submit" class="button">@T("Check and save")</button>
+    </form>
+
+    @if (api is not null)
+    {
+        <form method="post" @formname="api-remove" @onsubmit="RemoveAsync" data-enhance class="section">
+            <AntiforgeryToken />
+            <button type="submit" class="button button-danger">@T("Remove the API contract")</button>
+        </form>
+    }
+}
+
+@code {
+    [Parameter]
+    public string RouteName { get; set; } = string.Empty;
+
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    private ProxyRouteOptions? _route;
+    private ContractCompilation? _summary;
+    private IReadOnlyList<string> _errors = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        _route = active?.Configuration.Routes.FirstOrDefault(r => string.Equals(r.Name, RouteName, StringComparison.OrdinalIgnoreCase));
+        if (_route?.Api is { } api)
+        {
+            _summary = ApiContractCompiler.Compile(_route.Name, api);
+        }
+    }
+
+    /// <summary>A mode in words.</summary>
+    internal static string ModeLabel(ApiContractMode mode) => mode switch
+    {
+        ApiContractMode.Enforce => Text.T("Enforce: refuse requests that break the contract"),
+        ApiContractMode.LogOnly => Text.T("Log only: forward everything, log what would be refused"),
+        _ => Text.T("Off: not checked"),
+    };
+
+    private string Form(string name) => HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form[name].ToString() : string.Empty;
+
+    private async Task UploadAsync()
+    {
+        string? fileName = null;
+        var document = Form("pasted").Trim();
+        if (HttpContext?.Request.HasFormContentType == true && HttpContext.Request.Form.Files.GetFile("document") is { Length: > 0 } file)
+        {
+            if (file.Length > RouteApiOptions.MaxDocumentLength)
+            {
+                _errors = [Text.N("The OpenAPI document is larger than 5 MB.")];
+                return;
+            }
+
+            using var reader = new StreamReader(file.OpenReadStream());
+            document = await reader.ReadToEndAsync();
+            fileName = Path.GetFileName(file.FileName);
+        }
+
+        if (document.Length == 0)
+        {
+            _errors = [Text.N("Choose an OpenAPI document or paste one.")];
+            return;
+        }
+
+        var api = _route?.Api is { } existing ? Copy(existing) : new RouteApiOptions();
+        api.Document = document;
+        api.FileName = fileName;
+        api.UploadedAtUtc = DateTime.UtcNow;
+        var compiled = ApiContractCompiler.Compile(RouteName, api);
+        if (compiled.Errors.Count > 0)
+        {
+            _errors = compiled.Errors;
+            return;
+        }
+
+        await SaveAsync(api, $"API contract of route '{RouteName}' uploaded: {compiled.Title ?? "untitled"}, {compiled.Operations.Count} operations, {api.Mode}.",
+            Text.N("The API contract is saved."));
+    }
+
+    private async Task SaveSettingsAsync()
+    {
+        if (_route?.Api is not { } existing)
+        {
+            return;
+        }
+
+        var api = Copy(existing);
+        api.Mode = Enum.TryParse<ApiContractMode>(Form("mode"), out var mode) ? mode : existing.Mode;
+        api.UnknownEndpoint = Enum.TryParse<UnknownEndpointAnswer>(Form("unknownEndpoint"), out var answer) ? answer : existing.UnknownEndpoint;
+        api.UnknownQuery = Enum.TryParse<UnknownQueryParameters>(Form("unknownQuery"), out var query) ? query : existing.UnknownQuery;
+        api.BasePath = Form("basePath").Trim() is { Length: > 0 } basePath ? basePath : null;
+        api.AllowedPaths.Clear();
+        foreach (var path in Form("allowedPaths").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            api.AllowedPaths.Add(path);
+        }
+
+        await SaveAsync(api, $"API contract of route '{RouteName}': {api.Mode}.", Text.N("The settings of the API contract are saved."));
+    }
+
+    private Task RemoveAsync() => SaveAsync(null, $"API contract of route '{RouteName}' removed.", Text.N("The API contract is removed."));
+
+    private async Task SaveAsync(RouteApiOptions? api, string comment, string done)
+    {
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        if (active is null)
+        {
+            _errors = [Text.N("No configuration is active yet.")];
+            return;
+        }
+
+        var configuration = ConfigurationEditing.Clone(active.Configuration);
+        var route = configuration.Routes.FirstOrDefault(r => string.Equals(r.Name, RouteName, StringComparison.OrdinalIgnoreCase));
+        if (route is null)
+        {
+            _errors = [Text.F("Route '{0}' does not exist (any more).", RouteName)];
+            return;
+        }
+
+        route.Api = api;
+        var result = await Configurations.ActivateAsync(configuration, AdminActor.From(HttpContext), comment, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errors = result.Errors;
+            return;
+        }
+
+        Navigation.NavigateTo($"routes/{Uri.EscapeDataString(RouteName)}/api?saved={Uri.EscapeDataString(done)}");
+    }
+
+    private static RouteApiOptions Copy(RouteApiOptions source)
+    {
+        var copy = new RouteApiOptions
+        {
+            Document = source.Document,
+            FileName = source.FileName,
+            UploadedAtUtc = source.UploadedAtUtc,
+            Mode = source.Mode,
+            BasePath = source.BasePath,
+            UnknownEndpoint = source.UnknownEndpoint,
+            UnknownQuery = source.UnknownQuery,
+        };
+        foreach (var path in source.AllowedPaths)
+        {
+            copy.AllowedPaths.Add(path);
+        }
+
+        return copy;
+    }
+}

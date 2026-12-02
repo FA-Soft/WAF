@@ -276,6 +276,25 @@ event, or at shutdown. The request log (`events.db`) still records every request
 - **Dependency:** `OpenTelemetry.Exporter.Prometheus.AspNetCore` is a prerelease (beta) package of the OpenTelemetry
   project; it only formats the metrics, it receives no input but the scrape request.
 
+## API contract (step 79, part 1)
+
+- **Untrusted document, compiled once:** the OpenAPI document is administrator input, but it may come from anywhere.
+  It is read with OpenAPI.NET with external references off (no file or network access from the configuration check:
+  a reference to another file is refused) and the YAML reader's limits on depth, nodes and alias expansion (no
+  "billion laughs"); at most 5 MB. It is compiled when the configuration is activated, never on the request path; a
+  document that cannot be compiled refuses the configuration, also when its contract is off.
+- **No slow regex on the request path:** every `pattern` runs on .NET's non-backtracking engine (linear time) with a
+  100 ms timeout as a second guard; a pattern it cannot run is not checked and listed as a warning. Schemas that refer
+  to themselves are compiled once; JSON nesting is limited to 64 levels; unique-items checks stop at 1,000 items.
+- **Positive model, not a replacement:** a request the contract accepts still goes through attack detection (a valid
+  string can hold an injection); the contract runs after the rules and rate limits, so an Allow rule still skips it.
+- **What is logged:** the reason names the operation and the location (`Body.items[2].price`, `Query limit`) and what
+  is wrong, never a string from the request (it could be a password or token); numbers only for parameters. The
+  visitor gets a generic text.
+- **Credentials:** the security schemes only require that a credential is present (an API key, a bearer token, Basic);
+  validating tokens is a separate step (#183). Mutual TLS and unknown schemes are not checked and listed as warnings.
+- **Fail-closed:** an exception while checking is handled like any WAF evaluation error: `503`, never forwarded.
+
 ## Alert webhooks (step 76, part 2)
 
 - **What is sent:** a title, a short text and facts made by the gateway (host names, account names, addresses of

@@ -51,6 +51,10 @@ public static class ProxyRouteValidator
 
             ValidateErrorMessageTranslations(label, route, errors);
             ValidateAccess(label, route.Access, errors);
+            if (route.Api is { } api)
+            {
+                errors.AddRange(api.Validate(label));
+            }
 
             if (route.Inspection?.MaxBodyBytes is { } maxBody && maxBody is < 1 or > FASoft.Waf.Core.Configuration.GatewayConfigurationValidator.MaxInspectedBodyBytes)
             {

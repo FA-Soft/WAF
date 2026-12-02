@@ -347,6 +347,35 @@ A route can require a sign-in of chosen **users and teams** (see [Users and team
 
 ![The sign-in of a route](docs/images/admin-route-sign-in.png)
 
+### API contract (OpenAPI)
+
+A route can enforce the contract of the API behind it (step 79): upload its **OpenAPI** description (3.0, 3.1 or 3.2,
+JSON or YAML, at most 5 MB) on the route's **API contract** page (route editor → *API contract*), and every request is
+checked against it before it reaches the API. This is a positive security model: instead of looking for known attacks,
+the gateway only lets through what the API says it accepts. In this order, stopping at the first problem:
+
+1. **The endpoint**: a method and path the contract does not have gets `404` (or `403`, a setting). Paths outside the
+   contract can be let through (`/health`, `/.well-known`); a CORS preflight always passes; `HEAD` may use a `GET` operation.
+2. **Parameters** (path, query, header, cookie): required ones present; type (`integer`, `number`, `boolean`, arrays),
+   enum, length, range, pattern and format (`date-time`, `date`, `uuid`, `email`, `uri`, `ipv4`, `ipv6`, `hostname`,
+   `byte`, `int32`, `int64`). Unknown query parameters: allowed, logged or refused (a setting).
+3. **The body**: a content type the operation accepts (else `415`); JSON and form bodies (up to the inspection limit)
+   against their schema: required properties, types, `additionalProperties: false`, enum and `const`, lengths, ranges,
+   array sizes and unique items, `allOf`/`anyOf`/`oneOf`/`not`, nesting up to 64 levels.
+4. **Credentials** of the operation's security schemes: the API key header, query parameter or cookie, or an
+   `Authorization` header with the right scheme, must be there (the gateway does not validate tokens).
+
+A refused request gets `400` with a short text in the visitor's language; the request log shows the operation and the
+exact reason ("Body: property `isAdmin` is not allowed", "Query `limit`: 5000 is above the maximum 100") and the
+Performance page counts "Refused by the API contract". **Log only** (the mode after an upload) forwards everything and
+logs "would be refused by the API contract"; **Enforce** refuses; **Off** keeps the document without checking.
+Attack detection still inspects what the contract accepts. The contract is part of the configuration (the route's
+`Api` section): versioned, audited, exported and restorable; a document that is not valid OpenAPI 3.x, or refers to
+other files, is refused with the reader's message. It is compiled when the configuration is activated, never per
+request: checking a 2 KB JSON body takes about 0.02 ms. Patterns run on the non-backtracking regex engine; a pattern it
+cannot run (back-references, look-arounds), formats and keywords that are not checked, and object schemas that allow
+extra properties are listed on the page as warnings. Reading the document uses OpenAPI.NET (Microsoft.OpenApi, MIT).
+
 ### Targets
 
 ![Targets page with a machine and its labelled ports](docs/images/admin-targets.png)

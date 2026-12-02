@@ -18,6 +18,8 @@ license. Those licenses apply to those components only.
 | QRCoder | QRCoder | MIT | Raffael Herrmann; Shane Krueger |
 | MailKit and MimeKit (e-mail) | MailKit, MimeKit, MimeKit.Core | MIT | .NET Foundation and Contributors |
 | Bouncy Castle (used by MimeKit) | BouncyCastle.Cryptography | MIT | The Legion of the Bouncy Castle Inc. |
+| OpenAPI.NET (reading the API contracts of routes) | Microsoft.OpenApi, Microsoft.OpenApi.YamlReader | MIT | Microsoft Corporation |
+| SharpYaml (YAML for OpenAPI.NET) | SharpYaml | MIT | Alexandre Mutel |
 | Anthropic SDK for .NET | Anthropic | Apache-2.0 | Anthropic, PBC |
 | OpenTelemetry .NET (metrics, Prometheus and OTLP export; the Prometheus exporter is a prerelease, 1.21.0-beta.1) | OpenTelemetry, OpenTelemetry.Api, OpenTelemetry.Api.ProviderBuilderExtensions, OpenTelemetry.Extensions.Hosting, OpenTelemetry.Exporter.OpenTelemetryProtocol, OpenTelemetry.Exporter.Prometheus.AspNetCore | Apache-2.0 | The OpenTelemetry Authors |
 | SQLitePCLRaw | SQLitePCLRaw.bundle_e_sqlite3, SQLitePCLRaw.config.e_sqlite3, SQLitePCLRaw.core, SQLitePCLRaw.provider.e_sqlite3 | Apache-2.0 | Eric Sink |

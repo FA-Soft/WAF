@@ -179,6 +179,11 @@ internal static class LogFormat
     {
         ArgumentNullException.ThrowIfNull(entry);
 
+        if (entry.Event == "ContractRefused")
+        {
+            return (Text.T("Refused by the API contract"), "badge-danger");
+        }
+
         return entry.Action switch
         {
             "Forwarded" => (Text.T("Forwarded"), "badge-ok"),
@@ -207,6 +212,7 @@ internal static class LogFormat
             "RuleLogged" => (Text.T("Logged"), "badge-muted"),
             "BodyTooLargeLogged" => (Text.T("Body partly inspected"), "badge-warning"),
             "AttackBelowThreshold" => (Text.T("Below the threshold"), "badge-muted"),
+            "ContractDetected" => (Text.T("Would be refused by the API contract"), "badge-warning"),
             _ => null,
         };
     }

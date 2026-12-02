@@ -169,7 +169,8 @@ public static class SyslogMessages
         {
             WafEventKind.FailClosed => (2, 9),
             WafEventKind.AttackBlocked => (4, 7),
-            WafEventKind.RuleBlocked or WafEventKind.BodyTooLarge or WafEventKind.RateLimited or WafEventKind.Banned or WafEventKind.ChallengeFailed => (4, 5),
+            WafEventKind.RuleBlocked or WafEventKind.BodyTooLarge or WafEventKind.RateLimited or WafEventKind.Banned or WafEventKind.ChallengeFailed
+                or WafEventKind.ContractRefused => (4, 5),
             WafEventKind.ChallengePassed => (6, 1),
             null => (6, 1),
             _ => (5, 3), // detected, logged, challenged, below the threshold

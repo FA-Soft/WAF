@@ -14,7 +14,9 @@ namespace FASoft.Waf.Proxy;
 /// <list type="number">
 /// <item>Rules: Block → 403; Challenge → the browser check (step 71); an explicit Allow skips the remaining checks.</item>
 /// <item>Rate limits → 429 with Retry-After, or the browser check.</item>
-/// <item>Attack detection (path, query, headers, optionally the body) → 403.</item>
+/// <item>The route's API contract (step 79) → 400, 415, or 404/403 for an unknown endpoint.</item>
+/// <item>Attack detection (path, query, headers, optionally the body) → 403. A request the contract accepts is still
+/// inspected: a valid string can hold an injection.</item>
 /// </list>
 /// Fails closed: without an active engine, or when evaluation throws, the request gets 503 and is never
 /// forwarded. In detection-only mode blocks are reported but not enforced.
@@ -30,6 +32,15 @@ public sealed partial class WafMiddleware(
 
     /// <summary>Body of 413 responses, when a route refuses bodies larger than its inspection limit.</summary>
     public const string BodyTooLargeMessage = "Request too large. The web application firewall cannot inspect a body of this size.";
+
+    /// <summary>Body of 400 responses to a request that breaks the route's API contract (step 79).</summary>
+    public const string ContractMessage = "Bad request. The request does not match what this API accepts.";
+
+    /// <summary>Body of 415 responses: the API does not accept the request's content type.</summary>
+    public const string UnsupportedMediaTypeMessage = "Unsupported media type. This API does not accept this type of content.";
+
+    /// <summary>Body of 404 responses to an endpoint the API contract does not have.</summary>
+    public const string NotFoundMessage = "Not found.";
 
     /// <summary>The message of the JSON answer to a client that must pass the browser check but is not a browser.</summary>
     public const string BrowserCheckMessage = "A browser check is needed. Open this address in a web browser.";
@@ -140,17 +151,44 @@ public sealed partial class WafMiddleware(
             Publish(request, WafEventKind.RateLimitDetected, rate.RuleName!, StatusCodes.Status200OK);
         }
 
-        // 3. Attack detection (nothing to do when every category is off or excluded for this request).
-        if (!engine.Detector.InspectsAnything(request))
+        // The body, by the route's settings (or the global ones): read once, for the API contract and attack detection.
+        var policy = engine.BodyPolicyFor(request.RouteName);
+        var contract = engine.ContractFor(request.RouteName);
+        var inspects = engine.Detector.InspectsAnything(request);
+        var body = (policy.InspectBody && inspects || contract is not null) && MayHaveBody(context.Request)
+            ? await RequestBodyReader.ReadAsync(context.Request, policy.MaxBodyBytes, context.RequestAborted).ConfigureAwait(false)
+            : null;
+
+        // 3. The route's API contract (step 79): what the API accepts, before looking for attacks in it.
+        if (contract is not null && contract.Check(request, body) is { } violation)
+        {
+            if (violation.Refuse && contract.Mode == FASoft.Waf.Core.Routing.ApiContractMode.Enforce && !engine.DetectionOnly)
+            {
+                Publish(request, WafEventKind.ContractRefused, violation.Operation, violation.StatusCode, violation.Reason);
+                context.Response.StatusCode = violation.StatusCode;
+                await VisitorTexts.WritePlainAsync(context, violation.StatusCode switch
+                {
+                    StatusCodes.Status415UnsupportedMediaType => UnsupportedMediaTypeMessage,
+                    StatusCodes.Status404NotFound => NotFoundMessage,
+                    StatusCodes.Status403Forbidden => ForbiddenMessage,
+                    _ => ContractMessage,
+                }).ConfigureAwait(false);
+                return false;
+            }
+
+            Publish(request, WafEventKind.ContractDetected, violation.Operation, StatusCodes.Status200OK, violation.Reason);
+        }
+
+        // 4. Attack detection (nothing to do when every category is off or excluded for this request).
+        if (!inspects)
         {
             return true;
         }
 
-        // The body, by the route's settings (or the global ones).
-        var policy = engine.BodyPolicyFor(request.RouteName);
-        var body = policy.InspectBody && MayHaveBody(context.Request)
-            ? await RequestBodyReader.ReadAsync(context.Request, policy.MaxBodyBytes, context.RequestAborted).ConfigureAwait(false)
-            : null;
+        if (!policy.InspectBody)
+        {
+            body = null; // read for the contract only: the route does not inspect bodies
+        }
 
         if (body is not null && policy.WhenBodyTooLarge != BodyTooLargeAction.InspectFirstPart && AttackDetector.IsTooLarge(body, policy.MaxBodyBytes))
         {

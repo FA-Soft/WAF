@@ -658,6 +658,63 @@
             },
             "additionalProperties": false
           },
+          "Api": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "Document": {
+                "type": "string"
+              },
+              "FileName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "UploadedAtUtc": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "Mode": {
+                "enum": [
+                  "Off",
+                  "LogOnly",
+                  "Enforce"
+                ]
+              },
+              "BasePath": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "UnknownEndpoint": {
+                "enum": [
+                  "NotFound",
+                  "Forbidden"
+                ]
+              },
+              "UnknownQuery": {
+                "enum": [
+                  "Allow",
+                  "Log",
+                  "Refuse"
+                ]
+              },
+              "AllowedPaths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
           "ErrorMessage": {
             "type": [
               "string",

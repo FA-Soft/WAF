@@ -2471,4 +2471,55 @@
   <data name="The certificate of {0} is not trusted: {1}" xml:space="preserve"><value>Le certificat de {0} n'est pas approuvé : {1}</value></data>
   <data name="{0} refused the connection: nothing answers on that address and port." xml:space="preserve"><value>{0} a refusé la connexion : rien ne répond à cette adresse et ce port.</value></data>
   <data name="The webhook at {0} could not be reached: {1}" xml:space="preserve"><value>Le webhook chez {0} est injoignable : {1}</value></data>
+  <data name="(from the document)" xml:space="preserve"><value>(du document)</value></data>
+  <data name="(set here)" xml:space="preserve"><value>(défini ici)</value></data>
+  <data name="403 Forbidden" xml:space="preserve"><value>403 Interdit</value></data>
+  <data name="404 Not found" xml:space="preserve"><value>404 Introuvable</value></data>
+  <data name="A new contract starts in Log only: nothing is refused until you switch it to Enforce." xml:space="preserve"><value>Un nouveau contrat commence en Journaliser seulement : rien n'est refusé tant que vous ne passez pas à Appliquer.</value></data>
+  <data name="A query parameter that is not in the contract" xml:space="preserve"><value>Un paramètre de requête absent du contrat</value></data>
+  <data name="API contract" xml:space="preserve"><value>Contrat d'API</value></data>
+  <data name="API contract of route '{0}'" xml:space="preserve"><value>Contrat d'API de la route '{0}'</value></data>
+  <data name="API contract of route {0}" xml:space="preserve"><value>Contrat d'API de la route {0}</value></data>
+  <data name="Add an API contract" xml:space="preserve"><value>Ajouter un contrat d'API</value></data>
+  <data name="Add an API contract (OpenAPI)" xml:space="preserve"><value>Ajouter un contrat d'API (OpenAPI)</value></data>
+  <data name="Allow" xml:space="preserve"><value>Autoriser</value></data>
+  <data name="Allow and log" xml:space="preserve"><value>Autoriser et journaliser</value></data>
+  <data name="An endpoint that is not in the contract" xml:space="preserve"><value>Un point de terminaison absent du contrat</value></data>
+  <data name="At most 5 MB, with everything it refers to in the one file (bundle it first if it refers to other files). Download it from the API's documentation page: the admin UI does not fetch other sites." xml:space="preserve"><value>5 Mo au plus, avec tout ce à quoi il fait référence dans le seul fichier (regroupez-le d'abord s'il fait référence à d'autres fichiers). Téléchargez-le depuis la page de documentation de l'API : l'interface d'administration ne récupère pas d'autres sites.</value></data>
+  <data name="Base path" xml:space="preserve"><value>Chemin de base</value></data>
+  <data name="Check and save" xml:space="preserve"><value>Vérifier et enregistrer</value></data>
+  <data name="Choose an OpenAPI document or paste one." xml:space="preserve"><value>Choisissez un document OpenAPI ou collez-en un.</value></data>
+  <data name="Document" xml:space="preserve"><value>Document</value></data>
+  <data name="Enforce: refuse requests that break the contract" xml:space="preserve"><value>Appliquer : refuser les requêtes qui enfreignent le contrat</value></data>
+  <data name="Log only: forward everything, log what would be refused" xml:space="preserve"><value>Journaliser seulement : tout transmettre, journaliser ce qui serait refusé</value></data>
+  <data name="Manage the API contract" xml:space="preserve"><value>Gérer le contrat d'API</value></data>
+  <data name="Mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="None: the requests are judged by the rules, rate limits and attack detection only." xml:space="preserve"><value>Aucun : les requêtes sont jugées uniquement par les règles, les limites de débit et la détection d'attaques.</value></data>
+  <data name="Not (fully) checked" xml:space="preserve"><value>Non (entièrement) vérifié</value></data>
+  <data name="Off: not checked" xml:space="preserve"><value>Désactivé : non vérifié</value></data>
+  <data name="One path per line, e.g. /health or /.well-known: these paths and everything below them are let through without checking the contract." xml:space="preserve"><value>Un chemin par ligne, p. ex. /health ou /.well-known : ces chemins et tout ce qui se trouve en dessous passent sans vérification du contrat.</value></data>
+  <data name="OpenAPI document (JSON or YAML)" xml:space="preserve"><value>Document OpenAPI (JSON ou YAML)</value></data>
+  <data name="Operations ({0})" xml:space="preserve"><value>Opérations ({0})</value></data>
+  <data name="Or paste it" xml:space="preserve"><value>Ou collez-le</value></data>
+  <data name="Paths outside the contract" xml:space="preserve"><value>Chemins hors du contrat</value></data>
+  <data name="Refuse" xml:space="preserve"><value>Refuser</value></data>
+  <data name="Refused by the API contract" xml:space="preserve"><value>Refusé par le contrat d'API</value></data>
+  <data name="Refused requests show &quot;Refused by the API contract&quot; and the reason; in Log only, &quot;Would be refused by the API contract&quot;." xml:space="preserve"><value>Les requêtes refusées affichent « Refusé par le contrat d'API » et la raison ; en Journaliser seulement, « Serait refusé par le contrat d'API ».</value></data>
+  <data name="Remove the API contract" xml:space="preserve"><value>Supprimer le contrat d'API</value></data>
+  <data name="Requests of this route in the request log" xml:space="preserve"><value>Requêtes de cette route dans le journal des requêtes</value></data>
+  <data name="Servers in the document" xml:space="preserve"><value>Serveurs dans le document</value></data>
+  <data name="Start in Log only: every request is forwarded, and the request log shows what would be refused and why. Switch to Enforce once the log shows that the description is complete." xml:space="preserve"><value>Commencez en Journaliser seulement : chaque requête est transmise, et le journal des requêtes montre ce qui serait refusé et pourquoi. Passez à Appliquer quand le journal montre que la description est complète.</value></data>
+  <data name="The API contract is removed." xml:space="preserve"><value>Le contrat d'API est supprimé.</value></data>
+  <data name="The API contract is saved." xml:space="preserve"><value>Le contrat d'API est enregistré.</value></data>
+  <data name="The API contract was not saved." xml:space="preserve"><value>Le contrat d'API n'a pas été enregistré.</value></data>
+  <data name="The OpenAPI document is larger than 5 MB." xml:space="preserve"><value>Le document OpenAPI dépasse 5 Mo.</value></data>
+  <data name="The contract" xml:space="preserve"><value>Le contrat</value></data>
+  <data name="The path the document's paths are under on this route. Empty: the path of the document's first server URL." xml:space="preserve"><value>Le chemin sous lequel se trouvent les chemins du document sur cette route. Vide : le chemin de la première URL de serveur du document.</value></data>
+  <data name="The settings above are kept." xml:space="preserve"><value>Les paramètres ci-dessus sont conservés.</value></data>
+  <data name="The settings of the API contract are saved." xml:space="preserve"><value>Les paramètres du contrat d'API sont enregistrés.</value></data>
+  <data name="This route has no API contract: its requests are judged by the rules, rate limits and attack detection only." xml:space="preserve"><value>Cette route n'a pas de contrat d'API : ses requêtes sont jugées uniquement par les règles, les limites de débit et la détection d'attaques.</value></data>
+  <data name="Upload a new version" xml:space="preserve"><value>Téléverser une nouvelle version</value></data>
+  <data name="Upload the OpenAPI description (3.0 or 3.1) of the API behind this route, and the gateway checks every request against it before it reaches the API: an endpoint that does not exist, a parameter of the wrong type, a missing or extra field is refused, whatever it contains. This catches attacks no signature knows, such as mass assignment and probing for hidden endpoints." xml:space="preserve"><value>Téléversez la description OpenAPI (3.0 ou 3.1) de l'API derrière cette route, et la passerelle vérifie chaque requête avant qu'elle n'atteigne l'API : un point de terminaison qui n'existe pas, un paramètre du mauvais type, un champ manquant ou en trop est refusé, quel que soit son contenu. Cela arrête des attaques qu'aucune signature ne connaît, comme l'affectation de masse et la recherche de points de terminaison cachés.</value></data>
+  <data name="Would be refused by the API contract" xml:space="preserve"><value>Serait refusé par le contrat d'API</value></data>
+  <data name="pasted text" xml:space="preserve"><value>texte collé</value></data>
 </root>
