@@ -2340,4 +2340,82 @@
   <data name="Export every 5 to 3600 seconds." xml:space="preserve"><value>Exporteer elke 5 tot 3600 seconden.</value></data>
   <data name="Write the OTLP headers as name=value, separated by commas." xml:space="preserve"><value>Schrijf de OTLP-headers als naam=waarde, gescheiden door komma's.</value></data>
   <data name="Port {0} could not be opened: {1}" xml:space="preserve"><value>Poort {0} kon niet geopend worden: {1}</value></data>
+  <data name="Event export" xml:space="preserve"><value>Gebeurtenissen exporteren</value></data>
+  <data name="Sends the gateway's events to a syslog server or SIEM (Graylog, Wazuh, Microsoft Sentinel, rsyslog, …), as JSON or CEF, over UDP, TCP or TLS. A security team can then collect and search them centrally." xml:space="preserve"><value>Stuurt de gebeurtenissen van de gateway naar een syslogserver of SIEM (Graylog, Wazuh, Microsoft Sentinel, rsyslog, …), als JSON of CEF, over UDP, TCP of TLS. Een securityteam kan ze dan centraal verzamelen en doorzoeken.</value></data>
+  <data name="Messages hold the time, the event, the decision and status, the client address and country, the method, host and path (never the query string), the route, rule or signature, the attack category and score, and the configuration version. Never cookies, header values, bodies or snippets." xml:space="preserve"><value>Berichten bevatten de tijd, de gebeurtenis, de beslissing en status, het adres en land van de client, de methode, host en het pad (nooit de querystring), de route, regel of signatuur, de categorie en score van de aanval, en de configuratieversie. Nooit cookies, waarden van headers, bodies of fragmenten.</value></data>
+  <data name="Sending never slows down requests: events wait in a queue per destination. When a server is too slow or unreachable, the queue fills up and new events are dropped and counted." xml:space="preserve"><value>Versturen vertraagt nooit verzoeken: gebeurtenissen wachten in een wachtrij per bestemming. Is een server te traag of onbereikbaar, dan loopt de wachtrij vol en worden nieuwe gebeurtenissen weggegooid en geteld.</value></data>
+  <data name="Add a destination" xml:space="preserve"><value>Een bestemming toevoegen</value></data>
+  <data name="At most {0} destinations." xml:space="preserve"><value>Hoogstens {0} bestemmingen.</value></data>
+  <data name="No destinations yet. Events are in the request log and the audit log of this gateway only." xml:space="preserve"><value>Nog geen bestemmingen. Gebeurtenissen staan alleen in het verzoekenlogboek en het auditlogboek van deze gateway.</value></data>
+  <data name="Sends" xml:space="preserve"><value>Stuurt</value></data>
+  <data name="Sending switched off" xml:space="preserve"><value>Versturen uitgeschakeld</value></data>
+  <data name="Not sending" xml:space="preserve"><value>Verstuurt niet</value></data>
+  <data name="Sending" xml:space="preserve"><value>Verstuurt</value></data>
+  <data name="Waiting for events" xml:space="preserve"><value>Wacht op gebeurtenissen</value></data>
+  <data name="{0} sent" xml:space="preserve"><value>{0} verstuurd</value></data>
+  <data name="{0} waiting" xml:space="preserve"><value>{0} wachtend</value></data>
+  <data name="last {0}" xml:space="preserve"><value>laatst {0}</value></data>
+  <data name="Send a test event" xml:space="preserve"><value>Een testgebeurtenis versturen</value></data>
+  <data name="The counts start when the settings were last changed or the gateway started." xml:space="preserve"><value>De tellingen beginnen bij de laatste wijziging van de instellingen of de start van de gateway.</value></data>
+  <data name="Security events" xml:space="preserve"><value>Beveiligingsgebeurtenissen</value></data>
+  <data name="All requests and security events" xml:space="preserve"><value>Alle verzoeken en beveiligingsgebeurtenissen</value></data>
+  <data name="Blocked and detected requests and security events" xml:space="preserve"><value>Geblokkeerde en gedetecteerde verzoeken en beveiligingsgebeurtenissen</value></data>
+  <data name="Delete destination {0}" xml:space="preserve"><value>Bestemming {0} verwijderen</value></data>
+  <data name="This destination no longer exists." xml:space="preserve"><value>Deze bestemming bestaat niet meer.</value></data>
+  <data name="Delete destination '{0}'?" xml:space="preserve"><value>Bestemming '{0}' verwijderen?</value></data>
+  <data name="The gateway stops sending events to {0}. Events that are still waiting are not sent." xml:space="preserve"><value>De gateway stopt met gebeurtenissen naar {0} te sturen. Gebeurtenissen die nog wachten, worden niet verstuurd.</value></data>
+  <data name="The destination is deleted." xml:space="preserve"><value>De bestemming is verwijderd.</value></data>
+  <data name="Destination {0}" xml:space="preserve"><value>Bestemming {0}</value></data>
+  <data name="The destination was not saved." xml:space="preserve"><value>De bestemming is niet opgeslagen.</value></data>
+  <data name="Send events to this destination" xml:space="preserve"><value>Gebeurtenissen naar deze bestemming sturen</value></data>
+  <data name="Syslog server" xml:space="preserve"><value>Syslogserver</value></data>
+  <data name="Host name or address" xml:space="preserve"><value>Hostnaam of adres</value></data>
+  <data name="Usually 514 for UDP and TCP, 6514 for TLS." xml:space="preserve"><value>Meestal 514 voor UDP en TCP, 6514 voor TLS.</value></data>
+  <data name="Transport" xml:space="preserve"><value>Transport</value></data>
+  <data name="TLS (encrypted, recommended)" xml:space="preserve"><value>TLS (versleuteld, aanbevolen)</value></data>
+  <data name="Framing (TCP and TLS)" xml:space="preserve"><value>Afbakening (TCP en TLS)</value></data>
+  <data name="Octet counting (RFC 6587)" xml:space="preserve"><value>Octet counting (RFC 6587)</value></data>
+  <data name="One message per line" xml:space="preserve"><value>Eén bericht per regel</value></data>
+  <data name="UDP and TCP send the events unencrypted and UDP does not confirm delivery: use them on a private network only." xml:space="preserve"><value>UDP en TCP sturen de gebeurtenissen onversleuteld en UDP bevestigt de aflevering niet: gebruik ze alleen op een privénetwerk.</value></data>
+  <data name="Octet counting suits rsyslog, syslog-ng and Graylog; choose one message per line for a server that expects that, such as Wazuh." xml:space="preserve"><value>Octet counting past bij rsyslog, syslog-ng en Graylog; kies één bericht per regel voor een server die dat verwacht, zoals Wazuh.</value></data>
+  <data name="Messages" xml:space="preserve"><value>Berichten</value></data>
+  <data name="CEF (ArcSight, QRadar, Microsoft Sentinel)" xml:space="preserve"><value>CEF (ArcSight, QRadar, Microsoft Sentinel)</value></data>
+  <data name="Send" xml:space="preserve"><value>Versturen</value></data>
+  <data name="Security events: the WAF unavailable (fail-closed) and back, sign-ins and lockouts, configuration and account changes (the audit log). Blocked and detected: also every request that a rule, attack detection, rate limit, ban or browser check acted on. All requests: every request; a busy gateway sends a lot." xml:space="preserve"><value>Beveiligingsgebeurtenissen: de WAF onbeschikbaar (fail-closed) en terug, aanmeldingen en blokkeringen van accounts, wijzigingen aan de configuratie en accounts (het auditlogboek). Geblokkeerd en gedetecteerd: ook elk verzoek waarop een regel, aanvalsdetectie, snelheidslimiet, ban of browsercontrole ingreep. Alle verzoeken: elk verzoek; een drukke gateway stuurt veel.</value></data>
+  <data name="TLS" xml:space="preserve"><value>TLS</value></data>
+  <data name="CA certificate of the server" xml:space="preserve"><value>CA-certificaat van de server</value></data>
+  <data name="The server's certificate must be valid for the host name above, and signed by a CA this machine trusts. For a private CA or a self-signed server certificate, paste that certificate here (PEM)." xml:space="preserve"><value>Het certificaat van de server moet geldig zijn voor de hostnaam hierboven, en ondertekend door een CA die deze machine vertrouwt. Plak voor een eigen CA of een zelfondertekend servercertificaat dat certificaat hier (PEM).</value></data>
+  <data name="Client certificate (PFX file)" xml:space="preserve"><value>Clientcertificaat (PFX-bestand)</value></data>
+  <data name="For a server that asks the gateway to prove who it is. Stored encrypted; leave empty to keep the stored one." xml:space="preserve"><value>Voor een server die de gateway vraagt te bewijzen wie hij is. Versleuteld bewaard; laat leeg om het bewaarde te houden.</value></data>
+  <data name="Stored: thumbprint {0}, valid until {1}." xml:space="preserve"><value>Bewaard: vingerafdruk {0}, geldig tot {1}.</value></data>
+  <data name="Password of the PFX file" xml:space="preserve"><value>Wachtwoord van het PFX-bestand</value></data>
+  <data name="Remove the stored client certificate" xml:space="preserve"><value>Het bewaarde clientcertificaat verwijderen</value></data>
+  <data name="The destination is saved and sends at once. Send a test event to check it." xml:space="preserve"><value>De bestemming is opgeslagen en verstuurt meteen. Verstuur een testgebeurtenis om ze te controleren.</value></data>
+  <data name="Give the destination a name of at most 100 characters." xml:space="preserve"><value>Geef de bestemming een naam van hoogstens 100 tekens.</value></data>
+  <data name="There is a destination named '{0}' already." xml:space="preserve"><value>Er is al een bestemming met de naam '{0}'.</value></data>
+  <data name="Enter the host name or address of the syslog server, without http:// or a port." xml:space="preserve"><value>Vul de hostnaam of het adres van de syslogserver in, zonder http:// of poort.</value></data>
+  <data name="Use a port from 1 to 65535." xml:space="preserve"><value>Gebruik een poort van 1 tot 65535.</value></data>
+  <data name="Choose UDP, TCP or TLS." xml:space="preserve"><value>Kies UDP, TCP of TLS.</value></data>
+  <data name="Choose octet counting or one message per line." xml:space="preserve"><value>Kies octet counting of één bericht per regel.</value></data>
+  <data name="Choose JSON or CEF." xml:space="preserve"><value>Kies JSON of CEF.</value></data>
+  <data name="Choose what to send." xml:space="preserve"><value>Kies wat er verstuurd wordt.</value></data>
+  <data name="The CA certificate is too long (at most 16 KB)." xml:space="preserve"><value>Het CA-certificaat is te lang (hoogstens 16 KB).</value></data>
+  <data name="The CA certificate could not be read: paste it in PEM form, from -----BEGIN CERTIFICATE----- to -----END CERTIFICATE-----." xml:space="preserve"><value>Het CA-certificaat kon niet gelezen worden: plak het in PEM-vorm, van -----BEGIN CERTIFICATE----- tot -----END CERTIFICATE-----.</value></data>
+  <data name="The file has no private key: export the client certificate with its private key." xml:space="preserve"><value>Het bestand heeft geen privésleutel: exporteer het clientcertificaat met zijn privésleutel.</value></data>
+  <data name="Sent to {0} port {1} over UDP. UDP does not confirm delivery: check that the test event arrived." xml:space="preserve"><value>Verstuurd naar {0} poort {1} over UDP. UDP bevestigt de aflevering niet: controleer of de testgebeurtenis aankwam.</value></data>
+  <data name="Sent to {0} port {1} over TLS; the server's certificate was accepted. Check that the test event arrived." xml:space="preserve"><value>Verstuurd naar {0} poort {1} over TLS; het certificaat van de server is aanvaard. Controleer of de testgebeurtenis aankwam.</value></data>
+  <data name="Sent to {0} port {1} over TCP. Check that the test event arrived." xml:space="preserve"><value>Verstuurd naar {0} poort {1} over TCP. Controleer of de testgebeurtenis aankwam.</value></data>
+  <data name="The server's certificate was refused: {0}." xml:space="preserve"><value>Het certificaat van de server is geweigerd: {0}.</value></data>
+  <data name="The TLS connection failed: {0}" xml:space="preserve"><value>De TLS-verbinding is mislukt: {0}</value></data>
+  <data name="The name {0} was not found (DNS)." xml:space="preserve"><value>De naam {0} is niet gevonden (DNS).</value></data>
+  <data name="{0} refused the connection on port {1}: no syslog server listens there." xml:space="preserve"><value>{0} weigerde de verbinding op poort {1}: daar luistert geen syslogserver.</value></data>
+  <data name="{0} port {1} did not answer in time." xml:space="preserve"><value>{0} poort {1} antwoordde niet op tijd.</value></data>
+  <data name="The connection to {0} was closed: {1}" xml:space="preserve"><value>De verbinding met {0} is gesloten: {1}</value></data>
+  <data name="{0} port {1} could not be reached: {2}" xml:space="preserve"><value>{0} poort {1} was niet bereikbaar: {2}</value></data>
+  <data name="Sending failed: {0}" xml:space="preserve"><value>Versturen mislukt: {0}</value></data>
+  <data name="the server sent no certificate" xml:space="preserve"><value>de server stuurde geen certificaat</value></data>
+  <data name="it is not made out to this host name" xml:space="preserve"><value>het is niet op deze hostnaam uitgegeven</value></data>
+  <data name="it is not signed by a CA this machine trusts ({0}); add the CA of your syslog server" xml:space="preserve"><value>het is niet ondertekend door een CA die deze machine vertrouwt ({0}); voeg de CA van uw syslogserver toe</value></data>
+  <data name="it is not signed by the CA entered for this destination ({0})" xml:space="preserve"><value>het is niet ondertekend door de CA die voor deze bestemming is ingevuld ({0})</value></data>
+  <data name="Format" xml:space="preserve"><value>Formaat</value></data>
 </root>

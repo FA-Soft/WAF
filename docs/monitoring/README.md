@@ -6,7 +6,7 @@ a ready Grafana dashboard and Prometheus alert rules.
 | File | What it is |
 |---|---|
 | [`waf-dashboard.json`](waf-dashboard.json) | Grafana dashboard: state, traffic by outcome and route, blocks by kind and reason, backend response times, certificates, backend health, queues and drops |
-| [`waf-alerts.yml`](waf-alerts.yml) | Prometheus alert rules: fail-closed for a minute, gateway not scraped, certificate under 14 days, ACME renewals failing, request log or traffic counts dropping, unhealthy backend, pair out of sync |
+| [`waf-alerts.yml`](waf-alerts.yml) | Prometheus alert rules: fail-closed for a minute, gateway not scraped, certificate under 14 days, ACME renewals failing, request log or traffic counts dropping, unhealthy backend, pair out of sync, event export dropping |
 
 ## Where the metrics are
 
@@ -55,6 +55,7 @@ All from the meter `FASoft.Waf`, with the Prometheus names the exporter gives th
 | `waf_rate_limiter_tracked_clients` | gauge | | Rate-limit counters in memory |
 | `waf_request_log_queue`, `waf_request_log_dropped_total` | gauge, counter | | Request log entries waiting, and dropped |
 | `waf_traffic_counts_dropped_total` | counter | | Requests not counted (`MaxPendingCounts`) |
+| `waf_event_export_sent_total`, `waf_event_export_dropped_total` | counter | | Events sent to syslog servers and SIEMs, and dropped because a queue was full (step 76) |
 | `waf_route_sessions`, `waf_bans` | gauge | | Open sign-ins of protected routes, banned addresses |
 | `waf_connections_open`, `waf_connections_refused_total` | gauge, counter | | Public connections, and those refused by the limits or a ban |
 | `waf_ha_in_sync` | gauge | `role` | High availability: 1 in sync, 0 not (only while paired) |

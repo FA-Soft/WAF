@@ -252,6 +252,30 @@ event, or at shutdown. The request log (`events.db`) still records every request
 - **Dependency:** `OpenTelemetry.Exporter.Prometheus.AspNetCore` is a prerelease (beta) package of the OpenTelemetry
   project; it only formats the metrics, it receives no input but the scrape request.
 
+## Event export (step 76, part 1)
+
+- **What leaves the gateway:** only the fields listed in the admin guide. The query string, cookies and other header
+  values, bodies, the detail of an event (it can hold the matching snippet), the findings and the details of an audit
+  entry are never sent (`SyslogMessagesTests`, `EventExportTests` send secrets in each of these places and look for them
+  in every message). Client addresses, paths, host names and user names are sent: that is the purpose of a SIEM; the
+  destination is chosen by an administrator.
+- **Transport:** TLS checks the server's certificate (host name and chain) against the system's CAs or one CA entered
+  for the destination (custom root trust: only that CA, not the system's), without a way to switch the check off.
+  Revocation is not checked (syslog servers are often offline from CRLs). UDP and TCP are plain text; the page says so.
+- **Secrets:** the client certificate (PKCS#12 with its key) is encrypted with the Data Protection keys, never shown again
+  (only its thumbprint), not part of configuration exports, and copied to a high-availability standby re-encrypted with
+  its keys. The PFX password is not stored.
+- **Injection into the SIEM:** attacker-controlled values (path, host, method, rule names from the configuration) are
+  escaped for their format: JSON by `Utf8JsonWriter`; CEF header fields (backslash, pipe) and extension values
+  (backslash, equals sign, line breaks); the syslog header fields are reduced to printable ASCII without spaces. No
+  message contains a line break, so neither framing (octet counting or one per line) can be broken out of.
+- **Never on the request path:** `Offer` checks the filter and writes a struct to a bounded channel per destination
+  (`TryWrite`, no waiting); formatting and sending run in the background. A flood of blocked requests, or an unreachable
+  or slow server, fills the queue and drops events (counted, a metric and an alert) instead of slowing requests or
+  growing memory (lesson of SR-2). Connect and write have time limits; reconnects back off up to a minute.
+- **Audit log:** read every two seconds after the newest entry at the time the first destination became active, so
+  history is not sent and `wafctl` changes (another process) are included; copies of a primary's entries are skipped.
+
 ## Replication channel (step 74, parts 1 to 3)
 
 - **Authentication:** each gateway makes its own self-signed certificate (ECDSA P-256), kept in `ha.json` encrypted

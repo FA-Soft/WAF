@@ -15,7 +15,7 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202111211_AddMonitoringSettings";
+    public override string LastMigrationId => "20261202141658_AddEventExport";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -264,6 +264,78 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CreatedAtUtc");
 
                 b.ToTable("ConfigurationVersions");
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.EventExportDestination", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime?>("ClientCertificateNotAfterUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ClientCertificateThumbprint")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("Enabled")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Filter")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Format")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Framing")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Host")
+                    .IsRequired()
+                    .HasMaxLength(253)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("Port")
+                    .HasColumnType("INTEGER");
+
+                b.Property<byte[]>("ProtectedClientCertificate")
+                    .IsRequired()
+                    .HasColumnType("BLOB");
+
+                b.Property<string>("Transport")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("TrustedCaPem")
+                    .IsRequired()
+                    .HasMaxLength(16384)
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("UpdatedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("UpdatedBy")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("EventExportDestinations");
             });
 
         modelBuilder.Entity("FASoft.Waf.Data.InstalledSignaturePack", b =>

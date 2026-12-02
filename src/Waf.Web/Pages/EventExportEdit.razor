@@ -1,0 +1,188 @@
+@page "/event-export/new"
+@page "/event-export/{Id:int}"
+@inject IEventExportAdmin Export
+@inject NavigationManager Navigation
+
+<PageTitle>@(Id == 0 ? T("Add a destination") : T("Destination {0}", _destination?.Name ?? string.Empty)) · @ProductInfo.Name</PageTitle>
+
+<p><a href="event-export">← @T("Event export")</a></p>
+<h1>@(Id == 0 ? T("Add a destination") : T("Destination {0}", _destination?.Name ?? string.Empty))</h1>
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>@T("The destination was not saved.")</strong>
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (_destination is null)
+{
+    <div class="alert alert-danger" role="alert">@T("This destination no longer exists.") <a href="event-export">@T("Event export")</a></div>
+}
+else
+{
+    var d = _destination;
+    <form method="post" @formname="event-export" @onsubmit="SaveAsync" enctype="multipart/form-data" data-enhance class="form">
+        <AntiforgeryToken />
+        <div class="field">
+            <label for="name">@T("Name")</label>
+            <input id="name" name="name" value="@d.Name" maxlength="100" required placeholder="Graylog" />
+        </div>
+        <div class="field checkbox-field">
+            <input type="checkbox" id="enabled" name="enabled" value="true" checked="@d.Enabled" />
+            <label for="enabled">@T("Send events to this destination")</label>
+        </div>
+
+        <fieldset>
+            <legend>@T("Syslog server")</legend>
+            <div class="field-row">
+                <div class="field">
+                    <label for="host">@T("Host name or address")</label>
+                    <input id="host" name="host" value="@d.Host" maxlength="253" required autocomplete="off" placeholder="siem.example.com" />
+                </div>
+                <div class="field">
+                    <label for="port">@T("Port")</label>
+                    <input type="number" id="port" name="port" value="@d.Port" min="1" max="65535" required aria-describedby="port-help" />
+                </div>
+            </div>
+            <p class="field-help" id="port-help">@T("Usually 514 for UDP and TCP, 6514 for TLS.")</p>
+            <div class="field-row">
+                <div class="field">
+                    <label for="transport">@T("Transport")</label>
+                    <select id="transport" name="transport" aria-describedby="transport-help">
+                        <option value="tls" selected="@(d.Transport == "tls")">@T("TLS (encrypted, recommended)")</option>
+                        <option value="tcp" selected="@(d.Transport == "tcp")">TCP</option>
+                        <option value="udp" selected="@(d.Transport == "udp")">UDP</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="framing">@T("Framing (TCP and TLS)")</label>
+                    <select id="framing" name="framing" aria-describedby="framing-help">
+                        <option value="octet" selected="@(d.Framing == "octet")">@T("Octet counting (RFC 6587)")</option>
+                        <option value="newline" selected="@(d.Framing == "newline")">@T("One message per line")</option>
+                    </select>
+                </div>
+            </div>
+            <p class="field-help" id="transport-help">@T("UDP and TCP send the events unencrypted and UDP does not confirm delivery: use them on a private network only.")</p>
+            <p class="field-help" id="framing-help">@T("Octet counting suits rsyslog, syslog-ng and Graylog; choose one message per line for a server that expects that, such as Wazuh.")</p>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("Messages")</legend>
+            <div class="field-row">
+                <div class="field">
+                    <label for="format">@T("Format")</label>
+                    <select id="format" name="format">
+                        <option value="json" selected="@(d.Format == "json")">JSON</option>
+                        <option value="cef" selected="@(d.Format == "cef")">@T("CEF (ArcSight, QRadar, Microsoft Sentinel)")</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="filter">@T("Send")</label>
+                    <select id="filter" name="filter" aria-describedby="filter-help">
+                        <option value="security" selected="@(d.Filter == "security")">@EventExport.FilterLabel("security")</option>
+                        <option value="blocked" selected="@(d.Filter == "blocked")">@EventExport.FilterLabel("blocked")</option>
+                        <option value="all" selected="@(d.Filter == "all")">@EventExport.FilterLabel("all")</option>
+                    </select>
+                </div>
+            </div>
+            <p class="field-help" id="filter-help">@T("Security events: the WAF unavailable (fail-closed) and back, sign-ins and lockouts, configuration and account changes (the audit log). Blocked and detected: also every request that a rule, attack detection, rate limit, ban or browser check acted on. All requests: every request; a busy gateway sends a lot.")</p>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("TLS")</legend>
+            <div class="field">
+                <label for="ca">@T("CA certificate of the server") <span class="optional">@T("(optional)")</span></label>
+                <textarea id="ca" name="ca" rows="4" class="code-block" spellcheck="false" aria-describedby="ca-help" placeholder="-----BEGIN CERTIFICATE-----">@d.TrustedCaPem</textarea>
+                <p class="field-help" id="ca-help">@T("The server's certificate must be valid for the host name above, and signed by a CA this machine trusts. For a private CA or a self-signed server certificate, paste that certificate here (PEM).")</p>
+            </div>
+            <div class="field">
+                <label for="pfx">@T("Client certificate (PFX file)") <span class="optional">@T("(optional)")</span></label>
+                <input type="file" id="pfx" name="pfx" accept=".pfx,.p12" aria-describedby="pfx-help" />
+                <p class="field-help" id="pfx-help">
+                    @T("For a server that asks the gateway to prove who it is. Stored encrypted; leave empty to keep the stored one.")
+                    @if (d.ClientCertificateThumbprint.Length > 0)
+                    {
+                        @(" ")@T("Stored: thumbprint {0}, valid until {1}.", d.ClientCertificateThumbprint, d.ClientCertificateNotAfterUtc?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "?")
+                    }
+                </p>
+            </div>
+            <div class="field">
+                <label for="pfx-password">@T("Password of the PFX file") <span class="optional">@T("(optional)")</span></label>
+                <input type="password" id="pfx-password" name="pfxPassword" autocomplete="off" />
+            </div>
+            @if (d.ClientCertificateThumbprint.Length > 0)
+            {
+                <label class="inline"><input type="checkbox" name="removeCertificate" value="true" /> @T("Remove the stored client certificate")</label>
+            }
+        </fieldset>
+
+        <button type="submit" class="button">@T("Save")</button>
+        <p class="muted">@T("Changes apply at once and are in the audit log.")</p>
+    </form>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    private EventExportDestination? _destination;
+    private IReadOnlyList<string> _errors = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _destination = Id == 0
+            ? new EventExportDestination { Transport = "tls", Port = 6514 }
+            : (await Export.ListAsync(CancellationToken.None)).FirstOrDefault(d => d.Id == Id);
+    }
+
+    private string Form(string name) => HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form[name].ToString().Trim() : string.Empty;
+
+    private async Task SaveAsync()
+    {
+        byte[]? pfx = null;
+        if (HttpContext?.Request.HasFormContentType == true && HttpContext.Request.Form.Files.GetFile("pfx") is { Length: > 0 } file)
+        {
+            if (file.Length > 64 * 1024)
+            {
+                _errors = [Text.N("Choose a PFX file of at most 64 KB.")];
+                return;
+            }
+
+            using var buffer = new MemoryStream();
+            await file.CopyToAsync(buffer);
+            pfx = buffer.ToArray();
+        }
+
+        var input = new EventExportInput(
+            Id, Form("name"), Form("enabled") == "true", Form("host"),
+            int.TryParse(Form("port"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var port) ? port : 0,
+            Form("transport"), Form("framing"), Form("format"), Form("filter"),
+            HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form["ca"].ToString() : string.Empty,
+            pfx, HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form["pfxPassword"].ToString() : null, Form("removeCertificate") == "true");
+        var (_, problems) = await Export.SaveAsync(input, AdminActor.From(HttpContext), CancellationToken.None);
+        if (problems.Count == 0)
+        {
+            Navigation.NavigateTo($"event-export?saved={Uri.EscapeDataString(Text.N("The destination is saved and sends at once. Send a test event to check it."))}");
+            return;
+        }
+
+        _errors = problems;
+        _destination = new EventExportDestination
+        {
+            Id = Id, Name = input.Name, Enabled = input.Enabled, Host = input.Host, Port = input.Port, Transport = input.Transport, Framing = input.Framing,
+            Format = input.Format, Filter = input.Filter, TrustedCaPem = input.TrustedCaPem,
+            ClientCertificateThumbprint = _destination?.ClientCertificateThumbprint ?? string.Empty,
+            ClientCertificateNotAfterUtc = _destination?.ClientCertificateNotAfterUtc,
+        };
+    }
+}

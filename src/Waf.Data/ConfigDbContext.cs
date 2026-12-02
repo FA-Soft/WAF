@@ -53,6 +53,9 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
     /// <summary>The monitoring settings: metrics port and OpenTelemetry export (step 75).</summary>
     public DbSet<MonitoringSettings> MonitoringSettings => Set<MonitoringSettings>();
 
+    /// <summary>The syslog servers and SIEMs that receive the gateway's events (step 76).</summary>
+    public DbSet<EventExportDestination> EventExportDestinations => Set<EventExportDestination>();
+
     /// <summary>The e-mail settings (one row).</summary>
     public DbSet<MailSettings> MailSettings => Set<MailSettings>();
 
@@ -190,6 +193,23 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
             entity.Property(s => s.OtlpProtocol).IsRequired().HasMaxLength(8);
             entity.Property(s => s.ProtectedOtlpHeaders).IsRequired();
             entity.Property(s => s.UpdatedBy).IsRequired().HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<EventExportDestination>(entity =>
+        {
+            entity.ToTable("EventExportDestinations");
+            entity.HasKey(d => d.Id);
+            entity.Property(d => d.Id).ValueGeneratedOnAdd();
+            entity.Property(d => d.Name).IsRequired().HasMaxLength(EventExportDestination.MaxNameLength);
+            entity.Property(d => d.Host).IsRequired().HasMaxLength(EventExportDestination.MaxHostLength);
+            entity.Property(d => d.Transport).IsRequired().HasMaxLength(8);
+            entity.Property(d => d.Framing).IsRequired().HasMaxLength(8);
+            entity.Property(d => d.Format).IsRequired().HasMaxLength(8);
+            entity.Property(d => d.Filter).IsRequired().HasMaxLength(16);
+            entity.Property(d => d.TrustedCaPem).IsRequired().HasMaxLength(EventExportDestination.MaxTrustedCaLength);
+            entity.Property(d => d.ProtectedClientCertificate).IsRequired();
+            entity.Property(d => d.ClientCertificateThumbprint).IsRequired().HasMaxLength(64);
+            entity.Property(d => d.UpdatedBy).IsRequired().HasMaxLength(256);
         });
 
         modelBuilder.Entity<AiProposal>(entity =>

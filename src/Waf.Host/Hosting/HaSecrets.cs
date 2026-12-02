@@ -10,7 +10,7 @@ namespace FASoft.Waf.Host.Hosting;
 /// <summary>
 /// Everything a standby needs to take over that is not configuration (step 74, part 2): certificates with their keys,
 /// the ACME account, the users and teams of <c>identity.db</c> (password hashes, two-factor keys and recovery codes,
-/// invitations, remote access), and the e-mail, AI and location settings. Secrets travel unencrypted inside the
+/// invitations, remote access), the e-mail, AI, location and monitoring settings, and the event export destinations. Secrets travel unencrypted inside the
 /// mutual-TLS channel only: the primary decrypts them with its Data Protection keys and the standby encrypts them with
 /// its own.
 /// </summary>
@@ -24,7 +24,8 @@ internal sealed record HaSecretBundle(
     AiSettings? Ai,
     LocationSettings? Location,
     HaIdentity Identity,
-    MonitoringSettings? Monitoring = null);
+    MonitoringSettings? Monitoring = null,
+    List<EventExportDestination>? EventExport = null);
 
 /// <summary>The rows of <c>identity.db</c> that are copied (not the login history and not the route sign-in sessions).</summary>
 internal sealed record HaIdentity(
@@ -96,6 +97,12 @@ internal sealed class HaSecrets(
             monitoring.ProtectedOtlpHeaders = Open(keys, monitoring.ProtectedOtlpHeaders);
         }
 
+        var export = await config.EventExportDestinations.AsNoTracking().OrderBy(d => d.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var destination in export)
+        {
+            destination.ProtectedClientCertificate = Open(keys, destination.ProtectedClientCertificate);
+        }
+
         await using var scope = scopes.CreateAsyncScope();
         var identity = scope.ServiceProvider.GetRequiredService<AdminIdentityDbContext>();
         var bundle = new HaSecretBundle(certificateRows, accounts, mail, ai, location, new HaIdentity(
@@ -110,7 +117,7 @@ internal sealed class HaSecrets(
             await identity.TeamMembers.AsNoTracking().OrderBy(m => m.TeamId).ThenBy(m => m.UserId).ToListAsync(cancellationToken).ConfigureAwait(false),
             await identity.TeamRoles.AsNoTracking().OrderBy(r => r.TeamId).ThenBy(r => r.RoleId).ToListAsync(cancellationToken).ConfigureAwait(false),
             await identity.UserInvites.AsNoTracking().OrderBy(i => i.UserId).ToListAsync(cancellationToken).ConfigureAwait(false),
-            await identity.AdminAccessSettings.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false)), monitoring);
+            await identity.AdminAccessSettings.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false)), monitoring, export);
 
         var json = JsonSerializer.Serialize(bundle, Options);
         return (json, Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json))));
@@ -131,6 +138,7 @@ internal sealed class HaSecrets(
             await config.AiSettings.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await config.LocationSettings.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await config.MonitoringSettings.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await config.EventExportDestinations.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
             foreach (var row in bundle.Certificates)
             {
@@ -168,6 +176,12 @@ internal sealed class HaSecrets(
             {
                 monitoring.ProtectedOtlpHeaders = Close(keys, monitoring.ProtectedOtlpHeaders);
                 config.MonitoringSettings.Add(monitoring);
+            }
+
+            foreach (var destination in bundle.EventExport ?? [])
+            {
+                destination.ProtectedClientCertificate = Close(keys, destination.ProtectedClientCertificate);
+                config.EventExportDestinations.Add(destination);
             }
 
             await config.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -212,12 +226,17 @@ internal sealed class HaSecrets(
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        // The certificates are served from memory: take the new ones in now; the monitoring settings too.
+        // The certificates are served from memory: take the new ones in now; the monitoring and export settings too.
         await serving.ReloadAsync(cancellationToken).ConfigureAwait(false);
         await using var services = scopes.CreateAsyncScope();
         if (services.ServiceProvider.GetService<MonitoringService>() is { } monitoringService)
         {
             await monitoringService.ReloadAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        if (services.ServiceProvider.GetService<EventExportService>() is { } exportService)
+        {
+            await exportService.ReloadAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 

@@ -129,6 +129,20 @@ once and are audited. Counting a request allocates nothing. A Grafana dashboard 
 [docs/monitoring](docs/monitoring/README.md). The exporter is OpenTelemetry's (`OpenTelemetry.Exporter.Prometheus.AspNetCore`,
 a prerelease package).
 
+### Event export
+
+The **Event export** page sends the gateway's events to syslog servers and SIEMs such as Graylog, Wazuh, Microsoft
+Sentinel or rsyslog (step 76): up to five destinations, each over UDP, TCP or TLS (the server's certificate checked
+against the system's CAs or one you enter, an optional client certificate stored encrypted), as JSON or CEF in RFC 5424
+messages. Each destination chooses what it gets: security events only (the WAF going fail-closed and back, sign-ins,
+lockouts and every other entry of the audit log), also blocked and detected requests, or every request. A message holds
+the time, event, decision and status, client address and country, method, host and path, route, rule or signature,
+attack category, score and configuration version: never the query string, a cookie or header value, a body or the
+matching snippet. Sending never slows down requests: events wait in a queue per destination and are dropped and counted
+(`waf_event_export_dropped_total`) when a server is unreachable or too slow. "Send a test event" says in plain words
+whether it worked. Examples for rsyslog, Graylog, Wazuh and Sentinel are in the
+[admin guide](docs/admin-guide.md#event-export).
+
 ### High availability
 
 Two gateways can run as an **active-passive pair** (step 74; the full guide: [docs/high-availability.md](docs/high-availability.md)): the **primary**, where configuration

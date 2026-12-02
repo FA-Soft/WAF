@@ -59,6 +59,9 @@ internal sealed record HaPairResponse(string Name, string Proof);
 /// </remarks>
 internal sealed partial class HighAvailabilityService : BackgroundService, IHighAvailability
 {
+    /// <summary>The end of the source of audit entries copied from the primary (the event export skips them, step 76).</summary>
+    public const string CopiedSourceSuffix = " (primary)";
+
     /// <summary>How long a pairing code is valid.</summary>
     public static readonly TimeSpan PairingValidity = TimeSpan.FromMinutes(10);
 
@@ -646,7 +649,7 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
                     TimestampUtc = e.TimestampUtc, Category = e.Category, Action = e.Action, UserName = e.UserName, ClientIp = e.ClientIp,
                     Source = e.Source, Summary = e.Summary, Details = e.Details,
                 }),
-                $"{peer.Name} (primary)", cancellationToken).ConfigureAwait(false);
+                peer.Name + CopiedSourceSuffix, cancellationToken).ConfigureAwait(false);
             _state = _state with { AuditCursor = entries[^1].Id };
             WriteState();
             if (entries.Count < AuditPage)

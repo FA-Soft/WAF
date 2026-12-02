@@ -88,7 +88,7 @@ public sealed class RequestLogFeature(DateTimeOffset startedAt, long startTimest
 /// </summary>
 public sealed class RequestLoggingMiddleware(
     RequestDelegate next, IRequestLog log, IRequestMetrics metrics, LiveTraffic live, TimeProvider time, IClientLocations locations,
-    ISearchEngineVerifier crawlers, AutoBans? bans = null, WafMeters? meters = null)
+    ISearchEngineVerifier crawlers, AutoBans? bans = null, WafMeters? meters = null, IEventExport? export = null)
 {
     public const int MaxHostLength = 255;
     public const int MaxPathLength = 2048;
@@ -150,6 +150,7 @@ public sealed class RequestLoggingMiddleware(
 
             live.Record(entry, failed, origin); // the live window; per second only while a dashboard watches
             log.Write(entry);
+            export?.Offer(entry); // syslog and SIEMs (step 76): a filter check and a queue write, never blocking
         }
     }
 

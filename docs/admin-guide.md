@@ -762,6 +762,111 @@ OpenTelemetry service:
 
 The numbers never contain visitors' addresses, paths or user names.
 
+### Event export
+
+The **Event export** page (menu, after Monitoring) sends the gateway's events to a syslog server or SIEM, so a security
+team can collect them with those of other systems. Add up to five destinations:
+
+| Field | What to enter |
+|---|---|
+| **Host name or address**, **Port** | The syslog server, e.g. `siem.example.com` and 6514 (TLS) or 514 (UDP, TCP). |
+| **Transport** | **TLS** (encrypted; recommended), **TCP** or **UDP**. TCP and UDP are not encrypted and UDP does not confirm delivery: use them on a private network only. |
+| **Framing** | TCP and TLS: **octet counting** (RFC 6587; rsyslog, syslog-ng, Graylog) or **one message per line** (Wazuh). |
+| **Format** | **JSON** (one object per message) or **CEF** (ArcSight, QRadar, Microsoft Sentinel). |
+| **Send** | **Security events** only; **blocked and detected** requests too; or **all requests** too (a busy gateway sends a lot). |
+| **CA certificate** | TLS: the server's certificate must be valid for the host name and signed by a CA this machine trusts. For a private CA or a self-signed server certificate, paste that certificate (PEM). There is no way to switch the check off. |
+| **Client certificate** | TLS, optional: a PFX file for a server that asks the gateway who it is. Stored encrypted, never shown again. |
+
+**Send a test event** connects and sends one event at once, and says what went wrong in plain words (name not found,
+connection refused, certificate not trusted, …). The table shows per destination what was sent, what waits, what was
+dropped and the last problem. Changes apply at once and are in the audit log; a high-availability standby gets the same
+destinations and sends its own events.
+
+What is sent:
+
+- **Security events** (every choice): `waf.unavailable` (critical; the WAF is unavailable and public traffic refused)
+  and `waf.available`; every entry of the audit log, such as `signin.succeeded`, `signin.locked-out`, `config.saved`,
+  `user.changed`, with its user, address and summary (never its details). Entries copied from a high-availability
+  primary are not sent again.
+- **Requests**: time, event (`AttackBlocked`, `RuleBlocked`, `RateLimited`, `Banned`, `AttackDetected`, …), action,
+  status, client address and country, method, host, path, route, rule or signature id, attack category, IP list, score,
+  duration and the configuration version. Never the query string, a cookie or other header value, the body or the
+  snippet that matched.
+
+Every message is an RFC 5424 syslog message: facility local0, the severity by event (critical for fail-closed, warning
+for blocks and lockouts, notice for detections and the audit log, informational for forwarded requests), APP-NAME
+`wafgateway`, the event as MSGID and this gateway's name (`Gateway:HighAvailability:NodeName` or the machine name) as
+HOSTNAME. An example in JSON:
+
+```
+<132>1 2026-12-02T10:15:30.123Z gw1 wafgateway - AttackBlocked - {"time":"2026-12-02T10:15:30.123Z","gateway":"gw1","type":"request","event":"AttackBlocked","action":"Blocked","status":403,"clientIp":"203.0.113.9","country":"NL","method":"GET","host":"www.example.com","path":"/search","route":"website","rule":"941100","category":"CrossSiteScripting","score":9,"durationMs":1.2,"configVersion":58}
+```
+
+And in CEF (custom fields: `cs1` route, `cs2` rule, `cs3` attack category, `cs4` country, `cs5` IP list, `cn1` HTTP
+status, `cn2` score, `cn3` configuration version):
+
+```
+CEF:0|FA-Soft|WAF Gateway|1.0.0|AttackBlocked|Attack blocked (CrossSiteScripting)|7|rt=1796206530123 dvchost=gw1 cat=request act=Blocked src=203.0.113.9 requestMethod=GET dhost=www.example.com request=/search cn1=403 cn1Label=httpStatus cs1=website cs1Label=route cs2=941100 cs2Label=rule cs3=CrossSiteScripting cs3Label=attackCategory cs4=NL cs4Label=country cn2=9 cn2Label=anomalyScore cn3=58 cn3Label=configVersion
+```
+
+Events wait in a queue per destination (10,000 by default, `Gateway:EventExport:QueueCapacity`); requests never wait for
+a syslog server. While a server is unreachable the gateway tries again, from every second up to every minute; when the
+queue is full, new events are dropped and counted (the page, and the metric `waf_event_export_dropped_total` with its
+alert in [docs/monitoring](monitoring/README.md)).
+
+The examples below are starting points; adapt names, paths and addresses to your installation.
+
+**rsyslog** (TLS on port 6514, JSON written to a file):
+
+```
+# /etc/rsyslog.d/60-waf.conf
+global(DefaultNetstreamDriver="gtls"
+       DefaultNetstreamDriverCAFile="/etc/rsyslog.d/tls/ca.pem"
+       DefaultNetstreamDriverCertFile="/etc/rsyslog.d/tls/server.pem"
+       DefaultNetstreamDriverKeyFile="/etc/rsyslog.d/tls/server.key")
+module(load="imtcp" StreamDriver.Name="gtls" StreamDriver.Mode="1" StreamDriver.AuthMode="anon")
+input(type="imtcp" port="6514" ruleset="waf")
+template(name="waf-json" type="string" string="%msg%\n")
+ruleset(name="waf") {
+  if $app-name == "wafgateway" then action(type="omfile" file="/var/log/waf/events.json" template="waf-json")
+}
+```
+
+With `StreamDriver.AuthMode="x509/certvalid"` rsyslog also asks for the gateway's client certificate.
+
+**Graylog**: System → Inputs → **Syslog TCP**, port 6514, *Enable TLS* with the server's certificate and key (and *TLS
+client authentication* for a client certificate). Choose JSON and octet counting on the gateway, then add a **JSON
+extractor** on the `message` field of the input, so `event`, `clientIp`, `route` and the rest become fields to search
+and alert on. For CEF, Graylog's **CEF TCP** input reads the fields itself.
+
+**Wazuh**: Wazuh's manager receives syslog over UDP or TCP (not TLS: keep it on a private network, or relay through
+rsyslog). In `/var/ossec/etc/ossec.conf` on the manager:
+
+```xml
+<remote>
+  <connection>syslog</connection>
+  <port>514</port>
+  <protocol>tcp</protocol>
+  <allowed-ips>192.0.2.10/32</allowed-ips>  <!-- the gateway -->
+</remote>
+```
+
+On the gateway choose TCP, port 514, **one message per line** and JSON; Wazuh's JSON decoder then gives the fields to
+rules, for example a rule on `event` = `waf.unavailable` or `AttackBlocked`.
+
+**Microsoft Sentinel**: install the *Common Event Format (CEF) via AMA* data connector and its Linux log forwarder
+(rsyslog with the Azure Monitor Agent). In the data collection rule, collect facility **LOG_LOCAL0** at level
+**LOG_INFO** or higher. On the gateway choose the forwarder, TCP port 514 and **CEF**. The events arrive in the
+`CommonSecurityLog` table:
+
+```kusto
+CommonSecurityLog
+| where DeviceVendor == "FA-Soft" and DeviceProduct == "WAF Gateway"
+| where DeviceEventClassID in ("AttackBlocked", "RuleBlocked", "waf.unavailable")
+| project TimeGenerated, DeviceEventClassID, Activity, SourceIP, DestinationHostName, RequestURL,
+          Route = DeviceCustomString1, Rule = DeviceCustomString2, Category = DeviceCustomString3
+```
+
 ## 13. Maintenance
 
 - **Upgrades:** download the new package and run its installer again (`Install.ps1` or `sudo bash install.sh`). The
