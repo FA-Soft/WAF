@@ -54,6 +54,9 @@ public sealed class ProxyRouteOptions
     /// <summary>The contract of the API behind the route (its OpenAPI description, step 79); null: none.</summary>
     public RouteApiOptions? Api { get; set; }
 
+    /// <summary>The bearer token the route requires from an identity provider (step 80); null: none.</summary>
+    public RouteTokenOptions? Token { get; set; }
+
     /// <summary>
     /// Optional short text for visitors when no backend answers, e.g. "Planned maintenance until 14:00". Shown in the
     /// error response, in every format.
@@ -88,6 +91,12 @@ public sealed class RouteAccessOptions
     /// <summary>The route needs a sign-in. Off: the route is public.</summary>
     public bool Enabled { get; set; }
 
+    /// <summary>
+    /// Sign in through an OpenID Connect identity provider (step 80.2) instead of with the gateway's own users and
+    /// teams; null: with the gateway's users and teams.
+    /// </summary>
+    public RouteAccessProviderOptions? IdentityProvider { get; set; }
+
     /// <summary>User names that may open the route.</summary>
     public IList<string> Users { get; } = [];
 
@@ -105,6 +114,74 @@ public sealed class RouteAccessOptions
     /// 0 (default): no fixed period. With both set, whichever comes first ends the access.
     /// </summary>
     public int MaxHours { get; set; }
+}
+
+/// <summary>
+/// The sign-in of a route through an OpenID Connect identity provider (step 80.2): who of the provider's users may open
+/// the route. With no groups, roles or e-mail domains, every user the provider signs in may.
+/// </summary>
+public sealed class RouteAccessProviderOptions
+{
+    public const int MaxItems = 50;
+
+    public const int MaxValueLength = 200;
+
+    /// <summary>The identity provider's name (the configuration's <c>IdentityProviders</c>).</summary>
+    public string Provider { get; set; } = string.Empty;
+
+    /// <summary>Group ids (the <c>groups</c> claim; in Entra ID the group's object id): a member of one of them may enter.</summary>
+    public IList<string> Groups { get; } = [];
+
+    /// <summary>App roles (the <c>roles</c> claim): a user with one of them may enter.</summary>
+    public IList<string> Roles { get; } = [];
+
+    /// <summary>E-mail domains, e.g. <c>contoso.com</c>: a user whose e-mail address (or user name) is in one of them may enter.</summary>
+    public IList<string> EmailDomains { get; } = [];
+
+    /// <summary>Signing out also signs out at the provider (its <c>end_session_endpoint</c>).</summary>
+    public bool SignOutAtProvider { get; set; }
+
+    /// <summary>True when every user the provider signs in may enter.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool AllowsEveryone => Groups.Count == 0 && Roles.Count == 0 && EmailDomains.Count == 0;
+
+    /// <summary>The problems of these options; <paramref name="providers"/>: the providers that have a client ID.</summary>
+    public IEnumerable<string> Validate(string label, IReadOnlyDictionary<string, bool> providers)
+    {
+        ArgumentNullException.ThrowIfNull(providers);
+        if (string.IsNullOrWhiteSpace(Provider) || !providers.TryGetValue(Provider, out var hasClient))
+        {
+            yield return $"{label}: there is no identity provider '{Provider}' for the sign-in (add it on the Identity providers page first).";
+        }
+        else if (!hasClient)
+        {
+            yield return $"{label}: identity provider '{Provider}' has no client ID, which the sign-in needs (enter it on the Identity providers page).";
+        }
+
+        foreach (var (name, values) in new[] { ("group", Groups), ("role", Roles), ("e-mail domain", EmailDomains) })
+        {
+            if (values.Count > MaxItems)
+            {
+                yield return $"{label}: at most {MaxItems} of each {name} of the sign-in.";
+            }
+
+            foreach (var value in values)
+            {
+                if (string.IsNullOrWhiteSpace(value) || value.Length > MaxValueLength || value.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)))
+                {
+                    yield return $"{label}: '{value}' is not a valid {name} of the sign-in (one word, at most {MaxValueLength} characters).";
+                }
+            }
+        }
+
+        foreach (var domain in EmailDomains.Where(d => !string.IsNullOrWhiteSpace(d)))
+        {
+            if (!ProxyRouteValidator.IsValidAddress(domain.TrimStart('@')) || !domain.TrimStart('@').Contains('.', StringComparison.Ordinal))
+            {
+                yield return $"{label}: '{domain}' is not an e-mail domain such as contoso.com.";
+            }
+        }
+    }
 }
 
 /// <summary>How a route enforces HTTPS.</summary>

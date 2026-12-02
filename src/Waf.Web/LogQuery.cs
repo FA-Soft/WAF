@@ -32,6 +32,7 @@ internal sealed record LogQuery
         (LogView.Errors, Text.N("Server errors (5xx)")),
         (LogView.Challenged, Text.N("Browser check (challenged, passed, failed)")),
         (LogView.Contract, Text.N("API contract (refused, would be refused, responses)")),
+        (LogView.Token, Text.N("Token (refused, would be refused)")),
     ];
 
     public static readonly int[] PageSizes = [25, 50, 100, 200];
@@ -185,6 +186,11 @@ internal static class LogFormat
             return (Text.T("Refused by the API contract"), "badge-danger");
         }
 
+        if (entry.Event == "TokenRefused")
+        {
+            return (Text.T("Refused: no valid token"), "badge-danger");
+        }
+
         return entry.Action switch
         {
             "Forwarded" => (Text.T("Forwarded"), "badge-ok"),
@@ -215,6 +221,7 @@ internal static class LogFormat
             "AttackBelowThreshold" => (Text.T("Below the threshold"), "badge-muted"),
             "ContractDetected" => (Text.T("Would be refused by the API contract"), "badge-warning"),
             "ContractResponse" => (Text.T("Response breaks the API contract"), "badge-warning"),
+            "TokenDetected" => (Text.T("Would be refused: no valid token"), "badge-warning"),
             _ => null,
         };
     }

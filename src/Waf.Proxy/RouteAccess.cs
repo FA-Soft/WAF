@@ -17,9 +17,48 @@ namespace FASoft.Waf.Proxy;
 /// <param name="IdleMinutes">The default on the sign-in page: minutes without requests after which the access ends; 0: no idle limit.</param>
 /// <param name="MaxHours">The default on the sign-in page: hours after signing in after which the access ends; 0: no fixed period.</param>
 /// <param name="PathPrefix">The route's path prefix, the path of its cookie.</param>
+/// <param name="Provider">With a sign-in through an identity provider (step 80.2): its name; null: the gateway's users and teams.</param>
+/// <param name="Groups">Provider sign-in: the groups whose members may enter.</param>
+/// <param name="Roles">Provider sign-in: the app roles that may enter.</param>
+/// <param name="EmailDomains">Provider sign-in: the e-mail domains whose users may enter.</param>
+/// <param name="SignOutAtProvider">Provider sign-in: signing out also signs out at the provider.</param>
 public sealed record RouteAccessPolicy(
-    string RouteName, IReadOnlyList<string> Users, IReadOnlyList<string> Teams, int IdleMinutes, int MaxHours, string PathPrefix)
+    string RouteName, IReadOnlyList<string> Users, IReadOnlyList<string> Teams, int IdleMinutes, int MaxHours, string PathPrefix,
+    string? Provider = null, IReadOnlyList<string>? Groups = null, IReadOnlyList<string>? Roles = null, IReadOnlyList<string>? EmailDomains = null,
+    bool SignOutAtProvider = false)
 {
+    /// <summary>The start of the user id of a session made through <paramref name="provider"/>: <c>oidc:entra:</c>.</summary>
+    public static string ExternalUserPrefix(string provider) => $"oidc:{provider.ToLowerInvariant()}:";
+
+    /// <summary>
+    /// What the sessions of a provider sign-in are made under: the provider and who may enter. When an administrator
+    /// changes either, the sessions end at their next request and everyone is checked again.
+    /// </summary>
+    public string ProviderStamp => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n",
+        new[] { Provider ?? string.Empty }.Concat(Sorted(Groups)).Append("|").Concat(Sorted(Roles)).Append("|").Concat(Sorted(EmailDomains))))));
+
+    private static IEnumerable<string> Sorted(IReadOnlyList<string>? values) => (values ?? []).Order(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Whether a user the provider signed in may enter: everyone when no group, role or e-mail domain is set; otherwise a
+    /// member of one of the groups, a holder of one of the roles, or an e-mail address in one of the domains.
+    /// </summary>
+    public bool AllowsUser(FASoft.Waf.Engine.Tokens.SignedInUser user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var groups = Groups ?? [];
+        var roles = Roles ?? [];
+        var domains = EmailDomains ?? [];
+        if (groups.Count == 0 && roles.Count == 0 && domains.Count == 0)
+        {
+            return true;
+        }
+
+        return user.Groups.Any(g => groups.Contains(g, StringComparer.OrdinalIgnoreCase))
+            || user.Roles.Any(r => roles.Contains(r, StringComparer.Ordinal))
+            || user.Email is { } email && domains.Any(d => email.EndsWith("@" + d.TrimStart('@'), StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>The idle limit; null: none.</summary>
     public TimeSpan? Idle => IdleMinutes > 0 ? TimeSpan.FromMinutes(IdleMinutes) : null;
 
@@ -52,7 +91,12 @@ public sealed record RouteAccessPolicy(
             Split(metadata.GetValueOrDefault(YarpConfigMapper.AccessTeamsMetadataKey)),
             Number(YarpConfigMapper.AccessIdleMetadataKey),
             Number(YarpConfigMapper.AccessMaxMetadataKey),
-            metadata.GetValueOrDefault(YarpConfigMapper.AccessPathMetadataKey) is { Length: > 0 } path ? path : "/");
+            metadata.GetValueOrDefault(YarpConfigMapper.AccessPathMetadataKey) is { Length: > 0 } path ? path : "/",
+            metadata.GetValueOrDefault(YarpConfigMapper.AccessProviderMetadataKey) is { Length: > 0 } provider ? provider : null,
+            Split(metadata.GetValueOrDefault(YarpConfigMapper.AccessGroupsMetadataKey)),
+            Split(metadata.GetValueOrDefault(YarpConfigMapper.AccessRolesMetadataKey)),
+            Split(metadata.GetValueOrDefault(YarpConfigMapper.AccessDomainsMetadataKey)),
+            metadata.GetValueOrDefault(YarpConfigMapper.AccessProviderSignOutMetadataKey) == "true");
     }
 }
 

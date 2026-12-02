@@ -11,7 +11,7 @@ namespace FASoft.Waf.Host.Hosting;
 /// Everything a standby needs to take over that is not configuration (step 74, part 2): certificates with their keys,
 /// the ACME account, the users and teams of <c>identity.db</c> (password hashes, two-factor keys and recovery codes,
 /// invitations, remote access), the e-mail, AI, location and monitoring settings, the event export destinations and the
-/// alert webhooks. Secrets travel unencrypted inside the
+/// alert webhooks, and the client secrets of the identity providers. Secrets travel unencrypted inside the
 /// mutual-TLS channel only: the primary decrypts them with its Data Protection keys and the standby encrypts them with
 /// its own.
 /// </summary>
@@ -27,7 +27,8 @@ internal sealed record HaSecretBundle(
     HaIdentity Identity,
     MonitoringSettings? Monitoring = null,
     List<EventExportDestination>? EventExport = null,
-    List<WebhookDestination>? Webhooks = null);
+    List<WebhookDestination>? Webhooks = null,
+    List<IdentityProviderSecret>? IdentityProviderSecrets = null);
 
 /// <summary>The rows of <c>identity.db</c> that are copied (not the login history and not the route sign-in sessions).</summary>
 internal sealed record HaIdentity(
@@ -112,6 +113,12 @@ internal sealed class HaSecrets(
             webhook.ProtectedSecret = Open(keys, webhook.ProtectedSecret);
         }
 
+        var providerSecrets = await config.IdentityProviderSecrets.AsNoTracking().OrderBy(s => s.Name).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var secret in providerSecrets)
+        {
+            secret.ProtectedSecret = Open(keys, secret.ProtectedSecret);
+        }
+
         await using var scope = scopes.CreateAsyncScope();
         var identity = scope.ServiceProvider.GetRequiredService<AdminIdentityDbContext>();
         var bundle = new HaSecretBundle(certificateRows, accounts, mail, ai, location, new HaIdentity(
@@ -126,7 +133,7 @@ internal sealed class HaSecrets(
             await identity.TeamMembers.AsNoTracking().OrderBy(m => m.TeamId).ThenBy(m => m.UserId).ToListAsync(cancellationToken).ConfigureAwait(false),
             await identity.TeamRoles.AsNoTracking().OrderBy(r => r.TeamId).ThenBy(r => r.RoleId).ToListAsync(cancellationToken).ConfigureAwait(false),
             await identity.UserInvites.AsNoTracking().OrderBy(i => i.UserId).ToListAsync(cancellationToken).ConfigureAwait(false),
-            await identity.AdminAccessSettings.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false)), monitoring, export, webhooks);
+            await identity.AdminAccessSettings.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false)), monitoring, export, webhooks, providerSecrets);
 
         var json = JsonSerializer.Serialize(bundle, Options);
         return (json, Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json))));
@@ -149,6 +156,7 @@ internal sealed class HaSecrets(
             await config.MonitoringSettings.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await config.EventExportDestinations.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await config.WebhookDestinations.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            await config.IdentityProviderSecrets.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
             foreach (var row in bundle.Certificates)
             {
@@ -199,6 +207,12 @@ internal sealed class HaSecrets(
                 webhook.ProtectedUrl = Close(keys, webhook.ProtectedUrl);
                 webhook.ProtectedSecret = Close(keys, webhook.ProtectedSecret);
                 config.WebhookDestinations.Add(webhook);
+            }
+
+            foreach (var secret in bundle.IdentityProviderSecrets ?? [])
+            {
+                secret.ProtectedSecret = Close(keys, secret.ProtectedSecret);
+                config.IdentityProviderSecrets.Add(secret);
             }
 
             await config.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

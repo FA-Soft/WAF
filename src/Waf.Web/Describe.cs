@@ -70,7 +70,12 @@ internal static class Describe
     {
         ArgumentNullException.ThrowIfNull(access);
 
-        var who = string.Join(", ", access.Users.Concat(access.Teams.Select(t => Text.T("{0} (team)", t))));
+        var who = access.IdentityProvider is { } signIn
+            ? signIn.AllowsEveryone
+                ? Text.T("every user of identity provider {0}", signIn.Provider)
+                : Text.T("users of identity provider {0} in {1}", signIn.Provider,
+                    string.Join(", ", signIn.Groups.Select(g => Text.T("group {0}", g)).Concat(signIn.Roles.Select(r => Text.T("role {0}", r))).Concat(signIn.EmailDomains.Select(d => "@" + d.TrimStart('@')))))
+            : string.Join(", ", access.Users.Concat(access.Teams.Select(t => Text.T("{0} (team)", t))));
         var limits = new List<string>();
         if (access.IdleMinutes > 0)
         {
@@ -198,6 +203,7 @@ internal static class Describe
         {
             RateLimitKey.ClientIp => Text.T("per client IP"),
             RateLimitKey.ClientIpAndRoute => Text.T("per client IP and route"),
+            RateLimitKey.TokenSubject => Text.T("per signed-in user (token subject)"),
             _ => Text.T("per route for all clients together"),
         };
 
@@ -264,6 +270,9 @@ internal static class Describe
             (ConfigurationSection.IpList, ChangeKind.Added) => Text.T("Subscribe to IP list '{0}'", name),
             (ConfigurationSection.IpList, ChangeKind.Removed) => Text.T("Unsubscribe from IP list '{0}'", name),
             (ConfigurationSection.IpList, _) => Text.T("Change IP list '{0}'", name),
+            (ConfigurationSection.IdentityProvider, ChangeKind.Added) => Text.T("Add identity provider '{0}'", name),
+            (ConfigurationSection.IdentityProvider, ChangeKind.Removed) => Text.T("Remove identity provider '{0}'", name),
+            (ConfigurationSection.IdentityProvider, _) => Text.T("Change identity provider '{0}'", name),
             (_, ChangeKind.Added) => Text.T("Add certificate for {0}", name),
             (_, ChangeKind.Removed) => Text.T("Remove certificate for {0}", name),
             _ => Text.T("Change certificate for {0}", name),
@@ -287,7 +296,11 @@ internal static class Describe
 
             case ConfigurationSection.Route when source.Routes.FirstOrDefault(r => Named(r.Name)) is { } route:
                 return $"{Match(route.Match)} → {Destinations(route.Destinations, source.Targets)}"
-                    + (route.Access.Enabled ? "; " + Access(route.Access) : string.Empty);
+                    + (route.Access.Enabled ? "; " + Access(route.Access) : string.Empty)
+                    + (route.Token is { } token ? "; " + Text.T("token: {0}", RouteTokenEditing.Summary(token)) : string.Empty);
+
+            case ConfigurationSection.IdentityProvider when source.IdentityProviders.FirstOrDefault(p => Named(p.Name)) is { } provider:
+                return Text.T("issuer {0}", provider.Issuer);
 
             case ConfigurationSection.IpList when source.IpLists.FirstOrDefault(l => Named(l.Name)) is { } list:
                 return Text.T("{0}, refreshed every {1} hours", list.Url, list.RefreshHours);

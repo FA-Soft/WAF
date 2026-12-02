@@ -6,13 +6,16 @@ using FASoft.Waf.Core.Configuration;
 using FASoft.Waf.Engine;
 using FASoft.Waf.Engine.Detection;
 using FASoft.Waf.Engine.RateLimiting;
+using FASoft.Waf.Engine.Tokens;
 
 namespace FASoft.Waf.Proxy;
 
 /// <summary>
 /// Judges every public request with the active <see cref="WafEngine"/>, in this order:
 /// <list type="number">
-/// <item>Rules: Block → 403; Challenge → the browser check (step 71); an explicit Allow skips the remaining checks.</item>
+/// <item>Rules: Block → 403; Challenge → the browser check (step 71); an explicit Allow skips the remaining checks but the token.</item>
+/// <item>The route's bearer token (step 80) → 401, 403 without a required scope, or 503 while the provider's keys are not
+/// read. It is identity, not filtering: an Allow rule does not skip it.</item>
 /// <item>Rate limits → 429 with Retry-After, or the browser check.</item>
 /// <item>The route's API contract (step 79) → 400, 415, or 404/403 for an unknown endpoint.</item>
 /// <item>Attack detection (path, query, headers, optionally the body) → 403. A request the contract accepts is still
@@ -44,6 +47,12 @@ public sealed partial class WafMiddleware(
 
     /// <summary>The message of the JSON answer to a client that must pass the browser check but is not a browser.</summary>
     public const string BrowserCheckMessage = "A browser check is needed. Open this address in a web browser.";
+
+    /// <summary>Body of 401 responses to a request without a valid bearer token (step 80): no details for the client.</summary>
+    public const string UnauthorizedMessage = "Unauthorized. A valid access token is required.";
+
+    /// <summary>Body of 403 responses to a valid token without a required scope, role or claim.</summary>
+    public const string InsufficientScopeMessage = "Forbidden. The access token does not grant access to this resource.";
 
     public async Task InvokeAsync(HttpContext context)
     {
@@ -85,6 +94,10 @@ public sealed partial class WafMiddleware(
         {
             // The browser check's pass is the gateway's own; the backend never sees it.
             GatewayPages.RemoveCookies(context.Request, pair => pair.StartsWith(ChallengePasses.CookieName + "=", StringComparison.Ordinal));
+            if (engine.TokenPolicyFor(request.RouteName) is { } tokenPolicy)
+            {
+                PassClaims(context.Request, tokenPolicy, request.Token);
+            }
 
             // Outside the try: errors while proxying are backend errors (502), not WAF failures.
             if (engine.ContractFor(request.RouteName) is { } contract && contract.Match(request) is { Exempt: false, Operation: { Responses.Count: > 0 } operation })
@@ -169,12 +182,19 @@ public sealed partial class WafMiddleware(
             return false;
         }
 
+        // 2. The route's bearer token (step 80): identity, so an Allow rule does not skip it.
+        if (engine.TokenPolicyFor(request.RouteName) is { } tokenPolicy
+            && !await CheckTokenAsync(context, request, engine, tokenPolicy).ConfigureAwait(false))
+        {
+            return false;
+        }
+
         if (decision.DecidingRule is not null)
         {
             return true; // explicit Allow rule: trusted, skip rate limits and attack detection
         }
 
-        // 2. Rate limits.
+        // 3. Rate limits.
         var rate = engine.RateLimiter.Check(request);
         if (rate.Outcome == RateLimitOutcome.Limited)
         {
@@ -204,7 +224,7 @@ public sealed partial class WafMiddleware(
             ? await RequestBodyReader.ReadAsync(context.Request, policy.MaxBodyBytes, context.RequestAborted).ConfigureAwait(false)
             : null;
 
-        // 3. The route's API contract (step 79): what the API accepts, before looking for attacks in it.
+        // 4. The route's API contract (step 79): what the API accepts, before looking for attacks in it.
         if (contract is not null && contract.Check(request, body) is { } violation)
         {
             if (violation.Refuse && contract.Mode == FASoft.Waf.Core.Routing.ApiContractMode.Enforce && !engine.DetectionOnly)
@@ -224,7 +244,7 @@ public sealed partial class WafMiddleware(
             Publish(request, WafEventKind.ContractDetected, violation.Operation, StatusCodes.Status200OK, violation.Reason);
         }
 
-        // 4. Attack detection (nothing to do when every category is off or excluded for this request).
+        // 5. Attack detection (nothing to do when every category is off or excluded for this request).
         if (!inspects)
         {
             return true;
@@ -286,6 +306,88 @@ public sealed partial class WafMiddleware(
         var kind = result.WouldBlock ? WafEventKind.AttackDetected : WafEventKind.AttackBelowThreshold;
         Publish(request, kind, finding.SignatureId, StatusCodes.Status200OK, detail, result.Score, findings);
         return true;
+    }
+
+    /// <summary>
+    /// Checks the route's bearer token (step 80). Returns false when the request was refused (401, 403 or 503, with
+    /// <c>WWW-Authenticate</c> and no details for the client); the request log gets the reason and the token's subject.
+    /// </summary>
+    private async Task<bool> CheckTokenAsync(HttpContext context, HttpContextWafRequest request, WafEngine engine, RouteTokenPolicy policy)
+    {
+        var keys = context.RequestServices?.GetService(typeof(IdentityProviderKeys)) as IdentityProviderKeys ?? new IdentityProviderKeys(time);
+        var check = await policy.CheckAsync(request, keys, time.GetUtcNow()).ConfigureAwait(false);
+        request.Token = check;
+        if (check.Passes)
+        {
+            request.TokenSubject = check.Subject;
+            return true;
+        }
+
+        if (policy.Mode != FASoft.Waf.Core.Routing.RouteTokenMode.Enforce || engine.DetectionOnly)
+        {
+            Publish(request, WafEventKind.TokenDetected, check.Reason, StatusCodes.Status200OK, check.Detail);
+            return true;
+        }
+
+        Publish(request, WafEventKind.TokenRefused, check.Reason, check.StatusCode, check.Detail);
+        context.Response.StatusCode = check.StatusCode;
+        context.Response.Headers.CacheControl = "no-store";
+        if (check.Challenge is { } challenge)
+        {
+            context.Response.Headers.WWWAuthenticate = challenge;
+        }
+
+        if (check.Outcome == TokenOutcome.Unavailable)
+        {
+            context.Response.Headers.RetryAfter = FailClosedGuardMiddleware.RetryAfterSeconds.ToString(CultureInfo.InvariantCulture);
+        }
+
+        await VisitorTexts.WritePlainAsync(context, check.Outcome switch
+        {
+            TokenOutcome.Forbidden => InsufficientScopeMessage,
+            TokenOutcome.Unavailable => FailClosedGuardMiddleware.UnavailableMessage,
+            _ => UnauthorizedMessage,
+        }).ConfigureAwait(false);
+        return false;
+    }
+
+    /// <summary>
+    /// Before forwarding on a route with a token: the claim headers the client sent are removed (they cannot be forged),
+    /// those of a valid token are set, and the token is removed when the route says so.
+    /// </summary>
+    private static void PassClaims(HttpRequest request, RouteTokenPolicy policy, TokenCheck? check)
+    {
+        foreach (var name in policy.ClaimHeaderNames)
+        {
+            request.Headers.Remove(name);
+        }
+
+        if (check is not { Outcome: TokenOutcome.Valid })
+        {
+            return;
+        }
+
+        foreach (var (name, value) in check.Headers)
+        {
+            request.Headers[name] = value;
+        }
+
+        if (policy.RemoveToken)
+        {
+            switch (policy.Source)
+            {
+                case FASoft.Waf.Core.Routing.TokenSource.Header:
+                    request.Headers.Remove(policy.SourceName!);
+                    break;
+                case FASoft.Waf.Core.Routing.TokenSource.Cookie:
+                    var cookie = policy.SourceName + "=";
+                    GatewayPages.RemoveCookies(request, pair => pair.StartsWith(cookie, StringComparison.Ordinal));
+                    break;
+                default:
+                    request.Headers.Remove("Authorization");
+                    break;
+            }
+        }
     }
 
     /// <summary>"Client address on IP list 'spamhaus-drop'" when an IP list made the rule match (step 70); null otherwise.</summary>

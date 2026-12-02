@@ -243,6 +243,12 @@ else if (Model is not null)
                 </p>
                 <p><a href="@($"routes/{Uri.EscapeDataString(RouteName ?? string.Empty)}/api")">@(_api is null ? T("Add an API contract (OpenAPI)") : T("Manage the API contract"))</a></p>
             </fieldset>
+
+            <fieldset id="token">
+                <legend>@T("Token")</legend>
+                <p>@(_token is null ? T("None: requests need no access token.") : RouteTokenEditing.Summary(_token))</p>
+                <p><a href="@($"routes/{Uri.EscapeDataString(RouteName ?? string.Empty)}/token")">@(_token is null ? T("Require an access token (JWT)") : T("Manage the token requirement"))</a></p>
+            </fieldset>
         }
 
         <fieldset id="sign-in">
@@ -261,9 +267,47 @@ else if (Model is not null)
                 <label for="access-enabled">@T("Require a sign-in")</label>
                 <p class="field-help" id="access-enabled-help">@T("Off: the route is public.")</p>
             </div>
-            @if (Model.AccessEnabled && Model.AccessUsers.Count == 0 && Model.AccessTeams.Count == 0)
+            @if (_providerChoices.Count > 0 || Model.UsesProvider)
+            {
+                <div class="field">
+                    <label for="access-provider">@T("Who signs in")</label>
+                    <InputSelect id="access-provider" aria-describedby="access-provider-help" @bind-Value="Model.AccessProvider">
+                        <option value="">@T("The gateway's users and teams")</option>
+                        @foreach (var provider in _providerChoices.Union(Model.UsesProvider ? [Model.AccessProvider!] : [], StringComparer.OrdinalIgnoreCase))
+                        {
+                            <option value="@provider">@T("Users of identity provider {0}", provider)</option>
+                        }
+                    </InputSelect>
+                    <p class="field-help" id="access-provider-help">@T("With an identity provider, visitors sign in there (for example with their company account) and the gateway's users and teams below do not apply.")</p>
+                </div>
+            }
+
+            @if (Model.AccessEnabled && !Model.UsesProvider && Model.AccessUsers.Count == 0 && Model.AccessTeams.Count == 0)
             {
                 <p class="field-help">@T("Choose at least one user or team below.")</p>
+            }
+
+            @if (Model.UsesProvider)
+            {
+                <fieldset id="access-provider-rules">
+                    <legend>@T("Who of the provider's users may enter")</legend>
+                    <p class="field-help">@T("Leave all three empty to let every user the provider signs in enter. Otherwise a user needs one of the groups, one of the roles or an e-mail address in one of the domains.")</p>
+                    <FormField Id="access-groups" Label="@T("Groups")" Optional Help="@T("One per line: the group's id in the groups claim (Microsoft Entra ID: the group's object ID; add the groups claim to the app registration's tokens).")" For="() => Model.AccessGroups">
+                        <InputTextArea id="access-groups" aria-describedby="access-groups-help" @bind-Value="Model.AccessGroups" rows="2" />
+                    </FormField>
+                    <FormField Id="access-roles" Label="@T("App roles")" Optional Help="@T("One per line: a role of the roles claim, e.g. Gateway.Users.")" For="() => Model.AccessRoles">
+                        <InputTextArea id="access-roles" aria-describedby="access-roles-help" @bind-Value="Model.AccessRoles" rows="2" />
+                    </FormField>
+                    <FormField Id="access-domains" Label="@T("E-mail domains")" Optional Help="@T("One per line, e.g. contoso.com.")" For="() => Model.AccessDomains">
+                        <InputTextArea id="access-domains" aria-describedby="access-domains-help" @bind-Value="Model.AccessDomains" rows="2" />
+                    </FormField>
+                    <div class="field checkbox-field">
+                        <InputCheckbox id="access-provider-signout" @bind-Value="Model.AccessSignOutAtProvider" aria-describedby="access-provider-signout-help" />
+                        <label for="access-provider-signout">@T("Signing out also signs out at the provider")</label>
+                        <p class="field-help" id="access-provider-signout-help">@T("Off: signing out ends the access to this route only; the visitor stays signed in at the provider.")</p>
+                    </div>
+                    <p class="field-help">@T("Register this redirect URI at the provider for every host name of the route: https://<host name>/.waf/access/callback")</p>
+                </fieldset>
             }
 
             @if (_unknownAccessNames.Count > 0)
@@ -399,6 +443,9 @@ else if (Model is not null)
     private IReadOnlyList<string> _userNames = [];
     private IReadOnlyList<string> _teamNames = [];
 
+    /// <summary>The identity providers with a client ID, for the sign-in of the route (step 80.2).</summary>
+    private IReadOnlyList<string> _providerChoices = [];
+
     /// <summary>The users to choose from: all that exist, and the ones the route names that do not (so they can be unticked).</summary>
     private IReadOnlyList<string> AccessUserChoices => [.. _userNames.Concat(Model?.AccessUsers ?? []).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
 
@@ -426,6 +473,7 @@ else if (Model is not null)
         _certificateHosts = [.. configuration?.Certificates.Select(c => c.HostName) ?? []];
         _userNames = [.. (await Directory.UsersAsync()).Select(u => u.UserName)];
         _teamNames = [.. (await Directory.TeamsAsync()).Select(t => t.Name)];
+        _providerChoices = [.. configuration?.IdentityProviders.Where(p => !string.IsNullOrEmpty(p.ClientId)).Select(p => p.Name) ?? []];
         var targets = configuration?.Targets ?? [];
         _targetChoices = [.. targets.SelectMany(t => t.Ports.Select(p =>
             (RouteFormModel.TargetLine(t.Name, p.Name), Describe.Destinations([new ProxyDestinationOptions { Target = t.Name, TargetPort = p.Name }], targets, Addresses))))];
@@ -486,6 +534,7 @@ else if (Model is not null)
 
         Model = RouteFormModel.FromRoute(route, version);
         _api = route.Api;
+        _token = route.Token;
         _accessEnabled = route.Access.Enabled;
         _routeId = route.Name;
     }
@@ -495,6 +544,9 @@ else if (Model is not null)
 
     /// <summary>The route's API contract (step 79), managed on its own page; kept when the route is saved here.</summary>
     private RouteApiOptions? _api;
+
+    /// <summary>The route's token requirement (step 80), managed on its own page; kept when the route is saved here.</summary>
+    private RouteTokenOptions? _token;
 
     /// <summary>The route's name as configured (the address may differ in case).</summary>
     private string? _routeId;
@@ -551,6 +603,7 @@ else if (Model is not null)
         else
         {
             route.Api = configuration.Routes[index].Api; // managed on its own page (step 79): kept as it is
+            route.Token = configuration.Routes[index].Token; // and the token (step 80)
             configuration.Routes[index] = route;
         }
 

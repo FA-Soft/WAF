@@ -369,8 +369,23 @@ public sealed class RateLimiter
         {
             RateLimitKey.ClientIp => new CounterKey(ConfigIndex, ClientNetwork(request.ClientIp), null),
             RateLimitKey.ClientIpAndRoute => new CounterKey(ConfigIndex, ClientNetwork(request.ClientIp), request.RouteName),
+            RateLimitKey.TokenSubject => new CounterKey(ConfigIndex, request.TokenSubject is { } subject ? SubjectKey(subject) : ClientNetwork(request.ClientIp), null),
             _ => new CounterKey(ConfigIndex, UInt128.Zero, request.RouteName),
         };
+    }
+
+    /// <summary>
+    /// The counter identity of a token subject (step 80): a hash, with both halves non-zero, so it can never be the same
+    /// as an IPv4 address (upper half zero) or an IPv6 /64 network (lower half zero).
+    /// </summary>
+    public static UInt128 SubjectKey(string subject)
+    {
+        ArgumentNullException.ThrowIfNull(subject);
+        Span<byte> hash = stackalloc byte[32];
+        System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(subject), hash);
+        var upper = System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(hash[..8]) | 1UL << 63;
+        var lower = System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(hash[8..16]) | 1UL;
+        return new UInt128(upper, lower);
     }
 
     /// <summary>

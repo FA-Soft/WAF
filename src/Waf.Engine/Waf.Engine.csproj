@@ -12,6 +12,8 @@
     <!-- OpenAPI contracts of routes (step 79): reading the document; the checks are compiled by the gateway itself. -->
     <PackageReference Include="Microsoft.OpenApi" />
     <PackageReference Include="Microsoft.OpenApi.YamlReader" />
+    <!-- Bearer tokens of routes (step 80): signature, issuer and audience of JWTs. -->
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
   </ItemGroup>
 
   <ItemGroup>

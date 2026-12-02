@@ -58,6 +58,12 @@ public enum RateLimitKey
 
     /// <summary>One counter per route for all clients together, to protect a backend.</summary>
     Route,
+
+    /// <summary>
+    /// One counter per signed-in user: the subject (<c>sub</c>) of the route's validated token (step 80), across all
+    /// routes the limit applies to. A request without a validated token is counted per client IP.
+    /// </summary>
+    TokenSubject,
 }
 
 /// <summary>What a rate limit answers a client over the limit.</summary>

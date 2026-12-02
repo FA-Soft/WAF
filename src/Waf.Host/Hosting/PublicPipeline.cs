@@ -35,8 +35,8 @@ internal static class PublicPipeline
         // a proxy route would be selected for admin requests too and the admin branch's routing skipped.
         app.UseRouting();
 
-        // 4. WAF: rules (403 or the browser check), rate limits (429 or the browser check), attack detection (403); 503 on
-        //    any evaluation failure.
+        // 4. WAF: rules (403 or the browser check), the route's token (401/403), rate limits (429 or the browser check), the
+        //    API contract, attack detection (403); 503 on any evaluation failure.
         app.UseWaf();
 
         // 5. HTTPS per route: plain HTTP redirected (308) where configured, HSTS on HTTPS responses.

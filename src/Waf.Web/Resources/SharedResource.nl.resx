@@ -853,7 +853,6 @@
   <data name="One address or range per line, e.g. 203.0.113.0/24. Empty: any address. Others get &quot;not found&quot;." xml:space="preserve"><value>Eén adres of bereik per regel, bijv. 203.0.113.0/24. Leeg: elk adres. Andere krijgen "niet gevonden".</value></data>
   <data name="One change at a time, in your own words (at most {0} characters). For example: block everything except 203.0.113.0/24 on /admin." xml:space="preserve"><value>Eén wijziging tegelijk, in uw eigen woorden (hoogstens {0} tekens). Bijvoorbeeld: blokkeer alles behalve 203.0.113.0/24 op /admin.</value></data>
   <data name="One per line, e.g. 203.0.113.7 or a range such as 203.0.113.0/24 or 2001:db8::/48. Only these may open the path." xml:space="preserve"><value>Eén per regel, bijv. 203.0.113.7 of een bereik zoals 203.0.113.0/24 of 2001:db8::/48. Alleen deze mogen het pad openen.</value></data>
-  <data name="One per line, e.g. User-Agent: curl/8.4. Every header is inspected, cookies one by one." xml:space="preserve"><value>Eén per regel, bijv. User-Agent: curl/8.4. Elke header wordt gecontroleerd, cookies één voor één.</value></data>
   <data name="One per line, e.g. www.example.com or *.example.com for all subdomains. Empty: any host name." xml:space="preserve"><value>Eén per regel, bijv. www.example.com of *.example.com voor alle subdomeinen. Leeg: elke hostnaam.</value></data>
   <data name="One per line, in the order they take over: line 1 is failover 1. Empty: no failover." xml:space="preserve"><value>Eén per regel, in de volgorde waarin ze overnemen: regel 1 is failover 1. Leeg: geen failover.</value></data>
   <data name="One per line. For the client IP: addresses or ranges such as 203.0.113.0/24 or 2001:db8::/32. Patterns use .NET regular expressions." xml:space="preserve"><value>Eén per regel. Voor het client-IP: adressen of bereiken zoals 203.0.113.0/24 of 2001:db8::/32. Patronen gebruiken reguliere expressies van .NET.</value></data>
@@ -918,7 +917,6 @@
   <data name="Path traversal detection" xml:space="preserve"><value>Detectie van path traversal</value></data>
   <data name="Peak" xml:space="preserve"><value>Piek</value></data>
   <data name="Per" xml:space="preserve"><value>Per</value></data>
-  <data name="Per client IP is usual. Per route for all clients together protects a backend from being overloaded." xml:space="preserve"><value>Per client-IP is gebruikelijk. Per route voor alle clients samen beschermt een backend tegen overbelasting.</value></data>
   <data name="Per client IP. Clients that send more get 429 until they slow down." xml:space="preserve"><value>Per client-IP. Clients die meer sturen, krijgen 429 tot ze vertragen.</value></data>
   <data name="Per page" xml:space="preserve"><value>Per pagina</value></data>
   <data name="Performance" xml:space="preserve"><value>Prestaties</value></data>
@@ -2530,4 +2528,129 @@
   <data name="Responses are always only logged: a status, content type or field the contract does not describe for the response, such as a password hash that leaks, or a write-only field." xml:space="preserve"><value>Antwoorden worden altijd alleen gelogd: een status, inhoudstype of veld dat het contract niet beschrijft voor het antwoord, zoals een wachtwoordhash die uitlekt, of een veld dat alleen geschreven mag worden.</value></data>
   <data name="The requests and responses of this route that broke the contract, grouped by operation and reason. In Log only, every row is something the API accepts today but the contract does not describe: complete the description before switching to Enforce, or the API's clients get refused." xml:space="preserve"><value>De verzoeken en antwoorden van deze route die het contract braken, gegroepeerd per operatie en reden. In Alleen loggen is elke rij iets wat de API vandaag aanvaardt maar het contract niet beschrijft: vul de beschrijving aan voor u op Afdwingen zet, anders worden de clients van de API geweigerd.</value></data>
   <data name="Violations" xml:space="preserve"><value>Schendingen</value></data>
+  <data name="per signed-in user (token subject)" xml:space="preserve"><value>per aangemelde gebruiker (subject van het token)</value></data>
+  <data name="Add identity provider '{0}'" xml:space="preserve"><value>Identiteitsprovider '{0}' toevoegen</value></data>
+  <data name="Remove identity provider '{0}'" xml:space="preserve"><value>Identiteitsprovider '{0}' verwijderen</value></data>
+  <data name="Change identity provider '{0}'" xml:space="preserve"><value>Identiteitsprovider '{0}' wijzigen</value></data>
+  <data name="token: {0}" xml:space="preserve"><value>token: {0}</value></data>
+  <data name="issuer {0}" xml:space="preserve"><value>uitgever {0}</value></data>
+  <data name="An identity provider signs people and applications in and gives them access tokens: Microsoft Entra ID, Auth0, Keycloak, Google and others that speak OpenID Connect. A route can require a valid token from one of them before a request reaches the API behind it (the Token section of the route)." xml:space="preserve"><value>Een identiteitsprovider meldt mensen en toepassingen aan en geeft hun toegangstokens: Microsoft Entra ID, Auth0, Keycloak, Google en andere die OpenID Connect spreken. Een route kan een geldig token van een van hen eisen voor een verzoek de API erachter bereikt (het onderdeel Token van de route).</value></data>
+  <data name="The gateway reads the provider's discovery document and public signing keys over HTTPS in the background, keeps them, and reads them again every 6 hours, or at once when a token is signed with a key it does not know (at most once a minute). Nothing about your traffic is sent to the provider." xml:space="preserve"><value>De gateway leest het discovery-document en de publieke ondertekeningssleutels van de provider op de achtergrond via HTTPS, bewaart ze en leest ze elke 6 uur opnieuw, of meteen wanneer een token ondertekend is met een sleutel die hij niet kent (hoogstens eens per minuut). Niets over uw verkeer wordt naar de provider gestuurd.</value></data>
+  <data name="Providers" xml:space="preserve"><value>Providers</value></data>
+  <data name="Provider" xml:space="preserve"><value>Provider</value></data>
+  <data name="Signing keys" xml:space="preserve"><value>Ondertekeningssleutels</value></data>
+  <data name="Read" xml:space="preserve"><value>Gelezen</value></data>
+  <data name="no route yet" xml:space="preserve"><value>nog geen route</value></data>
+  <data name="Read keys now" xml:space="preserve"><value>Sleutels nu lezen</value></data>
+  <data name="Add an identity provider" xml:space="preserve"><value>Een identiteitsprovider toevoegen</value></data>
+  <data name="Letters, digits, '-', '_' and '.'; routes use it." xml:space="preserve"><value>Letters, cijfers, '-', '_' en '.'; routes gebruiken hem.</value></data>
+  <data name="Exactly as in the tokens' iss claim. Microsoft Entra ID: https://login.microsoftonline.com/&lt;tenant ID&gt;/v2.0; Auth0: https://&lt;your domain&gt;/ (with the slash); Keycloak: https://&lt;host&gt;/realms/&lt;realm&gt;; Google: https://accounts.google.com." xml:space="preserve"><value>Precies zoals in de iss-claim van de tokens. Microsoft Entra ID: https://login.microsoftonline.com/&lt;tenant-ID&gt;/v2.0; Auth0: https://&lt;uw domein&gt;/ (met de schuine streep); Keycloak: https://&lt;host&gt;/realms/&lt;realm&gt;; Google: https://accounts.google.com.</value></data>
+  <data name="Discovery document" xml:space="preserve"><value>Discovery-document</value></data>
+  <data name="Only when it is not at the issuer followed by /.well-known/openid-configuration." xml:space="preserve"><value>Alleen wanneer het niet op de uitgever gevolgd door /.well-known/openid-configuration staat.</value></data>
+  <data name="Test reads the discovery document and the signing keys without saving anything. Saving creates a new configuration version and reads the keys at once." xml:space="preserve"><value>Testen leest het discovery-document en de ondertekeningssleutels zonder iets op te slaan. Opslaan maakt een nieuwe configuratieversie en leest de sleutels meteen.</value></data>
+  <data name="The provider answers and its keys can be used." xml:space="preserve"><value>De provider antwoordt en zijn sleutels kunnen gebruikt worden.</value></data>
+  <data name="Issuer: {0}" xml:space="preserve"><value>Uitgever: {0}</value></data>
+  <data name="Signing keys at {0}: {1}" xml:space="preserve"><value>Ondertekeningssleutels op {0}: {1}</value></data>
+  <data name="Sign-in page: {0}" xml:space="preserve"><value>Aanmeldpagina: {0}</value></data>
+  <data name="The provider cannot be used yet." xml:space="preserve"><value>De provider kan nog niet gebruikt worden.</value></data>
+  <data name="Added identity provider '{0}'." xml:space="preserve"><value>Identiteitsprovider '{0}' toegevoegd.</value></data>
+  <data name="Changed identity provider '{0}'." xml:space="preserve"><value>Identiteitsprovider '{0}' gewijzigd.</value></data>
+  <data name="Removed identity provider '{0}'." xml:space="preserve"><value>Identiteitsprovider '{0}' verwijderd.</value></data>
+  <data name="Keys of identity provider '{0}' read." xml:space="preserve"><value>Sleutels van identiteitsprovider '{0}' gelezen.</value></data>
+  <data name="There already is an identity provider with this name, or the page was out of date." xml:space="preserve"><value>Er is al een identiteitsprovider met deze naam, of de pagina was verouderd.</value></data>
+  <data name="Token (refused, would be refused)" xml:space="preserve"><value>Token (geweigerd, zou geweigerd worden)</value></data>
+  <data name="Refused: no valid token" xml:space="preserve"><value>Geweigerd: geen geldig token</value></data>
+  <data name="Would be refused: no valid token" xml:space="preserve"><value>Zou geweigerd worden: geen geldig token</value></data>
+  <data name="Identity providers" xml:space="preserve"><value>Identiteitsproviders</value></data>
+  <data name="Per client IP is usual. Per route for all clients together protects a backend from being overloaded. Per signed-in user counts the subject of a valid token on routes that require one, whatever address it comes from; requests without one are counted per client IP." xml:space="preserve"><value>Per client-IP is gebruikelijk. Per route voor alle clients samen beschermt een backend tegen overbelasting. Per aangemelde gebruiker telt het subject van een geldig token op routes die er een eisen, van welk adres het ook komt; verzoeken zonder token worden per client-IP geteld.</value></data>
+  <data name="per signed-in user (the subject of the route's token)" xml:space="preserve"><value>per aangemelde gebruiker (het subject van het token van de route)</value></data>
+  <data name="This path needs no token on this route." xml:space="preserve"><value>Dit pad heeft op deze route geen token nodig.</value></data>
+  <data name="The token is valid for this route. {0}" xml:space="preserve"><value>Het token is geldig voor deze route. {0}</value></data>
+  <data name="Refused ({0}): no valid token for this route ({1})." xml:space="preserve"><value>Geweigerd ({0}): geen geldig token voor deze route ({1}).</value></data>
+  <data name="The token would refuse this request ({0}, {1}), but it is in log-only mode or detection-only is on: logged, not refused. {2}" xml:space="preserve"><value>Het token zou dit verzoek weigeren ({0}, {1}), maar het staat op alleen loggen of alleen detecteren staat aan: gelogd, niet geweigerd. {2}</value></data>
+  <data name="Token" xml:space="preserve"><value>Token</value></data>
+  <data name="None: requests need no access token." xml:space="preserve"><value>Geen: verzoeken hebben geen toegangstoken nodig.</value></data>
+  <data name="Require an access token (JWT)" xml:space="preserve"><value>Een toegangstoken (JWT) eisen</value></data>
+  <data name="Manage the token requirement" xml:space="preserve"><value>De tokenvereiste beheren</value></data>
+  <data name="'{0}' is not a required claim: write it as claim = value, for example tid = 72f988bf-86f1-41af-91ab-2d7cd011db47." xml:space="preserve"><value>'{0}' is geen vereiste claim: schrijf het als claim = waarde, bijvoorbeeld tid = 72f988bf-86f1-41af-91ab-2d7cd011db47.</value></data>
+  <data name="'{0}' is not a claim header: write it as Header = claim, for example X-User-Id = oid." xml:space="preserve"><value>'{0}' is geen claimheader: schrijf het als Header = claim, bijvoorbeeld X-User-Id = oid.</value></data>
+  <data name="Enforce" xml:space="preserve"><value>Afdwingen</value></data>
+  <data name="scopes {0}" xml:space="preserve"><value>scopes {0}</value></data>
+  <data name="provider {0}" xml:space="preserve"><value>provider {0}</value></data>
+  <data name="audience {0}" xml:space="preserve"><value>audience {0}</value></data>
+  <data name="Token of route {0}" xml:space="preserve"><value>Token van route {0}</value></data>
+  <data name="Token of route '{0}'" xml:space="preserve"><value>Token van route '{0}'</value></data>
+  <data name="With a token requirement, every request to this route must carry a valid access token from the chosen identity provider: signed with one of its keys, issued by it, for one of the audiences below, and not expired. Only then is it passed on, so the API behind the route never sees a request of someone who is not signed in." xml:space="preserve"><value>Met een tokenvereiste moet elk verzoek naar deze route een geldig toegangstoken van de gekozen identiteitsprovider meedragen: ondertekend met een van zijn sleutels, door hem uitgegeven, voor een van de audiences hieronder, en niet verlopen. Pas dan wordt het doorgegeven, zodat de API achter de route nooit een verzoek ziet van iemand die niet aangemeld is.</value></data>
+  <data name="A request without a token, or with an invalid one, gets 401; a valid token without a required scope, role or claim gets 403. The client gets no details; the request log shows the reason and the token's subject, never the token itself." xml:space="preserve"><value>Een verzoek zonder token, of met een ongeldig, krijgt 401; een geldig token zonder een vereiste scope, rol of claim krijgt 403. De client krijgt geen details; het verzoekenlogboek toont de reden en het subject van het token, nooit het token zelf.</value></data>
+  <data name="Start in Log only: every request is forwarded, and the request log shows which would be refused and why." xml:space="preserve"><value>Begin met Alleen loggen: elk verzoek wordt doorgestuurd, en het verzoekenlogboek toont welke geweigerd zouden worden en waarom.</value></data>
+  <data name="The token requirement was not saved." xml:space="preserve"><value>De tokenvereiste is niet opgeslagen.</value></data>
+  <data name="Add the identity provider that issues the tokens first, on the &lt;a href=&quot;identity-providers&quot;&gt;Identity providers&lt;/a&gt; page." xml:space="preserve"><value>Voeg eerst de identiteitsprovider die de tokens uitgeeft toe, op de pagina &lt;a href="identity-providers"&gt;Identiteitsproviders&lt;/a&gt;.</value></data>
+  <data name="Who may pass" xml:space="preserve"><value>Wie mag door</value></data>
+  <data name="Identity provider" xml:space="preserve"><value>Identiteitsprovider</value></data>
+  <data name="Audiences" xml:space="preserve"><value>Audiences</value></data>
+  <data name="One per line; the token needs one of them (its aud claim). Microsoft Entra ID: the API's application ID URI, e.g. api://shop, or its client ID." xml:space="preserve"><value>Eén per regel; het token heeft er een van nodig (zijn aud-claim). Microsoft Entra ID: de toepassings-ID-URI van de API, bv. api://shop, of zijn client-ID.</value></data>
+  <data name="Required scopes" xml:space="preserve"><value>Vereiste scopes</value></data>
+  <data name="One per line; the token needs every one (scp or scope claim), e.g. orders.read." xml:space="preserve"><value>Eén per regel; het token heeft ze allemaal nodig (scp- of scope-claim), bv. orders.read.</value></data>
+  <data name="Required roles" xml:space="preserve"><value>Vereiste rollen</value></data>
+  <data name="One per line; the token needs every one (roles claim). For one of several, use a required claim: roles = Reader, Writer." xml:space="preserve"><value>Eén per regel; het token heeft ze allemaal nodig (roles-claim). Voor een van meerdere: gebruik een vereiste claim: roles = Reader, Writer.</value></data>
+  <data name="Required claims" xml:space="preserve"><value>Vereiste claims</value></data>
+  <data name="One per line as claim = value, value: the claim must have one of the values. For example tid = your tenant ID, so tokens of other organizations never pass." xml:space="preserve"><value>Eén per regel als claim = waarde, waarde: de claim moet een van de waarden hebben. Bijvoorbeeld tid = uw tenant-ID, zodat tokens van andere organisaties nooit doorgaan.</value></data>
+  <data name="Clock skew (seconds)" xml:space="preserve"><value>Klokverschil (seconden)</value></data>
+  <data name="How far the clocks of the provider and the gateway may differ (default 120)." xml:space="preserve"><value>Hoeveel de klokken van de provider en de gateway mogen verschillen (standaard 120).</value></data>
+  <data name="Paths without token" xml:space="preserve"><value>Paden zonder token</value></data>
+  <data name="One per line; the path and everything below it, e.g. /health or /docs." xml:space="preserve"><value>Eén per regel; het pad en alles eronder, bv. /health of /docs.</value></data>
+  <data name="The token and the backend" xml:space="preserve"><value>Het token en de backend</value></data>
+  <data name="Where the token is" xml:space="preserve"><value>Waar het token staat</value></data>
+  <data name="Authorization: Bearer header (standard)" xml:space="preserve"><value>Header Authorization: Bearer (standaard)</value></data>
+  <data name="Another header" xml:space="preserve"><value>Een andere header</value></data>
+  <data name="A cookie" xml:space="preserve"><value>Een cookie</value></data>
+  <data name="Header or cookie name" xml:space="preserve"><value>Naam van de header of cookie</value></data>
+  <data name="(only for another header or a cookie)" xml:space="preserve"><value>(alleen voor een andere header of een cookie)</value></data>
+  <data name="Claims for the backend" xml:space="preserve"><value>Claims voor de backend</value></data>
+  <data name="One per line as Header = claim. The gateway removes these headers from what the client sends, then adds them from the valid token, so the backend can trust them. Characters outside ASCII are percent-encoded (UTF-8)." xml:space="preserve"><value>Eén per regel als Header = claim. De gateway verwijdert deze headers uit wat de client stuurt en voegt ze dan toe vanuit het geldige token, zodat de backend ze kan vertrouwen. Tekens buiten ASCII worden procent-gecodeerd (UTF-8).</value></data>
+  <data name="Remove the token before passing the request on" xml:space="preserve"><value>Het token verwijderen voor het verzoek doorgegeven wordt</value></data>
+  <data name="Remove the token requirement" xml:space="preserve"><value>De tokenvereiste verwijderen</value></data>
+  <data name="Test a token" xml:space="preserve"><value>Een token testen</value></data>
+  <data name="Access token" xml:space="preserve"><value>Toegangstoken</value></data>
+  <data name="Paste a token to see whether this route (as saved) would let it through, and why. It is checked here only: not stored, not logged, not sent anywhere." xml:space="preserve"><value>Plak een token om te zien of deze route (zoals opgeslagen) het zou doorlaten, en waarom. Het wordt alleen hier gecontroleerd: niet opgeslagen, niet gelogd, nergens heen gestuurd.</value></data>
+  <data name="Would pass." xml:space="preserve"><value>Zou doorgaan.</value></data>
+  <data name="The backend would get: {0}" xml:space="preserve"><value>De backend zou krijgen: {0}</value></data>
+  <data name="Would be refused with {0} ({1})." xml:space="preserve"><value>Zou geweigerd worden met {0} ({1}).</value></data>
+  <data name="What the token says (not verified)" xml:space="preserve"><value>Wat het token zegt (niet gecontroleerd)</value></data>
+  <data name="Log only: forwarded, and logged when it would be refused" xml:space="preserve"><value>Alleen loggen: doorgestuurd, en gelogd wanneer het geweigerd zou worden</value></data>
+  <data name="Enforce: refused without a valid token" xml:space="preserve"><value>Afdwingen: geweigerd zonder geldig token</value></data>
+  <data name="The token requirement is saved." xml:space="preserve"><value>De tokenvereiste is opgeslagen.</value></data>
+  <data name="The token requirement is removed." xml:space="preserve"><value>De tokenvereiste is verwijderd.</value></data>
+  <data name="One per line, e.g. User-Agent: curl/8.4. Every header is inspected, cookies one by one. For a route that requires a token, paste it as Authorization: Bearer followed by the token; it is not stored or logged." xml:space="preserve"><value>Eén per regel, bv. User-Agent: curl/8.4. Elke header wordt geïnspecteerd, cookies één voor één. Voor een route die een token eist: plak het als Authorization: Bearer gevolgd door het token; het wordt niet opgeslagen of gelogd.</value></data>
+  <data name="every user of identity provider {0}" xml:space="preserve"><value>elke gebruiker van identiteitsprovider {0}</value></data>
+  <data name="users of identity provider {0} in {1}" xml:space="preserve"><value>gebruikers van identiteitsprovider {0} in {1}</value></data>
+  <data name="group {0}" xml:space="preserve"><value>groep {0}</value></data>
+  <data name="role {0}" xml:space="preserve"><value>rol {0}</value></data>
+  <data name="Client ID {0}" xml:space="preserve"><value>Client-ID {0}</value></data>
+  <data name="client secret …{0}" xml:space="preserve"><value>clientgeheim …{0}</value></data>
+  <data name="client secret set" xml:space="preserve"><value>clientgeheim ingesteld</value></data>
+  <data name="no client secret" xml:space="preserve"><value>geen clientgeheim</value></data>
+  <data name="Sign-in of websites" xml:space="preserve"><value>Aanmelden op websites</value></data>
+  <data name="Only for routes whose visitors sign in through this provider. Register the gateway as a web application at the provider, with the redirect URI https://&lt;host name&gt;/.waf/access/callback for every host name of those routes." xml:space="preserve"><value>Alleen voor routes waarvan de bezoekers zich via deze provider aanmelden. Registreer de gateway als webtoepassing bij de provider, met de omleidings-URI https://&lt;hostnaam&gt;/.waf/access/callback voor elke hostnaam van die routes.</value></data>
+  <data name="Client ID" xml:space="preserve"><value>Client-ID</value></data>
+  <data name="The application (client) ID of the gateway's app registration." xml:space="preserve"><value>De toepassings-ID (client-ID) van de app-registratie van de gateway.</value></data>
+  <data name="Stored encrypted on this gateway, never in the configuration or an export. Empty: keep the one that is set." xml:space="preserve"><value>Versleuteld bewaard op deze gateway, nooit in de configuratie of een export. Leeg: het ingestelde behouden.</value></data>
+  <data name="Remove the client secret" xml:space="preserve"><value>Het clientgeheim verwijderen</value></data>
+  <data name="Sign-out page: {0}" xml:space="preserve"><value>Afmeldpagina: {0}</value></data>
+  <data name="The client secret is too long." xml:space="preserve"><value>Het clientgeheim is te lang.</value></data>
+  <data name="Who signs in" xml:space="preserve"><value>Wie meldt zich aan</value></data>
+  <data name="The gateway's users and teams" xml:space="preserve"><value>De gebruikers en teams van de gateway</value></data>
+  <data name="Users of identity provider {0}" xml:space="preserve"><value>Gebruikers van identiteitsprovider {0}</value></data>
+  <data name="With an identity provider, visitors sign in there (for example with their company account) and the gateway's users and teams below do not apply." xml:space="preserve"><value>Met een identiteitsprovider melden bezoekers zich daar aan (bijvoorbeeld met hun bedrijfsaccount) en gelden de gebruikers en teams van de gateway hieronder niet.</value></data>
+  <data name="Who of the provider's users may enter" xml:space="preserve"><value>Wie van de gebruikers van de provider binnen mag</value></data>
+  <data name="Leave all three empty to let every user the provider signs in enter. Otherwise a user needs one of the groups, one of the roles or an e-mail address in one of the domains." xml:space="preserve"><value>Laat alle drie leeg om elke gebruiker die de provider aanmeldt binnen te laten. Anders heeft een gebruiker een van de groepen, een van de rollen of een e-mailadres in een van de domeinen nodig.</value></data>
+  <data name="Groups" xml:space="preserve"><value>Groepen</value></data>
+  <data name="One per line: the group's id in the groups claim (Microsoft Entra ID: the group's object ID; add the groups claim to the app registration's tokens)." xml:space="preserve"><value>Eén per regel: de id van de groep in de groups-claim (Microsoft Entra ID: de object-ID van de groep; voeg de groups-claim toe aan de tokens van de app-registratie).</value></data>
+  <data name="App roles" xml:space="preserve"><value>App-rollen</value></data>
+  <data name="One per line: a role of the roles claim, e.g. Gateway.Users." xml:space="preserve"><value>Eén per regel: een rol van de roles-claim, bv. Gateway.Users.</value></data>
+  <data name="E-mail domains" xml:space="preserve"><value>E-maildomeinen</value></data>
+  <data name="One per line, e.g. contoso.com." xml:space="preserve"><value>Eén per regel, bv. contoso.com.</value></data>
+  <data name="Signing out also signs out at the provider" xml:space="preserve"><value>Afmelden meldt ook af bij de provider</value></data>
+  <data name="Off: signing out ends the access to this route only; the visitor stays signed in at the provider." xml:space="preserve"><value>Uit: afmelden beëindigt alleen de toegang tot deze route; de bezoeker blijft aangemeld bij de provider.</value></data>
+  <data name="Register this redirect URI at the provider for every host name of the route: https://&lt;host name&gt;/.waf/access/callback" xml:space="preserve"><value>Registreer deze omleidings-URI bij de provider voor elke hostnaam van de route: https://&lt;hostnaam&gt;/.waf/access/callback</value></data>
 </root>

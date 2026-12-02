@@ -70,11 +70,12 @@ else if (Model is not null)
                 </FormField>
             </div>
 
-            <FormField Id="key" Label="@T("Counted")" Help="@T("Per client IP is usual. Per route for all clients together protects a backend from being overloaded.")" For="() => Model.Key">
+            <FormField Id="key" Label="@T("Counted")" Help="@T("Per client IP is usual. Per route for all clients together protects a backend from being overloaded. Per signed-in user counts the subject of a valid token on routes that require one, whatever address it comes from; requests without one are counted per client IP.")" For="() => Model.Key">
                 <InputSelect id="key" aria-describedby="key-help" @bind-Value="Model.Key">
                     <option value="@RateLimitKey.ClientIp">@T("per client IP")</option>
                     <option value="@RateLimitKey.ClientIpAndRoute">@T("per client IP and route")</option>
                     <option value="@RateLimitKey.Route">@T("per route, for all clients together")</option>
+                    <option value="@RateLimitKey.TokenSubject">@T("per signed-in user (the subject of the route's token)")</option>
                 </InputSelect>
             </FormField>
 

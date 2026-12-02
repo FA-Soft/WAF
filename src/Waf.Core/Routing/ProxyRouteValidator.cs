@@ -113,7 +113,14 @@ public static class ProxyRouteValidator
             return;
         }
 
-        if (access.Users.Count == 0 && access.Teams.Count == 0)
+        if (access.IdentityProvider is not null)
+        {
+            if (access.Users.Count > 0 || access.Teams.Count > 0)
+            {
+                errors.Add($"{label}: a sign-in through an identity provider cannot also name gateway users or teams; choose one.");
+            }
+        }
+        else if (access.Users.Count == 0 && access.Teams.Count == 0)
         {
             errors.Add($"{label}: the sign-in needs at least one user or team, or nobody could ever open the route.");
         }

@@ -103,7 +103,10 @@ internal sealed record TestRequestResult(bool Blocked, string Summary, IReadOnly
 internal static class RequestTester
 {
     /// <param name="access">The sign-in settings of the route the request is assumed to match, if it has any.</param>
-    public static TestRequestResult Run(WafEngine engine, TestRequestModel model, RouteAccessOptions? access = null)
+    /// <param name="keys">The identity providers' keys, to check the route's token (step 80); not checked when null.</param>
+    /// <param name="now">The time the token is checked at; now when null.</param>
+    public static TestRequestResult Run(
+        WafEngine engine, TestRequestModel model, RouteAccessOptions? access = null, FASoft.Waf.Engine.Tokens.IdentityProviderKeys? keys = null, DateTimeOffset? now = null)
     {
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(model);
@@ -144,6 +147,32 @@ internal static class RequestTester
                 ? Text.T("A client that is not a browser (an API client, a script) would get 429 with a JSON body.")
                 : Text.T("A client that is not a browser (an API client, a script) would get 403 with a JSON body."));
             return new TestRequestResult(false, Text.T("Would be challenged by rule '{0}': a browser is sent to the browser check first, and gets through with a valid pass.", rule.RuleName), details, Challenged: true);
+        }
+
+        // The route's token (step 80), as the WAF checks it: after the rules, also for an Allow rule. The check is in memory
+        // (the keys are already read), so waiting for it here does not block on anything.
+        if (keys is not null && engine.TokenPolicyFor(request.RouteName) is { } tokenPolicy)
+        {
+            var check = tokenPolicy.CheckAsync(request, keys, now ?? DateTimeOffset.UtcNow).GetAwaiter().GetResult();
+            switch (check.Outcome)
+            {
+                case FASoft.Waf.Engine.Tokens.TokenOutcome.Open:
+                    details.Add(Text.T("This path needs no token on this route."));
+                    break;
+                case FASoft.Waf.Engine.Tokens.TokenOutcome.Valid:
+                    details.Add(Text.T("The token is valid for this route. {0}", Text.Message(check.Detail)));
+                    break;
+                default:
+                    if (tokenPolicy.Mode == FASoft.Waf.Core.Routing.RouteTokenMode.Enforce && !engine.DetectionOnly)
+                    {
+                        details.Add(Text.Message(check.Detail));
+                        return new TestRequestResult(true, Text.T("Refused ({0}): no valid token for this route ({1}).", check.StatusCode, check.Reason), details);
+                    }
+
+                    details.Add(Text.T("The token would refuse this request ({0}, {1}), but it is in log-only mode or detection-only is on: logged, not refused. {2}",
+                        check.StatusCode, check.Reason, Text.Message(check.Detail)));
+                    break;
+            }
         }
 
         if (decision.DecidingRule is not null)

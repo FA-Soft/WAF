@@ -52,6 +52,12 @@ public sealed class HttpContextWafRequest(HttpContext context) : IWafRequest
         _hasPass ??= _context.RequestServices?.GetService<ChallengePasses>()?.HasValidPass(_context) == true;
 
     /// <summary>Whether the client is a verified search engine crawler (step 71), from memory.</summary>
+    /// <summary>The subject of the route's validated token (step 80), set by the WAF once it checked the token.</summary>
+    public string? TokenSubject { get; set; }
+
+    /// <summary>The route's token check (step 80), set by the WAF: the claim headers to pass on.</summary>
+    internal FASoft.Waf.Engine.Tokens.TokenCheck? Token { get; set; }
+
     public bool? IsVerifiedSearchEngine => _context.RequestServices?.GetService<ISearchEngineVerifier>()?.IsVerified(ClientIp);
 
     public string? GetHeader(string name)

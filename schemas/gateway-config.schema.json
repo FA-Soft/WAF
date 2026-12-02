@@ -637,6 +637,39 @@
               "Enabled": {
                 "type": "boolean"
               },
+              "IdentityProvider": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "Provider": {
+                    "type": "string"
+                  },
+                  "Groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "Roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "EmailDomains": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "SignOutAtProvider": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
               "Users": {
                 "type": "array",
                 "items": {
@@ -711,6 +744,101 @@
                 "items": {
                   "type": "string"
                 }
+              }
+            },
+            "additionalProperties": false
+          },
+          "Token": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "Provider": {
+                "type": "string"
+              },
+              "Mode": {
+                "enum": [
+                  "Off",
+                  "LogOnly",
+                  "Enforce"
+                ]
+              },
+              "Audiences": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Roles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Claims": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "Claim": {
+                      "type": "string"
+                    },
+                    "Values": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "ClockSkewSeconds": {
+                "type": "integer"
+              },
+              "Source": {
+                "enum": [
+                  "AuthorizationHeader",
+                  "Header",
+                  "Cookie"
+                ]
+              },
+              "SourceName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "OpenPaths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "ClaimHeaders": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "Claim": {
+                      "type": "string"
+                    },
+                    "Header": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "RemoveToken": {
+                "type": "boolean"
               }
             },
             "additionalProperties": false
@@ -866,7 +994,8 @@
             "enum": [
               "ClientIp",
               "ClientIpAndRoute",
-              "Route"
+              "Route",
+              "TokenSubject"
             ]
           },
           "DetectionOnly": {
@@ -950,6 +1079,39 @@
             "type": "boolean"
           },
           "Description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "IdentityProviders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "Name": {
+            "type": "string"
+          },
+          "Description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "Issuer": {
+            "type": "string"
+          },
+          "DiscoveryUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ClientId": {
             "type": [
               "string",
               "null"

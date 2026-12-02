@@ -853,7 +853,6 @@
   <data name="One address or range per line, e.g. 203.0.113.0/24. Empty: any address. Others get &quot;not found&quot;." xml:space="preserve"><value>Une adresse ou plage par ligne, p. ex. 203.0.113.0/24. Vide : n'importe quelle adresse. Les autres reçoivent « introuvable ».</value></data>
   <data name="One change at a time, in your own words (at most {0} characters). For example: block everything except 203.0.113.0/24 on /admin." xml:space="preserve"><value>Une modification à la fois, avec vos propres mots (au plus {0} caractères). Par exemple : bloquer tout sauf 203.0.113.0/24 sur /admin.</value></data>
   <data name="One per line, e.g. 203.0.113.7 or a range such as 203.0.113.0/24 or 2001:db8::/48. Only these may open the path." xml:space="preserve"><value>Une par ligne, p. ex. 203.0.113.7 ou une plage comme 203.0.113.0/24 ou 2001:db8::/48. Seules celles-ci peuvent ouvrir le chemin.</value></data>
-  <data name="One per line, e.g. User-Agent: curl/8.4. Every header is inspected, cookies one by one." xml:space="preserve"><value>Un par ligne, p. ex. User-Agent: curl/8.4. Chaque en-tête est inspecté, les cookies un par un.</value></data>
   <data name="One per line, e.g. www.example.com or *.example.com for all subdomains. Empty: any host name." xml:space="preserve"><value>Un par ligne, p. ex. www.example.com ou *.example.com pour tous les sous-domaines. Vide : n'importe quel nom d'hôte.</value></data>
   <data name="One per line, in the order they take over: line 1 is failover 1. Empty: no failover." xml:space="preserve"><value>Un par ligne, dans l'ordre où ils prennent le relais : la ligne 1 est le secours 1. Vide : pas de secours.</value></data>
   <data name="One per line. For the client IP: addresses or ranges such as 203.0.113.0/24 or 2001:db8::/32. Patterns use .NET regular expressions." xml:space="preserve"><value>Une par ligne. Pour l'IP du client : adresses ou plages comme 203.0.113.0/24 ou 2001:db8::/32. Les motifs utilisent les expressions régulières .NET.</value></data>
@@ -918,7 +917,6 @@
   <data name="Path traversal detection" xml:space="preserve"><value>Détection des traversées de chemin</value></data>
   <data name="Peak" xml:space="preserve"><value>Pic</value></data>
   <data name="Per" xml:space="preserve"><value>Par</value></data>
-  <data name="Per client IP is usual. Per route for all clients together protects a backend from being overloaded." xml:space="preserve"><value>Par IP de client est l'usage. Par route pour tous les clients ensemble protège un backend contre la surcharge.</value></data>
   <data name="Per client IP. Clients that send more get 429 until they slow down." xml:space="preserve"><value>Par IP de client. Les clients qui en envoient plus reçoivent 429 jusqu'à ce qu'ils ralentissent.</value></data>
   <data name="Per page" xml:space="preserve"><value>Par page</value></data>
   <data name="Performance" xml:space="preserve"><value>Performances</value></data>
@@ -2530,4 +2528,129 @@
   <data name="Responses are always only logged: a status, content type or field the contract does not describe for the response, such as a password hash that leaks, or a write-only field." xml:space="preserve"><value>Les réponses sont toujours seulement journalisées : un statut, un type de contenu ou un champ que le contrat ne décrit pas pour la réponse, comme un hachage de mot de passe qui fuit, ou un champ en écriture seule.</value></data>
   <data name="The requests and responses of this route that broke the contract, grouped by operation and reason. In Log only, every row is something the API accepts today but the contract does not describe: complete the description before switching to Enforce, or the API's clients get refused." xml:space="preserve"><value>Les requêtes et réponses de cette route qui ont enfreint le contrat, groupées par opération et raison. En Journaliser seulement, chaque ligne est quelque chose que l'API accepte aujourd'hui mais que le contrat ne décrit pas : complétez la description avant de passer à Appliquer, sinon les clients de l'API sont refusés.</value></data>
   <data name="Violations" xml:space="preserve"><value>Violations</value></data>
+  <data name="per signed-in user (token subject)" xml:space="preserve"><value>par utilisateur connecté (sujet du jeton)</value></data>
+  <data name="Add identity provider '{0}'" xml:space="preserve"><value>Ajouter le fournisseur d'identité '{0}'</value></data>
+  <data name="Remove identity provider '{0}'" xml:space="preserve"><value>Supprimer le fournisseur d'identité '{0}'</value></data>
+  <data name="Change identity provider '{0}'" xml:space="preserve"><value>Modifier le fournisseur d'identité '{0}'</value></data>
+  <data name="token: {0}" xml:space="preserve"><value>jeton : {0}</value></data>
+  <data name="issuer {0}" xml:space="preserve"><value>émetteur {0}</value></data>
+  <data name="An identity provider signs people and applications in and gives them access tokens: Microsoft Entra ID, Auth0, Keycloak, Google and others that speak OpenID Connect. A route can require a valid token from one of them before a request reaches the API behind it (the Token section of the route)." xml:space="preserve"><value>Un fournisseur d'identité connecte des personnes et des applications et leur donne des jetons d'accès : Microsoft Entra ID, Auth0, Keycloak, Google et d'autres qui parlent OpenID Connect. Une route peut exiger un jeton valide de l'un d'eux avant qu'une requête n'atteigne l'API derrière elle (la section Jeton de la route).</value></data>
+  <data name="The gateway reads the provider's discovery document and public signing keys over HTTPS in the background, keeps them, and reads them again every 6 hours, or at once when a token is signed with a key it does not know (at most once a minute). Nothing about your traffic is sent to the provider." xml:space="preserve"><value>La passerelle lit en arrière-plan, via HTTPS, le document de découverte et les clés publiques de signature du fournisseur, les conserve et les relit toutes les 6 heures, ou aussitôt qu'un jeton est signé avec une clé qu'elle ne connaît pas (au plus une fois par minute). Rien de votre trafic n'est envoyé au fournisseur.</value></data>
+  <data name="Providers" xml:space="preserve"><value>Fournisseurs</value></data>
+  <data name="Provider" xml:space="preserve"><value>Fournisseur</value></data>
+  <data name="Signing keys" xml:space="preserve"><value>Clés de signature</value></data>
+  <data name="Read" xml:space="preserve"><value>Lu</value></data>
+  <data name="no route yet" xml:space="preserve"><value>aucune route pour l'instant</value></data>
+  <data name="Read keys now" xml:space="preserve"><value>Lire les clés maintenant</value></data>
+  <data name="Add an identity provider" xml:space="preserve"><value>Ajouter un fournisseur d'identité</value></data>
+  <data name="Letters, digits, '-', '_' and '.'; routes use it." xml:space="preserve"><value>Lettres, chiffres, '-', '_' et '.' ; les routes l'utilisent.</value></data>
+  <data name="Exactly as in the tokens' iss claim. Microsoft Entra ID: https://login.microsoftonline.com/&lt;tenant ID&gt;/v2.0; Auth0: https://&lt;your domain&gt;/ (with the slash); Keycloak: https://&lt;host&gt;/realms/&lt;realm&gt;; Google: https://accounts.google.com." xml:space="preserve"><value>Exactement comme dans la revendication iss des jetons. Microsoft Entra ID : https://login.microsoftonline.com/&lt;ID du locataire&gt;/v2.0 ; Auth0 : https://&lt;votre domaine&gt;/ (avec la barre oblique) ; Keycloak : https://&lt;hôte&gt;/realms/&lt;realm&gt; ; Google : https://accounts.google.com.</value></data>
+  <data name="Discovery document" xml:space="preserve"><value>Document de découverte</value></data>
+  <data name="Only when it is not at the issuer followed by /.well-known/openid-configuration." xml:space="preserve"><value>Seulement s'il ne se trouve pas à l'émetteur suivi de /.well-known/openid-configuration.</value></data>
+  <data name="Test reads the discovery document and the signing keys without saving anything. Saving creates a new configuration version and reads the keys at once." xml:space="preserve"><value>Tester lit le document de découverte et les clés de signature sans rien enregistrer. Enregistrer crée une nouvelle version de la configuration et lit les clés aussitôt.</value></data>
+  <data name="The provider answers and its keys can be used." xml:space="preserve"><value>Le fournisseur répond et ses clés peuvent être utilisées.</value></data>
+  <data name="Issuer: {0}" xml:space="preserve"><value>Émetteur : {0}</value></data>
+  <data name="Signing keys at {0}: {1}" xml:space="preserve"><value>Clés de signature à {0} : {1}</value></data>
+  <data name="Sign-in page: {0}" xml:space="preserve"><value>Page de connexion : {0}</value></data>
+  <data name="The provider cannot be used yet." xml:space="preserve"><value>Le fournisseur ne peut pas encore être utilisé.</value></data>
+  <data name="Added identity provider '{0}'." xml:space="preserve"><value>Fournisseur d'identité '{0}' ajouté.</value></data>
+  <data name="Changed identity provider '{0}'." xml:space="preserve"><value>Fournisseur d'identité '{0}' modifié.</value></data>
+  <data name="Removed identity provider '{0}'." xml:space="preserve"><value>Fournisseur d'identité '{0}' supprimé.</value></data>
+  <data name="Keys of identity provider '{0}' read." xml:space="preserve"><value>Clés du fournisseur d'identité '{0}' lues.</value></data>
+  <data name="There already is an identity provider with this name, or the page was out of date." xml:space="preserve"><value>Il existe déjà un fournisseur d'identité de ce nom, ou la page n'était plus à jour.</value></data>
+  <data name="Token (refused, would be refused)" xml:space="preserve"><value>Jeton (refusé, serait refusé)</value></data>
+  <data name="Refused: no valid token" xml:space="preserve"><value>Refusé : pas de jeton valide</value></data>
+  <data name="Would be refused: no valid token" xml:space="preserve"><value>Serait refusé : pas de jeton valide</value></data>
+  <data name="Identity providers" xml:space="preserve"><value>Fournisseurs d'identité</value></data>
+  <data name="Per client IP is usual. Per route for all clients together protects a backend from being overloaded. Per signed-in user counts the subject of a valid token on routes that require one, whatever address it comes from; requests without one are counted per client IP." xml:space="preserve"><value>Par IP client est l'usage. Par route pour tous les clients ensemble protège un backend contre la surcharge. Par utilisateur connecté compte le sujet d'un jeton valide sur les routes qui en exigent un, quelle que soit l'adresse d'où il vient ; les requêtes sans jeton sont comptées par IP client.</value></data>
+  <data name="per signed-in user (the subject of the route's token)" xml:space="preserve"><value>par utilisateur connecté (le sujet du jeton de la route)</value></data>
+  <data name="This path needs no token on this route." xml:space="preserve"><value>Ce chemin n'a pas besoin de jeton sur cette route.</value></data>
+  <data name="The token is valid for this route. {0}" xml:space="preserve"><value>Le jeton est valide pour cette route. {0}</value></data>
+  <data name="Refused ({0}): no valid token for this route ({1})." xml:space="preserve"><value>Refusé ({0}) : pas de jeton valide pour cette route ({1}).</value></data>
+  <data name="The token would refuse this request ({0}, {1}), but it is in log-only mode or detection-only is on: logged, not refused. {2}" xml:space="preserve"><value>Le jeton refuserait cette requête ({0}, {1}), mais il est en mode journalisation seule ou la détection seule est active : journalisé, pas refusé. {2}</value></data>
+  <data name="Token" xml:space="preserve"><value>Jeton</value></data>
+  <data name="None: requests need no access token." xml:space="preserve"><value>Aucun : les requêtes n'ont pas besoin de jeton d'accès.</value></data>
+  <data name="Require an access token (JWT)" xml:space="preserve"><value>Exiger un jeton d'accès (JWT)</value></data>
+  <data name="Manage the token requirement" xml:space="preserve"><value>Gérer l'exigence de jeton</value></data>
+  <data name="'{0}' is not a required claim: write it as claim = value, for example tid = 72f988bf-86f1-41af-91ab-2d7cd011db47." xml:space="preserve"><value>'{0}' n'est pas une revendication requise : écrivez-la comme revendication = valeur, par exemple tid = 72f988bf-86f1-41af-91ab-2d7cd011db47.</value></data>
+  <data name="'{0}' is not a claim header: write it as Header = claim, for example X-User-Id = oid." xml:space="preserve"><value>'{0}' n'est pas un en-tête de revendication : écrivez-le comme En-tête = revendication, par exemple X-User-Id = oid.</value></data>
+  <data name="Enforce" xml:space="preserve"><value>Appliquer</value></data>
+  <data name="scopes {0}" xml:space="preserve"><value>portées {0}</value></data>
+  <data name="provider {0}" xml:space="preserve"><value>fournisseur {0}</value></data>
+  <data name="audience {0}" xml:space="preserve"><value>audience {0}</value></data>
+  <data name="Token of route {0}" xml:space="preserve"><value>Jeton de la route {0}</value></data>
+  <data name="Token of route '{0}'" xml:space="preserve"><value>Jeton de la route '{0}'</value></data>
+  <data name="With a token requirement, every request to this route must carry a valid access token from the chosen identity provider: signed with one of its keys, issued by it, for one of the audiences below, and not expired. Only then is it passed on, so the API behind the route never sees a request of someone who is not signed in." xml:space="preserve"><value>Avec une exigence de jeton, chaque requête vers cette route doit porter un jeton d'accès valide du fournisseur d'identité choisi : signé avec l'une de ses clés, émis par lui, pour l'une des audiences ci-dessous, et non expiré. Ce n'est qu'alors qu'elle est transmise, de sorte que l'API derrière la route ne voit jamais la requête de quelqu'un qui n'est pas connecté.</value></data>
+  <data name="A request without a token, or with an invalid one, gets 401; a valid token without a required scope, role or claim gets 403. The client gets no details; the request log shows the reason and the token's subject, never the token itself." xml:space="preserve"><value>Une requête sans jeton, ou avec un jeton invalide, reçoit 401 ; un jeton valide sans une portée, un rôle ou une revendication requis reçoit 403. Le client ne reçoit aucun détail ; le journal des requêtes montre la raison et le sujet du jeton, jamais le jeton lui-même.</value></data>
+  <data name="Start in Log only: every request is forwarded, and the request log shows which would be refused and why." xml:space="preserve"><value>Commencez en Journaliser seulement : chaque requête est transmise, et le journal des requêtes montre lesquelles seraient refusées et pourquoi.</value></data>
+  <data name="The token requirement was not saved." xml:space="preserve"><value>L'exigence de jeton n'a pas été enregistrée.</value></data>
+  <data name="Add the identity provider that issues the tokens first, on the &lt;a href=&quot;identity-providers&quot;&gt;Identity providers&lt;/a&gt; page." xml:space="preserve"><value>Ajoutez d'abord le fournisseur d'identité qui émet les jetons, sur la page &lt;a href="identity-providers"&gt;Fournisseurs d'identité&lt;/a&gt;.</value></data>
+  <data name="Who may pass" xml:space="preserve"><value>Qui peut passer</value></data>
+  <data name="Identity provider" xml:space="preserve"><value>Fournisseur d'identité</value></data>
+  <data name="Audiences" xml:space="preserve"><value>Audiences</value></data>
+  <data name="One per line; the token needs one of them (its aud claim). Microsoft Entra ID: the API's application ID URI, e.g. api://shop, or its client ID." xml:space="preserve"><value>Une par ligne ; le jeton doit en avoir une (sa revendication aud). Microsoft Entra ID : l'URI d'ID d'application de l'API, p. ex. api://shop, ou son ID client.</value></data>
+  <data name="Required scopes" xml:space="preserve"><value>Portées requises</value></data>
+  <data name="One per line; the token needs every one (scp or scope claim), e.g. orders.read." xml:space="preserve"><value>Une par ligne ; le jeton doit les avoir toutes (revendication scp ou scope), p. ex. orders.read.</value></data>
+  <data name="Required roles" xml:space="preserve"><value>Rôles requis</value></data>
+  <data name="One per line; the token needs every one (roles claim). For one of several, use a required claim: roles = Reader, Writer." xml:space="preserve"><value>Un par ligne ; le jeton doit les avoir tous (revendication roles). Pour l'un de plusieurs, utilisez une revendication requise : roles = Reader, Writer.</value></data>
+  <data name="Required claims" xml:space="preserve"><value>Revendications requises</value></data>
+  <data name="One per line as claim = value, value: the claim must have one of the values. For example tid = your tenant ID, so tokens of other organizations never pass." xml:space="preserve"><value>Une par ligne sous la forme revendication = valeur, valeur : la revendication doit avoir l'une des valeurs. Par exemple tid = votre ID de locataire, pour que les jetons d'autres organisations ne passent jamais.</value></data>
+  <data name="Clock skew (seconds)" xml:space="preserve"><value>Décalage d'horloge (secondes)</value></data>
+  <data name="How far the clocks of the provider and the gateway may differ (default 120)." xml:space="preserve"><value>De combien les horloges du fournisseur et de la passerelle peuvent différer (120 par défaut).</value></data>
+  <data name="Paths without token" xml:space="preserve"><value>Chemins sans jeton</value></data>
+  <data name="One per line; the path and everything below it, e.g. /health or /docs." xml:space="preserve"><value>Un par ligne ; le chemin et tout ce qui est en dessous, p. ex. /health ou /docs.</value></data>
+  <data name="The token and the backend" xml:space="preserve"><value>Le jeton et le backend</value></data>
+  <data name="Where the token is" xml:space="preserve"><value>Où se trouve le jeton</value></data>
+  <data name="Authorization: Bearer header (standard)" xml:space="preserve"><value>En-tête Authorization: Bearer (standard)</value></data>
+  <data name="Another header" xml:space="preserve"><value>Un autre en-tête</value></data>
+  <data name="A cookie" xml:space="preserve"><value>Un cookie</value></data>
+  <data name="Header or cookie name" xml:space="preserve"><value>Nom de l'en-tête ou du cookie</value></data>
+  <data name="(only for another header or a cookie)" xml:space="preserve"><value>(seulement pour un autre en-tête ou un cookie)</value></data>
+  <data name="Claims for the backend" xml:space="preserve"><value>Revendications pour le backend</value></data>
+  <data name="One per line as Header = claim. The gateway removes these headers from what the client sends, then adds them from the valid token, so the backend can trust them. Characters outside ASCII are percent-encoded (UTF-8)." xml:space="preserve"><value>Un par ligne sous la forme En-tête = revendication. La passerelle retire ces en-têtes de ce que le client envoie, puis les ajoute à partir du jeton valide, pour que le backend puisse s'y fier. Les caractères hors ASCII sont encodés en pourcentage (UTF-8).</value></data>
+  <data name="Remove the token before passing the request on" xml:space="preserve"><value>Retirer le jeton avant de transmettre la requête</value></data>
+  <data name="Remove the token requirement" xml:space="preserve"><value>Supprimer l'exigence de jeton</value></data>
+  <data name="Test a token" xml:space="preserve"><value>Tester un jeton</value></data>
+  <data name="Access token" xml:space="preserve"><value>Jeton d'accès</value></data>
+  <data name="Paste a token to see whether this route (as saved) would let it through, and why. It is checked here only: not stored, not logged, not sent anywhere." xml:space="preserve"><value>Collez un jeton pour voir si cette route (telle qu'enregistrée) le laisserait passer, et pourquoi. Il est vérifié ici seulement : ni enregistré, ni journalisé, ni envoyé nulle part.</value></data>
+  <data name="Would pass." xml:space="preserve"><value>Passerait.</value></data>
+  <data name="The backend would get: {0}" xml:space="preserve"><value>Le backend recevrait : {0}</value></data>
+  <data name="Would be refused with {0} ({1})." xml:space="preserve"><value>Serait refusé avec {0} ({1}).</value></data>
+  <data name="What the token says (not verified)" xml:space="preserve"><value>Ce que dit le jeton (non vérifié)</value></data>
+  <data name="Log only: forwarded, and logged when it would be refused" xml:space="preserve"><value>Journaliser seulement : transmis, et journalisé quand il serait refusé</value></data>
+  <data name="Enforce: refused without a valid token" xml:space="preserve"><value>Appliquer : refusé sans jeton valide</value></data>
+  <data name="The token requirement is saved." xml:space="preserve"><value>L'exigence de jeton est enregistrée.</value></data>
+  <data name="The token requirement is removed." xml:space="preserve"><value>L'exigence de jeton est supprimée.</value></data>
+  <data name="One per line, e.g. User-Agent: curl/8.4. Every header is inspected, cookies one by one. For a route that requires a token, paste it as Authorization: Bearer followed by the token; it is not stored or logged." xml:space="preserve"><value>Un par ligne, p. ex. User-Agent: curl/8.4. Chaque en-tête est inspecté, les cookies un par un. Pour une route qui exige un jeton, collez-le sous la forme Authorization: Bearer suivi du jeton ; il n'est ni enregistré ni journalisé.</value></data>
+  <data name="every user of identity provider {0}" xml:space="preserve"><value>tout utilisateur du fournisseur d'identité {0}</value></data>
+  <data name="users of identity provider {0} in {1}" xml:space="preserve"><value>utilisateurs du fournisseur d'identité {0} dans {1}</value></data>
+  <data name="group {0}" xml:space="preserve"><value>groupe {0}</value></data>
+  <data name="role {0}" xml:space="preserve"><value>rôle {0}</value></data>
+  <data name="Client ID {0}" xml:space="preserve"><value>ID client {0}</value></data>
+  <data name="client secret …{0}" xml:space="preserve"><value>secret client …{0}</value></data>
+  <data name="client secret set" xml:space="preserve"><value>secret client défini</value></data>
+  <data name="no client secret" xml:space="preserve"><value>pas de secret client</value></data>
+  <data name="Sign-in of websites" xml:space="preserve"><value>Connexion aux sites web</value></data>
+  <data name="Only for routes whose visitors sign in through this provider. Register the gateway as a web application at the provider, with the redirect URI https://&lt;host name&gt;/.waf/access/callback for every host name of those routes." xml:space="preserve"><value>Seulement pour les routes dont les visiteurs se connectent via ce fournisseur. Enregistrez la passerelle comme application web chez le fournisseur, avec l'URI de redirection https://&lt;nom d'hôte&gt;/.waf/access/callback pour chaque nom d'hôte de ces routes.</value></data>
+  <data name="Client ID" xml:space="preserve"><value>ID client</value></data>
+  <data name="The application (client) ID of the gateway's app registration." xml:space="preserve"><value>L'ID d'application (client) de l'inscription d'application de la passerelle.</value></data>
+  <data name="Stored encrypted on this gateway, never in the configuration or an export. Empty: keep the one that is set." xml:space="preserve"><value>Conservé chiffré sur cette passerelle, jamais dans la configuration ni dans un export. Vide : garder celui qui est défini.</value></data>
+  <data name="Remove the client secret" xml:space="preserve"><value>Supprimer le secret client</value></data>
+  <data name="Sign-out page: {0}" xml:space="preserve"><value>Page de déconnexion : {0}</value></data>
+  <data name="The client secret is too long." xml:space="preserve"><value>Le secret client est trop long.</value></data>
+  <data name="Who signs in" xml:space="preserve"><value>Qui se connecte</value></data>
+  <data name="The gateway's users and teams" xml:space="preserve"><value>Les utilisateurs et équipes de la passerelle</value></data>
+  <data name="Users of identity provider {0}" xml:space="preserve"><value>Utilisateurs du fournisseur d'identité {0}</value></data>
+  <data name="With an identity provider, visitors sign in there (for example with their company account) and the gateway's users and teams below do not apply." xml:space="preserve"><value>Avec un fournisseur d'identité, les visiteurs s'y connectent (par exemple avec leur compte d'entreprise) et les utilisateurs et équipes de la passerelle ci-dessous ne s'appliquent pas.</value></data>
+  <data name="Who of the provider's users may enter" xml:space="preserve"><value>Quels utilisateurs du fournisseur peuvent entrer</value></data>
+  <data name="Leave all three empty to let every user the provider signs in enter. Otherwise a user needs one of the groups, one of the roles or an e-mail address in one of the domains." xml:space="preserve"><value>Laissez les trois vides pour laisser entrer tout utilisateur que le fournisseur connecte. Sinon, un utilisateur doit avoir l'un des groupes, l'un des rôles ou une adresse e-mail dans l'un des domaines.</value></data>
+  <data name="Groups" xml:space="preserve"><value>Groupes</value></data>
+  <data name="One per line: the group's id in the groups claim (Microsoft Entra ID: the group's object ID; add the groups claim to the app registration's tokens)." xml:space="preserve"><value>Un par ligne : l'ID du groupe dans la revendication groups (Microsoft Entra ID : l'ID d'objet du groupe ; ajoutez la revendication groups aux jetons de l'inscription d'application).</value></data>
+  <data name="App roles" xml:space="preserve"><value>Rôles d'application</value></data>
+  <data name="One per line: a role of the roles claim, e.g. Gateway.Users." xml:space="preserve"><value>Un par ligne : un rôle de la revendication roles, p. ex. Gateway.Users.</value></data>
+  <data name="E-mail domains" xml:space="preserve"><value>Domaines e-mail</value></data>
+  <data name="One per line, e.g. contoso.com." xml:space="preserve"><value>Un par ligne, p. ex. contoso.com.</value></data>
+  <data name="Signing out also signs out at the provider" xml:space="preserve"><value>Se déconnecter déconnecte aussi chez le fournisseur</value></data>
+  <data name="Off: signing out ends the access to this route only; the visitor stays signed in at the provider." xml:space="preserve"><value>Désactivé : se déconnecter met fin à l'accès à cette route seulement ; le visiteur reste connecté chez le fournisseur.</value></data>
+  <data name="Register this redirect URI at the provider for every host name of the route: https://&lt;host name&gt;/.waf/access/callback" xml:space="preserve"><value>Enregistrez cette URI de redirection chez le fournisseur pour chaque nom d'hôte de la route : https://&lt;nom d'hôte&gt;/.waf/access/callback</value></data>
 </root>

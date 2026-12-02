@@ -52,4 +52,10 @@ public interface IWafRequest
     /// false or null when it is not, or not known yet. Read from memory, never waiting for a lookup.
     /// </summary>
     bool? IsVerifiedSearchEngine => null;
+
+    /// <summary>
+    /// The subject (<c>sub</c>) of the route's validated bearer token (step 80), once the token was checked; null without
+    /// one. Rate limits with the key <c>TokenSubject</c> count per subject.
+    /// </summary>
+    string? TokenSubject => null;
 }

@@ -40,7 +40,9 @@ public sealed class RouteAccessMiddleware(RequestDelegate next, IRouteAccessDire
             return next(context);
         }
 
-        if (!directory.IsReady)
+        // A sign-in through an identity provider (step 80.2) is checked against the route, not the gateway's accounts.
+        var checker = policy.Provider is null ? directory : ProviderAccessDirectory.Instance;
+        if (!checker.IsReady)
         {
             context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
             context.Response.Headers.CacheControl = "no-store";
@@ -48,7 +50,7 @@ public sealed class RouteAccessMiddleware(RequestDelegate next, IRouteAccessDire
         }
 
         if (context.Request.Cookies.TryGetValue(policy.CookieName, out var token) && !string.IsNullOrEmpty(token)
-            && sessions.Touch(token, policy, directory) == RouteAccessCheck.Valid)
+            && sessions.Touch(token, policy, checker) == RouteAccessCheck.Valid)
         {
             RemoveOwnCookies(context.Request);
             return next(context);
@@ -83,7 +85,8 @@ public sealed class RouteAccessMiddleware(RequestDelegate next, IRouteAccessDire
     /// <summary>The gateway's own cookies (the sessions and the sign-in form's token) are not for the backend.</summary>
     private static void RemoveOwnCookies(HttpRequest request) =>
         GatewayPages.RemoveCookies(request, pair =>
-            pair.StartsWith(RouteAccessPolicy.CookiePrefix, StringComparison.Ordinal) || pair.StartsWith(RouteAccessEndpoints.CsrfCookie, StringComparison.Ordinal));
+            pair.StartsWith(RouteAccessPolicy.CookiePrefix, StringComparison.Ordinal) || pair.StartsWith(RouteAccessEndpoints.CsrfCookie, StringComparison.Ordinal)
+            || pair.StartsWith(OidcSignIn.BrowserCookie + "=", StringComparison.Ordinal));
 }
 
 /// <summary>The gateway's own sign-in pages for protected routes, under <see cref="RouteAccessMiddleware.ReservedPath"/> on the hosts of those routes.</summary>
@@ -100,6 +103,7 @@ public static class RouteAccessEndpoints
         endpoints.MapGet(RouteAccessMiddleware.ReservedPath + "/sign-in", (HttpContext context, IServiceProvider services) => Page(context, services));
         endpoints.MapPost(RouteAccessMiddleware.ReservedPath + "/sign-in", (HttpContext context, IServiceProvider services) => SignInAsync(context, services));
         endpoints.MapGet(RouteAccessMiddleware.ReservedPath + "/sign-out", (HttpContext context, IServiceProvider services) => SignOutAsync(context, services));
+        endpoints.MapGet(OidcSignIn.CallbackPath, (HttpContext context, IServiceProvider services) => OidcSignIn.CallbackAsync(context, services));
         return endpoints;
     }
 
@@ -119,6 +123,10 @@ public static class RouteAccessEndpoints
         // Only on the host names of the route: the page is not a way to probe other hosts.
         return HostMatches(route.Match.Hosts, context.Request.Host.Host) ? (policy, route) : null;
     }
+
+    /// <summary>The sign-in of <paramref name="routeName"/>, when it has one and is served on this request's host.</summary>
+    internal static (RouteAccessPolicy Policy, RouteConfig Route)? FindRoute(HttpContext context, IServiceProvider services, string? routeName) =>
+        Find(context, services, routeName);
 
     internal static bool HostMatches(IReadOnlyList<string>? hosts, string host)
     {
@@ -144,6 +152,14 @@ public static class RouteAccessEndpoints
             return;
         }
 
+        if (found.Policy.Provider is not null)
+        {
+            // Sign in at the identity provider (step 80.2): there is no form of the gateway's own.
+            await OidcSignIn.StartAsync(context, services, found.Policy, SafeReturn(context.Request.Query["return"], found.Policy),
+                chooseAccount: context.Request.Query["prompt"] == "select_account").ConfigureAwait(false);
+            return;
+        }
+
         var token = NewFormToken(context);
         await AccessPages.WriteAsync(context, AccessPages.SignInForm(
             VisitorTexts.LanguageOf(context.Request), routeName, SafeReturn(context.Request.Query["return"], found.Policy), token,
@@ -160,7 +176,7 @@ public static class RouteAccessEndpoints
 
         var form = await context.Request.ReadFormAsync(context.RequestAborted).ConfigureAwait(false);
         var routeName = form["route"].ToString();
-        if (Find(context, services, routeName) is not { } found)
+        if (Find(context, services, routeName) is not { Policy.Provider: null } found)
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
@@ -263,6 +279,14 @@ public static class RouteAccessEndpoints
         }
 
         context.Response.Cookies.Delete(found.Policy.CookieName, new CookieOptions { Path = found.Policy.PathPrefix });
+        if (OidcSignIn.ProviderSignOut(context, services, found.Policy) is { } providerSignOut)
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            context.Response.StatusCode = StatusCodes.Status302Found;
+            context.Response.Headers.Location = providerSignOut;
+            return;
+        }
+
         await AccessPages.WriteAsync(context, AccessPages.SignedOut(VisitorTexts.LanguageOf(context.Request), routeName, found.Policy.PathPrefix)).ConfigureAwait(false);
     }
 
@@ -412,6 +436,26 @@ internal static class AccessPages
 
     public static string Message(string language, string text) =>
         Shell(language, VisitorTexts.Get(language, text), $"<h1>{E(VisitorTexts.Get(language, text))}</h1>");
+
+    /// <summary>A message with a link to try again (start at the route's path).</summary>
+    public static string Retry(string language, string text, string pathPrefix) =>
+        Shell(language, VisitorTexts.Get(language, text), $"""
+            <h1>{E(VisitorTexts.Get(language, text))}</h1>
+            <p><a href="{E(pathPrefix)}">{E(VisitorTexts.Get(language, "Try again"))}</a></p>
+            """);
+
+    /// <summary>Signed in at the provider, but not allowed on the route (step 80.2).</summary>
+    public static string NoAccess(string language, string user, string route, string returnUrl)
+    {
+        string T(string text) => E(VisitorTexts.Get(language, text));
+        var other = $"{RouteAccessMiddleware.ReservedPath}/sign-in?route={Uri.EscapeDataString(route)}&return={Uri.EscapeDataString(returnUrl)}&prompt=select_account";
+        return Shell(language, VisitorTexts.Get(language, "No access"), $"""
+            <h1>{T("No access")}</h1>
+            <p>{T("You are signed in, but your account may not open this page. Ask the administrator for access.")}</p>
+            <p class="help">{E(user)}</p>
+            <p><a href="{E(other)}">{T("Sign in with another account")}</a></p>
+            """);
+    }
 
     public static string SignedOut(string language, string route, string pathPrefix) =>
         Shell(language, VisitorTexts.Get(language, "You are signed out."), $"""

@@ -1,6 +1,7 @@
 @page "/test-request"
 @inject WafEngineHolder Engines
 @inject ConfigurationStore Store
+@inject FASoft.Waf.Engine.Tokens.IdentityProviderKeys Keys
 
 <PageTitle>@T("Test a request") · @ProductInfo.Name</PageTitle>
 
@@ -81,7 +82,7 @@
         </div>
     </details>
 
-    <FormField Id="headers" Label="@T("Headers")" Optional Help="@T("One per line, e.g. User-Agent: curl/8.4. Every header is inspected, cookies one by one.")" For="() => Model!.Headers">
+    <FormField Id="headers" Label="@T("Headers")" Optional Help="@T("One per line, e.g. User-Agent: curl/8.4. Every header is inspected, cookies one by one. For a route that requires a token, paste it as Authorization: Bearer followed by the token; it is not stored or logged.")" For="() => Model!.Headers">
         <InputTextArea id="headers" aria-describedby="headers-help" @bind-Value="Model!.Headers" rows="3" />
     </FormField>
 
@@ -151,6 +152,6 @@ else if (_unavailable)
             return;
         }
 
-        _result = RequestTester.Run(engine, Model!, Model!.Route is { Length: > 0 } route && _access.TryGetValue(route, out var access) ? access : null);
+        _result = RequestTester.Run(engine, Model!, Model!.Route is { Length: > 0 } route && _access.TryGetValue(route, out var access) ? access : null, Keys);
     }
 }

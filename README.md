@@ -82,7 +82,7 @@ The WAF owns ports 80 and 443. If IIS or another web server runs on the same mac
 
 ![Admin UI dashboard showing the firewall state, the active configuration version, routes and rules](docs/images/admin-dashboard.png)
 
-The [admin guide](docs/admin-guide.md) walks through the admin UI task by task. Its pages: a **dashboard** (live requests per second, firewall state, active configuration version, routes, rules, rate limits and attack detection in plain language), **Performance** (live requests per second, good, bad and failed traffic, bad traffic by kind and by source, and up to three years of history; see [Traffic counts](#traffic-counts)), the **Request log** (see [Logging](#logging)), **Routes** (list, add, edit, enable/disable and delete routes), **Targets** (name a machine and its ports once, so routes forward to "nas · web" instead of an address), **Rules** (rules with any number of conditions, priority, action, per-rule and global detection-only mode, and IP block/allow lists where you paste addresses and CIDR ranges one per line), **Rate limits** (limit, window, what is counted, routes and conditions), **Certificates** (upload your own PFX or PEM certificates, choose their host names, see expiry warnings), **Templates and presets** (templates open the route, rule or rate-limit editor pre-filled for common cases such as a load-balanced site, an API key header or login attempts; one-click presets such as "Block common attacks", "Lock a path to your IP addresses" and "Protect a login page" first show a preview of exactly what will change, and applying one twice changes nothing), **Test a request** (describe a request and see whether the firewall would allow or block it, and why, without sending anything) the **configuration history** (open any version to see what it changed, compare it with the running configuration and restore it), the **Audit log**, **Backup and import** (export the configuration as JSON, import a file with a preview of the changes, download a full backup of every version and restore it), **Remote access**, the **AI assistant**, and **Your account** (password, two-factor sign-in, sessions, login history). Every change made in the UI is checked, stored as a new configuration version and applied immediately, without a restart; if someone else changed the configuration in the meantime, the change is refused instead of overwriting theirs. The forms work without JavaScript: buttons such as "Add another condition" re-show the form without saving. The UI is rendered on the server (Blazor, no WebSocket needed), works without JavaScript (only the live numbers and the charts need it), fits a phone screen (wide tables scroll sideways inside their own box), has inline help (`?`) next to settings, and is sent with a strict Content-Security-Policy.
+The [admin guide](docs/admin-guide.md) walks through the admin UI task by task. Its pages: a **dashboard** (live requests per second, firewall state, active configuration version, routes, rules, rate limits and attack detection in plain language), **Performance** (live requests per second, good, bad and failed traffic, bad traffic by kind and by source, and up to three years of history; see [Traffic counts](#traffic-counts)), the **Request log** (see [Logging](#logging)), **Routes** (list, add, edit, enable/disable and delete routes), **Targets** (name a machine and its ports once, so routes forward to "nas · web" instead of an address), **Rules** (rules with any number of conditions, priority, action, per-rule and global detection-only mode, and IP block/allow lists where you paste addresses and CIDR ranges one per line), **Rate limits** (limit, window, what is counted, routes and conditions), **Certificates** (upload your own PFX or PEM certificates, choose their host names, see expiry warnings), **Identity providers** (the OpenID Connect providers whose access tokens routes can require; see [Access tokens](#access-tokens-jwt-from-an-identity-provider)), **Templates and presets** (templates open the route, rule or rate-limit editor pre-filled for common cases such as a load-balanced site, an API key header or login attempts; one-click presets such as "Block common attacks", "Lock a path to your IP addresses" and "Protect a login page" first show a preview of exactly what will change, and applying one twice changes nothing), **Test a request** (describe a request and see whether the firewall would allow or block it, and why, without sending anything) the **configuration history** (open any version to see what it changed, compare it with the running configuration and restore it), the **Audit log**, **Backup and import** (export the configuration as JSON, import a file with a preview of the changes, download a full backup of every version and restore it), **Remote access**, the **AI assistant**, and **Your account** (password, two-factor sign-in, sessions, login history). Every change made in the UI is checked, stored as a new configuration version and applied immediately, without a restart; if someone else changed the configuration in the meantime, the change is refused instead of overwriting theirs. The forms work without JavaScript: buttons such as "Add another condition" re-show the form without saving. The UI is rendered on the server (Blazor, no WebSocket needed), works without JavaScript (only the live numbers and the charts need it), fits a phone screen (wide tables scroll sideways inside their own box), has inline help (`?`) next to settings, and is sent with a strict Content-Security-Policy.
 
 **Color theme.** The theme menu at the top right (**Standard**, **System**, **Light**, **Dark**) sets the UI's colors. **Standard** (the default) uses the FA-Soft company colors: the navy and light blue of the FA-Soft logo, with amber as accent. **System** follows the device's light or dark setting. Another choice than Standard is stored with your account (in `identity.db`), so it applies again at your next sign-in and on every device you sign in from; a change also reaches your other open sessions at their next page. The sign-in page uses the Standard theme.
 
@@ -343,6 +343,34 @@ A route can require a sign-in of chosen **users and teams** (see [Users and team
 - **Open routes.** Users sign in to the admin UI with the same account: someone who is not a WAF Administrator lands on **Your open routes** (`/account/routes`), the routes they opened with when they signed in, their last activity and when the access ends, and can close each one. A WAF Administrator sees everybody's under **Open routes** (`/open-routes`, filtered by route), and on a route's page under **Open now**, and can close one access or all of a route. Closing ends the session in memory, so the next request (in any browser) needs a new sign-in; every close is in the audit log (`route.closed`).
 - The sign-in runs after the WAF checks, so rules, rate limits and attack detection also protect the sign-in page. Only the request that opens a WebSocket is checked; an open WebSocket is not closed when the session ends.
 
+**Sign-in through an identity provider (step 80.2).** Instead of the gateway's users and teams, a route's visitors can
+sign in at the company's OpenID Connect provider (Microsoft Entra ID, Auth0, Keycloak, Google, …), so old or internal
+applications without a login of their own are behind single sign-on. Give the provider (page **Identity providers**) the
+gateway's **client ID** and **client secret** (kept encrypted in `config.db`, never in the configuration or an export,
+copied to a standby over the replication channel), and choose it in the route's **Sign-in** section (**Who signs in**),
+in JSON:
+
+```json
+"Access": { "Enabled": true, "IdleMinutes": 30, "MaxHours": 8,
+            "IdentityProvider": { "Provider": "entra", "Groups": ["6f1c…"], "Roles": [], "EmailDomains": ["contoso.com"], "SignOutAtProvider": true } }
+```
+
+- **Who may enter:** every user the provider signs in, or only members of one of the **groups** (the `groups` claim),
+  holders of one of the **app roles** (`roles`), or users with an e-mail address in one of the **domains**. Anyone else
+  gets a clear "no access" page with a link to sign in with another account.
+- **The flow:** the authorization code flow with PKCE (S256), a random `state` bound to the browser by a short-lived
+  cookie and used once, and a `nonce` checked in the ID token. The provider sends the visitor back to
+  `https://<the route's host>/.waf/access/callback` (register that redirect URI at the provider for every host name of
+  the route). The gateway redeems the code with the client secret, checks the ID token (signature with the provider's
+  keys, issuer, the client ID as audience, expiry, nonce), and starts the same server-side session as the local
+  sign-in, for the route's idle and maximum time: a random cookie; the provider's tokens are never kept and never sent
+  to the browser.
+- **Sessions** appear under **Open routes** with the user's name and e-mail address and can be closed there; changing
+  who may enter ends the open sessions of the route, so everyone is checked again. **Sign-out** ends the session and,
+  with `SignOutAtProvider`, sends the visitor to the provider's `end_session_endpoint`.
+- **Logged:** sign-ins and refusals are in the login history and the audit log with the provider's subject and name
+  (`Jane Doe <jane@contoso.com> (entra)`), never a token or code.
+
 ![The sign-in page](docs/images/public-sign-in.png)
 
 ![The sign-in of a route](docs/images/admin-route-sign-in.png)
@@ -363,7 +391,7 @@ the gateway only lets through what the API says it accepts. In this order, stopp
    against their schema: required properties, types, `additionalProperties: false`, enum and `const`, lengths, ranges,
    array sizes and unique items, `allOf`/`anyOf`/`oneOf`/`not`, nesting up to 64 levels.
 4. **Credentials** of the operation's security schemes: the API key header, query parameter or cookie, or an
-   `Authorization` header with the right scheme, must be there (the gateway does not validate tokens).
+   `Authorization` header with the right scheme, must be there (validating a token is the route's **Token**, below).
 
 A refused request gets `400` with a short text in the visitor's language; the request log shows the operation and the
 exact reason ("Body: property `isAdmin` is not allowed", "Query `limit`: 5000 is above the maximum 100") and the
@@ -384,6 +412,36 @@ response, a property the schema does not describe is reported even without `addi
 such as `passwordHash`), and so is a `writeOnly` property such as a password. The response goes to the client unchanged
 and at once; a copy of its first part (up to the route's inspection limit, at most 64 KB) is checked when it is
 complete, so a compressed or longer response is not checked.
+
+### Access tokens (JWT) from an identity provider
+
+A route in front of an API can require a valid **bearer token** (step 80), so the API only gets requests of someone
+who is signed in, even when it does not check tokens itself. Add the company's OpenID Connect provider on the
+**Identity providers** page (Microsoft Entra ID, Auth0, Keycloak, Google, …: a name and the issuer, e.g.
+`https://login.microsoftonline.com/<tenant>/v2.0`; **Test** reads it without saving), then set the route's **Token**
+page (route editor → *Token*): the provider, the accepted **audiences** (the API's application ID URI, e.g.
+`api://shop`; at least one), and optionally the **scopes** and **roles** the token must have (every one), **required
+claims** with their values (e.g. `tid` = the company's tenant), the clock skew (default 2 minutes), paths that need no
+token (`/health`), and where the token is (`Authorization: Bearer`, another header or a cookie).
+
+The gateway reads the provider's discovery document and public signing keys over HTTPS in the background, keeps them in
+`config.db` (a restart works without internet), reads them again every 6 hours, and at once when a token is signed with
+a key id it does not know (a key rotation; at most once a minute per provider). Nothing is fetched on the request path.
+Every request is then checked with `Microsoft.IdentityModel.JsonWebTokens` (MIT): the signature with the provider's keys
+(RS, PS and ES only; `none` and HMAC tokens are always refused), issuer, audience, expiry and not-before, then the
+scopes, roles and claims. A missing or invalid token gets `401` with `WWW-Authenticate: Bearer error="invalid_token"`,
+a valid token without what the route requires `403` (`insufficient_scope`), and `503` while the provider's keys were
+never read; the client gets no details. The request log shows the reason (`expired`, `wrong audience`, `unknown key`,
+`missing scope`, …) and the token's subject, never the token; it has a **Token** view, and the Performance page counts
+"Refused: no valid token". **Log only** forwards and logs "would be refused"; **Enforce** refuses; **Off** keeps the
+settings. The check runs after the rules (an Allow rule does not skip it: it is identity, not filtering) and before the
+rate limits, which can count **per signed-in user** (the token's subject) instead of per address.
+
+Optionally the gateway passes claims to the backend as headers (`X-User-Id = oid`, `X-User-Email = preferred_username`;
+the same headers sent by the client are always removed first, so they cannot be forged) and removes the token before
+forwarding. The route's Token page and **Test a request** take a pasted token and tell whether it would pass and why;
+it is not stored or logged. Websites can let their visitors sign in through the same provider: see
+[Protecting a route with a sign-in](#protecting-a-route-with-a-sign-in).
 
 ### Targets
 
@@ -513,7 +571,7 @@ The complete configuration (`Settings`, `Routes`, `Rules`, `RateLimits`, `Certif
 
 Evaluation cost per request (`tests/Waf.Benchmarks`, run with `dotnet run -c Release --project tests/Waf.Benchmarks -- --filter *RuleEvaluation* --inProcess`), measured on a laptop: about 0.1 µs with 10 rules, 1.6 µs with 100 and 24 µs with 1000 when no rule matches (every rule evaluated), with no memory allocated for requests that match nothing.
 
-**Rate limits** (`RateLimits`) allow at most `PermitLimit` requests per `WindowSeconds`, counted per `Key`: `ClientIp` (default), `ClientIpAndRoute`, or `Route` (all clients together, to protect a backend). Optional `Routes` and `Conditions` (same as rule conditions) select which requests count, e.g. only `POST /login`. Requests over the limit get `429 Too Many Requests` with `Retry-After`, the browser check with `WhenOverLimit: Challenge`, or are only logged with `DetectionOnly`. The window slides, and rejected requests count too, so a client that keeps hammering stays limited until it slows down. IPv6 clients are counted per /64 network. Counters are kept in a memory-bounded table (`Settings.RateLimitMaxTrackedClients`, default 100,000): when full, expired counters and then the ones with the fewest requests are dropped, so a flood from many new addresses cannot reset the counter of a client that is already limited.
+**Rate limits** (`RateLimits`) allow at most `PermitLimit` requests per `WindowSeconds`, counted per `Key`: `ClientIp` (default), `ClientIpAndRoute`, `Route` (all clients together, to protect a backend), or `TokenSubject` (per signed-in user: the subject of the route's validated token, step 80; requests without one are counted per client IP). Optional `Routes` and `Conditions` (same as rule conditions) select which requests count, e.g. only `POST /login`. Requests over the limit get `429 Too Many Requests` with `Retry-After`, the browser check with `WhenOverLimit: Challenge`, or are only logged with `DetectionOnly`. The window slides, and rejected requests count too, so a client that keeps hammering stays limited until it slows down. IPv6 clients are counted per /64 network. Counters are kept in a memory-bounded table (`Settings.RateLimitMaxTrackedClients`, default 100,000): when full, expired counters and then the ones with the fewest requests are dropped, so a flood from many new addresses cannot reset the counter of a client that is already limited.
 
 **Flood protection** (step 72). *Connection limits* (`Settings.Connections`), checked by the gateway in Kestrel's connection pipeline before TLS, on the public ports only (the admin listener is never limited): at most `PerClientConnections` (100) open and `PerClientNewPerSecond` (50) new connections per client address (IPv6 per /64), `TrustedProxyConnections` (2,000, no limit per second) for a trusted proxy, `MaxConnections` (10,000) together and `MaxUpgradedConnections` (1,000) WebSockets; these apply at once. A refused connection is closed at once and counted, with one summary line a minute in the service log. Kestrel's per-connection limits come from the same section and take effect at the next start: `RequestHeadersTimeoutSeconds` (30, against slowloris), `KeepAliveTimeoutSeconds` (130), `MinRequestBodyBytesPerSecond` (240) and `Http2MaxStreams` (100); HTTP/2 rapid reset (CVE-2023-44487) is handled by Kestrel, which closes a connection that keeps resetting streams. *Automatic temporary bans* (`Settings.AutoBan`, on for a new installation, off for one from before step 72): `BlockedRequests` (20) blocked requests (rules, attack detection, rate limits, failed browser checks) within `WindowMinutes` (5) ban the address for `BanMinutes` (30), twice as long for every next ban up to `MaxBanHours` (24). A ban is a dictionary lookup: the address's connections are closed at once and, behind a trusted proxy, its requests get `403` before anything else looks at them (`Banned` in the request log and on the Performance page). The loopback address, trusted proxies, the networks of `Allow` rules and addresses an administrator signed in from (for a day) are never banned automatically. The **Banned addresses** page lists the bans with the time left and the reason and has **Unban** and **Ban now** (audited); `wafctl bans list` and `wafctl bans remove <address>` do the same from the command line. Bans are kept in `bans.db`, so they survive a restart. Load test results: [docs/performance.md](docs/performance.md#flood-protection).
 

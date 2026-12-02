@@ -240,6 +240,29 @@ time or the maximum open time is over, they sign out, or it is closed:
   access, or **close all** of a route. A route's page shows the same under **Open now**.
 - Closing takes effect at the next request, in every browser: it needs a new sign-in. Every close is in the audit log.
 
+**Sign in with the company account (identity provider).** Instead of the gateway's own users, visitors of a route can
+sign in with their company account. Example with **Microsoft Entra ID**:
+
+1. In the Entra admin center, **App registrations → New registration**: a name (`WAF Gateway`), *Accounts in this
+   organizational directory only*, and as **Redirect URI** the platform *Web* with
+   `https://intranet.contoso.com/.waf/access/callback` (one for every host name of the route). Note the **Application
+   (client) ID** and the **Directory (tenant) ID**.
+2. **Certificates & secrets → New client secret**: copy the *Value* (it is shown once).
+3. To admit only a group: **Token configuration → Add groups claim** (security groups), and note the group's **Object
+   ID**. Or define **App roles** and assign them to users or groups (Enterprise applications → Users and groups).
+4. On **Identity providers**, add (or edit) the provider: the issuer `https://login.microsoftonline.com/<tenant ID>/v2.0`,
+   and under *Sign-in of websites* the client ID and the client secret. **Test** shows the sign-in page it found.
+5. In the route editor, **Sign-in**: tick *Require a sign-in*, choose **Who signs in** → *Users of identity provider
+   entra*, and enter the group object IDs, app roles or e-mail domains that may enter (all empty: every user of the
+   tenant). Set the idle time and/or the maximum open time: that is how long the access lasts.
+
+Visitors are sent to the Microsoft sign-in page and back; someone outside the group sees "No access" with a link to
+sign in with another account. Their sessions are under **Open routes** by name, sign-ins and refusals in the login
+history and the audit log. *Signing out also signs out at the provider* ends their Microsoft session too. The client
+secret is stored encrypted on the gateway (and its standby), never in the configuration or an export: after restoring
+a backup on another machine, enter it again. A user in more than 200 groups gets no groups claim from Entra ID; use app
+roles for those.
+
 ### Check it
 
 **Test a request** describes a request (method, host, path, client address, headers) and shows what the gateway would
@@ -334,6 +357,34 @@ the operations it found, the base path, and what it does not (fully) check. Then
   the API answered with a status or content type the description does not list, or a field its response schema does
   not describe, such as a password hash or an internal id. Check whether the API leaks it, or whether the description
   is incomplete. Compressed responses (gzip) and the part beyond the inspection limit are not checked.
+
+**Access tokens.** For a route in front of an API that your company's identity provider protects, the gateway can
+check the access token of every request before the API sees it. Example with **Microsoft Entra ID**:
+
+1. In the Entra admin center, the API's **app registration** → *Expose an API*: note the **Application ID URI**
+   (`api://shop`) and the scopes (`orders.read`), and on *Overview* the **Directory (tenant) ID**. Clients request a
+   token for that API as usual; set *Manifest* → `accessTokenAcceptedVersion` (or `requestedAccessTokenVersion`) to `2`
+   so the tokens have the v2.0 issuer.
+2. On **Identity providers**, add a provider: a name (`entra`) and the issuer
+   `https://login.microsoftonline.com/<tenant ID>/v2.0`. Click **Test**: it shows the signing keys it found, or what is
+   wrong in plain words (most often: the issuer is not exactly what the provider names; Auth0's ends with a `/`).
+   **Save** reads the keys at once; the list shows how many and when they were last read.
+3. Route editor → *Token* → **Require an access token**: the provider, the audience `api://shop` (Entra v1 tokens
+   carry it as is, v2 tokens may carry the client ID: enter both when unsure), the scopes every request needs, and as
+   a required claim `tid = <tenant ID>`, so tokens of other organizations never pass. Paths such as `/health` can be
+   left open.
+4. It starts in **Log only**: the request log (view **Token**) shows what would be refused and why (`no token`,
+   `expired`, `wrong audience`, `missing scope`, with the user's subject). Paste a real token in **Test a token** on
+   the same page to see what it holds and whether it passes. Switch to **Enforce** when the log is quiet.
+
+- Clients get `401` without a valid token and `403` without a required scope; they get no details.
+- **Claims for the backend**: lines such as `X-User-Id = oid` and `X-User-Email = preferred_username`. The gateway
+  removes these headers from what clients send and sets them from the checked token, so an application without its own
+  login can trust them. Tick **Remove the token** when the backend should not see it.
+- A rate limit can count **per signed-in user** (the token's subject) instead of per address (Rate limits → *Counted*).
+- A new signing key of the provider is picked up by itself: the first token with it is refused once while the keys are
+  read again (at most once a minute), the next one passes. **Read keys now** on the Identity providers page does it by hand.
+- The token is identity, not filtering: an Allow rule does not skip it.
 
 **Try before you enforce.** Mark a new rule or rate limit **Detection only**, or switch the whole firewall to detection
 only, and watch the request log for "would be blocked" entries for a while. Then switch enforcement on.
