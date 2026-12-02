@@ -30,6 +30,9 @@ internal sealed record HaAuditEntry(long Id, DateTime TimestampUtc, AuditCategor
 
 internal sealed record HaPairRequest(string Name, int Port, string Proof);
 
+/// <summary>The certificates, accounts and settings of the primary (<c>GET /ha/v1/secrets</c>), with their hash.</summary>
+internal sealed record HaSecretsMessage(string Hash, string Bundle);
+
 internal sealed record HaPairResponse(string Name, string Proof);
 
 /// <summary>
@@ -110,6 +113,8 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
     }
 
     private GatewayConfigurationService Configurations => _services.GetRequiredService<GatewayConfigurationService>();
+
+    private HaSecrets Secrets => _services.GetRequiredService<HaSecrets>();
 
     private bool Enabled => _options.Port > 0;
 
@@ -233,6 +238,7 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
                 PrimarySince = null,
                 PrimaryVersion = null,
                 AuditCursor = 0,
+                SecretsHash = null,
             };
             WriteState();
             UpdateGate();
@@ -282,7 +288,7 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
 
     private async Task UnpairLockedAsync(AuditActor actor, string summary, CancellationToken cancellationToken)
     {
-        _state = _state with { Role = HaRole.Alone, Peer = null, PrimarySince = null, PrimaryVersion = null, AuditCursor = 0 };
+        _state = _state with { Role = HaRole.Alone, Peer = null, PrimarySince = null, PrimaryVersion = null, AuditCursor = 0, SecretsHash = null };
         _peerState = null;
         _splitBrain = false;
         _lastContact = null;
@@ -440,6 +446,8 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
 
             if (_state.Role == HaRole.Standby && remote.Role == HaRole.Primary)
             {
+                // Certificates first: the configuration may name an uploaded one.
+                await CopySecretsAsync(remote.Name, cancellationToken).ConfigureAwait(false);
                 await FollowAsync(remote, local, cancellationToken).ConfigureAwait(false);
                 await CopyAuditAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -490,6 +498,42 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
         _state = _state with { PrimaryVersion = primary.Version };
         WriteState();
         LogFollowed(_logger, primary.Version, primary.Name);
+    }
+
+    /// <summary>Takes over the primary's certificates, accounts and settings when they changed (step 74, part 2).</summary>
+    private async Task CopySecretsAsync(string primary, CancellationToken cancellationToken)
+    {
+        var peer = _state.Peer!;
+        using var response = await Client().GetAsync(
+            new Uri(new Uri(peer.Url), $"/ha/v1/secrets?have={_state.SecretsHash}"), cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NoContent)
+        {
+            return;
+        }
+
+        response.EnsureSuccessStatusCode();
+        var message = await response.Content.ReadFromJsonAsync<HaSecretsMessage>(cancellationToken).ConfigureAwait(false);
+        if (message is null || message.Hash == _state.SecretsHash)
+        {
+            return;
+        }
+
+        try
+        {
+            await Secrets.ApplyAsync(message.Bundle, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or Microsoft.EntityFrameworkCore.DbUpdateException or CryptographicException)
+        {
+            _lastError = $"The certificates, accounts and settings of {primary} could not be taken over: {ex.Message}";
+            LogSecretsFailed(_logger, primary, ex);
+            return;
+        }
+
+        _state = _state with { SecretsHash = message.Hash };
+        WriteState();
+        await _audit.RecordAsync(AuditCategory.Security, AuditActions.HaSecretsCopied, Self,
+            $"Certificates, accounts and settings copied from {primary}.", cancellationToken: cancellationToken).ConfigureAwait(false);
+        LogSecretsCopied(_logger, primary);
     }
 
     private async Task CopyAuditAsync(CancellationToken cancellationToken)
@@ -632,6 +676,7 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
         app.MapPost("/ha/v1/pair", (Delegate)PairAsync);
         app.MapGet("/ha/v1/state", (Delegate)StateAsync);
         app.MapGet("/ha/v1/audit", (Delegate)AuditAsync);
+        app.MapGet("/ha/v1/secrets", (Delegate)SecretsAsync);
         app.MapPost("/ha/v1/changed", (HttpContext context) =>
         {
             if (!IsPeer(context))
@@ -751,6 +796,27 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
         return Results.Json(new HaNodeState(
             _nodeName, _state.Role, active.Version, active.Sha256, active.CreatedAtUtc, _state.PrimarySince, active.Author, active.Comment,
             send ? GatewayConfigurationJson.Serialize(active.Configuration) : null));
+    }
+
+    private async Task<IResult> SecretsAsync(HttpContext context)
+    {
+        if (!IsPeer(context) || _state.Role != HaRole.Primary)
+        {
+            return Results.StatusCode(403);
+        }
+
+        try
+        {
+            var (json, hash) = await Secrets.BuildAsync(context.RequestAborted).ConfigureAwait(false);
+            return context.Request.Query["have"] == hash ? Results.NoContent() : Results.Json(new HaSecretsMessage(hash, json));
+        }
+#pragma warning disable CA1031 // Answered with 500; the standby tries again at its next check.
+        catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+        {
+            LogSecretsNotBuilt(_logger, ex);
+            return Results.StatusCode(500);
+        }
     }
 
     private async Task<IResult> AuditAsync(HttpContext context)
@@ -953,6 +1019,15 @@ internal sealed partial class HighAvailabilityService : BackgroundService, IHigh
         _wake.Dispose();
         base.Dispose();
     }
+
+    [LoggerMessage(EventId = 462, Level = LogLevel.Error, Message = "The certificates, accounts and settings could not be prepared for the standby.")]
+    private static partial void LogSecretsNotBuilt(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 460, Level = LogLevel.Information, Message = "Certificates, accounts and settings copied from {Primary}.")]
+    private static partial void LogSecretsCopied(ILogger logger, string primary);
+
+    [LoggerMessage(EventId = 461, Level = LogLevel.Error, Message = "The certificates, accounts and settings of {Primary} could not be taken over; tried again at the next check.")]
+    private static partial void LogSecretsFailed(ILogger logger, string primary, Exception exception);
 
     [LoggerMessage(EventId = 450, Level = LogLevel.Information, Message = "Paired with {Peer}; this gateway is the {Role}.")]
     private static partial void LogPaired(ILogger logger, string peer, string role);

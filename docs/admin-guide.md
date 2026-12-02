@@ -595,7 +595,9 @@ menu after Remote access):
 Open port 8901 between the two machines only; the two accept no other client. When the primary fails, promote the
 standby (**Promote to primary**, or `wafctl ha promote` on its machine). When the old primary comes back, both act as
 primary: the one with the older configuration refuses changes until you choose **Become the standby of …** on it.
-For now, certificates, users and settings are not copied yet: set them up on both gateways.
+Certificates, users, teams, two-factor sign-in and the e-mail, AI and location settings are copied too, within the
+check interval (15 seconds). The standby's own users are replaced by the primary's: sign in there with your account
+of the primary.
 
 ## 9. The AI assistant
 

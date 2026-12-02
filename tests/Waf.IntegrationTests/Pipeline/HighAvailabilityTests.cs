@@ -5,7 +5,9 @@ using FASoft.Waf.Core.Configuration;
 using FASoft.Waf.Data;
 using FASoft.Waf.Host.Hosting;
 using FASoft.Waf.IntegrationTests.Proxy;
+using FASoft.Waf.Core.Tls;
 using FASoft.Waf.Web;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FASoft.Waf.IntegrationTests.Pipeline;
@@ -118,6 +120,74 @@ public sealed class HighAvailabilityTests : IAsyncLifetime
         var audit = _standby.App.Services.GetRequiredService<AuditLogStore>();
         await WaitUntilAsync(async () => (await audit.ReadAfterAsync(0, 1000, Ct)).Any(e => e.Action == AuditActions.HaPairingStarted && e.Source == "gw-a (primary)"),
             TimeSpan.FromSeconds(5), "The primary's audit entries were not copied.");
+    }
+
+    [Fact]
+    public async Task Certificates_accounts_two_factor_keys_and_settings_arrive_on_the_standby_encrypted_with_its_own_keys()
+    {
+        await PairAsync();
+
+        // On the primary: an uploaded certificate in use, a user with a password and two-factor sign-in, an AI key.
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var request = new CertificateRequest("CN=shop.pair.test", key, HashAlgorithmName.SHA256);
+        var names = new SubjectAlternativeNameBuilder();
+        names.AddDnsName("shop.pair.test");
+        request.CertificateExtensions.Add(names.Build());
+        using var created = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+        using var certificate = CertificateFiles.LoadPfx(created.Export(X509ContentType.Pkcs12));
+        var (stored, _) = await _primary.App.Services.GetRequiredService<CertificateStore>().AddAsync(certificate, "admin", Ct);
+        var configuration = ConfigurationEditing.Clone((await _primary.Store.GetLastKnownGoodAsync(Ct))!.Configuration);
+        configuration.Certificates.Add(new CertificateBinding { HostName = "shop.pair.test", Source = CertificateSource.Uploaded, Thumbprint = stored.Thumbprint });
+        Assert.True((await _primary.Configurations.ActivateAsync(configuration, Admin, "Use the shop certificate.", Ct)).Succeeded);
+
+        string authenticatorKey;
+        await using (var scope = _primary.App.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+            var bea = new IdentityUser("bea");
+            Assert.True((await users.CreateAsync(bea, "a long unrelated passphrase")).Succeeded);
+            Assert.True((await users.ResetAuthenticatorKeyAsync(bea)).Succeeded);
+            Assert.True((await users.SetTwoFactorEnabledAsync(bea, true)).Succeeded);
+            authenticatorKey = (await users.GetAuthenticatorKeyAsync(bea))!;
+        }
+
+        await _primary.App.Services.GetRequiredService<AiSettingsStore>().SaveAsync("anthropic", "sk-test-secret", "admin", Ct);
+
+        // On the standby, within a few checks: the certificate is stored with its own keys and served.
+        var standbyCertificates = _standby.App.Services.GetRequiredService<CertificateStore>();
+        await WaitUntilAsync(async () => await standbyCertificates.LoadAsync(stored.Thumbprint, Ct) is not null, TimeSpan.FromSeconds(15),
+            "The certificate did not arrive on the standby.");
+        var selector = _standby.App.Services.GetRequiredService<IServerCertificateSelector>();
+        await WaitUntilAsync(() => Task.FromResult(selector.SelectCertificate("shop.pair.test") is not null), TimeSpan.FromSeconds(15),
+            "The standby does not serve the certificate.");
+
+        // The user arrives with her password hash and two-factor key (a copy made in between may still lack them).
+        await WaitUntilAsync(async () =>
+        {
+            await using var scope = _standby.App.Services.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+            return await users.FindByNameAsync("bea") is { } bea && await users.GetTwoFactorEnabledAsync(bea)
+                && await users.GetAuthenticatorKeyAsync(bea) == authenticatorKey;
+        }, TimeSpan.FromSeconds(15), "The user and her two-factor key did not arrive.");
+        await using (var scope = _standby.App.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+            Assert.True(await users.CheckPasswordAsync((await users.FindByNameAsync("bea"))!, "a long unrelated passphrase"));
+        }
+
+        var standbyAi = _standby.App.Services.GetRequiredService<AiSettingsStore>();
+        await WaitUntilAsync(async () => await standbyAi.GetKeyAsync(Ct) is not null, TimeSpan.FromSeconds(15), "The AI key did not arrive.");
+        Assert.Equal(("anthropic", "sk-test-secret"), await standbyAi.GetKeyAsync(Ct));
+
+        // Encrypted with the standby's own keys: the primary's copy of the certificate is not the standby's.
+        await using var primaryDb = await HaSecrets.Factory(_primary.App.Services.GetRequiredService<StoragePaths>()).CreateDbContextAsync(Ct);
+        await using var standbyDb = await HaSecrets.Factory(_standby.App.Services.GetRequiredService<StoragePaths>()).CreateDbContextAsync(Ct);
+        Assert.NotEqual(
+            primaryDb.StoredCertificates.Single(c => c.Thumbprint == stored.Thumbprint).ProtectedPfx,
+            standbyDb.StoredCertificates.Single(c => c.Thumbprint == stored.Thumbprint).ProtectedPfx);
+
+        var audit = _standby.App.Services.GetRequiredService<AuditLogStore>();
+        Assert.Contains(await audit.ReadAfterAsync(0, 1000, Ct), e => e.Action == AuditActions.HaSecretsCopied);
     }
 
     [Fact]

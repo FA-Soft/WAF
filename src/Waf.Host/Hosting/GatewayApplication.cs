@@ -204,6 +204,7 @@ internal static partial class GatewayApplication
         // High availability (step 74): pairing and the replication channel; the gate tells the rest the role.
         builder.Services.AddOptions<HighAvailabilityOptions>().Bind(builder.Configuration.GetSection(HighAvailabilityOptions.SectionName));
         builder.Services.AddSingleton<HaGate>();
+        builder.Services.AddSingleton<HaSecrets>();
         builder.Services.AddSingleton<HighAvailabilityService>();
         builder.Services.AddSingleton<FASoft.Waf.Web.IHighAvailability>(sp => sp.GetRequiredService<HighAvailabilityService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<HighAvailabilityService>());

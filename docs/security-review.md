@@ -235,7 +235,7 @@ event, or at shutdown. The request log (`events.db`) still records every request
     `ProtectSystem=strict` with only its data folder writable (checked by `deploy/linux/test-install.sh`).
   - Windows: a virtual service account, with the data folder restricted to SYSTEM, Administrators and the service.
 
-## Replication channel (step 74, part 1)
+## Replication channel (step 74, parts 1 and 2)
 
 - **Authentication:** each gateway makes its own self-signed certificate (ECDSA P-256), kept in `ha.json` encrypted
   with its Data Protection keys. Pairing needs a one-time code (16 characters, about 80 bits, valid 10 minutes, usable
@@ -247,8 +247,13 @@ event, or at shutdown. The request log (`events.db`) still records every request
   only completes with the paired certificate (or, while a pairing is open, with any certificate, for the pairing
   endpoint only); every endpoint checks the client certificate again. The port is only open while paired or while a
   pairing is open (`HighAvailabilityTests`: no certificate and a foreign certificate are refused).
-- **What crosses it (part 1):** the active configuration (JSON with its secrets, such as header values of rules; only
-  over this channel) and the audit log. The standby validates and activates it like any change.
+- **What crosses it:** the active configuration (JSON with its secrets, such as header values of rules) and the audit
+  log (part 1); certificates with their private keys, the ACME account key, password hashes, two-factor keys and
+  recovery codes, and the SMTP password, Microsoft Graph secret and certificate, AI and location API keys (part 2).
+  The primary decrypts them with its Data Protection keys only to send them over this channel, at the paired standby's
+  request; the standby encrypts them with its own keys before storing them (`HighAvailabilityTests`: the stored bytes
+  differ, the standby serves the certificate and checks the password). Nothing of it is logged. The standby validates
+  and activates the configuration like any change.
 - **Trust:** the standby runs what the primary sends: whoever controls the primary's admin UI controls both. A standby
   never sends configuration to the primary. In a split brain the older configuration refuses changes, so the pair
   cannot silently diverge.

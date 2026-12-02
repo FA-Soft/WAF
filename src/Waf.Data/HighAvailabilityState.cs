@@ -49,6 +49,9 @@ public sealed record HaState
     /// <summary>Standby: the last audit entry of the primary that was copied here.</summary>
     public long AuditCursor { get; init; }
 
+    /// <summary>Standby: the hash of the certificates, accounts and settings last copied from the primary (step 74, part 2).</summary>
+    public string? SecretsHash { get; init; }
+
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     /// <summary>The state in <paramref name="dataDirectory"/>; the default (not paired) when there is none.</summary>

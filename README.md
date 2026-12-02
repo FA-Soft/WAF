@@ -117,7 +117,7 @@ Accounts are stored in identity.db in the data folder, apart from the configurat
 
 ### High availability
 
-Two gateways can run as an **active-passive pair** (step 74; part 1 of 4, #197): the **primary**, where configuration
+Two gateways can run as an **active-passive pair** (step 74; parts 1 and 2 of 4, #197 and #198): the **primary**, where configuration
 changes are made, and a **standby** that receives every configuration version within seconds and serves traffic with
 the same engine. On the **High availability** page of the first gateway, **Show a pairing code** opens a pairing for 10
 minutes; on the second, **Join as standby** with the first one's address and that code. Each gateway makes its own
@@ -129,9 +129,15 @@ between the two machines only.
 
 - **Replicated now:** the active configuration (activated on the standby as a new version, with the same checks; it
   says which version of the primary it is) and the audit log. The primary tells the standby at once after every
-  change; each side also asks the other for its state every 15 seconds (`CheckIntervalSeconds`). Certificates,
-  accounts and settings (#198) and sign-in sessions, bans, signature packs and IP lists (#199) follow in the next
-  parts; until then, set them up on both gateways.
+  configuration change; each side also asks the other for its state every 15 seconds (`CheckIntervalSeconds`).
+- **Certificates, accounts and settings** (part 2): uploaded and Let's Encrypt certificates with their keys, the ACME
+  account, the users, teams and roles of `identity.db` (password hashes, two-factor keys and recovery codes,
+  invitations) and the remote access settings, and the e-mail, AI and location settings. The standby checks for a
+  change at every check (by a hash) and then replaces its copies in one transaction per database; secrets cross the
+  channel decrypted and are encrypted again with the standby's own Data Protection keys. Administrators sign in on the
+  standby with their own password and two-factor code; a session opened on the standby before it was paired ends, as
+  its users are replaced. The login history stays per gateway. Sign-in sessions of protected routes, bans, signature
+  packs and IP lists (#199) follow in part 3.
 - **The standby** refuses configuration changes of its own (the admin UI shows a banner "This is the standby of …")
   and does not talk to Let's Encrypt. **Promote to primary** on its page, or `wafctl ha promote` on its machine, makes it
   the primary.

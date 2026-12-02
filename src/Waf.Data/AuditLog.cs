@@ -71,6 +71,7 @@ public static class AuditActions
     public const string HaPromoted = "ha.promoted";
     public const string HaDemoted = "ha.demoted";
     public const string HaUnpaired = "ha.unpaired";
+    public const string HaSecretsCopied = "ha.secrets-copied";
     public const string ConfigRestored = "config.restored";
     public const string ConfigBackfilled = "config.recorded";
     public const string BackupRestored = "backup.restored";
