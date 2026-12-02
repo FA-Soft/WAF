@@ -180,6 +180,26 @@ public sealed class AuditLogStore(IDbContextFactory<ConfigDbContext> contexts, T
     }
 
     /// <summary>
+    /// Whether <paramref name="userName"/> signed in from <paramref name="clientIp"/> before entry <paramref name="beforeId"/>
+    /// (the alert for a sign-in from a new address, step 76.2).
+    /// </summary>
+    public async Task<bool> HasSignedInFromAsync(string userName, string clientIp, long beforeId, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        return await db.AuditEntries.AnyAsync(
+            e => e.Id < beforeId && e.UserName == userName && e.ClientIp == clientIp
+                && (e.Action == AuditActions.SignedIn || e.Action == AuditActions.SignedInWithRecoveryCode),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The id of the newest entry; 0 when the log is empty (the event export starts after it, step 76).</summary>
+    public async Task<long> LastIdAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        return await db.AuditEntries.MaxAsync(e => (long?)e.Id, cancellationToken).ConfigureAwait(false) ?? 0;
+    }
+
+    /// <summary>
     /// Adds copies of another gateway's entries (step 74), keeping their time, user and summary; their source says where
     /// they come from.
     /// </summary>

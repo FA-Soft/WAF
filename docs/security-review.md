@@ -252,6 +252,50 @@ event, or at shutdown. The request log (`events.db`) still records every request
 - **Dependency:** `OpenTelemetry.Exporter.Prometheus.AspNetCore` is a prerelease (beta) package of the OpenTelemetry
   project; it only formats the metrics, it receives no input but the scrape request.
 
+## Alert webhooks (step 76, part 2)
+
+- **What is sent:** a title, a short text and facts made by the gateway (host names, account names, addresses of
+  sign-ins, the reason the WAF is unavailable, traffic figures). No request content, no secrets. Values in Slack
+  messages have `&`, `<` and `>` escaped, so a host or account name cannot become a link or a mention; JSON is written by
+  `Utf8JsonWriter`.
+- **Where to:** `https://` only, or `http://` to a loopback address; no user name or password in the URL; redirects are
+  not followed (a webhook cannot send the gateway elsewhere); connect 10 s and request 15 s time limits. The URL is chosen
+  by an administrator, so it is not an SSRF from outside; it may point inside the network.
+- **Secrets:** the URL (Teams and Slack put their key in it) and the signing secret (256 random bits) are encrypted with
+  the Data Protection keys, never shown again (the secret once, when made), not part of backups or configuration exports,
+  and copied to a high-availability standby re-encrypted with its keys. The audit log names the host only.
+- **Authenticity:** every message has `X-WAF-Signature`, HMAC-SHA256 over the timestamp and the body; the documented check
+  compares in constant time and refuses messages older than 5 minutes. `X-WAF-Delivery` lets a receiver drop repeats.
+- **No floods:** each alert once per change (fail-closed and back, a certificate once per certificate and state, a
+  Let's Encrypt failure at most daily per host, a traffic notice when it starts and ends); a bounded queue of 100 per
+  webhook; retries only for network errors, 408, 429 and 5xx, at most four, Retry-After honoured up to a minute. Alerts
+  are raised off the request path.
+- **A pair:** only the active gateway sends; the standby keeps quiet, so an alert is not sent twice.
+
+## Event export (step 76, part 1)
+
+- **What leaves the gateway:** only the fields listed in the admin guide. The query string, cookies and other header
+  values, bodies, the detail of an event (it can hold the matching snippet), the findings and the details of an audit
+  entry are never sent (`SyslogMessagesTests`, `EventExportTests` send secrets in each of these places and look for them
+  in every message). Client addresses, paths, host names and user names are sent: that is the purpose of a SIEM; the
+  destination is chosen by an administrator.
+- **Transport:** TLS checks the server's certificate (host name and chain) against the system's CAs or one CA entered
+  for the destination (custom root trust: only that CA, not the system's), without a way to switch the check off.
+  Revocation is not checked (syslog servers are often offline from CRLs). UDP and TCP are plain text; the page says so.
+- **Secrets:** the client certificate (PKCS#12 with its key) is encrypted with the Data Protection keys, never shown again
+  (only its thumbprint), not part of configuration exports, and copied to a high-availability standby re-encrypted with
+  its keys. The PFX password is not stored.
+- **Injection into the SIEM:** attacker-controlled values (path, host, method, rule names from the configuration) are
+  escaped for their format: JSON by `Utf8JsonWriter`; CEF header fields (backslash, pipe) and extension values
+  (backslash, equals sign, line breaks); the syslog header fields are reduced to printable ASCII without spaces. No
+  message contains a line break, so neither framing (octet counting or one per line) can be broken out of.
+- **Never on the request path:** `Offer` checks the filter and writes a struct to a bounded channel per destination
+  (`TryWrite`, no waiting); formatting and sending run in the background. A flood of blocked requests, or an unreachable
+  or slow server, fills the queue and drops events (counted, a metric and an alert) instead of slowing requests or
+  growing memory (lesson of SR-2). Connect and write have time limits; reconnects back off up to a minute.
+- **Audit log:** read every two seconds after the newest entry at the time the first destination became active, so
+  history is not sent and `wafctl` changes (another process) are included; copies of a primary's entries are skipped.
+
 ## Replication channel (step 74, parts 1 to 3)
 
 - **Authentication:** each gateway makes its own self-signed certificate (ECDSA P-256), kept in `ha.json` encrypted

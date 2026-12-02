@@ -2340,4 +2340,135 @@
   <data name="Export every 5 to 3600 seconds." xml:space="preserve"><value>Exportez toutes les 5 à 3600 secondes.</value></data>
   <data name="Write the OTLP headers as name=value, separated by commas." xml:space="preserve"><value>Écrivez les en-têtes OTLP sous la forme nom=valeur, séparés par des virgules.</value></data>
   <data name="Port {0} could not be opened: {1}" xml:space="preserve"><value>Le port {0} n'a pas pu être ouvert : {1}</value></data>
+  <data name="Event export" xml:space="preserve"><value>Export des événements</value></data>
+  <data name="Sends the gateway's events to a syslog server or SIEM (Graylog, Wazuh, Microsoft Sentinel, rsyslog, …), as JSON or CEF, over UDP, TCP or TLS. A security team can then collect and search them centrally." xml:space="preserve"><value>Envoie les événements de la passerelle à un serveur syslog ou un SIEM (Graylog, Wazuh, Microsoft Sentinel, rsyslog, …), en JSON ou CEF, par UDP, TCP ou TLS. Une équipe de sécurité peut alors les collecter et les rechercher de façon centralisée.</value></data>
+  <data name="Messages hold the time, the event, the decision and status, the client address and country, the method, host and path (never the query string), the route, rule or signature, the attack category and score, and the configuration version. Never cookies, header values, bodies or snippets." xml:space="preserve"><value>Les messages contiennent l'heure, l'événement, la décision et le statut, l'adresse et le pays du client, la méthode, l'hôte et le chemin (jamais la chaîne de requête), la route, la règle ou la signature, la catégorie et le score de l'attaque, et la version de la configuration. Jamais de cookies, de valeurs d'en-têtes, de corps ni d'extraits.</value></data>
+  <data name="Sending never slows down requests: events wait in a queue per destination. When a server is too slow or unreachable, the queue fills up and new events are dropped and counted." xml:space="preserve"><value>L'envoi ne ralentit jamais les requêtes : les événements attendent dans une file par destination. Quand un serveur est trop lent ou injoignable, la file se remplit et les nouveaux événements sont abandonnés et comptés.</value></data>
+  <data name="Add a destination" xml:space="preserve"><value>Ajouter une destination</value></data>
+  <data name="At most {0} destinations." xml:space="preserve"><value>Au plus {0} destinations.</value></data>
+  <data name="No destinations yet. Events are in the request log and the audit log of this gateway only." xml:space="preserve"><value>Pas encore de destinations. Les événements ne figurent que dans le journal des requêtes et le journal d'audit de cette passerelle.</value></data>
+  <data name="Sends" xml:space="preserve"><value>Envoie</value></data>
+  <data name="Sending switched off" xml:space="preserve"><value>Envoi désactivé</value></data>
+  <data name="Not sending" xml:space="preserve"><value>N'envoie pas</value></data>
+  <data name="Sending" xml:space="preserve"><value>Envoie</value></data>
+  <data name="Waiting for events" xml:space="preserve"><value>En attente d'événements</value></data>
+  <data name="{0} sent" xml:space="preserve"><value>{0} envoyés</value></data>
+  <data name="{0} waiting" xml:space="preserve"><value>{0} en attente</value></data>
+  <data name="last {0}" xml:space="preserve"><value>dernier {0}</value></data>
+  <data name="Send a test event" xml:space="preserve"><value>Envoyer un événement de test</value></data>
+  <data name="The counts start when the settings were last changed or the gateway started." xml:space="preserve"><value>Les comptes commencent à la dernière modification des paramètres ou au démarrage de la passerelle.</value></data>
+  <data name="Security events" xml:space="preserve"><value>Événements de sécurité</value></data>
+  <data name="All requests and security events" xml:space="preserve"><value>Toutes les requêtes et les événements de sécurité</value></data>
+  <data name="Blocked and detected requests and security events" xml:space="preserve"><value>Requêtes bloquées et détectées et événements de sécurité</value></data>
+  <data name="Delete destination {0}" xml:space="preserve"><value>Supprimer la destination {0}</value></data>
+  <data name="This destination no longer exists." xml:space="preserve"><value>Cette destination n'existe plus.</value></data>
+  <data name="Delete destination '{0}'?" xml:space="preserve"><value>Supprimer la destination '{0}' ?</value></data>
+  <data name="The gateway stops sending events to {0}. Events that are still waiting are not sent." xml:space="preserve"><value>La passerelle cesse d'envoyer des événements à {0}. Les événements encore en attente ne sont pas envoyés.</value></data>
+  <data name="The destination is deleted." xml:space="preserve"><value>La destination est supprimée.</value></data>
+  <data name="Destination {0}" xml:space="preserve"><value>Destination {0}</value></data>
+  <data name="The destination was not saved." xml:space="preserve"><value>La destination n'a pas été enregistrée.</value></data>
+  <data name="Send events to this destination" xml:space="preserve"><value>Envoyer les événements à cette destination</value></data>
+  <data name="Syslog server" xml:space="preserve"><value>Serveur syslog</value></data>
+  <data name="Host name or address" xml:space="preserve"><value>Nom d'hôte ou adresse</value></data>
+  <data name="Usually 514 for UDP and TCP, 6514 for TLS." xml:space="preserve"><value>En général 514 pour UDP et TCP, 6514 pour TLS.</value></data>
+  <data name="Transport" xml:space="preserve"><value>Transport</value></data>
+  <data name="TLS (encrypted, recommended)" xml:space="preserve"><value>TLS (chiffré, recommandé)</value></data>
+  <data name="Framing (TCP and TLS)" xml:space="preserve"><value>Délimitation (TCP et TLS)</value></data>
+  <data name="Octet counting (RFC 6587)" xml:space="preserve"><value>Comptage d'octets (RFC 6587)</value></data>
+  <data name="One message per line" xml:space="preserve"><value>Un message par ligne</value></data>
+  <data name="UDP and TCP send the events unencrypted and UDP does not confirm delivery: use them on a private network only." xml:space="preserve"><value>UDP et TCP envoient les événements sans chiffrement et UDP ne confirme pas la livraison : utilisez-les uniquement sur un réseau privé.</value></data>
+  <data name="Octet counting suits rsyslog, syslog-ng and Graylog; choose one message per line for a server that expects that, such as Wazuh." xml:space="preserve"><value>Le comptage d'octets convient à rsyslog, syslog-ng et Graylog ; choisissez un message par ligne pour un serveur qui l'attend, comme Wazuh.</value></data>
+  <data name="Messages" xml:space="preserve"><value>Messages</value></data>
+  <data name="CEF (ArcSight, QRadar, Microsoft Sentinel)" xml:space="preserve"><value>CEF (ArcSight, QRadar, Microsoft Sentinel)</value></data>
+  <data name="Send" xml:space="preserve"><value>Envoyer</value></data>
+  <data name="Security events: the WAF unavailable (fail-closed) and back, sign-ins and lockouts, configuration and account changes (the audit log). Blocked and detected: also every request that a rule, attack detection, rate limit, ban or browser check acted on. All requests: every request; a busy gateway sends a lot." xml:space="preserve"><value>Événements de sécurité : le WAF indisponible (fail-closed) et de retour, les connexions et verrouillages, les modifications de la configuration et des comptes (le journal d'audit). Bloquées et détectées : aussi chaque requête sur laquelle une règle, la détection d'attaques, une limite de débit, un bannissement ou la vérification du navigateur a agi. Toutes les requêtes : chaque requête ; une passerelle chargée en envoie beaucoup.</value></data>
+  <data name="TLS" xml:space="preserve"><value>TLS</value></data>
+  <data name="CA certificate of the server" xml:space="preserve"><value>Certificat de l'AC du serveur</value></data>
+  <data name="The server's certificate must be valid for the host name above, and signed by a CA this machine trusts. For a private CA or a self-signed server certificate, paste that certificate here (PEM)." xml:space="preserve"><value>Le certificat du serveur doit être valide pour le nom d'hôte ci-dessus, et signé par une AC à laquelle cette machine fait confiance. Pour une AC privée ou un certificat de serveur auto-signé, collez ce certificat ici (PEM).</value></data>
+  <data name="Client certificate (PFX file)" xml:space="preserve"><value>Certificat client (fichier PFX)</value></data>
+  <data name="For a server that asks the gateway to prove who it is. Stored encrypted; leave empty to keep the stored one." xml:space="preserve"><value>Pour un serveur qui demande à la passerelle de prouver son identité. Enregistré chiffré ; laissez vide pour garder celui enregistré.</value></data>
+  <data name="Stored: thumbprint {0}, valid until {1}." xml:space="preserve"><value>Enregistré : empreinte {0}, valable jusqu'au {1}.</value></data>
+  <data name="Password of the PFX file" xml:space="preserve"><value>Mot de passe du fichier PFX</value></data>
+  <data name="Remove the stored client certificate" xml:space="preserve"><value>Supprimer le certificat client enregistré</value></data>
+  <data name="The destination is saved and sends at once. Send a test event to check it." xml:space="preserve"><value>La destination est enregistrée et envoie immédiatement. Envoyez un événement de test pour la vérifier.</value></data>
+  <data name="Give the destination a name of at most 100 characters." xml:space="preserve"><value>Donnez à la destination un nom de 100 caractères au plus.</value></data>
+  <data name="There is a destination named '{0}' already." xml:space="preserve"><value>Il existe déjà une destination nommée '{0}'.</value></data>
+  <data name="Enter the host name or address of the syslog server, without http:// or a port." xml:space="preserve"><value>Saisissez le nom d'hôte ou l'adresse du serveur syslog, sans http:// ni port.</value></data>
+  <data name="Use a port from 1 to 65535." xml:space="preserve"><value>Utilisez un port de 1 à 65535.</value></data>
+  <data name="Choose UDP, TCP or TLS." xml:space="preserve"><value>Choisissez UDP, TCP ou TLS.</value></data>
+  <data name="Choose octet counting or one message per line." xml:space="preserve"><value>Choisissez le comptage d'octets ou un message par ligne.</value></data>
+  <data name="Choose JSON or CEF." xml:space="preserve"><value>Choisissez JSON ou CEF.</value></data>
+  <data name="Choose what to send." xml:space="preserve"><value>Choisissez ce qui est envoyé.</value></data>
+  <data name="The CA certificate is too long (at most 16 KB)." xml:space="preserve"><value>Le certificat de l'AC est trop long (16 Ko au plus).</value></data>
+  <data name="The CA certificate could not be read: paste it in PEM form, from -----BEGIN CERTIFICATE----- to -----END CERTIFICATE-----." xml:space="preserve"><value>Le certificat de l'AC n'a pas pu être lu : collez-le au format PEM, de -----BEGIN CERTIFICATE----- à -----END CERTIFICATE-----.</value></data>
+  <data name="The file has no private key: export the client certificate with its private key." xml:space="preserve"><value>Le fichier n'a pas de clé privée : exportez le certificat client avec sa clé privée.</value></data>
+  <data name="Sent to {0} port {1} over UDP. UDP does not confirm delivery: check that the test event arrived." xml:space="preserve"><value>Envoyé à {0} port {1} par UDP. UDP ne confirme pas la livraison : vérifiez que l'événement de test est arrivé.</value></data>
+  <data name="Sent to {0} port {1} over TLS; the server's certificate was accepted. Check that the test event arrived." xml:space="preserve"><value>Envoyé à {0} port {1} par TLS ; le certificat du serveur a été accepté. Vérifiez que l'événement de test est arrivé.</value></data>
+  <data name="Sent to {0} port {1} over TCP. Check that the test event arrived." xml:space="preserve"><value>Envoyé à {0} port {1} par TCP. Vérifiez que l'événement de test est arrivé.</value></data>
+  <data name="The server's certificate was refused: {0}." xml:space="preserve"><value>Le certificat du serveur a été refusé : {0}.</value></data>
+  <data name="The TLS connection failed: {0}" xml:space="preserve"><value>La connexion TLS a échoué : {0}</value></data>
+  <data name="The name {0} was not found (DNS)." xml:space="preserve"><value>Le nom {0} est introuvable (DNS).</value></data>
+  <data name="{0} refused the connection on port {1}: no syslog server listens there." xml:space="preserve"><value>{0} a refusé la connexion sur le port {1} : aucun serveur syslog n'y écoute.</value></data>
+  <data name="{0} port {1} did not answer in time." xml:space="preserve"><value>{0} port {1} n'a pas répondu à temps.</value></data>
+  <data name="The connection to {0} was closed: {1}" xml:space="preserve"><value>La connexion à {0} a été fermée : {1}</value></data>
+  <data name="{0} port {1} could not be reached: {2}" xml:space="preserve"><value>{0} port {1} est injoignable : {2}</value></data>
+  <data name="Sending failed: {0}" xml:space="preserve"><value>L'envoi a échoué : {0}</value></data>
+  <data name="the server sent no certificate" xml:space="preserve"><value>le serveur n'a envoyé aucun certificat</value></data>
+  <data name="it is not made out to this host name" xml:space="preserve"><value>il n'est pas établi pour ce nom d'hôte</value></data>
+  <data name="it is not signed by a CA this machine trusts ({0}); add the CA of your syslog server" xml:space="preserve"><value>il n'est pas signé par une AC à laquelle cette machine fait confiance ({0}) ; ajoutez l'AC de votre serveur syslog</value></data>
+  <data name="it is not signed by the CA entered for this destination ({0})" xml:space="preserve"><value>il n'est pas signé par l'AC saisie pour cette destination ({0})</value></data>
+  <data name="Format" xml:space="preserve"><value>Format</value></data>
+  <data name="A receiver of your own checks the X-WAF-Signature header with it; Microsoft Teams and Slack do not need it." xml:space="preserve"><value>Un récepteur à vous vérifie l'en-tête X-WAF-Signature avec ce secret ; Microsoft Teams et Slack n'en ont pas besoin.</value></data>
+  <data name="Add a webhook" xml:space="preserve"><value>Ajouter un webhook</value></data>
+  <data name="Alerts" xml:space="preserve"><value>Alertes</value></data>
+  <data name="At most {0} webhooks." xml:space="preserve"><value>Au plus {0} webhooks.</value></data>
+  <data name="Back to the event export" xml:space="preserve"><value>Retour à l'export des événements</value></data>
+  <data name="Certificates expiring or not renewed" xml:space="preserve"><value>Certificats qui expirent ou non renouvelés</value></data>
+  <data name="Delete webhook '{0}'?" xml:space="preserve"><value>Supprimer le webhook '{0}' ?</value></data>
+  <data name="Delete webhook {0}" xml:space="preserve"><value>Supprimer le webhook {0}</value></data>
+  <data name="Delivered" xml:space="preserve"><value>Livré</value></data>
+  <data name="Each alert is sent once per change, and tried again for half a minute when the webhook does not answer. Every message is signed with the webhook's secret (HMAC-SHA256), so the receiver can check that it comes from this gateway." xml:space="preserve"><value>Chaque alerte est envoyée une fois par changement, et réessayée pendant une demi-minute quand le webhook ne répond pas. Chaque message est signé avec le secret du webhook (HMAC-SHA256), pour que le récepteur puisse vérifier qu'il vient de cette passerelle.</value></data>
+  <data name="JSON (signed)" xml:space="preserve"><value>JSON (signé)</value></data>
+  <data name="Make a new secret" xml:space="preserve"><value>Créer un nouveau secret</value></data>
+  <data name="Messages are signed with the new secret at once; a receiver that checks the old one refuses them until you enter the new one there." xml:space="preserve"><value>Les messages sont signés immédiatement avec le nouveau secret ; un récepteur qui vérifie l'ancien les refuse jusqu'à ce que vous y saisissiez le nouveau.</value></data>
+  <data name="Microsoft Teams: the URL of a Teams workflow that posts webhook requests to a channel. Slack: the URL of an incoming webhook. JSON: for a ticket system or a receiver of your own. The admin guide shows how to make them." xml:space="preserve"><value>Microsoft Teams : l'URL d'un workflow Teams qui publie les requêtes webhook dans un canal. Slack : l'URL d'un incoming webhook. JSON : pour un système de tickets ou un récepteur à vous. Le guide d'administration montre comment les créer.</value></data>
+  <data name="No webhooks yet. Alerts show on the dashboard only." xml:space="preserve"><value>Pas encore de webhooks. Les alertes ne s'affichent que sur le tableau de bord.</value></data>
+  <data name="Not delivered" xml:space="preserve"><value>Non livré</value></data>
+  <data name="Posts a message to Microsoft Teams, Slack or any HTTPS address when something needs attention: the WAF going fail-closed and back, a certificate that expires within 14 days or could not be renewed, unusual traffic, an admin sign-in from a new address or a lockout, and the high-availability pair out of sync." xml:space="preserve"><value>Publie un message dans Microsoft Teams, Slack ou à une adresse HTTPS quand quelque chose demande de l'attention : le WAF qui passe en fail-closed et revient, un certificat qui expire dans les 14 jours ou n'a pas pu être renouvelé, un trafic inhabituel, une connexion d'administrateur depuis une nouvelle adresse ou un verrouillage, et la paire haute disponibilité désynchronisée.</value></data>
+  <data name="Send a test alert" xml:space="preserve"><value>Envoyer une alerte de test</value></data>
+  <data name="Send alerts to this webhook" xml:space="preserve"><value>Envoyer les alertes à ce webhook</value></data>
+  <data name="Sends to" xml:space="preserve"><value>Envoie à</value></data>
+  <data name="Sign-ins from a new address and lockouts" xml:space="preserve"><value>Connexions depuis une nouvelle adresse et verrouillages</value></data>
+  <data name="Starts with https://. The URL often holds a key, so it is stored encrypted and not shown again." xml:space="preserve"><value>Commence par https://. L'URL contient souvent une clé : elle est donc enregistrée chiffrée et n'est plus affichée.</value></data>
+  <data name="Stored: a URL at {0}. Leave empty to keep it." xml:space="preserve"><value>Enregistrée : une URL chez {0}. Laissez vide pour la garder.</value></data>
+  <data name="Syslog servers and SIEMs" xml:space="preserve"><value>Serveurs syslog et SIEM</value></data>
+  <data name="The WAF unavailable (fail-closed) and back" xml:space="preserve"><value>Le WAF indisponible (fail-closed) et de retour</value></data>
+  <data name="The gateway stops sending alerts to {0}." xml:space="preserve"><value>La passerelle cesse d'envoyer des alertes à {0}.</value></data>
+  <data name="The high-availability pair out of sync" xml:space="preserve"><value>La paire haute disponibilité désynchronisée</value></data>
+  <data name="The signing secret of this webhook. Copy it now: it is not shown again." xml:space="preserve"><value>Le secret de signature de ce webhook. Copiez-le maintenant : il n'est plus affiché.</value></data>
+  <data name="The webhook is deleted." xml:space="preserve"><value>Le webhook est supprimé.</value></data>
+  <data name="The webhook is saved. Send a test alert to check it." xml:space="preserve"><value>Le webhook est enregistré. Envoyez une alerte de test pour le vérifier.</value></data>
+  <data name="The webhook was not saved." xml:space="preserve"><value>Le webhook n'a pas été enregistré.</value></data>
+  <data name="This webhook no longer exists." xml:space="preserve"><value>Ce webhook n'existe plus.</value></data>
+  <data name="Unusual traffic" xml:space="preserve"><value>Trafic inhabituel</value></data>
+  <data name="Waiting for alerts" xml:space="preserve"><value>En attente d'alertes</value></data>
+  <data name="Webhook URL" xml:space="preserve"><value>URL du webhook</value></data>
+  <data name="Webhook {0}" xml:space="preserve"><value>Webhook {0}</value></data>
+  <data name="Webhooks for alerts" xml:space="preserve"><value>Webhooks pour les alertes</value></data>
+  <data name="{0} not delivered" xml:space="preserve"><value>{0} non livrées</value></data>
+  <data name="Give the webhook a name of at most 100 characters." xml:space="preserve"><value>Donnez au webhook un nom de 100 caractères au plus.</value></data>
+  <data name="There is a webhook named '{0}' already." xml:space="preserve"><value>Il existe déjà un webhook nommé '{0}'.</value></data>
+  <data name="Enter the webhook's URL, starting with https:// (http:// only for this machine)." xml:space="preserve"><value>Saisissez l'URL du webhook, commençant par https:// (http:// uniquement pour cette machine).</value></data>
+  <data name="Choose Microsoft Teams, Slack or JSON." xml:space="preserve"><value>Choisissez Microsoft Teams, Slack ou JSON.</value></data>
+  <data name="Choose at least one kind of alert." xml:space="preserve"><value>Choisissez au moins un type d'alerte.</value></data>
+  <data name="The webhook at {0} accepted the test alert. Check that it arrived." xml:space="preserve"><value>Le webhook chez {0} a accepté l'alerte de test. Vérifiez qu'elle est arrivée.</value></data>
+  <data name="The webhook at {0} answered {1} (a redirect, which is not followed): enter the final URL." xml:space="preserve"><value>Le webhook chez {0} a répondu {1} (une redirection, qui n'est pas suivie) : saisissez l'URL finale.</value></data>
+  <data name="The webhook at {0} refused the alert ({1}): check the URL, it may have been removed or its key changed." xml:space="preserve"><value>Le webhook chez {0} a refusé l'alerte ({1}) : vérifiez l'URL, il a peut-être été supprimé ou sa clé a changé.</value></data>
+  <data name="The webhook at {0} was not found ({1}): check the URL, it may have been removed." xml:space="preserve"><value>Le webhook chez {0} est introuvable ({1}) : vérifiez l'URL, il a peut-être été supprimé.</value></data>
+  <data name="The webhook at {0} answered {1}; trying again." xml:space="preserve"><value>Le webhook chez {0} a répondu {1} ; nouvel essai.</value></data>
+  <data name="The webhook at {0} refused the alert ({1})." xml:space="preserve"><value>Le webhook chez {0} a refusé l'alerte ({1}).</value></data>
+  <data name="The webhook at {0} did not answer in time." xml:space="preserve"><value>Le webhook chez {0} n'a pas répondu à temps.</value></data>
+  <data name="The certificate of {0} is not trusted: {1}" xml:space="preserve"><value>Le certificat de {0} n'est pas approuvé : {1}</value></data>
+  <data name="{0} refused the connection: nothing answers on that address and port." xml:space="preserve"><value>{0} a refusé la connexion : rien ne répond à cette adresse et ce port.</value></data>
+  <data name="The webhook at {0} could not be reached: {1}" xml:space="preserve"><value>Le webhook chez {0} est injoignable : {1}</value></data>
 </root>

@@ -138,6 +138,12 @@ public sealed class WafEngineHolder
     /// <summary>The active engine, or null when the WAF is unavailable.</summary>
     public WafEngine? Current => Volatile.Read(ref _state).Engine;
 
+    /// <summary>
+    /// Raised when the WAF becomes unavailable (false) or available again (true), on the thread that changed it. Not for
+    /// a new engine replacing an active one. Handlers must be quick and must not throw.
+    /// </summary>
+    public event Action<bool>? AvailabilityChanged;
+
     /// <summary>Why the WAF is unavailable; null while an engine is active.</summary>
     public string? UnavailableReason => Volatile.Read(ref _state).Reason;
 
@@ -173,13 +179,22 @@ public sealed class WafEngineHolder
         }
 
         Volatile.Write(ref _state, new State(engine, current, null));
+        if (current is null)
+        {
+            AvailabilityChanged?.Invoke(true);
+        }
     }
 
     /// <summary>Takes the engine out of service: from now on public traffic gets 503.</summary>
     public void MarkUnavailable(string reason)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        var wasAvailable = Volatile.Read(ref _state).Engine is not null;
         Volatile.Write(ref _state, new State(null, null, reason));
+        if (wasAvailable)
+        {
+            AvailabilityChanged?.Invoke(false);
+        }
     }
 
     private sealed record State(WafEngine? Engine, WafEngine? Previous, string? Reason);

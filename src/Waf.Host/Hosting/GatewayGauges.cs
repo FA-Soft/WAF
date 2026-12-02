@@ -54,6 +54,16 @@ internal sealed class GatewayGauges
             return s.RefusedTotal + s.RefusedPerClient + s.RefusedRate + s.RefusedBanned;
         }, "{connection}", "Connections refused by the connection limits or a ban.");
 
+        meter.CreateObservableCounter("waf.event_export.sent", () => services.GetService<EventExportService>()?.Sent ?? 0, "{event}",
+            "Events sent to syslog servers and SIEMs (step 76).");
+        meter.CreateObservableCounter("waf.event_export.dropped", () => services.GetService<EventExportService>()?.Dropped ?? 0, "{event}",
+            "Events not sent to a syslog server or SIEM because its queue was full (the server slow or unreachable).");
+
+        meter.CreateObservableCounter("waf.alerts.sent", () => services.GetService<AlertService>()?.Sent ?? 0, "{alert}",
+            "Alerts delivered to webhooks (step 76.2).");
+        meter.CreateObservableCounter("waf.alerts.dropped", () => services.GetService<AlertService>()?.Dropped ?? 0, "{alert}",
+            "Alerts given up: the webhook kept failing after the retries, or its queue was full.");
+
         meter.CreateObservableGauge("waf.ha.in_sync", () => PairInSync(services), "{state}",
             "High availability: 1 while the pair is in sync, 0 while not; nothing when not paired.");
     }

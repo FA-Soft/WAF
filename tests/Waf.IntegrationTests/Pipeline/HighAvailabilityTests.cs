@@ -162,6 +162,18 @@ public sealed class HighAvailabilityTests : IAsyncLifetime
 
         await _primary.App.Services.GetRequiredService<AiSettingsStore>().SaveAsync("anthropic", "sk-test-secret", "admin", Ct);
 
+        // An event export destination with a client certificate (step 76).
+        using var clientKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var clientCertificate = new CertificateRequest("CN=waf-gateway", clientKey, HashAlgorithmName.SHA256)
+            .CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        var clientPfx = clientCertificate.Export(X509ContentType.Pkcs12);
+        await _primary.App.Services.GetRequiredService<EventExportStore>().SaveAsync(
+            new EventExportDestination { Name = "SIEM", Host = "siem.pair.test", Port = 6514, Transport = "tls" }, (clientPfx, "AB12", DateTime.UtcNow.AddDays(1)), false,
+            "admin", Ct);
+        var (_, webhookSecret) = await _primary.App.Services.GetRequiredService<WebhookStore>().SaveAsync(
+            new WebhookDestination { Name = "Teams", Format = "teams", Alerts = "fail-closed", UrlHost = "example.webhook.office.com" },
+            "https://example.webhook.office.com/webhookb2/key-xyz", "admin", Ct);
+
         // On the standby, within a few checks: the certificate is stored with its own keys and served.
         var standbyCertificates = _standby.App.Services.GetRequiredService<CertificateStore>();
         await WaitUntilAsync(async () => await standbyCertificates.LoadAsync(stored.Thumbprint, Ct) is not null, TimeSpan.FromSeconds(15),
@@ -187,6 +199,25 @@ public sealed class HighAvailabilityTests : IAsyncLifetime
         var standbyAi = _standby.App.Services.GetRequiredService<AiSettingsStore>();
         await WaitUntilAsync(async () => await standbyAi.GetKeyAsync(Ct) is not null, TimeSpan.FromSeconds(15), "The AI key did not arrive.");
         Assert.Equal(("anthropic", "sk-test-secret"), await standbyAi.GetKeyAsync(Ct));
+
+        // The export destination arrives with its client certificate, encrypted with the standby's keys, and is active there.
+        var standbyExport = _standby.App.Services.GetRequiredService<EventExportStore>();
+        await WaitUntilAsync(async () => (await standbyExport.ListAsync(Ct)).Count == 1, TimeSpan.FromSeconds(15), "The event export destination did not arrive.");
+        var copied = Assert.Single(await standbyExport.ListAsync(Ct));
+        Assert.Equal(("SIEM", "AB12"), (copied.Name, copied.ClientCertificateThumbprint));
+        Assert.Equal(clientPfx, standbyExport.ClientCertificate(copied));
+        var primaryCopy = Assert.Single(await _primary.App.Services.GetRequiredService<EventExportStore>().ListAsync(Ct));
+        Assert.NotEqual(primaryCopy.ProtectedClientCertificate, copied.ProtectedClientCertificate);
+        var standbyStatus = _standby.App.Services.GetRequiredService<FASoft.Waf.Web.IEventExportAdmin>();
+        await WaitUntilAsync(() => Task.FromResult(standbyStatus.Status(copied.Id) is not null), TimeSpan.FromSeconds(15),
+            "The standby does not send to the copied destination.");
+
+        // The alert webhook arrives with its URL and secret, encrypted with the standby's keys (step 76.2).
+        var standbyWebhooks = _standby.App.Services.GetRequiredService<WebhookStore>();
+        await WaitUntilAsync(async () => (await standbyWebhooks.ListAsync(Ct)).Count == 1, TimeSpan.FromSeconds(15), "The alert webhook did not arrive.");
+        var webhook = Assert.Single(await standbyWebhooks.ListAsync(Ct));
+        Assert.Equal(("https://example.webhook.office.com/webhookb2/key-xyz", webhookSecret), standbyWebhooks.Open(webhook));
+        Assert.NotEqual(Assert.Single(await _primary.App.Services.GetRequiredService<WebhookStore>().ListAsync(Ct)).ProtectedUrl, webhook.ProtectedUrl);
 
         // Encrypted with the standby's own keys: the primary's copy of the certificate is not the standby's.
         await using var primaryDb = await HaSecrets.Factory(_primary.App.Services.GetRequiredService<StoragePaths>()).CreateDbContextAsync(Ct);

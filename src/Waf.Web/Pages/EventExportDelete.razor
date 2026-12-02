@@ -1,0 +1,42 @@
+@page "/event-export/{Id:int}/delete"
+@inject IEventExportAdmin Export
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Delete destination {0}", _destination?.Name ?? string.Empty) · @ProductInfo.Name</PageTitle>
+
+<p><a href="event-export">← @T("Event export")</a></p>
+
+@if (_destination is null)
+{
+    <h1>@T("Event export")</h1>
+    <div class="alert alert-danger" role="alert">@T("This destination no longer exists.") <a href="event-export">@T("Event export")</a></div>
+}
+else
+{
+    <h1>@T("Delete destination '{0}'?", _destination.Name)</h1>
+    <p>@T("The gateway stops sending events to {0}. Events that are still waiting are not sent.", $"{_destination.Host}:{_destination.Port}")</p>
+    <form method="post" @formname="event-export-delete" @onsubmit="DeleteAsync" data-enhance class="actions">
+        <AntiforgeryToken />
+        <button type="submit" class="button button-danger">@T("Delete")</button>
+        <a class="button button-secondary" href="event-export">@T("Cancel")</a>
+    </form>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    private EventExportDestination? _destination;
+
+    protected override async Task OnInitializedAsync() =>
+        _destination = (await Export.ListAsync(CancellationToken.None)).FirstOrDefault(d => d.Id == Id);
+
+    private async Task DeleteAsync()
+    {
+        await Export.DeleteAsync(Id, AdminActor.From(HttpContext), CancellationToken.None);
+        Navigation.NavigateTo($"event-export?saved={Uri.EscapeDataString(Text.N("The destination is deleted."))}");
+    }
+}

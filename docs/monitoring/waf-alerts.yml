@@ -51,6 +51,20 @@ groups:
         annotations:
           summary: "The traffic counts of {{ $labels.instance }} drop requests (MaxPendingCounts reached)"
 
+      - alert: WafEventExportDropping
+        expr: increase(waf_event_export_dropped_total{job="waf-gateway"}[10m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} drops events for a syslog server or SIEM (unreachable or too slow; see the Event export page)"
+
+      - alert: WafAlertWebhookFailing
+        expr: increase(waf_alerts_dropped_total{job="waf-gateway"}[30m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} could not deliver alerts to a webhook (see the Event export page)"
+
       - alert: WafBackendUnhealthy
         expr: min by (instance, cluster, destination) (waf_backend_healthy{job="waf-gateway"}) == 0
         for: 5m
