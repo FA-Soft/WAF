@@ -249,6 +249,11 @@ internal static partial class GatewayApplication
         var app = builder.Build();
 
         LogBootstrap(app.Logger, bootstrap, storagePaths);
+        if (app.Logger.IsEnabled(LogLevel.Information))
+        {
+            var collector = GarbageCollectorInfo.Describe();
+            LogGarbageCollector(app.Logger, collector);
+        }
         if (containerMode.Enabled)
         {
             LogContainerMode(app.Logger, endpoints.AdminPort);
@@ -588,6 +593,9 @@ internal static partial class GatewayApplication
     [LoggerMessage(EventId = 12, Level = LogLevel.Warning,
         Message = "The Gateway section in appsettings was edited ({Validity}). It is NOT applied: the configuration database is the source of truth. Import or dismiss the change in the admin UI.")]
     private static partial void LogAppSettingsIgnored(ILogger logger, string validity);
+
+    [LoggerMessage(EventId = 14, Level = LogLevel.Information, Message = "Garbage collector: {Settings}.")]
+    private static partial void LogGarbageCollector(ILogger logger, string settings);
 
     [LoggerMessage(EventId = 13, Level = LogLevel.Warning,
         Message = "Container mode: the admin UI listens on port {AdminPort} of every interface of the container. Publish it only to 127.0.0.1 of the host (-p 127.0.0.1:{AdminPort}:{AdminPort}).")]

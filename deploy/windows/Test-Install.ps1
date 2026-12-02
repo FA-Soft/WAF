@@ -143,10 +143,15 @@ $refused = $false
 try { Invoke-Installer @{ OpenAdminPort = $true; RemoteAdminPort = 8900 } } catch { $refused = $true }
 Test-That $refused 'the local admin port 8900 is never opened'
 
-Write-Host '=== Upgrade (run again)' -ForegroundColor Cyan
+Write-Host '=== Upgrade (run again), with -MemoryMax 512M' -ForegroundColor Cyan
 $configBefore = (Get-Item -LiteralPath (Join-Path $dataPath 'config.db')).Length
 $processBefore = (Get-CimInstance -ClassName Win32_Service -Filter "Name='WafGateway'").ProcessId
-Invoke-Installer @{}
+Invoke-Installer @{ MemoryMax = '512M' }
+Test-Running
+$serviceKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\WafGateway'
+Test-That (@((Get-ItemProperty -LiteralPath $serviceKey).Environment) -contains 'DOTNET_GCHeapHardLimit=0x18000000') 'the service has a heap limit of 384 MB (75% of 512M)'
+Invoke-Installer @{ MemoryMax = 'none' }
+Test-That ($null -eq (Get-ItemProperty -LiteralPath $serviceKey).PSObject.Properties['Environment']) '-MemoryMax none removes it'
 Test-Running
 Test-That ((Get-CimInstance -ClassName Win32_Service -Filter "Name='WafGateway'").ProcessId -ne $processBefore) 'the new version runs (the service was restarted)'
 Test-That (-not (Test-Path -LiteralPath "$installPath.new") -and -not (Test-Path -LiteralPath "$installPath.old")) 'no copy of the program is left next to it (.new, .old)'

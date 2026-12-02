@@ -1,0 +1,7 @@
+{
+  "peakMb": 351,
+  "idleMb": 226,
+  "processorCount": 4,
+  "measured": "2026-12-02: wafgateway-linux-x64 in Ubuntu 24.04 limited to 4 CPUs (as the GitHub runner), waf-loadtest suite --seconds 10 --warmup 5 --idle-seconds 10 (the CI load test). Update from the loadtest-memory.json of a CI run after an intended change (docs/performance.md).",
+  "maxIncreasePercent": 20
+}

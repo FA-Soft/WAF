@@ -652,6 +652,7 @@ Windows 10/11 and Windows Server 2016 or later, x64. Download `WafGateway-win-x6
 .\Install.ps1                      # install the service, data folder ACLs, firewall rules for 80/443, start it
 .\Install.ps1 -OpenAdminPort       # also open the remote admin port in Windows Firewall
 .\Install.ps1 -MoveIisBindings     # explicitly rebind IIS sites away from 80/443 (backs up applicationHost.config first)
+.\Install.ps1 -MemoryMax 512M      # keep the gateway's heap below 384 MB (75%); -MemoryMax none removes the limit
 .\Install.ps1 -WhatIf              # show what would change, change nothing
 .\Install.ps1 -Uninstall           # remove the service, firewall rules and program files; keep the data folder
 ```
@@ -822,6 +823,25 @@ sudo bash install.sh --memory-max none     # removes the limit
 ```
 
 Choose the limit from what the gateway really uses on your site: `systemctl status wafgateway` shows the current and peak memory (`Memory: ... (peak: ...)`). Leave room above the peak, because a limit that is too tight makes the kernel stop the service (systemd then restarts it). Upgrades keep the limit. To go back to the server collector (many cores, heavy traffic), add `Environment=DOTNET_gcServer=1` in `sudo systemctl edit wafgateway`.
+
+**Memory settings.** The gateway logs its garbage collector at startup (`Garbage collector: server, background
+collections, DATAS on, 20 heaps at most, …`). The .NET run-time switches, as environment variables of the service:
+
+| Variable | What it does | Default |
+|---|---|---|
+| `DOTNET_gcServer` | `1`: the server collector (a heap per core, more throughput); `0`: the workstation collector (one heap) | `1` on x64, `0` on `linux-arm64` |
+| `DOTNET_GCDynamicAdaptationMode` | `1`: DATAS, which lets the server collector grow and shrink its heaps with the load; `0`: off | `1` (since .NET 9) |
+| `DOTNET_gcConcurrent` | `0`: no background collections (less memory, longer pauses) | `1` on x64, `0` on `linux-arm64` |
+| `DOTNET_GCConserveMemory` | `1` to `9`: compact the heap sooner, for less memory at the cost of CPU | `0` |
+| `DOTNET_GCHeapHardLimit` | the largest heap, in bytes (hex, for example `0x18000000` for 384 MB): set by the memory limits below | none |
+
+[docs/performance.md](docs/performance.md#memory-step-78) shows what they do: DATAS halves the peak on a machine with
+many cores, and on 4 cores the default server collector peaked lower than the workstation collector. Set them on Linux
+with `sudo systemctl edit wafgateway` (`[Service]` and `Environment=DOTNET_GCConserveMemory=5`), on Windows in the
+service's environment (`HKLM\SYSTEM\CurrentControlSet\Services\WafGateway`, the multi-string value `Environment`), and
+in Docker as `environment:` of the container. A **memory limit** is simpler: `install.sh --memory-max 512M` on Linux,
+`Install.ps1 -MemoryMax 512M` on Windows, `mem_limit: 512m` in Docker; .NET then keeps its heap below 75% of the limit.
+
 
 **Fewer writes: the request log.** Every request is one row in `events.db`. On a quiet site that means a small transaction per request; on a busy one, batches of up to 500. Two host settings in `/etc/wafgateway/appsettings.json` reduce the writes (see [Logging](#logging)):
 

@@ -181,12 +181,14 @@ jobs:
         run: bash deploy/linux/build-package.sh linux-x64
 
       # Backend, gateway and load generator share the runner's few cores: the numbers vary from run to run and are
-      # far below a dedicated machine (docs/performance.md). The job fails only when requests fail.
+      # far below a dedicated machine (docs/performance.md). The job fails when requests fail, or when the gateway's
+      # peak memory is more than 20% above the committed baseline (step 78; docs/performance.md says how to update it).
       - name: Load test (tests/Waf.LoadTests)
         run: >
           dotnet run --project tests/Waf.LoadTests -c "$CONFIGURATION" --
           suite --gateway "$PWD/artifacts/linux/wafgateway-linux-x64/WafGateway"
-          --seconds 10 --warmup 5 --output loadtest.md
+          --seconds 10 --warmup 5 --idle-seconds 10 --output loadtest.md --json loadtest-memory.json
+          --baseline tests/Waf.LoadTests/memory-baseline.json
 
       - name: Report
         if: ${{ !cancelled() && hashFiles('loadtest.md') != '' }}
@@ -197,7 +199,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: loadtest-linux-x64
-          path: loadtest.md
+          path: |
+            loadtest.md
+            loadtest-memory.json
           retention-days: 30
 
   # The container image (step 77), built from the linux-x64 package and smoke-tested as the release does: healthy as a
