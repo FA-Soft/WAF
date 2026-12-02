@@ -48,6 +48,16 @@ public static class VisitorTexts
             "Type de média non pris en charge. Cette API n'accepte pas ce type de contenu.",
             "Nicht unterstützter Medientyp. Diese API nimmt diese Art von Inhalt nicht an."),
         ["Not found."] = ("Niet gevonden.", "Introuvable.", "Nicht gefunden."),
+
+        // Answers to requests without a valid bearer token (step 80).
+        ["Unauthorized. A valid access token is required."] = (
+            "Niet geautoriseerd. Een geldig toegangstoken is vereist.",
+            "Non autorisé. Un jeton d'accès valide est requis.",
+            "Nicht autorisiert. Ein gültiges Zugriffstoken ist erforderlich."),
+        ["Forbidden. The access token does not grant access to this resource."] = (
+            "Verboden. Het toegangstoken geeft geen toegang tot deze bron.",
+            "Interdit. Le jeton d'accès ne donne pas accès à cette ressource.",
+            "Verboten. Das Zugriffstoken gewährt keinen Zugriff auf diese Ressource."),
         ["Request ID {0} · {1}"] = ("Verzoek-ID {0} · {1}", "ID de requête {0} · {1}", "Anfrage-ID {0} · {1}"),
         ["{0}: {1}"] = ("{0}: {1}", "{0} : {1}", "{0}: {1}"),
 

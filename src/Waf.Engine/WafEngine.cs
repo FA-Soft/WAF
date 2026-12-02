@@ -85,6 +85,7 @@ public sealed class WafEngine
             configuration.Settings.Hsts.HeaderValue())
         {
             SecretHeaders = ConfigurationSecrets.HeaderNames(configuration).Union(AlwaysSecretHeaders, StringComparer.OrdinalIgnoreCase)
+                .Union(configuration.Routes.Select(r => r.Token).Where(t => t?.Source == FASoft.Waf.Core.Routing.TokenSource.Header).Select(t => t!.SourceName!))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase),
             GlobalBodyPolicy = BodyInspectionPolicy.For(configuration.Settings.AttackDetection, null),
             Challenge = configuration.Settings.ChallengeOrDefault,
@@ -102,8 +103,19 @@ public sealed class WafEngine
                 .Where(r => r.Inspection is { IsEmpty: false })
                 .ToDictionary(r => r.Name, r => BodyInspectionPolicy.For(configuration.Settings.AttackDetection, r.Inspection), StringComparer.OrdinalIgnoreCase),
             _contracts = CompileContracts(configuration),
+            _tokens = configuration.Routes
+                .Where(r => r.Token is { Mode: not FASoft.Waf.Core.Routing.RouteTokenMode.Off })
+                .Select(r => (r.Name, r.Token!, Provider: configuration.IdentityProviders.FirstOrDefault(p => string.Equals(p.Name, r.Token!.Provider, StringComparison.OrdinalIgnoreCase))))
+                .Where(r => r.Provider is not null)
+                .ToDictionary(r => r.Name, r => new Tokens.RouteTokenPolicy(r.Name, r.Item2, r.Provider!), StringComparer.OrdinalIgnoreCase),
         };
     }
+
+    private Dictionary<string, Tokens.RouteTokenPolicy> _tokens = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The token <paramref name="routeName"/> requires (step 80); null when it requires none (or the check is off).</summary>
+    public Tokens.RouteTokenPolicy? TokenPolicyFor(string? routeName) =>
+        routeName is not null && _tokens.TryGetValue(routeName, out var policy) ? policy : null;
 
     /// <summary>
     /// The API contracts of the routes (step 79), compiled now. A document that cannot be used refuses the configuration

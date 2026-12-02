@@ -23,6 +23,9 @@ public enum ConfigurationSection
 
     /// <summary>An IP list subscription (step 70).</summary>
     IpList,
+
+    /// <summary>An identity provider (step 80).</summary>
+    IdentityProvider,
 }
 
 /// <summary>One difference between two configurations.</summary>
@@ -56,6 +59,7 @@ public static class ConfigurationDiff
         CompareItems(ConfigurationSection.RateLimit, before.RateLimits, after.RateLimits, l => l.Name, changes);
         CompareItems(ConfigurationSection.Certificate, before.Certificates, after.Certificates, c => c.HostName, changes);
         CompareItems(ConfigurationSection.IpList, before.IpLists, after.IpLists, l => l.Name, changes);
+        CompareItems(ConfigurationSection.IdentityProvider, before.IdentityProviders, after.IdentityProviders, p => p.Name, changes);
         return changes;
     }
 

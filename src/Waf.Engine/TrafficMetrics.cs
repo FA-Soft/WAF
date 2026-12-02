@@ -87,6 +87,9 @@ public enum TrafficKind
 
     /// <summary>The gateway failed while handling the request (500).</summary>
     GatewayError = 23,
+
+    /// <summary>Refused for want of a valid bearer token (step 80): 401, 403 or 503. Name: the reason, e.g. "expired".</summary>
+    TokenRefused = 24,
 }
 
 /// <summary>Resolution of stored traffic counts. The numbers are stored in <c>metrics.db</c>.</summary>
@@ -199,6 +202,7 @@ public static class TrafficClassifier
             RequestAction.Blocked when entry.Event == WafEventKind.AttackBlocked => (TrafficKind.AttackBlocked, AttackCategoryOf(entry.Detail)),
             RequestAction.Blocked when entry.Event == WafEventKind.BodyTooLarge => (TrafficKind.BodyTooLarge, string.Empty),
             RequestAction.Blocked when entry.Event == WafEventKind.ContractRefused => (TrafficKind.ContractRefused, Name(entry.RuleName)),
+            RequestAction.Blocked when entry.Event == WafEventKind.TokenRefused => (TrafficKind.TokenRefused, Name(entry.RuleName)),
             RequestAction.Blocked when entry.Event == WafEventKind.RuleBlocked && IpListOf(entry.Detail) is { } list => (TrafficKind.IpListBlocked, Name(list)),
             RequestAction.Blocked => (TrafficKind.RuleBlocked, Name(entry.RuleName)),
             RequestAction.RateLimited => (TrafficKind.RateLimited, Name(entry.RuleName)),
@@ -220,7 +224,8 @@ public static class TrafficClassifier
             RequestAction.Answered => (TrafficKind.Answered, string.Empty),
             _ => entry.Event switch
             {
-                WafEventKind.RuleDetected or WafEventKind.RateLimitDetected or WafEventKind.BodyTooLargeDetected or WafEventKind.ContractDetected =>
+                WafEventKind.RuleDetected or WafEventKind.RateLimitDetected or WafEventKind.BodyTooLargeDetected or WafEventKind.ContractDetected
+                    or WafEventKind.TokenDetected =>
                     (TrafficKind.WouldBeBlocked, Name(entry.RuleName)),
                 WafEventKind.BodyTooLargeLogged => (TrafficKind.BodyNotFullyInspected, string.Empty),
                 WafEventKind.AttackDetected => (TrafficKind.WouldBeBlocked, AttackCategoryOf(entry.Detail)),

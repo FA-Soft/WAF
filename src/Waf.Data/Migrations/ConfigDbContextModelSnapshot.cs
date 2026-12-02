@@ -15,7 +15,7 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202145613_AddWebhooks";
+    public override string LastMigrationId => "20261202222538_AddIdentityProviderKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -336,6 +336,39 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("EventExportDestinations");
+            });
+
+        modelBuilder.Entity("FASoft.Waf.Data.IdentityProviderKeyCache", b =>
+            {
+                b.Property<string>("Name")
+                    .HasMaxLength(64)
+                    .HasColumnType("TEXT")
+                    .UseCollation("NOCASE");
+
+                b.Property<DateTime?>("AttemptedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("DiscoveryAddress")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("DiscoveryJson")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("FetchedAtUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("KeysJson")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(1000)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Name");
+
+                b.ToTable("IdentityProviderKeys");
             });
 
         modelBuilder.Entity("FASoft.Waf.Data.InstalledSignaturePack", b =>

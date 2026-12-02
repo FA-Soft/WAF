@@ -1,0 +1,307 @@
+@page "/routes/{RouteName}/token"
+@using FASoft.Waf.Engine.Tokens
+@inject IGatewayConfigurationService Configurations
+@inject IdentityProviderKeys Keys
+@inject TimeProvider Time
+@inject NavigationManager Navigation
+
+<PageTitle>@T("Token of route {0}", RouteName) · @ProductInfo.Name</PageTitle>
+
+<p><a href="@($"routes/{Uri.EscapeDataString(RouteName)}/edit")">← @T("Route '{0}'", RouteName)</a></p>
+<h1>
+    @T("Token of route '{0}'", RouteName)
+    <HelpTip Title="@T("Token")">
+        <p>@T("With a token requirement, every request to this route must carry a valid access token from the chosen identity provider: signed with one of its keys, issued by it, for one of the audiences below, and not expired. Only then is it passed on, so the API behind the route never sees a request of someone who is not signed in.")</p>
+        <p>@T("A request without a token, or with an invalid one, gets 401; a valid token without a required scope, role or claim gets 403. The client gets no details; the request log shows the reason and the token's subject, never the token itself.")</p>
+        <p>@T("Start in Log only: every request is forwarded, and the request log shows which would be refused and why.")</p>
+    </HelpTip>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>@T("The token requirement was not saved.")</strong>
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (_route is null || _active is null)
+{
+    <div class="alert alert-danger" role="alert">@T("Route '{0}' does not exist (any more).", RouteName) <a href="routes">@T("Back to the routes")</a>.</div>
+}
+else if (_active.Configuration.IdentityProviders.Count == 0)
+{
+    <p>@TM("Add the identity provider that issues the tokens first, on the <a href=\"identity-providers\">Identity providers</a> page.")</p>
+}
+else
+{
+    var token = _form;
+    <form method="post" @formname="token" @onsubmit="SaveAsync" data-enhance class="form">
+        <AntiforgeryToken />
+        <fieldset>
+            <legend>@T("Who may pass")</legend>
+            <div class="field">
+                <label for="mode">@T("Mode")</label>
+                <select id="mode" name="mode">
+                    @foreach (var mode in Enum.GetValues<RouteTokenMode>())
+                    {
+                        <option value="@mode" selected="@(mode == token.Mode)">@ModeLabel(mode)</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="provider">@T("Identity provider")</label>
+                <select id="provider" name="provider">
+                    @foreach (var provider in _active.Configuration.IdentityProviders)
+                    {
+                        <option value="@provider.Name" selected="@(string.Equals(provider.Name, token.Provider, StringComparison.OrdinalIgnoreCase))">@provider.Name (@provider.Issuer)</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="audiences">@T("Audiences")</label>
+                <textarea id="audiences" name="audiences" rows="2" required aria-describedby="audiences-help">@RouteTokenEditing.Text(token.Audiences)</textarea>
+                <p class="field-help" id="audiences-help">@T("One per line; the token needs one of them (its aud claim). Microsoft Entra ID: the API's application ID URI, e.g. api://shop, or its client ID.")</p>
+            </div>
+            <div class="field">
+                <label for="scopes">@T("Required scopes") <span class="optional">@T("(optional)")</span></label>
+                <textarea id="scopes" name="scopes" rows="2" aria-describedby="scopes-help">@RouteTokenEditing.Text(token.Scopes)</textarea>
+                <p class="field-help" id="scopes-help">@T("One per line; the token needs every one (scp or scope claim), e.g. orders.read.")</p>
+            </div>
+            <div class="field">
+                <label for="roles">@T("Required roles") <span class="optional">@T("(optional)")</span></label>
+                <textarea id="roles" name="roles" rows="2" aria-describedby="roles-help">@RouteTokenEditing.Text(token.Roles)</textarea>
+                <p class="field-help" id="roles-help">@T("One per line; the token needs every one (roles claim). For one of several, use a required claim: roles = Reader, Writer.")</p>
+            </div>
+            <div class="field">
+                <label for="claims">@T("Required claims") <span class="optional">@T("(optional)")</span></label>
+                <textarea id="claims" name="claims" rows="2" aria-describedby="claims-help">@RouteTokenEditing.ClaimsText(token.Claims)</textarea>
+                <p class="field-help" id="claims-help">@T("One per line as claim = value, value: the claim must have one of the values. For example tid = your tenant ID, so tokens of other organizations never pass.")</p>
+            </div>
+            <div class="field">
+                <label for="skew">@T("Clock skew (seconds)")</label>
+                <input type="number" id="skew" name="skew" value="@token.ClockSkewSeconds" min="0" max="@RouteTokenOptions.MaxClockSkewSeconds" aria-describedby="skew-help" />
+                <p class="field-help" id="skew-help">@T("How far the clocks of the provider and the gateway may differ (default 120).")</p>
+            </div>
+            <div class="field">
+                <label for="open">@T("Paths without token") <span class="optional">@T("(optional)")</span></label>
+                <textarea id="open" name="open" rows="2" aria-describedby="open-help">@RouteTokenEditing.Text(token.OpenPaths)</textarea>
+                <p class="field-help" id="open-help">@T("One per line; the path and everything below it, e.g. /health or /docs.")</p>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("The token and the backend")</legend>
+            <div class="field">
+                <label for="source">@T("Where the token is")</label>
+                <select id="source" name="source">
+                    <option value="@TokenSource.AuthorizationHeader" selected="@(token.Source == TokenSource.AuthorizationHeader)">@T("Authorization: Bearer header (standard)")</option>
+                    <option value="@TokenSource.Header" selected="@(token.Source == TokenSource.Header)">@T("Another header")</option>
+                    <option value="@TokenSource.Cookie" selected="@(token.Source == TokenSource.Cookie)">@T("A cookie")</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="sourceName">@T("Header or cookie name") <span class="optional">@T("(only for another header or a cookie)")</span></label>
+                <input type="text" id="sourceName" name="sourceName" value="@token.SourceName" autocomplete="off" />
+            </div>
+            <div class="field">
+                <label for="headers">@T("Claims for the backend") <span class="optional">@T("(optional)")</span></label>
+                <textarea id="headers" name="headers" rows="3" aria-describedby="headers-help" placeholder="X-User-Id = oid&#10;X-User-Email = preferred_username">@RouteTokenEditing.HeadersText(token.ClaimHeaders)</textarea>
+                <p class="field-help" id="headers-help">@T("One per line as Header = claim. The gateway removes these headers from what the client sends, then adds them from the valid token, so the backend can trust them. Characters outside ASCII are percent-encoded (UTF-8).")</p>
+            </div>
+            <div class="field checkbox-field">
+                <input type="checkbox" id="removeToken" name="removeToken" value="true" checked="@token.RemoveToken" />
+                <label for="removeToken">@T("Remove the token before passing the request on")</label>
+            </div>
+        </fieldset>
+
+        <div class="actions">
+            <button type="submit" class="button">@T("Save")</button>
+        </div>
+    </form>
+
+    @if (_route.Token is not null)
+    {
+        <form method="post" @formname="remove" @onsubmit="RemoveAsync" data-enhance>
+            <AntiforgeryToken />
+            <button type="submit" class="button button-secondary">@T("Remove the token requirement")</button>
+        </form>
+
+        <section class="card section" aria-labelledby="test-heading">
+            <h2 id="test-heading">@T("Test a token")</h2>
+            <form method="post" @formname="test" @onsubmit="TestAsync" data-enhance class="form">
+                <AntiforgeryToken />
+                <div class="field">
+                    <label for="testToken">@T("Access token")</label>
+                    <textarea id="testToken" name="testToken" rows="4" autocomplete="off" spellcheck="false" aria-describedby="testToken-help"></textarea>
+                    <p class="field-help" id="testToken-help">@T("Paste a token to see whether this route (as saved) would let it through, and why. It is checked here only: not stored, not logged, not sent anywhere.")</p>
+                </div>
+                <button type="submit" class="button button-secondary">@T("Test")</button>
+            </form>
+            @if (_test is { } test)
+            {
+                <div class="@(test.Passes ? "alert alert-ok" : "alert alert-danger")" role="status" aria-live="polite">
+                    @if (test.Passes)
+                    {
+                        <p><strong>@T("Would pass.")</strong> @Message(test.Detail)</p>
+                        @if (test.Headers.Count > 0)
+                        {
+                            <p>@T("The backend would get: {0}", string.Join("; ", test.Headers.Select(h => $"{h.Key}: {h.Value}")))</p>
+                        }
+                    }
+                    else
+                    {
+                        <p><strong>@T("Would be refused with {0} ({1}).", test.StatusCode, test.Reason)</strong> @Message(test.Detail)</p>
+                    }
+                </div>
+                @if (_claims.Count > 0)
+                {
+                    <h3>@T("What the token says (not verified)")</h3>
+                    <dl class="details">
+                        @foreach (var (name, value) in _claims)
+                        {
+                            <dt><code>@name</code></dt>
+                            <dd>@value</dd>
+                        }
+                    </dl>
+                }
+            }
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [Parameter]
+    public string RouteName { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    private StoredConfiguration? _active;
+    private ProxyRouteOptions? _route;
+    private RouteTokenOptions _form = new();
+    private IReadOnlyList<string> _errors = [];
+    private TokenCheck? _test;
+    private IReadOnlyList<KeyValuePair<string, string>> _claims = [];
+
+    /// <summary>The mode in words.</summary>
+    public static string ModeLabel(RouteTokenMode mode) => mode switch
+    {
+        RouteTokenMode.Off => Text.T("Off: not checked"),
+        RouteTokenMode.LogOnly => Text.T("Log only: forwarded, and logged when it would be refused"),
+        _ => Text.T("Enforce: refused without a valid token"),
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _active = await Configurations.GetActiveAsync(CancellationToken.None);
+        _route = _active?.Configuration.Routes.FirstOrDefault(r => string.Equals(r.Name, RouteName, StringComparison.OrdinalIgnoreCase));
+        if (_route?.Token is { } token)
+        {
+            _form = token;
+        }
+        else
+        {
+            // A new requirement starts in Log only, with the user's id and the standard header.
+            _form = new RouteTokenOptions { Mode = RouteTokenMode.LogOnly, Provider = _active?.Configuration.IdentityProviders.FirstOrDefault()?.Name ?? string.Empty };
+        }
+    }
+
+    private string Form(string name) => HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form[name].ToString() : string.Empty;
+
+    private async Task SaveAsync()
+    {
+        var errors = new List<string>();
+        var token = new RouteTokenOptions
+        {
+            Provider = Form("provider").Trim(),
+            Mode = Enum.TryParse<RouteTokenMode>(Form("mode"), out var mode) ? mode : RouteTokenMode.LogOnly,
+            Source = Enum.TryParse<TokenSource>(Form("source"), out var source) ? source : TokenSource.AuthorizationHeader,
+            SourceName = Form("sourceName").Trim() is { Length: > 0 } sourceName ? sourceName : null,
+            RemoveToken = Form("removeToken") == "true",
+            ClockSkewSeconds = int.TryParse(Form("skew"), NumberStyles.None, CultureInfo.InvariantCulture, out var skew) ? skew : RouteTokenOptions.DefaultClockSkewSeconds,
+        };
+        foreach (var (target, field) in new[] { (token.Audiences, "audiences"), (token.Scopes, "scopes"), (token.Roles, "roles"), (token.OpenPaths, "open") })
+        {
+            foreach (var line in RouteTokenEditing.Lines(Form(field)))
+            {
+                target.Add(line);
+            }
+        }
+
+        foreach (var claim in RouteTokenEditing.ParseClaims(Form("claims"), errors))
+        {
+            token.Claims.Add(claim);
+        }
+
+        foreach (var header in RouteTokenEditing.ParseHeaders(Form("headers"), errors))
+        {
+            token.ClaimHeaders.Add(header);
+        }
+
+        _form = token;
+        if (errors.Count > 0)
+        {
+            _errors = errors;
+            return;
+        }
+
+        await SaveAsync(token, $"Token of route '{RouteName}': {token.Mode}, provider '{token.Provider}'.", Text.N("The token requirement is saved."));
+    }
+
+    private Task RemoveAsync() => SaveAsync(null, $"Token of route '{RouteName}' removed.", Text.N("The token requirement is removed."));
+
+    private async Task SaveAsync(RouteTokenOptions? token, string comment, string done)
+    {
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        var configuration = ConfigurationEditing.Clone(active!.Configuration);
+        var route = configuration.Routes.FirstOrDefault(r => string.Equals(r.Name, RouteName, StringComparison.OrdinalIgnoreCase));
+        if (route is null)
+        {
+            _errors = [Text.F("Route '{0}' does not exist (any more).", RouteName)];
+            return;
+        }
+
+        route.Token = token;
+        var result = await Configurations.ActivateIfCurrentAsync(active.Version, configuration, AdminActor.From(HttpContext), comment, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errors = result.Errors;
+            return;
+        }
+
+        Navigation.NavigateTo($"routes/{Uri.EscapeDataString(RouteName)}/token?saved={Uri.EscapeDataString(done)}");
+    }
+
+    private async Task TestAsync()
+    {
+        var pasted = Form("testToken").Trim();
+        if (pasted.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            pasted = pasted[7..].Trim();
+        }
+
+        if (_route?.Token is not { } token
+            || _active!.Configuration.IdentityProviders.FirstOrDefault(p => string.Equals(p.Name, token.Provider, StringComparison.OrdinalIgnoreCase)) is not { } provider)
+        {
+            return;
+        }
+
+        var policy = new RouteTokenPolicy(_route.Name, token, provider);
+        _test = await policy.CheckTokenAsync(pasted, Keys, Time.GetUtcNow());
+        _claims = RouteTokenPolicy.DescribeUnverified(pasted);
+    }
+}

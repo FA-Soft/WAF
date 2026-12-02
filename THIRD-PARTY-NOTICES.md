@@ -10,7 +10,7 @@ license. Those licenses apply to those components only.
 |---|---|---|---|
 | .NET runtime, ASP.NET Core (incl. Blazor, Identity, Data Protection) | included in the self-contained build; Microsoft.AspNetCore.App.Internal.Assets, Microsoft.AspNetCore.Cryptography.Internal, Microsoft.AspNetCore.Cryptography.KeyDerivation, Microsoft.AspNetCore.Identity.EntityFrameworkCore, Microsoft.Extensions.Identity.Core, Microsoft.Extensions.Identity.Stores | MIT | .NET Foundation and Contributors |
 | Microsoft.Extensions libraries | Microsoft.Extensions.AI.Abstractions, Microsoft.Extensions.Caching.Memory, Microsoft.Extensions.Configuration, Microsoft.Extensions.Configuration.Binder, Microsoft.Extensions.DependencyInjection, Microsoft.Extensions.DependencyModel, Microsoft.Extensions.Diagnostics, Microsoft.Extensions.Hosting.Systemd, Microsoft.Extensions.Hosting.WindowsServices, Microsoft.Extensions.Logging, Microsoft.Extensions.Options.ConfigurationExtensions | MIT | .NET Foundation and Contributors |
-| System libraries | Microsoft.Win32.SystemEvents, System.Drawing.Common, System.IO.Hashing, System.ServiceProcess.ServiceController | MIT | .NET Foundation and Contributors |
+| System libraries | Microsoft.Bcl.Cryptography, Microsoft.Win32.SystemEvents, System.Drawing.Common, System.IO.Hashing, System.ServiceProcess.ServiceController | MIT | .NET Foundation and Contributors |
 | Entity Framework Core and Microsoft.Data.Sqlite | Microsoft.EntityFrameworkCore, Microsoft.EntityFrameworkCore.Abstractions, Microsoft.EntityFrameworkCore.Analyzers, Microsoft.EntityFrameworkCore.Relational, Microsoft.EntityFrameworkCore.Sqlite, Microsoft.EntityFrameworkCore.Sqlite.Core, Microsoft.Data.Sqlite.Core | MIT | .NET Foundation and Contributors |
 | YARP (reverse proxy) | Yarp.ReverseProxy | MIT | .NET Foundation and Contributors |
 | uPlot (charts, sent to the admin UI's browser) | npm package uplot 1.6.32 (`dist/uPlot.iife.min.js`, `dist/uPlot.min.css`, unchanged) | MIT | Leon Sorokin |
@@ -19,6 +19,7 @@ license. Those licenses apply to those components only.
 | MailKit and MimeKit (e-mail) | MailKit, MimeKit, MimeKit.Core | MIT | .NET Foundation and Contributors |
 | Bouncy Castle (used by MimeKit) | BouncyCastle.Cryptography | MIT | The Legion of the Bouncy Castle Inc. |
 | OpenAPI.NET (reading the API contracts of routes) | Microsoft.OpenApi, Microsoft.OpenApi.YamlReader | MIT | Microsoft Corporation |
+| IdentityModel (validating the bearer tokens of routes) | Microsoft.IdentityModel.JsonWebTokens, Microsoft.IdentityModel.Tokens, Microsoft.IdentityModel.Logging, Microsoft.IdentityModel.Abstractions | MIT | Microsoft Corporation |
 | SharpYaml (YAML for OpenAPI.NET) | SharpYaml | MIT | Alexandre Mutel |
 | Anthropic SDK for .NET | Anthropic | Apache-2.0 | Anthropic, PBC |
 | OpenTelemetry .NET (metrics, Prometheus and OTLP export; the Prometheus exporter is a prerelease, 1.21.0-beta.1) | OpenTelemetry, OpenTelemetry.Api, OpenTelemetry.Api.ProviderBuilderExtensions, OpenTelemetry.Extensions.Hosting, OpenTelemetry.Exporter.OpenTelemetryProtocol, OpenTelemetry.Exporter.Prometheus.AspNetCore | Apache-2.0 | The OpenTelemetry Authors |

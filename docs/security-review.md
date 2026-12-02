@@ -292,7 +292,8 @@ event, or at shutdown. The request log (`events.db`) still records every request
   is wrong, never a string from the request (it could be a password or token); numbers only for parameters. The
   visitor gets a generic text.
 - **Credentials:** the security schemes only require that a credential is present (an API key, a bearer token, Basic);
-  validating tokens is a separate step (#183). Mutual TLS and unknown schemes are not checked and listed as warnings.
+  validating tokens is the route's token requirement (step 80). Mutual TLS and unknown schemes are not checked and
+  listed as warnings.
 - **Fail-closed:** an exception while checking is handled like any WAF evaluation error: `503`, never forwarded.
 - **Responses (part 2):** checked only to log, never to change or hold a response: a tee stream passes every write
   through at once and keeps a copy of at most the inspection limit (64 KB at most, from the shared array pool) for the
@@ -300,6 +301,35 @@ event, or at shutdown. The request log (`events.db`) still records every request
   that are not in the response schema are reported by name only, never with their value.
 - **Grouped violations:** the contract page groups the request log's contract events by operation and reason with a
   bounded SQL query (one route, at most 30 days, at most 100 groups); the reasons hold no request strings (see above).
+
+## Access tokens (step 80, part 1)
+
+- **Algorithm confusion:** only RS, PS and ES signatures (256/384/512) are accepted; the token's `alg` is read before
+  anything else and `none` and every HMAC algorithm are refused, whatever key id they name. The provider's key set is
+  filtered to RSA and EC keys for signatures: a symmetric (`oct`) key in it is never used, so a token "signed" with the
+  public key as an HMAC secret cannot pass. Encrypted tokens (JWE) are refused as malformed; tokens are read up to 16 KB.
+- **What is checked:** the signature with the provider's keys, the issuer exactly as configured (the discovery document
+  must name the same issuer, or its keys are not used), at least one audience (a route without one is refused by the
+  configuration check: otherwise any token of the tenant for any application would pass), expiry (required) and
+  not-before with the route's clock skew (0 to 10 minutes, the gateway's clock), then scopes, roles and claims.
+- **Key refresh limits:** keys are read in the background over HTTPS (http only to the machine itself), at most 1 MB per
+  document, 15 s per request, no redirects, every 6 hours. A token with an unknown key id triggers a refresh at most once
+  a minute per provider, so made-up key ids cannot make the gateway flood the provider; the request itself is refused
+  without waiting. A read that fails keeps the last good keys; keys read from another address than the configured one
+  are not used. Without keys the route answers `503` (fail-closed), never forwards.
+- **Header spoofing:** the headers that carry claims to the backend are removed from every request on the route
+  (also on open paths and in Log only) before the claims of a valid token are set; claim values lose control
+  characters and are percent-encoded outside ASCII, at most 1,000 characters. Reserved headers (`Host`,
+  `Authorization`, `Cookie`, `X-Forwarded-*`, hop-by-hop headers) cannot carry a claim. A token sent in another header
+  is treated as a secret header (its value is never logged by attack detection).
+- **What is logged:** the reason and, once the signature is valid, the subject (`sub`, else `oid`); never the token or
+  a claim of a token whose signature is not valid. The client gets `401`/`403` with `WWW-Authenticate` and a generic
+  text. The admin's **Test a token** checks a pasted token in memory only (not stored, logged or sent); the claims it
+  shows are marked as not verified.
+- **Order:** after the rules (Block and the browser check still come first) and before the rate limits; an Allow rule
+  does not skip it. Global detection-only and the route's Log only forward and log instead of refusing.
+- **No secrets yet:** part 1 stores no client secret; the cached discovery documents and key sets in `config.db` are
+  public data.
 
 ## Alert webhooks (step 76, part 2)
 

@@ -75,6 +75,12 @@ public sealed class GatewayConfiguration
     /// keep their exact JSON (and hash). The downloaded entries are kept apart, in <c>lists.db</c>.
     /// </summary>
     public IList<IpListSubscription> IpLists { get; } = [];
+
+    /// <summary>
+    /// OpenID Connect identity providers whose tokens routes accept (step 80). Left out of the JSON while empty, so
+    /// configurations without them keep their exact JSON (and hash).
+    /// </summary>
+    public IList<IdentityProvider> IdentityProviders { get; } = [];
 }
 
 /// <summary>Global gateway settings.</summary>

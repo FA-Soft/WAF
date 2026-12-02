@@ -59,6 +59,9 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
     /// <summary>The webhooks that receive alerts (step 76.2).</summary>
     public DbSet<WebhookDestination> WebhookDestinations => Set<WebhookDestination>();
 
+    /// <summary>The discovery documents and signing keys of the identity providers, as last read (step 80).</summary>
+    public DbSet<IdentityProviderKeyCache> IdentityProviderKeys => Set<IdentityProviderKeyCache>();
+
     /// <summary>The e-mail settings (one row).</summary>
     public DbSet<MailSettings> MailSettings => Set<MailSettings>();
 
@@ -213,6 +216,15 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
             entity.Property(d => d.ProtectedClientCertificate).IsRequired();
             entity.Property(d => d.ClientCertificateThumbprint).IsRequired().HasMaxLength(64);
             entity.Property(d => d.UpdatedBy).IsRequired().HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<IdentityProviderKeyCache>(entity =>
+        {
+            entity.ToTable("IdentityProviderKeys");
+            entity.HasKey(k => k.Name);
+            entity.Property(k => k.Name).HasMaxLength(64).UseCollation("NOCASE");
+            entity.Property(k => k.DiscoveryAddress).IsRequired().HasMaxLength(500);
+            entity.Property(k => k.LastError).HasMaxLength(IdentityProviderKeyStore.MaxErrorLength);
         });
 
         modelBuilder.Entity<WebhookDestination>(entity =>

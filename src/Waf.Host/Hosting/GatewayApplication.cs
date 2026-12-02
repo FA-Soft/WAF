@@ -148,6 +148,14 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<IpListService>();
         builder.Services.AddSingleton<FASoft.Waf.Web.IIpLists>(sp => sp.GetRequiredService<IpListService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<IpListService>());
+
+        // Identity providers (step 80): their discovery documents and signing keys, kept in config.db, read in the background.
+        builder.Services.AddSingleton(IdentityProviderKeyStore.Create(storagePaths));
+        builder.Services.AddSingleton<FASoft.Waf.Engine.Tokens.IdentityProviderKeys>();
+        builder.Services.AddSingleton(new IdentityProviderHttp()); // tests register their own after it
+        builder.Services.AddSingleton<IdentityProviderService>();
+        builder.Services.AddSingleton<FASoft.Waf.Web.IIdentityProviders>(sp => sp.GetRequiredService<IdentityProviderService>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<IdentityProviderService>());
         builder.Services.AddSingleton<SignaturePackService>();
         builder.Services.AddSingleton<FASoft.Waf.Web.ISignaturePacks>(sp => sp.GetRequiredService<SignaturePackService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<SignaturePackService>());
@@ -260,6 +268,7 @@ internal static partial class GatewayApplication
         }
         LoadSignaturePack(app);
         LoadIpLists(app);
+        LoadIdentityProviderKeys(app);
         ActivateWafEngine(app, gatewayConfiguration, configTag);
 
         var classifier = app.Services.GetRequiredService<ListenerClassifier>();
@@ -539,6 +548,24 @@ internal static partial class GatewayApplication
             LogIpListsUnavailable(app.Logger, ex);
         }
     }
+
+    /// <summary>Loads the identity providers' keys from config.db (step 80), so tokens are checked at once, without internet.</summary>
+    private static void LoadIdentityProviderKeys(WebApplication app)
+    {
+        try
+        {
+            app.Services.GetRequiredService<IdentityProviderService>().LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+        }
+#pragma warning disable CA1031 // Keys that cannot be loaded must not keep the gateway from starting: they are read again.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            LogIdentityProviderKeysUnavailable(app.Logger, ex);
+        }
+    }
+
+    [LoggerMessage(EventId = 495, Level = LogLevel.Error, Message = "The identity providers' keys kept in config.db could not be loaded; they are read again.")]
+    private static partial void LogIdentityProviderKeysUnavailable(ILogger logger, Exception exception);
 
     [LoggerMessage(EventId = 413, Level = LogLevel.Error, Message = "The downloaded IP lists could not be loaded; they are downloaded again.")]
     private static partial void LogIpListsUnavailable(ILogger logger, Exception exception);

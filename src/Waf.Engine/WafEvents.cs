@@ -72,6 +72,16 @@ public enum WafEventKind
     /// does not describe, such as a <c>passwordHash</c> that leaks. Status: the response's.
     /// </summary>
     ContractResponse,
+
+    /// <summary>
+    /// The request has no valid bearer token for its route (step 80): refused with 401, 403 (a valid token without a
+    /// required scope, role or claim) or 503 (the provider's keys were never read). Rule name: the short reason, e.g.
+    /// <c>expired</c>; detail: the reason in a sentence with the token's subject, never the token.
+    /// </summary>
+    TokenRefused,
+
+    /// <summary>As <see cref="TokenRefused"/>, in Log only mode (or detection-only): forwarded and logged as "would be refused".</summary>
+    TokenDetected,
 }
 
 /// <summary>A security event, e.g. a request rejected by a rule.</summary>

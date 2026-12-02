@@ -1,0 +1,367 @@
+using System.Net;
+using System.Text.Json;
+using System.Threading.Channels;
+using FASoft.Waf.Core.Configuration;
+using FASoft.Waf.Data;
+using FASoft.Waf.Engine.Tokens;
+using FASoft.Waf.Web;
+using Microsoft.IdentityModel.Tokens;
+
+namespace FASoft.Waf.Host.Hosting;
+
+/// <summary>Makes the HTTP client that reads identity providers (tests give a fake handler).</summary>
+public sealed class IdentityProviderHttp(HttpMessageHandler? handler = null)
+{
+    public HttpClient CreateClient()
+    {
+        var client = handler is null
+            ? new HttpClient(new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All, AllowAutoRedirect = false }, disposeHandler: true)
+            : new HttpClient(handler, disposeHandler: false);
+        client.Timeout = TimeSpan.FromSeconds(15);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("WafGateway-identity"); // no version, no identifiers
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+        return client;
+    }
+}
+
+/// <summary>
+/// Reads the discovery documents and signing keys of the identity providers (step 80) into
+/// <see cref="IdentityProviderKeys"/>, which the token checks of routes use: at start from <c>config.db</c> (no internet
+/// needed), then every <see cref="RefreshInterval"/>, at once for a provider that was added or changed, and when a token
+/// names a key that is not known (at most once a minute per provider). A read that fails keeps the last good keys.
+/// </summary>
+internal sealed partial class IdentityProviderService(
+    IdentityProviderKeyStore cache,
+    IdentityProviderKeys keys,
+    GatewayConfigurationService configurations,
+    AuditLogStore audit,
+    IdentityProviderHttp http,
+    TimeProvider time,
+    ILogger<IdentityProviderService> logger) : BackgroundService, IIdentityProviders
+{
+    /// <summary>Largest discovery document or key set read.</summary>
+    public const int MaxDocumentBytes = 1024 * 1024;
+
+    /// <summary>How often the keys are read again.</summary>
+    public static readonly TimeSpan RefreshInterval = TimeSpan.FromHours(6);
+
+    /// <summary>How often the providers are checked for one that is due.</summary>
+    public static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(1);
+
+    /// <summary>The shortest time between two attempts of a provider whose read failed while it has keys.</summary>
+    public static readonly TimeSpan RetryAfterFailure = TimeSpan.FromMinutes(10);
+
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly Channel<string?> _signals = Channel.CreateBounded<string?>(new BoundedChannelOptions(64) { FullMode = BoundedChannelFullMode.DropWrite });
+    private volatile IReadOnlyList<IdentityProviderStatus> _status = [];
+
+    public IReadOnlyList<IdentityProviderStatus> Status => _status;
+
+    private async Task<IReadOnlyList<IdentityProvider>> ProvidersAsync(CancellationToken cancellationToken) =>
+        (await configurations.GetActiveAsync(cancellationToken).ConfigureAwait(false))?.Configuration.IdentityProviders.ToList() ?? [];
+
+    /// <summary>Loads the keys kept in <c>config.db</c> (at start, before the engine serves traffic).</summary>
+    public async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var providers = await ProvidersAsync(cancellationToken).ConfigureAwait(false);
+            var cached = (await cache.GetAllAsync(cancellationToken).ConfigureAwait(false)).ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
+            foreach (var provider in providers)
+            {
+                if (cached.TryGetValue(provider.Name, out var entry) && entry.DiscoveryAddress == provider.DiscoveryAddress
+                    && entry.DiscoveryJson is { } discovery && entry.KeysJson is { } set && entry.FetchedAtUtc is { } fetched)
+                {
+                    try
+                    {
+                        var document = ReadDiscovery(discovery, provider);
+                        keys.Set(provider.Name, new ProviderKeys(provider.DiscoveryAddress, document.Issuer, IdentityProviderKeys.ParseKeys(set), new DateTimeOffset(fetched, TimeSpan.Zero)));
+                    }
+                    catch (InvalidDataException ex)
+                    {
+                        LogCacheUnusable(logger, provider.Name, ex.Message);
+                    }
+                }
+            }
+
+            UpdateStatus(providers, cached.Values);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task<IdentityProviderTest> TestAsync(IdentityProvider provider, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        if (!IdentityProvider.IsAllowedAddress(provider.Issuer) || provider.DiscoveryUrl is not null && !IdentityProvider.IsAllowedAddress(provider.DiscoveryUrl))
+        {
+            return IdentityProviderTest.Failed("Enter the issuer as an https:// URL, e.g. https://login.microsoftonline.com/<tenant>/v2.0.");
+        }
+
+        try
+        {
+            var read = await ReadAsync(provider, cancellationToken).ConfigureAwait(false);
+            return new IdentityProviderTest(null, read.Document.Issuer, read.Document.KeysAddress,
+                [.. read.Keys.Select(k => $"{(string.IsNullOrEmpty(k.KeyId) ? "(no key id)" : k.KeyId)} ({(k as JsonWebKey)?.Kty})")],
+                read.Document.SignInAddress);
+        }
+        catch (Exception ex) when (IsReadFailure(ex, cancellationToken))
+        {
+            return IdentityProviderTest.Failed(Describe(ex));
+        }
+    }
+
+    public async Task<string?> RefreshAsync(string name, AuditActor actor, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var providers = await ProvidersAsync(cancellationToken).ConfigureAwait(false);
+            if (providers.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)) is not { } provider)
+            {
+                return $"There is no identity provider '{name}'.";
+            }
+
+            var error = await RefreshCoreAsync(provider, cancellationToken).ConfigureAwait(false);
+            UpdateStatus(providers, await cache.GetAllAsync(cancellationToken).ConfigureAwait(false));
+            await audit.RecordAsync(AuditCategory.Configuration, "identityprovider.refreshed", actor,
+                error is null ? $"Keys of identity provider '{provider.Name}' read: {keys.Find(provider.Name)?.Keys.Count ?? 0} keys." : $"Keys of identity provider '{provider.Name}' could not be read.",
+                error, cancellationToken).ConfigureAwait(false);
+            return error;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Reads the providers that are due (never read, changed address, older than <see cref="RefreshInterval"/>) and those
+    /// in <paramref name="forced"/> (a token named an unknown key); forgets providers that are no longer configured.
+    /// </summary>
+    public async Task RefreshDueAsync(IReadOnlySet<string> forced, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(forced);
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var providers = await ProvidersAsync(cancellationToken).ConfigureAwait(false);
+            var cached = (await cache.GetAllAsync(cancellationToken).ConfigureAwait(false)).ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
+            var now = time.GetUtcNow();
+            foreach (var provider in providers)
+            {
+                cached.TryGetValue(provider.Name, out var entry);
+                var inUse = keys.Find(provider.Name) is { } current && current.DiscoveryAddress == provider.DiscoveryAddress;
+                var due = !inUse
+                    || entry?.FetchedAtUtc is not { } fetched
+                    || entry.DiscoveryAddress != provider.DiscoveryAddress
+                    || now - new DateTimeOffset(fetched, TimeSpan.Zero) >= RefreshInterval;
+                var waiting = inUse && entry?.LastError is not null && entry.AttemptedAtUtc is { } attempted
+                    && now - new DateTimeOffset(attempted, TimeSpan.Zero) < RetryAfterFailure;
+                if (forced.Contains(provider.Name) || due && !waiting)
+                {
+                    await RefreshCoreAsync(provider, cancellationToken).ConfigureAwait(false);
+                }
+            }
+
+            var names = providers.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            keys.Retain(names);
+            if (cached.Keys.Any(k => !names.Contains(k)))
+            {
+                await cache.RemoveExceptAsync(names, cancellationToken).ConfigureAwait(false);
+            }
+
+            UpdateStatus(providers, await cache.GetAllAsync(cancellationToken).ConfigureAwait(false));
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>Reads one provider and puts its keys in use; null when it worked. On failure the last good keys stay.</summary>
+    private async Task<string?> RefreshCoreAsync(IdentityProvider provider, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        try
+        {
+            var read = await ReadAsync(provider, cancellationToken).ConfigureAwait(false);
+            keys.Set(provider.Name, new ProviderKeys(provider.DiscoveryAddress, read.Document.Issuer, read.Keys, now));
+            await cache.SaveAsync(provider.Name, provider.DiscoveryAddress, read.DiscoveryJson, read.KeysJson, now, cancellationToken).ConfigureAwait(false);
+            LogRead(logger, provider.Name, read.Keys.Count);
+            return null;
+        }
+        catch (Exception ex) when (IsReadFailure(ex, cancellationToken))
+        {
+            var error = Describe(ex);
+            await cache.RecordFailureAsync(provider.Name, provider.DiscoveryAddress, error, now, cancellationToken).ConfigureAwait(false);
+            LogReadFailed(logger, provider.Name, error);
+            return $"The keys of identity provider '{provider.Name}' could not be read: {error} The last good keys stay in use.";
+        }
+    }
+
+    private sealed record Discovery(string Issuer, string KeysAddress, string? SignInAddress);
+
+    private sealed record ReadResult(Discovery Document, string DiscoveryJson, string KeysJson, IReadOnlyList<SecurityKey> Keys);
+
+    /// <summary>Reads the discovery document, checks it, then reads and parses the key set.</summary>
+    private async Task<ReadResult> ReadAsync(IdentityProvider provider, CancellationToken cancellationToken)
+    {
+        using var client = http.CreateClient();
+        var discoveryJson = await GetAsync(client, provider.DiscoveryAddress, "discovery document", cancellationToken).ConfigureAwait(false);
+        var document = ReadDiscovery(discoveryJson, provider);
+        var keysJson = await GetAsync(client, document.KeysAddress, "key set", cancellationToken).ConfigureAwait(false);
+        return new ReadResult(document, discoveryJson, keysJson, IdentityProviderKeys.ParseKeys(keysJson));
+    }
+
+    /// <summary>The parts of a discovery document the gateway uses; its issuer must be the configured one.</summary>
+    private static Discovery ReadDiscovery(string json, IdentityProvider provider)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            string? Text(string name) => root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString() : null;
+
+            var issuer = Text("issuer") ?? throw new InvalidDataException("The discovery document has no issuer.");
+            if (!string.Equals(issuer, provider.Issuer, StringComparison.Ordinal))
+            {
+                throw new InvalidDataException($"The provider names its issuer '{issuer}', not '{provider.Issuer}'. Enter the issuer exactly as the provider names it.");
+            }
+
+            var keysAddress = Text("jwks_uri");
+            if (!IdentityProvider.IsAllowedAddress(keysAddress))
+            {
+                throw new InvalidDataException("The discovery document has no https:// address of the signing keys (jwks_uri).");
+            }
+
+            return new Discovery(issuer, keysAddress!, Text("authorization_endpoint"));
+        }
+        catch (JsonException)
+        {
+            throw new InvalidDataException("The discovery document is not JSON (is the issuer right?).");
+        }
+    }
+
+    private static async Task<string> GetAsync(HttpClient client, string address, string what, CancellationToken cancellationToken)
+    {
+        using var response = await client.GetAsync(new Uri(address), HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new InvalidDataException($"The {what} at {address} answered {(int)response.StatusCode} {response.ReasonPhrase}.");
+        }
+
+        if (response.Content.Headers.ContentLength > MaxDocumentBytes)
+        {
+            throw new InvalidDataException($"The {what} is larger than 1 MB.");
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using var buffer = new MemoryStream();
+        var chunk = new byte[16384];
+        int read;
+        while ((read = await stream.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            buffer.Write(chunk, 0, read);
+            if (buffer.Length > MaxDocumentBytes)
+            {
+                throw new InvalidDataException($"The {what} is larger than 1 MB.");
+            }
+        }
+
+        return System.Text.Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
+    }
+
+    private static bool IsReadFailure(Exception ex, CancellationToken cancellationToken) =>
+        ex is HttpRequestException or InvalidDataException or IOException or UriFormatException
+        || ex is TaskCanceledException && !cancellationToken.IsCancellationRequested;
+
+    private static string Describe(Exception ex) => ex switch
+    {
+        TaskCanceledException => "The provider did not answer within 15 seconds.",
+        HttpRequestException { InnerException: { } inner } => $"{ex.Message} ({inner.Message})",
+        _ => ex.Message,
+    };
+
+    private void UpdateStatus(IReadOnlyList<IdentityProvider> providers, IEnumerable<IdentityProviderKeyCache> cached)
+    {
+        var entries = cached.ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
+        var now = time.GetUtcNow();
+        _status = [.. providers.Select(provider =>
+        {
+            entries.TryGetValue(provider.Name, out var entry);
+            var inUse = keys.Find(provider.Name);
+            var fetched = inUse?.FetchedAt;
+            DateTimeOffset? attempted = entry?.AttemptedAtUtc is { } at ? new DateTimeOffset(at, TimeSpan.Zero) : null;
+            var stale = fetched is not { } f || now - f > TimeSpan.FromDays(1);
+            return new IdentityProviderStatus(provider.Name, inUse?.Keys.Count ?? 0, fetched, attempted, entry?.LastError, stale);
+        })];
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        keys.RefreshRequested += provider => _signals.Writer.TryWrite(provider);
+        configurations.Activated += _ => _signals.Writer.TryWrite(null);
+        var forced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await RefreshDueAsync(forced, stoppingToken).ConfigureAwait(false);
+                forced.Clear();
+
+                using var wait = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+                wait.CancelAfter(CheckInterval);
+                try
+                {
+                    await _signals.Reader.WaitToReadAsync(wait.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested)
+                {
+                    // the minute is up: check what is due
+                }
+
+                while (_signals.Reader.TryRead(out var name))
+                {
+                    if (name is not null)
+                    {
+                        forced.Add(name);
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+#pragma warning disable CA1031 // Identity providers must never stop the gateway.
+            catch (Exception ex)
+#pragma warning restore CA1031
+            {
+                LogLoopFailed(logger, ex);
+                await Task.Delay(CheckInterval, time, stoppingToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    public override void Dispose()
+    {
+        _gate.Dispose();
+        base.Dispose();
+    }
+
+    [LoggerMessage(EventId = 491, Level = LogLevel.Information, Message = "Identity provider '{Name}': {Keys} signing keys read.")]
+    private static partial void LogRead(ILogger logger, string name, int keys);
+
+    [LoggerMessage(EventId = 492, Level = LogLevel.Warning, Message = "Identity provider '{Name}': the keys could not be read; the last good keys stay in use: {Reason}")]
+    private static partial void LogReadFailed(ILogger logger, string name, string reason);
+
+    [LoggerMessage(EventId = 493, Level = LogLevel.Warning, Message = "Identity provider '{Name}': the keys kept in config.db cannot be used: {Reason}")]
+    private static partial void LogCacheUnusable(ILogger logger, string name, string reason);
+
+    [LoggerMessage(EventId = 494, Level = LogLevel.Error, Message = "Reading the identity providers failed; retrying.")]
+    private static partial void LogLoopFailed(ILogger logger, Exception exception);
+}

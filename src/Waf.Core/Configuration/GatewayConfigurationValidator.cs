@@ -40,6 +40,7 @@ public static class GatewayConfigurationValidator
         ValidateCertificates(configuration.Certificates, configuration.Settings, errors);
         ValidateHttps(configuration, errors);
         ValidateIpLists(configuration, errors);
+        ValidateIdentityProviders(configuration, errors);
 
         return errors;
     }
@@ -222,7 +223,7 @@ public static class GatewayConfigurationValidator
 
             if (!Enum.IsDefined(limit.Key))
             {
-                errors.Add($"{label}: Key must be ClientIp, ClientIpAndRoute or Route.");
+                errors.Add($"{label}: Key must be ClientIp, ClientIpAndRoute, Route or TokenSubject.");
             }
 
             if (limit.WhenOverLimit is { } answer && !Enum.IsDefined(answer))
@@ -372,6 +373,28 @@ public static class GatewayConfigurationValidator
                 {
                     errors.Add($"{where}: there is no IP list '{name}' (subscribe to it on the Blocklists page first).");
                 }
+            }
+        }
+    }
+
+    /// <summary>Identity providers, and the routes whose token names one (step 80).</summary>
+    private static void ValidateIdentityProviders(GatewayConfiguration configuration, List<string> errors)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var provider in configuration.IdentityProviders)
+        {
+            errors.AddRange(provider.Validate());
+            if (!string.IsNullOrEmpty(provider.Name) && !names.Add(provider.Name))
+            {
+                errors.Add($"Identity provider '{provider.Name}': the name is used twice.");
+            }
+        }
+
+        foreach (var route in configuration.Routes)
+        {
+            if (route.Token is { } token)
+            {
+                errors.AddRange(token.Validate($"Route '{route.Name}'", names));
             }
         }
     }
