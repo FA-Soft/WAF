@@ -121,11 +121,26 @@
         }
         @Body
     </main>
+
+    @* The foot bar, for everyone (only public links): the maker, and where to get support. *@
+    <footer class="footbar">
+        <a class="footbar-brand" href="https://fa-soft.eu" target="_blank" rel="noopener">
+            <img class="only-light" src="@Assets["_content/Waf.Web/fa-soft-logo.svg"]" alt="FA-Soft" width="134" height="33" />
+            <img class="only-dark" src="@Assets["_content/Waf.Web/fa-soft-logo-dark.svg"]" alt="FA-Soft" width="134" height="33" />
+        </a>
+        <div class="footbar-links">
+            <a href="@LearnUrl" target="_blank" rel="noopener">@T("Learn")</a>
+            <a href="https://support.fa-soft.eu" target="_blank" rel="noopener">@T("Support")</a>
+        </div>
+    </footer>
 </div>
 
 @code {
     /// <summary>This page (path and query, so filters are kept), to come back to after changing the theme.</summary>
     private string ReturnUrl => "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+
+    /// <summary>The product's documentation, in the language the admin UI is shown in.</summary>
+    private static string LearnUrl => $"https://learn.fa-soft.eu/{CultureInfo.CurrentUICulture.TwoLetterISOLanguageName}/WAF%20Gateway";
 
     private static string LanguageName(string code) =>
         AdminLanguage.Languages.FirstOrDefault(l => l.Code == code).Name ?? "English";
