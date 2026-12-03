@@ -40,6 +40,19 @@ public sealed class RateLimitRule
     /// </summary>
     public RateLimitAnswer? WhenOverLimit { get; set; }
 
+    /// <summary>
+    /// Count GraphQL operations instead of HTTP requests (step 81): on a route with a GraphQL endpoint, every root field
+    /// of every operation of a request counts (a batch of 10, or 10 aliased <c>login</c> mutations, count 10). Other
+    /// requests count 1. Null means false; only written when set, so existing configurations keep their hash.
+    /// </summary>
+    public bool? CountGraphQlOperations { get; set; }
+
+    /// <summary>
+    /// Only GraphQL operations of this name or root fields of this name count, e.g. <c>login</c>; other requests are not
+    /// counted by this limit. Null: no such narrowing.
+    /// </summary>
+    public string? GraphQlOperation { get; set; }
+
     /// <summary>Names of the routes this limit applies to. Empty means all requests, including unrouted ones.</summary>
     public IList<string> Routes { get; } = [];
 

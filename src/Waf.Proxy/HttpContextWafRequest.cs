@@ -52,6 +52,9 @@ public sealed class HttpContextWafRequest(HttpContext context) : IWafRequest
         _hasPass ??= _context.RequestServices?.GetService<ChallengePasses>()?.HasValidPass(_context) == true;
 
     /// <summary>Whether the client is a verified search engine crawler (step 71), from memory.</summary>
+    /// <summary>The operations of a GraphQL request (step 81), set by the WAF once it read the request.</summary>
+    public IReadOnlyList<FASoft.Waf.Engine.GraphQl.GraphQlOperation>? GraphQlOperations { get; set; }
+
     /// <summary>The subject of the route's validated token (step 80), set by the WAF once it checked the token.</summary>
     public string? TokenSubject { get; set; }
 

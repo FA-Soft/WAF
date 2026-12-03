@@ -17,6 +17,7 @@ Built for personal use (one administrator, a modest number of sites), but design
 
 - **Reverse proxy** with routing by host, path and method, to any IP address and port (HTTP or HTTPS backends, WebSockets supported)
 - **WAF engine** with IP allow/deny lists (CIDR, IPv4/IPv6), rate limiting, path/method/header rules, and detection of SQL injection, XSS, path traversal, command injection, Log4Shell/JNDI lookups, template injection, NoSQL injection, header (CRLF) injection, XML external entities, unsafe deserialization, server-side request forgery (SSRF), remote file inclusion and attack tools
+- **API protection**: OpenAPI contracts, bearer tokens (JWT) from an identity provider, and GraphQL limits (depth, aliases, batches, introspection) with inspection of every GraphQL argument
 - **Fail-closed**: if the engine or its configuration fails, traffic is blocked (HTTP 503), never passed through unchecked
 - **Web UI** with plain-language forms, inline help, a sample/template library and one-click presets
 - **AI configuration assistant** (optional): describe what you want in a sentence, review a generated diff, then approve it
@@ -446,6 +447,40 @@ forwarding. The route's Token page and **Test a request** take a pasted token an
 it is not stored or logged. Websites can let their visitors sign in through the same provider: see
 [Protecting a route with a sign-in](#protecting-a-route-with-a-sign-in).
 
+### GraphQL endpoints
+
+A route in front of a GraphQL API can get **GraphQL limits** (step 81; route editor → *GraphQL*). GraphQL sends
+everything to one endpoint and lets the client choose what to fetch, so one request can nest a query deeply, repeat a
+field hundreds of times under aliases (`a1: login(…) a2: login(…)`), batch many operations or ask for the whole schema.
+The gateway reads every request to the endpoint paths (default `/graphql`): `POST` with JSON (also a batch, a JSON
+array) or `application/graphql`, and `GET` with `?query=`. It parses the document with
+[GraphQL-Parser](https://github.com/graphql-dotnet/parser) (MIT) and refuses it when it goes over a limit:
+
+| Limit | Default | Counted |
+|---|---|---|
+| `MaxDepth` | 10 | nesting of selections, fragments counted where they are spread |
+| `MaxAliases` | 30 | per operation |
+| `MaxFields` | 500 | per operation, fragments counted where they are spread |
+| `MaxBatch` | 5 | operations per HTTP request (1 forbids batching) |
+| `MaxFragments` | 100 | fragment definitions per document |
+| `MaxDirectivesPerField` | 5 | directives on one field |
+| `MaxTokens` | 10,000 | the size of the document, counted before it is parsed |
+
+Fragments that spread each other in a cycle are always refused. **Introspection** (`__schema`, `__type`) is blocked by
+default, or allowed for everybody or only from `IntrospectionNetworks` (addresses or CIDR ranges). A refused request
+gets `400` with a GraphQL error (`{"errors":[{"message":"Query refused by the gateway"}]}`, in the visitor's language);
+the request log shows the reason (`depth 14 > 10`, `120 aliases > 30`, `introspection blocked`, …) in the **GraphQL
+limits** view, and the Performance page counts "Refused by GraphQL limits". `Mode` is `LogOnly` (the default: forwarded,
+logged "would be refused"), `Enforce` or `Off`. The check runs after the rules and the token, before the rate limits.
+
+Within the limits, **attack detection** inspects every argument and variable on its own, named as in the query
+(`login.password`, `@include.if`, `$id`, `$input.email`), instead of the request body as a whole, so GraphQL syntax
+itself (braces, `$`, `...`) no longer looks like an attack and a payload in a variable is still found. A **rate limit**
+can count GraphQL operations instead of requests (`CountGraphQlOperations`: every operation of a batch and every
+aliased root field counts, so 100 login mutations in one request count 100) and only one operation or root field
+(`GraphQlOperation`, e.g. `login`). Checking a typical query takes about 0.015 ms; a dense 64 KB document is refused at
+the token limit before it is parsed (parsing one with the limit raised takes about 5 ms).
+
 ### Targets
 
 ![Targets page with a machine and its labelled ports](docs/images/admin-targets.png)
@@ -574,7 +609,7 @@ The complete configuration (`Settings`, `Routes`, `Rules`, `RateLimits`, `Certif
 
 Evaluation cost per request (`tests/Waf.Benchmarks`, run with `dotnet run -c Release --project tests/Waf.Benchmarks -- --filter *RuleEvaluation* --inProcess`), measured on a laptop: about 0.1 µs with 10 rules, 1.6 µs with 100 and 24 µs with 1000 when no rule matches (every rule evaluated), with no memory allocated for requests that match nothing.
 
-**Rate limits** (`RateLimits`) allow at most `PermitLimit` requests per `WindowSeconds`, counted per `Key`: `ClientIp` (default), `ClientIpAndRoute`, `Route` (all clients together, to protect a backend), or `TokenSubject` (per signed-in user: the subject of the route's validated token, step 80; requests without one are counted per client IP). Optional `Routes` and `Conditions` (same as rule conditions) select which requests count, e.g. only `POST /login`. Requests over the limit get `429 Too Many Requests` with `Retry-After`, the browser check with `WhenOverLimit: Challenge`, or are only logged with `DetectionOnly`. The window slides, and rejected requests count too, so a client that keeps hammering stays limited until it slows down. IPv6 clients are counted per /64 network. Counters are kept in a memory-bounded table (`Settings.RateLimitMaxTrackedClients`, default 100,000): when full, expired counters and then the ones with the fewest requests are dropped, so a flood from many new addresses cannot reset the counter of a client that is already limited.
+**Rate limits** (`RateLimits`) allow at most `PermitLimit` requests per `WindowSeconds`, counted per `Key`: `ClientIp` (default), `ClientIpAndRoute`, `Route` (all clients together, to protect a backend), or `TokenSubject` (per signed-in user: the subject of the route's validated token, step 80; requests without one are counted per client IP). On a route with [GraphQL limits](#graphql-endpoints), `CountGraphQlOperations` counts every GraphQL operation and aliased root field instead of the request, and `GraphQlOperation` (e.g. `login`) counts only that operation or root field. Optional `Routes` and `Conditions` (same as rule conditions) select which requests count, e.g. only `POST /login`. Requests over the limit get `429 Too Many Requests` with `Retry-After`, the browser check with `WhenOverLimit: Challenge`, or are only logged with `DetectionOnly`. The window slides, and rejected requests count too, so a client that keeps hammering stays limited until it slows down. IPv6 clients are counted per /64 network. Counters are kept in a memory-bounded table (`Settings.RateLimitMaxTrackedClients`, default 100,000): when full, expired counters and then the ones with the fewest requests are dropped, so a flood from many new addresses cannot reset the counter of a client that is already limited.
 
 **Flood protection** (step 72). *Connection limits* (`Settings.Connections`), checked by the gateway in Kestrel's connection pipeline before TLS, on the public ports only (the admin listener is never limited): at most `PerClientConnections` (100) open and `PerClientNewPerSecond` (50) new connections per client address (IPv6 per /64), `TrustedProxyConnections` (2,000, no limit per second) for a trusted proxy, `MaxConnections` (10,000) together and `MaxUpgradedConnections` (1,000) WebSockets; these apply at once. A refused connection is closed at once and counted, with one summary line a minute in the service log. Kestrel's per-connection limits come from the same section and take effect at the next start: `RequestHeadersTimeoutSeconds` (30, against slowloris), `KeepAliveTimeoutSeconds` (130), `MinRequestBodyBytesPerSecond` (240) and `Http2MaxStreams` (100); HTTP/2 rapid reset (CVE-2023-44487) is handled by Kestrel, which closes a connection that keeps resetting streams. *Automatic temporary bans* (`Settings.AutoBan`, on for a new installation, off for one from before step 72): `BlockedRequests` (20) blocked requests (rules, attack detection, rate limits, failed browser checks) within `WindowMinutes` (5) ban the address for `BanMinutes` (30), twice as long for every next ban up to `MaxBanHours` (24). A ban is a dictionary lookup: the address's connections are closed at once and, behind a trusted proxy, its requests get `403` before anything else looks at them (`Banned` in the request log and on the Performance page). The loopback address, trusted proxies, the networks of `Allow` rules and addresses an administrator signed in from (for a day) are never banned automatically. The **Banned addresses** page lists the bans with the time left and the reason and has **Unban** and **Ban now** (audited); `wafctl bans list` and `wafctl bans remove <address>` do the same from the command line. Bans are kept in `bans.db`, so they survive a restart. Load test results: [docs/performance.md](docs/performance.md#flood-protection).
 

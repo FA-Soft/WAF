@@ -428,6 +428,7 @@ internal static class PerformanceText
         TrafficKind.Banned => Text.T("Refused: banned address"),
         TrafficKind.ContractRefused => Text.T("Refused by the API contract"),
         TrafficKind.TokenRefused => Text.T("Refused: no valid token"),
+        TrafficKind.GraphQlRefused => Text.T("Refused by GraphQL limits"),
         TrafficKind.NoBackend => Text.T("No backend (503)"),
         TrafficKind.BackendError => Text.T("Backend error (502)"),
         TrafficKind.BackendTimeout => Text.T("Backend timeout (504)"),
@@ -517,6 +518,10 @@ internal static class PerformanceText
                     break;
                 case TrafficKind.TokenRefused:
                     parameters["show"] = nameof(LogView.Token);
+                    parameters["rule"] = type.Name;
+                    break;
+                case TrafficKind.GraphQlRefused:
+                    parameters["show"] = nameof(LogView.GraphQl);
                     parameters["rule"] = type.Name;
                     break;
                 case TrafficKind.IpListBlocked:

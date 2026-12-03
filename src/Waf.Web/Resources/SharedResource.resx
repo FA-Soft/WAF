@@ -2705,4 +2705,62 @@
   <data name="{0} client secrets of identity providers need renewing." xml:space="preserve"><value>{0} client secrets of identity providers need renewing.</value></data>
   <data name="expires in {0} day ({1})." xml:space="preserve"><value>expires in {0} day ({1}).</value></data>
   <data name="expires in {0} days ({1})." xml:space="preserve"><value>expires in {0} days ({1}).</value></data>
+  <data name="GraphQL at {0}: depth {1}, {2} aliases, {3} operations per request" xml:space="preserve"><value>GraphQL at {0}: depth {1}, {2} aliases, {3} operations per request</value></data>
+  <data name="{0} GraphQL operation {3} per {1} {2}" xml:space="preserve"><value>{0} GraphQL operation {3} per {1} {2}</value></data>
+  <data name="{0} GraphQL operations {3} per {1} {2}" xml:space="preserve"><value>{0} GraphQL operations {3} per {1} {2}</value></data>
+  <data name="{0} GraphQL operation per {1} {2}" xml:space="preserve"><value>{0} GraphQL operation per {1} {2}</value></data>
+  <data name="{0} GraphQL operations per {1} {2}" xml:space="preserve"><value>{0} GraphQL operations per {1} {2}</value></data>
+  <data name="GraphQL limits (refused, would be refused)" xml:space="preserve"><value>GraphQL limits (refused, would be refused)</value></data>
+  <data name="Refused by GraphQL limits" xml:space="preserve"><value>Refused by GraphQL limits</value></data>
+  <data name="Would be refused by GraphQL limits" xml:space="preserve"><value>Would be refused by GraphQL limits</value></data>
+  <data name="GraphQL" xml:space="preserve"><value>GraphQL</value></data>
+  <data name="Count GraphQL operations instead of requests" xml:space="preserve"><value>Count GraphQL operations instead of requests</value></data>
+  <data name="On a route with a GraphQL endpoint, every operation of a batch and every aliased root field counts: 100 login mutations in one request count 100." xml:space="preserve"><value>On a route with a GraphQL endpoint, every operation of a batch and every aliased root field counts: 100 login mutations in one request count 100.</value></data>
+  <data name="Only this GraphQL operation" xml:space="preserve"><value>Only this GraphQL operation</value></data>
+  <data name="The name of an operation or root field, e.g. login: only those count, and other requests are not counted by this limit." xml:space="preserve"><value>The name of an operation or root field, e.g. login: only those count, and other requests are not counted by this limit.</value></data>
+  <data name="Refused (400) by the GraphQL limits of the route: {0}." xml:space="preserve"><value>Refused (400) by the GraphQL limits of the route: {0}.</value></data>
+  <data name="The GraphQL limits would refuse this request ({0}), but they are in log-only mode or detection-only is on: logged, not refused." xml:space="preserve"><value>The GraphQL limits would refuse this request ({0}), but they are in log-only mode or detection-only is on: logged, not refused.</value></data>
+  <data name="A GraphQL request within the route's limits ({0}): its arguments and variables are inspected one by one." xml:space="preserve"><value>A GraphQL request within the route's limits ({0}): its arguments and variables are inspected one by one.</value></data>
+  <data name="None: GraphQL requests are judged as any other request." xml:space="preserve"><value>None: GraphQL requests are judged as any other request.</value></data>
+  <data name="Protect a GraphQL endpoint" xml:space="preserve"><value>Protect a GraphQL endpoint</value></data>
+  <data name="Manage the GraphQL limits" xml:space="preserve"><value>Manage the GraphQL limits</value></data>
+  <data name="GraphQL of route {0}" xml:space="preserve"><value>GraphQL of route {0}</value></data>
+  <data name="GraphQL of route '{0}'" xml:space="preserve"><value>GraphQL of route '{0}'</value></data>
+  <data name="GraphQL sends everything to one endpoint and lets the client choose what to fetch. One request can nest queries deeply, repeat a field hundreds of times under aliases, batch many operations, or ask for the whole schema, and cost the backend minutes. The gateway reads every request to the endpoint and refuses those over the limits below." xml:space="preserve"><value>GraphQL sends everything to one endpoint and lets the client choose what to fetch. One request can nest queries deeply, repeat a field hundreds of times under aliases, batch many operations, or ask for the whole schema, and cost the backend minutes. The gateway reads every request to the endpoint and refuses those over the limits below.</value></data>
+  <data name="Attack detection then inspects every argument and variable on its own, named as in the query (login.password, $id), so GraphQL syntax itself no longer looks like an attack." xml:space="preserve"><value>Attack detection then inspects every argument and variable on its own, named as in the query (login.password, $id), so GraphQL syntax itself no longer looks like an attack.</value></data>
+  <data name="Start in Log only: every request is forwarded, and the request log shows which would be refused and why. Raise a limit when a real client of the API needs more." xml:space="preserve"><value>Start in Log only: every request is forwarded, and the request log shows which would be refused and why. Raise a limit when a real client of the API needs more.</value></data>
+  <data name="The GraphQL settings were not saved." xml:space="preserve"><value>The GraphQL settings were not saved.</value></data>
+  <data name="The endpoint" xml:space="preserve"><value>The endpoint</value></data>
+  <data name="Endpoint paths" xml:space="preserve"><value>Endpoint paths</value></data>
+  <data name="One per line, e.g. /graphql. Requests to these paths are read as GraphQL: POST with JSON (also a batch) or application/graphql, and GET with ?query=." xml:space="preserve"><value>One per line, e.g. /graphql. Requests to these paths are read as GraphQL: POST with JSON (also a batch) or application/graphql, and GET with ?query=.</value></data>
+  <data name="Limits per request" xml:space="preserve"><value>Limits per request</value></data>
+  <data name="Fragments that spread each other in a cycle are always refused." xml:space="preserve"><value>Fragments that spread each other in a cycle are always refused.</value></data>
+  <data name="Introspection" xml:space="preserve"><value>Introspection</value></data>
+  <data name="Who may ask for the schema (__schema, __type)" xml:space="preserve"><value>Who may ask for the schema (__schema, __type)</value></data>
+  <data name="Nobody (recommended for a public API)" xml:space="preserve"><value>Nobody (recommended for a public API)</value></data>
+  <data name="Only the networks below" xml:space="preserve"><value>Only the networks below</value></data>
+  <data name="Everybody" xml:space="preserve"><value>Everybody</value></data>
+  <data name="Introspection hands out the whole API: every type, field and argument. Developers need it; attackers like it." xml:space="preserve"><value>Introspection hands out the whole API: every type, field and argument. Developers need it; attackers like it.</value></data>
+  <data name="Networks that may" xml:space="preserve"><value>Networks that may</value></data>
+  <data name="One per line: an address or a CIDR range, e.g. 10.0.0.0/8." xml:space="preserve"><value>One per line: an address or a CIDR range, e.g. 10.0.0.0/8.</value></data>
+  <data name="Remove the GraphQL settings" xml:space="preserve"><value>Remove the GraphQL settings</value></data>
+  <data name="GraphQL requests of this route that were (or would be) refused" xml:space="preserve"><value>GraphQL requests of this route that were (or would be) refused</value></data>
+  <data name="Enforce: refused over a limit" xml:space="preserve"><value>Enforce: refused over a limit</value></data>
+  <data name="Depth" xml:space="preserve"><value>Depth</value></data>
+  <data name="Nesting of selections, fragments counted where they are spread (default {0})." xml:space="preserve"><value>Nesting of selections, fragments counted where they are spread (default {0}).</value></data>
+  <data name="Aliases" xml:space="preserve"><value>Aliases</value></data>
+  <data name="Per operation, against amplification and brute force such as a1: login(…) a2: login(…) (default {0})." xml:space="preserve"><value>Per operation, against amplification and brute force such as a1: login(…) a2: login(…) (default {0}).</value></data>
+  <data name="Fields" xml:space="preserve"><value>Fields</value></data>
+  <data name="Per operation, fragments counted where they are spread (default {0})." xml:space="preserve"><value>Per operation, fragments counted where they are spread (default {0}).</value></data>
+  <data name="Operations per request" xml:space="preserve"><value>Operations per request</value></data>
+  <data name="A batch is a list of operations in one HTTP request; 1 forbids batching (default {0})." xml:space="preserve"><value>A batch is a list of operations in one HTTP request; 1 forbids batching (default {0}).</value></data>
+  <data name="Fragments" xml:space="preserve"><value>Fragments</value></data>
+  <data name="Fragment definitions per document (default {0})." xml:space="preserve"><value>Fragment definitions per document (default {0}).</value></data>
+  <data name="Directives per field" xml:space="preserve"><value>Directives per field</value></data>
+  <data name="Against directive overloading (default {0})." xml:space="preserve"><value>Against directive overloading (default {0}).</value></data>
+  <data name="Tokens" xml:space="preserve"><value>Tokens</value></data>
+  <data name="The size of the document: names, punctuation and values (default {0})." xml:space="preserve"><value>The size of the document: names, punctuation and values (default {0}).</value></data>
+  <data name="The GraphQL settings are saved." xml:space="preserve"><value>The GraphQL settings are saved.</value></data>
+  <data name="The GraphQL settings are removed." xml:space="preserve"><value>The GraphQL settings are removed.</value></data>
+  <data name="A GraphQL name has letters, digits and _ only, e.g. login." xml:space="preserve"><value>A GraphQL name has letters, digits and _ only, e.g. login.</value></data>
 </root>

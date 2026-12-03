@@ -108,10 +108,19 @@ public sealed class WafEngine
                 .Select(r => (r.Name, r.Token!, Provider: configuration.IdentityProviders.FirstOrDefault(p => string.Equals(p.Name, r.Token!.Provider, StringComparison.OrdinalIgnoreCase))))
                 .Where(r => r.Provider is not null)
                 .ToDictionary(r => r.Name, r => new Tokens.RouteTokenPolicy(r.Name, r.Item2, r.Provider!), StringComparer.OrdinalIgnoreCase),
+            _graphQl = configuration.Routes
+                .Where(r => r.GraphQl is { Mode: not FASoft.Waf.Core.Routing.GraphQlMode.Off })
+                .ToDictionary(r => r.Name, r => new GraphQl.GraphQlPolicy(r.GraphQl!), StringComparer.OrdinalIgnoreCase),
         };
     }
 
     private Dictionary<string, Tokens.RouteTokenPolicy> _tokens = new(StringComparer.OrdinalIgnoreCase);
+
+    private Dictionary<string, GraphQl.GraphQlPolicy> _graphQl = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The GraphQL endpoint of <paramref name="routeName"/> (step 81); null when it has none (or its checks are off).</summary>
+    public GraphQl.GraphQlPolicy? GraphQlPolicyFor(string? routeName) =>
+        routeName is not null && _graphQl.TryGetValue(routeName, out var policy) ? policy : null;
 
     /// <summary>The token <paramref name="routeName"/> requires (step 80); null when it requires none (or the check is off).</summary>
     public Tokens.RouteTokenPolicy? TokenPolicyFor(string? routeName) =>

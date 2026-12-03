@@ -302,6 +302,29 @@ event, or at shutdown. The request log (`events.db`) still records every request
 - **Grouped violations:** the contract page groups the request log's contract events by operation and reason with a
   bounded SQL query (one route, at most 30 days, at most 100 groups); the reasons hold no request strings (see above).
 
+## GraphQL (step 81, part 1)
+
+- **Parser cost:** a document is lexed and its tokens counted (`MaxTokens`, default 10,000) before it is parsed, so a
+  large document costs a lexer pass only; the parser (GraphQL-Parser, MIT, no reflection, no code execution) is given a
+  nesting limit of 256 and its depth error is reported as "depth > N", never a crash. The body is read once, up to the
+  inspection limit (64 KB, after decompression with the same output cap as attack detection); a larger body is
+  refused as "larger than the inspection limit", not checked in part.
+- **Amplification:** depth and field counts follow fragment spreads, memoized per fragment and depth, with counts capped
+  at 1,000,000 and at most 100,000 visits, so a document of fragments that each spread the previous one twice (2^n
+  fields) is measured in linear time and refused. Fragment cycles are refused outright. Batches are counted before any
+  of their operations is parsed.
+- **Introspection:** `__schema` and `__type` anywhere in the document (also inside a fragment, under an alias) count as
+  introspection; `__typename` does not. `AllowFromNetworks` uses the client address after the trusted-proxy rules.
+- **What the client gets:** `400` with a fixed, translated GraphQL error; the reason (with the counts) is in the request
+  log only. Log only and global detection-only forward and log instead.
+- **Detection:** the GraphQL document itself is not matched against the signatures (its syntax gave false positives);
+  every argument, directive argument, variable default and variable is, under its own name, with exclusions per field
+  as elsewhere. Variables are taken from the JSON `variables` object, nested to their leaves. A request that is not
+  within the limits (also one that does not parse) is refused in Enforce; when it is forwarded (Log only,
+  detection-only) its body is inspected as a whole, like any other body, so a broken document hides nothing.
+- **Rate limits per operation:** the operations of a request are counted from the parsed document (every operation of
+  a batch, every aliased root field), so aliases and batches cannot get around a limit on `login`.
+
 ## Access tokens (step 80, part 1)
 
 - **Algorithm confusion:** only RS, PS and ES signatures (256/384/512) are accepted; the token's `alg` is read before

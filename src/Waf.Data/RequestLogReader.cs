@@ -36,6 +36,9 @@ public enum LogView
 
     /// <summary>The bearer token of a route (step 80): refused, or would be refused.</summary>
     Token,
+
+    /// <summary>The GraphQL limits of a route (step 81): refused, or would be refused.</summary>
+    GraphQl,
 }
 
 /// <summary>Contract violations of a route with the same operation and reason (step 79.2).</summary>
@@ -366,6 +369,9 @@ public sealed class RequestLogReader(StoragePaths paths)
                 break;
             case LogView.Token:
                 where.Append(" AND Event IN ('TokenRefused', 'TokenDetected')");
+                break;
+            case LogView.GraphQl:
+                where.Append(" AND Event IN ('GraphQlRefused', 'GraphQlDetected')");
                 break;
         }
 

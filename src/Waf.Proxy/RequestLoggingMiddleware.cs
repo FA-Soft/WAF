@@ -76,9 +76,9 @@ public sealed class RequestLogFeature(DateTimeOffset startedAt, long startTimest
     {
         WafEventKind.FailClosed or WafEventKind.RuleBlocked or WafEventKind.AttackBlocked or WafEventKind.RateLimited or WafEventKind.BodyTooLarge
             or WafEventKind.Challenged or WafEventKind.ChallengePassed or WafEventKind.ChallengeFailed or WafEventKind.Banned or WafEventKind.ContractRefused
-            or WafEventKind.TokenRefused => 3,
+            or WafEventKind.TokenRefused or WafEventKind.GraphQlRefused => 3,
         WafEventKind.RuleDetected or WafEventKind.AttackDetected or WafEventKind.RateLimitDetected or WafEventKind.BodyTooLargeDetected
-            or WafEventKind.ContractDetected or WafEventKind.TokenDetected => 2,
+            or WafEventKind.ContractDetected or WafEventKind.TokenDetected or WafEventKind.GraphQlDetected => 2,
         _ => 1,
     };
 }
@@ -166,7 +166,7 @@ public sealed class RequestLoggingMiddleware(
         var action = feature.Event switch
         {
             WafEventKind.RuleBlocked or WafEventKind.AttackBlocked or WafEventKind.BodyTooLarge or WafEventKind.ContractRefused
-                or WafEventKind.TokenRefused => RequestAction.Blocked,
+                or WafEventKind.TokenRefused or WafEventKind.GraphQlRefused => RequestAction.Blocked,
             WafEventKind.RateLimited => RequestAction.RateLimited,
             WafEventKind.FailClosed => RequestAction.FailClosed,
             WafEventKind.Challenged => RequestAction.Challenged,

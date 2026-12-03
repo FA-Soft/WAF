@@ -330,6 +330,13 @@ internal sealed class RateLimitFormModel : IValidatableObject
     /// <summary>What a client over the limit gets: 429, or the browser check (step 71).</summary>
     public RateLimitAnswer WhenOverLimit { get; set; } = RateLimitAnswer.Refuse;
 
+    /// <summary>Count GraphQL operations instead of HTTP requests (step 81).</summary>
+    public bool CountGraphQlOperations { get; set; }
+
+    /// <summary>Only this GraphQL operation or root field counts, e.g. login; empty: all.</summary>
+    [RegularExpression("^[A-Za-z_][A-Za-z0-9_]*$", ErrorMessage = "A GraphQL name has letters, digits and _ only, e.g. login.")]
+    public string? GraphQlOperation { get; set; }
+
     // The form binder sets lists to null when nothing was posted for them (e.g. there are no routes).
     public List<RouteChoice> RouteChoices { get => field; set => field = value ?? []; } = [];
 
@@ -394,6 +401,8 @@ internal sealed class RateLimitFormModel : IValidatableObject
             WindowUnitSeconds = unit,
             Key = limit.Key,
             WhenOverLimit = limit.WhenOverLimit ?? RateLimitAnswer.Refuse,
+            CountGraphQlOperations = limit.CountGraphQlOperations == true,
+            GraphQlOperation = limit.GraphQlOperation,
             RouteChoices = [.. routeNames.Select(r => new RouteChoice { Name = r, Selected = scoped.Contains(r) })],
             Conditions = limit.Conditions.Count == 0 ? [new ConditionFormModel()] : [.. limit.Conditions.Select(ConditionFormModel.From)],
         };
@@ -411,6 +420,8 @@ internal sealed class RateLimitFormModel : IValidatableObject
             WindowSeconds = WindowAmount * WindowUnitSeconds,
             Key = Key,
             WhenOverLimit = WhenOverLimit == RateLimitAnswer.Refuse ? null : WhenOverLimit,
+            CountGraphQlOperations = CountGraphQlOperations ? true : null,
+            GraphQlOperation = string.IsNullOrWhiteSpace(GraphQlOperation) ? null : GraphQlOperation.Trim(),
         };
 
         foreach (var route in RouteChoices.Where(r => r.Selected))

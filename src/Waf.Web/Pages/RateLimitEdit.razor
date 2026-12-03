@@ -88,6 +88,18 @@ else if (Model is not null)
                 </InputSelect>
             </FormField>
 
+            <fieldset>
+                <legend>@T("GraphQL")</legend>
+                <div class="field checkbox-field">
+                    <InputCheckbox id="graphql-operations" @bind-Value="Model.CountGraphQlOperations" aria-describedby="graphql-operations-help" />
+                    <label for="graphql-operations">@T("Count GraphQL operations instead of requests")</label>
+                    <p class="field-help" id="graphql-operations-help">@T("On a route with a GraphQL endpoint, every operation of a batch and every aliased root field counts: 100 login mutations in one request count 100.")</p>
+                </div>
+                <FormField Id="graphql-operation" Label="@T("Only this GraphQL operation")" Optional Help="@T("The name of an operation or root field, e.g. login: only those count, and other requests are not counted by this limit.")" For="() => Model.GraphQlOperation">
+                    <InputText id="graphql-operation" aria-describedby="graphql-operation-help" @bind-Value="Model.GraphQlOperation" autocomplete="off" spellcheck="false" />
+                </FormField>
+            </fieldset>
+
             <div class="field checkbox-field">
                 <InputCheckbox id="enabled" @bind-Value="Model.Enabled" />
                 <label for="enabled">@T("Enabled")</label>

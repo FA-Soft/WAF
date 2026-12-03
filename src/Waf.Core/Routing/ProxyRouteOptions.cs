@@ -57,6 +57,9 @@ public sealed class ProxyRouteOptions
     /// <summary>The bearer token the route requires from an identity provider (step 80); null: none.</summary>
     public RouteTokenOptions? Token { get; set; }
 
+    /// <summary>The GraphQL API behind the route: its endpoint paths and limits (step 81); null: none.</summary>
+    public RouteGraphQlOptions? GraphQl { get; set; }
+
     /// <summary>
     /// Optional short text for visitors when no backend answers, e.g. "Planned maintenance until 14:00". Shown in the
     /// error response, in every format.

@@ -244,6 +244,12 @@ else if (Model is not null)
                 <p><a href="@($"routes/{Uri.EscapeDataString(RouteName ?? string.Empty)}/api")">@(_api is null ? T("Add an API contract (OpenAPI)") : T("Manage the API contract"))</a></p>
             </fieldset>
 
+            <fieldset id="graphql">
+                <legend>@T("GraphQL")</legend>
+                <p>@(_graphQl is null ? T("None: GraphQL requests are judged as any other request.") : $"{RouteGraphQlPage.ModeLabel(_graphQl.Mode)} · {string.Join(", ", _graphQl.Paths)}")</p>
+                <p><a href="@($"routes/{Uri.EscapeDataString(RouteName ?? string.Empty)}/graphql")">@(_graphQl is null ? T("Protect a GraphQL endpoint") : T("Manage the GraphQL limits"))</a></p>
+            </fieldset>
+
             <fieldset id="token">
                 <legend>@T("Token")</legend>
                 <p>@(_token is null ? T("None: requests need no access token.") : RouteTokenEditing.Summary(_token))</p>
@@ -535,6 +541,7 @@ else if (Model is not null)
         Model = RouteFormModel.FromRoute(route, version);
         _api = route.Api;
         _token = route.Token;
+        _graphQl = route.GraphQl;
         _accessEnabled = route.Access.Enabled;
         _routeId = route.Name;
     }
@@ -547,6 +554,9 @@ else if (Model is not null)
 
     /// <summary>The route's token requirement (step 80), managed on its own page; kept when the route is saved here.</summary>
     private RouteTokenOptions? _token;
+
+    /// <summary>The route's GraphQL limits (step 81), managed on their own page; kept when the route is saved here.</summary>
+    private RouteGraphQlOptions? _graphQl;
 
     /// <summary>The route's name as configured (the address may differ in case).</summary>
     private string? _routeId;
@@ -604,6 +614,7 @@ else if (Model is not null)
         {
             route.Api = configuration.Routes[index].Api; // managed on its own page (step 79): kept as it is
             route.Token = configuration.Routes[index].Token; // and the token (step 80)
+            route.GraphQl = configuration.Routes[index].GraphQl; // and the GraphQL limits (step 81)
             configuration.Routes[index] = route;
         }
 

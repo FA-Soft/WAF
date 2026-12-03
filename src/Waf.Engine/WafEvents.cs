@@ -82,6 +82,15 @@ public enum WafEventKind
 
     /// <summary>As <see cref="TokenRefused"/>, in Log only mode (or detection-only): forwarded and logged as "would be refused".</summary>
     TokenDetected,
+
+    /// <summary>
+    /// A GraphQL request over its route's limits (step 81): refused with 400. Rule name: the operation's name (or
+    /// "anonymous"); detail: the reason, e.g. <c>depth 14 &gt; 10</c> or <c>introspection blocked</c>.
+    /// </summary>
+    GraphQlRefused,
+
+    /// <summary>As <see cref="GraphQlRefused"/>, in Log only mode (or detection-only): forwarded and logged as "would be refused".</summary>
+    GraphQlDetected,
 }
 
 /// <summary>A security event, e.g. a request rejected by a rule.</summary>

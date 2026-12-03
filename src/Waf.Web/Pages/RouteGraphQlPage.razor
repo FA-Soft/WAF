@@ -1,0 +1,214 @@
+@page "/routes/{RouteName}/graphql"
+@inject IGatewayConfigurationService Configurations
+@inject NavigationManager Navigation
+
+<PageTitle>@T("GraphQL of route {0}", RouteName) · @ProductInfo.Name</PageTitle>
+
+<p><a href="@($"routes/{Uri.EscapeDataString(RouteName)}/edit")">← @T("Route '{0}'", RouteName)</a></p>
+<h1>
+    @T("GraphQL of route '{0}'", RouteName)
+    <HelpTip Title="@T("GraphQL")">
+        <p>@T("GraphQL sends everything to one endpoint and lets the client choose what to fetch. One request can nest queries deeply, repeat a field hundreds of times under aliases, batch many operations, or ask for the whole schema, and cost the backend minutes. The gateway reads every request to the endpoint and refuses those over the limits below.")</p>
+        <p>@T("Attack detection then inspects every argument and variable on its own, named as in the query (login.password, $id), so GraphQL syntax itself no longer looks like an attack.")</p>
+        <p>@T("Start in Log only: every request is forwarded, and the request log shows which would be refused and why. Raise a limit when a real client of the API needs more.")</p>
+    </HelpTip>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>@T("The GraphQL settings were not saved.")</strong>
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (_route is null)
+{
+    <div class="alert alert-danger" role="alert">@T("Route '{0}' does not exist (any more).", RouteName) <a href="routes">@T("Back to the routes")</a>.</div>
+}
+else
+{
+    var g = _form;
+    <form method="post" @formname="graphql" @onsubmit="SaveAsync" data-enhance class="form">
+        <AntiforgeryToken />
+        <fieldset>
+            <legend>@T("The endpoint")</legend>
+            <div class="field">
+                <label for="mode">@T("Mode")</label>
+                <select id="mode" name="mode">
+                    @foreach (var mode in Enum.GetValues<GraphQlMode>())
+                    {
+                        <option value="@mode" selected="@(mode == g.Mode)">@ModeLabel(mode)</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="paths">@T("Endpoint paths")</label>
+                <textarea id="paths" name="paths" rows="2" required aria-describedby="paths-help">@string.Join("\n", g.Paths)</textarea>
+                <p class="field-help" id="paths-help">@T("One per line, e.g. /graphql. Requests to these paths are read as GraphQL: POST with JSON (also a batch) or application/graphql, and GET with ?query=.")</p>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("Limits per request")</legend>
+            <div class="field-row">
+                @foreach (var (name, label, help, value) in Limits(g))
+                {
+                    <div class="field">
+                        <label for="@name">@label</label>
+                        <input type="number" id="@name" name="@name" value="@value" min="1" aria-describedby="@($"{name}-help")" />
+                        <p class="field-help" id="@($"{name}-help")">@help</p>
+                    </div>
+                }
+            </div>
+            <p class="field-help">@T("Fragments that spread each other in a cycle are always refused.")</p>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("Introspection")</legend>
+            <div class="field">
+                <label for="introspection">@T("Who may ask for the schema (__schema, __type)")</label>
+                <select id="introspection" name="introspection" aria-describedby="introspection-help">
+                    <option value="@GraphQlIntrospection.Block" selected="@(g.Introspection == GraphQlIntrospection.Block)">@T("Nobody (recommended for a public API)")</option>
+                    <option value="@GraphQlIntrospection.AllowFromNetworks" selected="@(g.Introspection == GraphQlIntrospection.AllowFromNetworks)">@T("Only the networks below")</option>
+                    <option value="@GraphQlIntrospection.Allow" selected="@(g.Introspection == GraphQlIntrospection.Allow)">@T("Everybody")</option>
+                </select>
+                <p class="field-help" id="introspection-help">@T("Introspection hands out the whole API: every type, field and argument. Developers need it; attackers like it.")</p>
+            </div>
+            <div class="field">
+                <label for="networks">@T("Networks that may") <span class="optional">@T("(optional)")</span></label>
+                <textarea id="networks" name="networks" rows="2" aria-describedby="networks-help">@string.Join("\n", g.IntrospectionNetworks)</textarea>
+                <p class="field-help" id="networks-help">@T("One per line: an address or a CIDR range, e.g. 10.0.0.0/8.")</p>
+            </div>
+        </fieldset>
+
+        <div class="actions">
+            <button type="submit" name="intent" value="save" class="button">@T("Save")</button>
+        </div>
+    </form>
+
+    @if (_route.GraphQl is not null)
+    {
+        <form method="post" @formname="remove" @onsubmit="RemoveAsync" data-enhance>
+            <AntiforgeryToken />
+            <button type="submit" class="button button-secondary">@T("Remove the GraphQL settings")</button>
+        </form>
+        <p><a href="@($"logs?route={Uri.EscapeDataString(RouteName)}&show={nameof(LogView.GraphQl)}")">@T("GraphQL requests of this route that were (or would be) refused")</a></p>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [Parameter]
+    public string RouteName { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    private ProxyRouteOptions? _route;
+    private RouteGraphQlOptions _form = NewSettings();
+    private IReadOnlyList<string> _errors = [];
+
+    /// <summary>A new GraphQL section: /graphql, in Log only, introspection blocked.</summary>
+    private static RouteGraphQlOptions NewSettings()
+    {
+        var options = new RouteGraphQlOptions { Mode = GraphQlMode.LogOnly };
+        options.Paths.Add("/graphql");
+        return options;
+    }
+
+    /// <summary>The mode in words.</summary>
+    public static string ModeLabel(GraphQlMode mode) => mode switch
+    {
+        GraphQlMode.Off => Text.T("Off: not checked"),
+        GraphQlMode.LogOnly => Text.T("Log only: forwarded, and logged when it would be refused"),
+        _ => Text.T("Enforce: refused over a limit"),
+    };
+
+    private static IEnumerable<(string Name, string Label, string Help, int Value)> Limits(RouteGraphQlOptions g) =>
+    [
+        ("depth", Text.T("Depth"), Text.T("Nesting of selections, fragments counted where they are spread (default {0}).", RouteGraphQlOptions.DefaultMaxDepth), g.MaxDepth),
+        ("aliases", Text.T("Aliases"), Text.T("Per operation, against amplification and brute force such as a1: login(…) a2: login(…) (default {0}).", RouteGraphQlOptions.DefaultMaxAliases), g.MaxAliases),
+        ("fields", Text.T("Fields"), Text.T("Per operation, fragments counted where they are spread (default {0}).", RouteGraphQlOptions.DefaultMaxFields), g.MaxFields),
+        ("batch", Text.T("Operations per request"), Text.T("A batch is a list of operations in one HTTP request; 1 forbids batching (default {0}).", RouteGraphQlOptions.DefaultMaxBatch), g.MaxBatch),
+        ("fragments", Text.T("Fragments"), Text.T("Fragment definitions per document (default {0}).", RouteGraphQlOptions.DefaultMaxFragments), g.MaxFragments),
+        ("directives", Text.T("Directives per field"), Text.T("Against directive overloading (default {0}).", RouteGraphQlOptions.DefaultMaxDirectivesPerField), g.MaxDirectivesPerField),
+        ("tokens", Text.T("Tokens"), Text.T("The size of the document: names, punctuation and values (default {0}).", RouteGraphQlOptions.DefaultMaxTokens), g.MaxTokens),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        _route = active?.Configuration.Routes.FirstOrDefault(r => string.Equals(r.Name, RouteName, StringComparison.OrdinalIgnoreCase));
+        _form = _route?.GraphQl ?? NewSettings();
+    }
+
+    private string Form(string name) => HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form[name].ToString() : string.Empty;
+
+    private int Number(string name, int fallback) =>
+        int.TryParse(Form(name).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : fallback;
+
+    private async Task SaveAsync()
+    {
+        var options = new RouteGraphQlOptions
+        {
+            Mode = Enum.TryParse<GraphQlMode>(Form("mode"), out var mode) ? mode : GraphQlMode.LogOnly,
+            Introspection = Enum.TryParse<GraphQlIntrospection>(Form("introspection"), out var introspection) ? introspection : GraphQlIntrospection.Block,
+            MaxDepth = Number("depth", RouteGraphQlOptions.DefaultMaxDepth),
+            MaxAliases = Number("aliases", RouteGraphQlOptions.DefaultMaxAliases),
+            MaxFields = Number("fields", RouteGraphQlOptions.DefaultMaxFields),
+            MaxBatch = Number("batch", RouteGraphQlOptions.DefaultMaxBatch),
+            MaxFragments = Number("fragments", RouteGraphQlOptions.DefaultMaxFragments),
+            MaxDirectivesPerField = Number("directives", RouteGraphQlOptions.DefaultMaxDirectivesPerField),
+            MaxTokens = Number("tokens", RouteGraphQlOptions.DefaultMaxTokens),
+        };
+        foreach (var path in RouteTokenEditing.Lines(Form("paths")))
+        {
+            options.Paths.Add(path);
+        }
+
+        foreach (var network in RouteTokenEditing.Lines(Form("networks")))
+        {
+            options.IntrospectionNetworks.Add(network);
+        }
+
+        _form = options;
+        await SaveAsync(options, $"GraphQL of route '{RouteName}': {options.Mode}.", Text.N("The GraphQL settings are saved."));
+    }
+
+    private Task RemoveAsync() => SaveAsync(null, $"GraphQL of route '{RouteName}' removed.", Text.N("The GraphQL settings are removed."));
+
+    private async Task SaveAsync(RouteGraphQlOptions? options, string comment, string done)
+    {
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        var configuration = ConfigurationEditing.Clone(active!.Configuration);
+        var route = configuration.Routes.FirstOrDefault(r => string.Equals(r.Name, RouteName, StringComparison.OrdinalIgnoreCase));
+        if (route is null)
+        {
+            _errors = [Text.F("Route '{0}' does not exist (any more).", RouteName)];
+            return;
+        }
+
+        route.GraphQl = options;
+        var result = await Configurations.ActivateIfCurrentAsync(active.Version, configuration, AdminActor.From(HttpContext), comment, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errors = result.Errors;
+            return;
+        }
+
+        Navigation.NavigateTo($"routes/{Uri.EscapeDataString(RouteName)}/graphql?saved={Uri.EscapeDataString(done)}");
+    }
+}

@@ -2705,4 +2705,62 @@
   <data name="{0} client secrets of identity providers need renewing." xml:space="preserve"><value>{0} clientgeheimen van identiteitsproviders moeten vernieuwd worden.</value></data>
   <data name="expires in {0} day ({1})." xml:space="preserve"><value>verloopt over {0} dag ({1}).</value></data>
   <data name="expires in {0} days ({1})." xml:space="preserve"><value>verloopt over {0} dagen ({1}).</value></data>
+  <data name="GraphQL at {0}: depth {1}, {2} aliases, {3} operations per request" xml:space="preserve"><value>GraphQL op {0}: diepte {1}, {2} aliassen, {3} operaties per verzoek</value></data>
+  <data name="{0} GraphQL operation {3} per {1} {2}" xml:space="preserve"><value>{0} GraphQL-operatie {3} per {1} {2}</value></data>
+  <data name="{0} GraphQL operations {3} per {1} {2}" xml:space="preserve"><value>{0} GraphQL-operaties {3} per {1} {2}</value></data>
+  <data name="{0} GraphQL operation per {1} {2}" xml:space="preserve"><value>{0} GraphQL-operatie per {1} {2}</value></data>
+  <data name="{0} GraphQL operations per {1} {2}" xml:space="preserve"><value>{0} GraphQL-operaties per {1} {2}</value></data>
+  <data name="GraphQL limits (refused, would be refused)" xml:space="preserve"><value>GraphQL-limieten (geweigerd, zou geweigerd worden)</value></data>
+  <data name="Refused by GraphQL limits" xml:space="preserve"><value>Geweigerd door GraphQL-limieten</value></data>
+  <data name="Would be refused by GraphQL limits" xml:space="preserve"><value>Zou geweigerd worden door GraphQL-limieten</value></data>
+  <data name="GraphQL" xml:space="preserve"><value>GraphQL</value></data>
+  <data name="Count GraphQL operations instead of requests" xml:space="preserve"><value>GraphQL-operaties tellen in plaats van verzoeken</value></data>
+  <data name="On a route with a GraphQL endpoint, every operation of a batch and every aliased root field counts: 100 login mutations in one request count 100." xml:space="preserve"><value>Op een route met een GraphQL-endpoint telt elke operatie van een batch en elk root-veld met een alias: 100 login-mutaties in één verzoek tellen 100.</value></data>
+  <data name="Only this GraphQL operation" xml:space="preserve"><value>Alleen deze GraphQL-operatie</value></data>
+  <data name="The name of an operation or root field, e.g. login: only those count, and other requests are not counted by this limit." xml:space="preserve"><value>De naam van een operatie of root-veld, bv. login: alleen die tellen, en andere verzoeken telt deze limiet niet.</value></data>
+  <data name="Refused (400) by the GraphQL limits of the route: {0}." xml:space="preserve"><value>Geweigerd (400) door de GraphQL-limieten van de route: {0}.</value></data>
+  <data name="The GraphQL limits would refuse this request ({0}), but they are in log-only mode or detection-only is on: logged, not refused." xml:space="preserve"><value>De GraphQL-limieten zouden dit verzoek weigeren ({0}), maar ze staan op alleen loggen of alleen detecteren staat aan: gelogd, niet geweigerd.</value></data>
+  <data name="A GraphQL request within the route's limits ({0}): its arguments and variables are inspected one by one." xml:space="preserve"><value>Een GraphQL-verzoek binnen de limieten van de route ({0}): zijn argumenten en variabelen worden één voor één geïnspecteerd.</value></data>
+  <data name="None: GraphQL requests are judged as any other request." xml:space="preserve"><value>Geen: GraphQL-verzoeken worden beoordeeld zoals elk ander verzoek.</value></data>
+  <data name="Protect a GraphQL endpoint" xml:space="preserve"><value>Een GraphQL-endpoint beschermen</value></data>
+  <data name="Manage the GraphQL limits" xml:space="preserve"><value>De GraphQL-limieten beheren</value></data>
+  <data name="GraphQL of route {0}" xml:space="preserve"><value>GraphQL van route {0}</value></data>
+  <data name="GraphQL of route '{0}'" xml:space="preserve"><value>GraphQL van route '{0}'</value></data>
+  <data name="GraphQL sends everything to one endpoint and lets the client choose what to fetch. One request can nest queries deeply, repeat a field hundreds of times under aliases, batch many operations, or ask for the whole schema, and cost the backend minutes. The gateway reads every request to the endpoint and refuses those over the limits below." xml:space="preserve"><value>GraphQL stuurt alles naar één endpoint en laat de client kiezen wat hij ophaalt. Eén verzoek kan queries diep nesten, een veld honderden keren herhalen onder aliassen, veel operaties bundelen of het hele schema vragen, en de backend minuten kosten. De gateway leest elk verzoek naar het endpoint en weigert die boven de limieten hieronder.</value></data>
+  <data name="Attack detection then inspects every argument and variable on its own, named as in the query (login.password, $id), so GraphQL syntax itself no longer looks like an attack." xml:space="preserve"><value>Aanvalsdetectie inspecteert daarna elk argument en elke variabele apart, genoemd zoals in de query (login.password, $id), zodat de GraphQL-syntaxis zelf niet meer op een aanval lijkt.</value></data>
+  <data name="Start in Log only: every request is forwarded, and the request log shows which would be refused and why. Raise a limit when a real client of the API needs more." xml:space="preserve"><value>Begin met Alleen loggen: elk verzoek wordt doorgestuurd, en het verzoekenlogboek toont welke geweigerd zouden worden en waarom. Verhoog een limiet als een echte client van de API meer nodig heeft.</value></data>
+  <data name="The GraphQL settings were not saved." xml:space="preserve"><value>De GraphQL-instellingen zijn niet opgeslagen.</value></data>
+  <data name="The endpoint" xml:space="preserve"><value>Het endpoint</value></data>
+  <data name="Endpoint paths" xml:space="preserve"><value>Endpoint-paden</value></data>
+  <data name="One per line, e.g. /graphql. Requests to these paths are read as GraphQL: POST with JSON (also a batch) or application/graphql, and GET with ?query=." xml:space="preserve"><value>Eén per regel, bv. /graphql. Verzoeken naar deze paden worden als GraphQL gelezen: POST met JSON (ook een batch) of application/graphql, en GET met ?query=.</value></data>
+  <data name="Limits per request" xml:space="preserve"><value>Limieten per verzoek</value></data>
+  <data name="Fragments that spread each other in a cycle are always refused." xml:space="preserve"><value>Fragmenten die elkaar in een kring gebruiken worden altijd geweigerd.</value></data>
+  <data name="Introspection" xml:space="preserve"><value>Introspectie</value></data>
+  <data name="Who may ask for the schema (__schema, __type)" xml:space="preserve"><value>Wie het schema mag vragen (__schema, __type)</value></data>
+  <data name="Nobody (recommended for a public API)" xml:space="preserve"><value>Niemand (aanbevolen voor een publieke API)</value></data>
+  <data name="Only the networks below" xml:space="preserve"><value>Alleen de netwerken hieronder</value></data>
+  <data name="Everybody" xml:space="preserve"><value>Iedereen</value></data>
+  <data name="Introspection hands out the whole API: every type, field and argument. Developers need it; attackers like it." xml:space="preserve"><value>Introspectie geeft de hele API prijs: elk type, veld en argument. Ontwikkelaars hebben het nodig; aanvallers vinden het fijn.</value></data>
+  <data name="Networks that may" xml:space="preserve"><value>Netwerken die het mogen</value></data>
+  <data name="One per line: an address or a CIDR range, e.g. 10.0.0.0/8." xml:space="preserve"><value>Eén per regel: een adres of een CIDR-bereik, bv. 10.0.0.0/8.</value></data>
+  <data name="Remove the GraphQL settings" xml:space="preserve"><value>De GraphQL-instellingen verwijderen</value></data>
+  <data name="GraphQL requests of this route that were (or would be) refused" xml:space="preserve"><value>GraphQL-verzoeken van deze route die geweigerd werden (of zouden worden)</value></data>
+  <data name="Enforce: refused over a limit" xml:space="preserve"><value>Afdwingen: geweigerd boven een limiet</value></data>
+  <data name="Depth" xml:space="preserve"><value>Diepte</value></data>
+  <data name="Nesting of selections, fragments counted where they are spread (default {0})." xml:space="preserve"><value>Nesting van selecties, fragmenten geteld waar ze gebruikt worden (standaard {0}).</value></data>
+  <data name="Aliases" xml:space="preserve"><value>Aliassen</value></data>
+  <data name="Per operation, against amplification and brute force such as a1: login(…) a2: login(…) (default {0})." xml:space="preserve"><value>Per operatie, tegen versterking en brute force zoals a1: login(…) a2: login(…) (standaard {0}).</value></data>
+  <data name="Fields" xml:space="preserve"><value>Velden</value></data>
+  <data name="Per operation, fragments counted where they are spread (default {0})." xml:space="preserve"><value>Per operatie, fragmenten geteld waar ze gebruikt worden (standaard {0}).</value></data>
+  <data name="Operations per request" xml:space="preserve"><value>Operaties per verzoek</value></data>
+  <data name="A batch is a list of operations in one HTTP request; 1 forbids batching (default {0})." xml:space="preserve"><value>Een batch is een lijst operaties in één HTTP-verzoek; 1 verbiedt batches (standaard {0}).</value></data>
+  <data name="Fragments" xml:space="preserve"><value>Fragmenten</value></data>
+  <data name="Fragment definitions per document (default {0})." xml:space="preserve"><value>Fragmentdefinities per document (standaard {0}).</value></data>
+  <data name="Directives per field" xml:space="preserve"><value>Directieven per veld</value></data>
+  <data name="Against directive overloading (default {0})." xml:space="preserve"><value>Tegen overbelasting met directieven (standaard {0}).</value></data>
+  <data name="Tokens" xml:space="preserve"><value>Tokens</value></data>
+  <data name="The size of the document: names, punctuation and values (default {0})." xml:space="preserve"><value>De grootte van het document: namen, leestekens en waarden (standaard {0}).</value></data>
+  <data name="The GraphQL settings are saved." xml:space="preserve"><value>De GraphQL-instellingen zijn opgeslagen.</value></data>
+  <data name="The GraphQL settings are removed." xml:space="preserve"><value>De GraphQL-instellingen zijn verwijderd.</value></data>
+  <data name="A GraphQL name has letters, digits and _ only, e.g. login." xml:space="preserve"><value>Een GraphQL-naam heeft alleen letters, cijfers en _, bv. login.</value></data>
 </root>

@@ -207,7 +207,11 @@ internal static class Describe
             _ => Text.T("per route for all clients together"),
         };
 
-        var text = Text.Plural(limit.PermitLimit, "{0} request per {1} {2}", "{0} requests per {1} {2}", window, per);
+        var text = limit.GraphQlOperation is { } operation
+            ? Text.Plural(limit.PermitLimit, "{0} GraphQL operation {3} per {1} {2}", "{0} GraphQL operations {3} per {1} {2}", window, per, operation)
+            : limit.CountGraphQlOperations == true
+                ? Text.Plural(limit.PermitLimit, "{0} GraphQL operation per {1} {2}", "{0} GraphQL operations per {1} {2}", window, per)
+                : Text.Plural(limit.PermitLimit, "{0} request per {1} {2}", "{0} requests per {1} {2}", window, per);
         return limit.WhenOverLimit == RateLimitAnswer.Challenge ? Text.T("{0}, then a browser check", text) : text;
     }
 
@@ -297,7 +301,8 @@ internal static class Describe
             case ConfigurationSection.Route when source.Routes.FirstOrDefault(r => Named(r.Name)) is { } route:
                 return $"{Match(route.Match)} → {Destinations(route.Destinations, source.Targets)}"
                     + (route.Access.Enabled ? "; " + Access(route.Access) : string.Empty)
-                    + (route.Token is { } token ? "; " + Text.T("token: {0}", RouteTokenEditing.Summary(token)) : string.Empty);
+                    + (route.Token is { } token ? "; " + Text.T("token: {0}", RouteTokenEditing.Summary(token)) : string.Empty)
+                    + (route.GraphQl is { } graphQl ? "; " + Text.T("GraphQL at {0}: depth {1}, {2} aliases, {3} operations per request", string.Join(", ", graphQl.Paths), graphQl.MaxDepth, graphQl.MaxAliases, graphQl.MaxBatch) : string.Empty);
 
             case ConfigurationSection.IdentityProvider when source.IdentityProviders.FirstOrDefault(p => Named(p.Name)) is { } provider:
                 return Text.T("issuer {0}", provider.Issuer);

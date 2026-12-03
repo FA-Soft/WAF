@@ -843,6 +843,62 @@
             },
             "additionalProperties": false
           },
+          "GraphQl": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "Paths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Mode": {
+                "enum": [
+                  "Off",
+                  "LogOnly",
+                  "Enforce"
+                ]
+              },
+              "MaxDepth": {
+                "type": "integer"
+              },
+              "MaxAliases": {
+                "type": "integer"
+              },
+              "MaxFields": {
+                "type": "integer"
+              },
+              "MaxBatch": {
+                "type": "integer"
+              },
+              "MaxFragments": {
+                "type": "integer"
+              },
+              "MaxDirectivesPerField": {
+                "type": "integer"
+              },
+              "MaxTokens": {
+                "type": "integer"
+              },
+              "Introspection": {
+                "enum": [
+                  "Block",
+                  "Allow",
+                  "AllowFromNetworks"
+                ]
+              },
+              "IntrospectionNetworks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
           "ErrorMessage": {
             "type": [
               "string",
@@ -1006,6 +1062,18 @@
               "Refuse",
               "Challenge",
               null
+            ]
+          },
+          "CountGraphQlOperations": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "GraphQlOperation": {
+            "type": [
+              "string",
+              "null"
             ]
           },
           "Routes": {

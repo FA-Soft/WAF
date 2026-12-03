@@ -56,6 +56,11 @@ public static class ProxyRouteValidator
                 errors.AddRange(api.Validate(label));
             }
 
+            if (route.GraphQl is { } graphQl)
+            {
+                errors.AddRange(graphQl.Validate(label));
+            }
+
             if (route.Inspection?.MaxBodyBytes is { } maxBody && maxBody is < 1 or > FASoft.Waf.Core.Configuration.GatewayConfigurationValidator.MaxInspectedBodyBytes)
             {
                 errors.Add($"{label}: the largest body inspected must be between 1 and {FASoft.Waf.Core.Configuration.GatewayConfigurationValidator.MaxInspectedBodyBytes} bytes (10 MB).");

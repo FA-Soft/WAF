@@ -58,4 +58,10 @@ public interface IWafRequest
     /// one. Rate limits with the key <c>TokenSubject</c> count per subject.
     /// </summary>
     string? TokenSubject => null;
+
+    /// <summary>
+    /// The operations of a GraphQL request to the route's GraphQL endpoint (step 81), once the WAF read it; null for
+    /// any other request. Rate limits can count them instead of HTTP requests.
+    /// </summary>
+    IReadOnlyList<GraphQl.GraphQlOperation>? GraphQlOperations => null;
 }

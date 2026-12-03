@@ -16,7 +16,8 @@ namespace FASoft.Waf.Proxy;
 /// <item>Rules: Block → 403; Challenge → the browser check (step 71); an explicit Allow skips the remaining checks but the token.</item>
 /// <item>The route's bearer token (step 80) → 401, 403 without a required scope, or 503 while the provider's keys are not
 /// read. It is identity, not filtering: an Allow rule does not skip it.</item>
-/// <item>Rate limits → 429 with Retry-After, or the browser check.</item>
+/// <item>The route's GraphQL limits (step 81) → 400 with a GraphQL error body; an Allow rule skips them.</item>
+/// <item>Rate limits → 429 with Retry-After, or the browser check; they can count GraphQL operations.</item>
 /// <item>The route's API contract (step 79) → 400, 415, or 404/403 for an unknown endpoint.</item>
 /// <item>Attack detection (path, query, headers, optionally the body) → 403. A request the contract accepts is still
 /// inspected: a valid string can hold an injection.</item>
@@ -50,6 +51,9 @@ public sealed partial class WafMiddleware(
 
     /// <summary>Body of 401 responses to a request without a valid bearer token (step 80): no details for the client.</summary>
     public const string UnauthorizedMessage = "Unauthorized. A valid access token is required.";
+
+    /// <summary>The message of the GraphQL error body of a request over its route's GraphQL limits (step 81).</summary>
+    public const string GraphQlRefusedMessage = "Query refused by the gateway";
 
     /// <summary>Body of 403 responses to a valid token without a required scope, role or claim.</summary>
     public const string InsufficientScopeMessage = "Forbidden. The access token does not grant access to this resource.";
@@ -194,7 +198,37 @@ public sealed partial class WafMiddleware(
             return true; // explicit Allow rule: trusted, skip rate limits and attack detection
         }
 
-        // 3. Rate limits.
+        // 3. The route's GraphQL limits (step 81): the request is read here, before the rate limits, which can count its
+        //    operations; its body is read once, for these limits, the API contract and attack detection.
+        var policy = engine.BodyPolicyFor(request.RouteName);
+        RequestBody? body = null;
+        var bodyRead = false;
+        FASoft.Waf.Engine.GraphQl.GraphQlCheck? graphQl = null;
+        if (engine.GraphQlPolicyFor(request.RouteName) is { } graphQlPolicy && graphQlPolicy.Applies(request))
+        {
+            if (MayHaveBody(context.Request))
+            {
+                body = await RequestBodyReader.ReadAsync(context.Request, policy.MaxBodyBytes, context.RequestAborted).ConfigureAwait(false);
+                bodyRead = true;
+            }
+
+            graphQl = graphQlPolicy.Check(request, body);
+            if (graphQl?.Problem is { } problem)
+            {
+                if (graphQlPolicy.Mode == FASoft.Waf.Core.Routing.GraphQlMode.Enforce && !engine.DetectionOnly)
+                {
+                    Publish(request, WafEventKind.GraphQlRefused, graphQl.OperationName, StatusCodes.Status400BadRequest, problem);
+                    await RespondGraphQlRefusedAsync(context).ConfigureAwait(false);
+                    return false;
+                }
+
+                Publish(request, WafEventKind.GraphQlDetected, graphQl.OperationName, StatusCodes.Status200OK, problem);
+            }
+
+            request.GraphQlOperations = graphQl?.Operations;
+        }
+
+        // 4. Rate limits.
         var rate = engine.RateLimiter.Check(request);
         if (rate.Outcome == RateLimitOutcome.Limited)
         {
@@ -217,14 +251,14 @@ public sealed partial class WafMiddleware(
         }
 
         // The body, by the route's settings (or the global ones): read once, for the API contract and attack detection.
-        var policy = engine.BodyPolicyFor(request.RouteName);
         var contract = engine.ContractFor(request.RouteName);
         var inspects = engine.Detector.InspectsAnything(request);
-        var body = (policy.InspectBody && inspects || contract is not null) && MayHaveBody(context.Request)
-            ? await RequestBodyReader.ReadAsync(context.Request, policy.MaxBodyBytes, context.RequestAborted).ConfigureAwait(false)
-            : null;
+        if (!bodyRead && (policy.InspectBody && inspects || contract is not null) && MayHaveBody(context.Request))
+        {
+            body = await RequestBodyReader.ReadAsync(context.Request, policy.MaxBodyBytes, context.RequestAborted).ConfigureAwait(false);
+        }
 
-        // 4. The route's API contract (step 79): what the API accepts, before looking for attacks in it.
+        // 5. The route's API contract (step 79): what the API accepts, before looking for attacks in it.
         if (contract is not null && contract.Check(request, body) is { } violation)
         {
             if (violation.Refuse && contract.Mode == FASoft.Waf.Core.Routing.ApiContractMode.Enforce && !engine.DetectionOnly)
@@ -244,7 +278,7 @@ public sealed partial class WafMiddleware(
             Publish(request, WafEventKind.ContractDetected, violation.Operation, StatusCodes.Status200OK, violation.Reason);
         }
 
-        // 5. Attack detection (nothing to do when every category is off or excluded for this request).
+        // 6. Attack detection (nothing to do when every category is off or excluded for this request).
         if (!inspects)
         {
             return true;
@@ -276,7 +310,7 @@ public sealed partial class WafMiddleware(
         }
 
         // Detection-only mode is for tuning: every finding. Otherwise inspection stops once the request is blocked.
-        var result = engine.Detector.Analyze(request, body, policy, complete: engine.DetectionOnly);
+        var result = engine.Detector.Analyze(request, body, policy, complete: engine.DetectionOnly, graphQl: graphQl is { Problem: null } ? graphQl : null);
         if (result.Deciding is not { } finding)
         {
             return true;
@@ -437,6 +471,18 @@ public sealed partial class WafMiddleware(
                 message = VisitorTexts.Get(language, BrowserCheckMessage),
                 challenge = ChallengeEndpoints.Path,
             }),
+            context.RequestAborted);
+    }
+
+    /// <summary>400 with a GraphQL-shaped body, so GraphQL clients show the refusal like any other error; no details.</summary>
+    private static Task RespondGraphQlRefusedAsync(HttpContext context)
+    {
+        var language = VisitorTexts.LanguageOf(context.Request);
+        VisitorTexts.MarkLanguage(context.Response, language);
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
+        context.Response.ContentType = "application/json; charset=utf-8";
+        return context.Response.WriteAsync(
+            System.Text.Json.JsonSerializer.Serialize(new { errors = new[] { new { message = VisitorTexts.Get(language, GraphQlRefusedMessage) } } }),
             context.RequestAborted);
     }
 
