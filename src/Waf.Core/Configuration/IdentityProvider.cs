@@ -45,6 +45,14 @@ public sealed class IdentityProvider
     public string DiscoveryAddress => DiscoveryUrl ?? Issuer.TrimEnd('/') + DiscoveryPath;
 
     /// <summary>
+    /// True when <paramref name="value"/> is the address of a discovery document (it ends with
+    /// <see cref="DiscoveryPath"/>), such as the "OpenID Connect metadata document" Microsoft Entra ID shows: what is
+    /// often pasted where the issuer belongs.
+    /// </summary>
+    public static bool IsDiscoveryAddress(string? value) =>
+        value is not null && value.TrimEnd('/').EndsWith(DiscoveryPath, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// True for an address the gateway may fetch: https, or http to the machine itself (a provider for tests or on the
     /// same host); never with a user name or password.
     /// </summary>

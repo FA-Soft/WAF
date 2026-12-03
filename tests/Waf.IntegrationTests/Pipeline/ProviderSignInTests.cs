@@ -309,7 +309,7 @@ public sealed class ProviderSignInTests : IAsyncLifetime
         await _gateway.PostAsync("/identity-providers", "provider", new()
         {
             ["name"] = "entra", ["issuer"] = Issuer, ["discovery"] = string.Empty, ["description"] = string.Empty, ["original"] = string.Empty,
-            ["clientId"] = ClientId, ["clientSecret"] = Secret, ["action"] = "save",
+            ["clientId"] = ClientId, ["clientSecret"] = Secret, ["intent"] = "save",
         });
         var page = WebUtility.HtmlDecode(await _gateway.GetPageAsync("/identity-providers"));
         Assert.Contains($"Client ID {ClientId}", page, StringComparison.Ordinal);
@@ -318,6 +318,11 @@ public sealed class ProviderSignInTests : IAsyncLifetime
         Assert.Equal(Secret, await _gateway.App.Services.GetRequiredService<IdentityProviderSecretStore>().GetAsync("entra", Ct));
         var configuration = (await _gateway.Configurations.GetActiveAsync(Ct))!.Configuration;
         Assert.DoesNotContain(Secret, GatewayConfigurationJson.Serialize(configuration), StringComparison.Ordinal);
+
+        // The setup guide of the chosen provider, with this gateway's redirect URI (the route now signs in through it after the next save).
+        var guide = WebUtility.HtmlDecode(await _gateway.GetPageAsync("/identity-providers?guide=keycloak"));
+        Assert.Contains("Valid redirect URIs", guide, StringComparison.Ordinal);
+        Assert.Contains("https://<host>/realms/<realm>", guide, StringComparison.Ordinal);
 
         var editor = await _gateway.GetPageAsync("/routes/intranet/edit");
         Assert.Contains("Users of identity provider entra", editor, StringComparison.Ordinal);

@@ -37,6 +37,7 @@ internal sealed partial class IdentityProviderService(
     GatewayConfigurationService configurations,
     AuditLogStore audit,
     IdentityProviderHttp http,
+    IServiceScopeFactory scopes,
     TimeProvider time,
     ILogger<IdentityProviderService> logger) : BackgroundService, IIdentityProviders, FASoft.Waf.Proxy.IIdentityProviderClient
 {
@@ -53,6 +54,9 @@ internal sealed partial class IdentityProviderService(
     public static readonly TimeSpan RetryAfterFailure = TimeSpan.FromMinutes(10);
 
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    /// <summary>When the expiry of the client secrets was last checked (at most once an hour).</summary>
+    private DateTimeOffset _expiryChecked = DateTimeOffset.MinValue;
     private readonly Channel<string?> _signals = Channel.CreateBounded<string?>(new BoundedChannelOptions(64) { FullMode = BoundedChannelFullMode.DropWrite });
     private volatile IReadOnlyList<IdentityProviderStatus> _status = [];
 
@@ -182,7 +186,11 @@ internal sealed partial class IdentityProviderService(
 
         try
         {
-            var read = await ReadAsync(provider, cancellationToken).ConfigureAwait(false);
+            // The address of the discovery document pasted as the issuer: read it there, and take the issuer it names.
+            var pasted = IdentityProvider.IsDiscoveryAddress(provider.Issuer);
+            var read = await ReadAsync(
+                pasted ? new IdentityProvider { Name = provider.Name, Issuer = provider.Issuer, DiscoveryUrl = provider.Issuer.TrimEnd('/') } : provider,
+                cancellationToken, checkIssuer: !pasted).ConfigureAwait(false);
             return new IdentityProviderTest(null, read.Document.Issuer, read.Document.KeysAddress,
                 [.. read.Keys.Select(k => $"{(string.IsNullOrEmpty(k.KeyId) ? "(no key id)" : k.KeyId)} ({(k as JsonWebKey)?.Kty})")],
                 read.Document.SignInAddress, read.Document.SignOutAddress);
@@ -290,17 +298,17 @@ internal sealed partial class IdentityProviderService(
     private sealed record ReadResult(Discovery Document, string DiscoveryJson, string KeysJson, IReadOnlyList<SecurityKey> Keys);
 
     /// <summary>Reads the discovery document, checks it, then reads and parses the key set.</summary>
-    private async Task<ReadResult> ReadAsync(IdentityProvider provider, CancellationToken cancellationToken)
+    private async Task<ReadResult> ReadAsync(IdentityProvider provider, CancellationToken cancellationToken, bool checkIssuer = true)
     {
         using var client = http.CreateClient();
         var discoveryJson = await GetAsync(client, provider.DiscoveryAddress, "discovery document", cancellationToken).ConfigureAwait(false);
-        var document = ReadDiscovery(discoveryJson, provider);
+        var document = ReadDiscovery(discoveryJson, provider, checkIssuer);
         var keysJson = await GetAsync(client, document.KeysAddress, "key set", cancellationToken).ConfigureAwait(false);
         return new ReadResult(document, discoveryJson, keysJson, IdentityProviderKeys.ParseKeys(keysJson));
     }
 
     /// <summary>The parts of a discovery document the gateway uses; its issuer must be the configured one.</summary>
-    private static Discovery ReadDiscovery(string json, IdentityProvider provider)
+    private static Discovery ReadDiscovery(string json, IdentityProvider provider, bool checkIssuer = true)
     {
         try
         {
@@ -310,7 +318,7 @@ internal sealed partial class IdentityProviderService(
                 ? value.GetString() : null;
 
             var issuer = Text("issuer") ?? throw new InvalidDataException("The discovery document has no issuer.");
-            if (!string.Equals(issuer, provider.Issuer, StringComparison.Ordinal))
+            if (checkIssuer && !string.Equals(issuer, provider.Issuer, StringComparison.Ordinal))
             {
                 throw new InvalidDataException($"The provider names its issuer '{issuer}', not '{provider.Issuer}'. Enter the issuer exactly as the provider names it.");
             }
@@ -333,6 +341,13 @@ internal sealed partial class IdentityProviderService(
     private static async Task<string> GetAsync(HttpClient client, string address, string what, CancellationToken cancellationToken)
     {
         using var response = await client.GetAsync(new Uri(address), HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound && what == "discovery document")
+        {
+            throw new InvalidDataException($"There is no discovery document at {address} (the provider answered 404 Not Found). "
+                + "Enter the issuer, for Microsoft Entra ID https://login.microsoftonline.com/<tenant ID>/v2.0, or the address of its OpenID Connect metadata document; "
+                + "not the address of the sign-in (authorize) or token endpoint.");
+        }
+
         if (!response.IsSuccessStatusCode)
         {
             throw new InvalidDataException($"The {what} at {address} answered {(int)response.StatusCode} {response.ReasonPhrase}.");
@@ -396,6 +411,11 @@ internal sealed partial class IdentityProviderService(
             {
                 await RefreshDueAsync(forced, stoppingToken).ConfigureAwait(false);
                 forced.Clear();
+                if (time.GetUtcNow() - _expiryChecked >= TimeSpan.FromHours(1))
+                {
+                    _expiryChecked = time.GetUtcNow();
+                    await WarnOfExpiringSecretsAsync(stoppingToken).ConfigureAwait(false);
+                }
 
                 using var wait = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
                 wait.CancelAfter(CheckInterval);
@@ -430,6 +450,64 @@ internal sealed partial class IdentityProviderService(
         }
     }
 
+    /// <summary>
+    /// E-mails the WAF Administrators (those with an e-mail address) when a client secret with an expiry date is 30, 14,
+    /// 7 or 1 day from it, and when it has expired: each warning once. Only when e-mail is set up, and never on a standby
+    /// (its primary sends). Secrets without an expiry date are never warned about.
+    /// </summary>
+    internal async Task WarnOfExpiringSecretsAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var mail = services.GetService<IMailSender>();
+        if (mail is not { IsConfigured: true } || services.GetService<IHighAvailability>()?.Status.Role == HaRole.Standby)
+        {
+            return;
+        }
+
+        var configured = (await ProvidersAsync(cancellationToken).ConfigureAwait(false)).Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var now = time.GetUtcNow();
+        var due = (await secrets.ExpiringAsync(cancellationToken).ConfigureAwait(false))
+            .Where(s => configured.Contains(s.Name))
+            .Select(s => (Secret: s, Days: SecretExpiry.DueWarning(s.ExpiresAtUtc!.Value, s.WarnedDays, now)))
+            .Where(s => s.Days is not null)
+            .ToList();
+        if (due.Count == 0)
+        {
+            return;
+        }
+
+        var recipients = (await services.GetRequiredService<AdminDirectory>().UsersAsync(cancellationToken).ConfigureAwait(false))
+            .Where(u => u.IsAdministrator && !u.InviteOpen && !string.IsNullOrWhiteSpace(u.Email))
+            .Select(u => u.Email!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var address = services.GetService<MailSettingsStore>() is { } settings ? (await settings.GetAsync(cancellationToken).ConfigureAwait(false)).BaseAddress : null;
+        var gateway = Environment.MachineName;
+        foreach (var (secret, days) in due)
+        {
+            var sent = 0;
+            foreach (var to in recipients)
+            {
+                try
+                {
+                    await mail.SendAsync(SecretExpiry.Mail(to, gateway, secret.Name, secret.ExpiresAtUtc!.Value, now, address), cancellationToken).ConfigureAwait(false);
+                    sent++;
+                }
+#pragma warning disable CA1031 // One address that fails must not keep the others from the warning.
+                catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+                {
+                    LogWarningNotSent(logger, secret.Name, ex.Message);
+                }
+            }
+
+            // Recorded also when nobody could be mailed: the dashboard shows it anyway, and the next step is sent later.
+            await secrets.MarkWarnedAsync(secret.Name, days!.Value, cancellationToken).ConfigureAwait(false);
+            LogWarned(logger, secret.Name, days.Value, sent);
+        }
+    }
+
     public override void Dispose()
     {
         _gate.Dispose();
@@ -444,6 +522,12 @@ internal sealed partial class IdentityProviderService(
 
     [LoggerMessage(EventId = 493, Level = LogLevel.Warning, Message = "Identity provider '{Name}': the keys kept in config.db cannot be used: {Reason}")]
     private static partial void LogCacheUnusable(ILogger logger, string name, string reason);
+
+    [LoggerMessage(EventId = 496, Level = LogLevel.Information, Message = "The client secret of identity provider '{Name}' expires within {Days} days (0: expired); the warning was e-mailed to {Count} administrators.")]
+    private static partial void LogWarned(ILogger logger, string name, int days, int count);
+
+    [LoggerMessage(EventId = 497, Level = LogLevel.Warning, Message = "The expiry warning of the client secret of identity provider '{Name}' could not be e-mailed: {Reason}")]
+    private static partial void LogWarningNotSent(ILogger logger, string name, string reason);
 
     [LoggerMessage(EventId = 494, Level = LogLevel.Error, Message = "Reading the identity providers failed; retrying.")]
     private static partial void LogLoopFailed(ILogger logger, Exception exception);

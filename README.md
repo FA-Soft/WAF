@@ -370,6 +370,9 @@ in JSON:
   with `SignOutAtProvider`, sends the visitor to the provider's `end_session_endpoint`.
 - **Logged:** sign-ins and refusals are in the login history and the audit log with the provider's subject and name
   (`Jane Doe <jane@contoso.com> (entra)`), never a token or code.
+- **Secret expiry:** optionally enter the day the client secret expires at the provider. From 30 days before, the
+  dashboard shows a notice; with e-mail set up, every WAF Administrator with an e-mail address gets a warning 30, 14, 7
+  and 1 day before and on the day itself, each once (not from a standby). Without a date, nothing is warned about.
 
 ![The sign-in page](docs/images/public-sign-in.png)
 

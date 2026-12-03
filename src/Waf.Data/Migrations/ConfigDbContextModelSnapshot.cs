@@ -15,7 +15,7 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202225954_AddIdentityProviderSecrets";
+    public override string LastMigrationId => "20261203101812_AddIdentityProviderSecretExpiry";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -378,6 +378,9 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("TEXT")
                     .UseCollation("NOCASE");
 
+                b.Property<DateTime?>("ExpiresAtUtc")
+                    .HasColumnType("TEXT");
+
                 b.Property<string>("Hint")
                     .IsRequired()
                     .HasMaxLength(8)
@@ -394,6 +397,9 @@ partial class ConfigDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(256)
                     .HasColumnType("TEXT");
+
+                b.Property<int?>("WarnedDays")
+                    .HasColumnType("INTEGER");
 
                 b.HasKey("Name");
 

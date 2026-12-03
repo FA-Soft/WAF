@@ -310,11 +310,36 @@ public sealed class TokenTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_metadata_address_pasted_as_the_issuer_is_used_and_a_wrong_address_is_explained()
+    {
+        static Dictionary<string, string> Form(string issuer, string action) => new()
+        {
+            ["name"] = "entra", ["issuer"] = issuer, ["discovery"] = string.Empty, ["description"] = string.Empty, ["original"] = string.Empty,
+            ["clientId"] = string.Empty, ["intent"] = action,
+        };
+
+        // What Microsoft Entra ID shows as "OpenID Connect metadata document": read there, the issuer filled in.
+        var test = WebUtility.HtmlDecode(await _gateway.PostAsync("/identity-providers", "provider", Form(Issuer + "/.well-known/openid-configuration", "test")));
+        Assert.Contains("The provider answers and its keys can be used.", test, StringComparison.Ordinal);
+        Assert.Contains($"value=\"{Issuer}\"", test, StringComparison.Ordinal);
+
+        var saved = await _gateway.PostAsync("/identity-providers", "provider", Form(Issuer + "/.well-known/openid-configuration", "save"));
+        Assert.Contains("Added identity provider", saved, StringComparison.Ordinal);
+        var provider = (await _gateway.Configurations.GetActiveAsync(Ct))!.Configuration.IdentityProviders.Single();
+        Assert.Equal((Issuer, (string?)null), (provider.Issuer, provider.DiscoveryUrl));
+
+        // The authorize endpoint instead of the issuer: no discovery document there, and the page says what to enter.
+        var wrong = WebUtility.HtmlDecode(await _gateway.PostAsync("/identity-providers", "provider", Form("https://login.example.test/tenant-1/oauth2/v2.0/authorize", "test")));
+        Assert.Contains("There is no discovery document at", wrong, StringComparison.Ordinal);
+        Assert.Contains("not the address of the sign-in (authorize) or token endpoint", wrong, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_pages_test_and_add_a_provider_set_a_token_on_a_route_and_test_a_token()
     {
         var test = await _gateway.PostAsync("/identity-providers", "provider", new()
         {
-            ["name"] = "entra", ["issuer"] = Issuer, ["discovery"] = string.Empty, ["description"] = string.Empty, ["original"] = string.Empty, ["action"] = "test",
+            ["name"] = "entra", ["issuer"] = Issuer, ["discovery"] = string.Empty, ["description"] = string.Empty, ["original"] = string.Empty, ["intent"] = "test",
         });
         Assert.Contains("The provider answers and its keys can be used.", test, StringComparison.Ordinal);
         Assert.Contains("key-1 (RSA)", test, StringComparison.Ordinal);
@@ -322,14 +347,14 @@ public sealed class TokenTests : IAsyncLifetime
         var wrong = await _gateway.PostAsync("/identity-providers", "provider", new()
         {
             ["name"] = "entra", ["issuer"] = "https://login.example.test/tenant-1/v2.0/", ["discovery"] = Issuer + "/.well-known/openid-configuration",
-            ["description"] = string.Empty, ["original"] = string.Empty, ["action"] = "test",
+            ["description"] = string.Empty, ["original"] = string.Empty, ["intent"] = "test",
         });
         Assert.Contains("The provider cannot be used yet.", wrong, StringComparison.Ordinal);
         Assert.Contains("Enter the issuer exactly as the provider names it.", wrong, StringComparison.Ordinal);
 
         var saved = await _gateway.PostAsync("/identity-providers", "provider", new()
         {
-            ["name"] = "entra", ["issuer"] = Issuer, ["discovery"] = string.Empty, ["description"] = "Company sign-in", ["original"] = string.Empty, ["action"] = "save",
+            ["name"] = "entra", ["issuer"] = Issuer, ["discovery"] = string.Empty, ["description"] = "Company sign-in", ["original"] = string.Empty, ["intent"] = "save",
         });
         Assert.Contains("Added identity provider", saved, StringComparison.Ordinal);
         Assert.Equal(1, _gateway.Providers.Status.Single().Keys);

@@ -260,7 +260,10 @@ Visitors are sent to the Microsoft sign-in page and back; someone outside the gr
 sign in with another account. Their sessions are under **Open routes** by name, sign-ins and refusals in the login
 history and the audit log. *Signing out also signs out at the provider* ends their Microsoft session too. The client
 secret is stored encrypted on the gateway (and its standby), never in the configuration or an export: after restoring
-a backup on another machine, enter it again. A user in more than 200 groups gets no groups claim from Entra ID; use app
+a backup on another machine, enter it again. Enter its **expiry date** too (Entra ID shows it under *Certificates &
+secrets*): the dashboard then warns from 30 days before, and the administrators with an e-mail address get an e-mail
+30, 14, 7 and 1 day before and on the day (when e-mail is set up). Renew the secret before then, enter the new one with
+its new date, and delete the old one at the provider. A user in more than 200 groups gets no groups claim from Entra ID; use app
 roles for those.
 
 ### Check it

@@ -4,6 +4,7 @@
 @inject NavigationManager Navigation
 @inject IdentityProviderSecretStore Secrets
 @inject AuditLogStore Audit
+@inject TimeProvider Time
 
 <PageTitle>@T("Identity providers") · @ProductInfo.Name</PageTitle>
 
@@ -65,7 +66,14 @@
                                     }
                                     @if (!string.IsNullOrEmpty(provider.ClientId))
                                     {
-                                        <br /><span class="muted">@T("Client ID {0}", provider.ClientId) · @(_hints.TryGetValue(provider.Name, out var hint) ? (hint.Length > 0 ? T("client secret …{0}", hint) : T("client secret set")) : T("no client secret"))</span>
+                                        <br /><span class="muted">@T("Client ID {0}", provider.ClientId) · @(_secrets.TryGetValue(provider.Name, out var info) ? (info.Hint.Length > 0 ? T("client secret …{0}", info.Hint) : T("client secret set")) : T("no client secret"))</span>
+                                        @if (info?.ExpiresAtUtc is { } expires)
+                                        {
+                                            var left = SecretExpiry.DaysLeft(expires, Time.GetUtcNow());
+                                            <br /><span class="@(left < 0 ? "badge badge-danger" : left <= SecretExpiry.NoticeDays ? "badge badge-warning" : "muted")">@(left < 0
+                                                ? T("secret expired on {0}", expires.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+                                                : T("secret expires on {0}", expires.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))</span>
+                                        }
                                     }
                                 </th>
                                 <td>@(state?.Keys.ToString("N0", CultureInfo.CurrentCulture) ?? "0")</td>
@@ -107,6 +115,36 @@
         }
     </section>
 
+    <section class="card section" aria-labelledby="guide-heading">
+        <h2 id="guide-heading">@T("Setting up the provider")</h2>
+        <p>@T("Choose your provider to see what to register on its side and what to copy into the gateway.")</p>
+        <nav class="source-levels" aria-label="@T("Provider")">
+            @foreach (var (key, title) in ProviderGuides.All)
+            {
+                <a href="@GuideLink(key)" aria-current="@(_guide.Key == key ? "page" : null)">@(key == "other" ? T("Other") : title)</a>
+            }
+        </nav>
+        <h3>@T("Sign-in of websites")</h3>
+        <ol>
+            @foreach (var step in _guide.SignIn)
+            {
+                <li>@step</li>
+            }
+        </ol>
+        <h3>@T("Access tokens of APIs")</h3>
+        <ol>
+            @foreach (var step in _guide.Tokens)
+            {
+                <li>@step</li>
+            }
+        </ol>
+        @if (_guide.Limits is { } limits)
+        {
+            <p class="muted">@limits</p>
+        }
+        <p class="muted">@T("The issuer looks like {0}.", _guide.IssuerExample)</p>
+    </section>
+
     <section class="card section" aria-labelledby="edit-heading">
         <h2 id="edit-heading">@(_original is null ? T("Add an identity provider") : T("Change identity provider '{0}'", _original))</h2>
         <form method="post" @formname="provider" @onsubmit="SubmitAsync" data-enhance class="form">
@@ -119,8 +157,8 @@
             </div>
             <div class="field">
                 <label for="issuer">@T("Issuer")</label>
-                <input type="url" id="issuer" name="issuer" value="@_form.Issuer" required maxlength="@IdentityProvider.MaxUrlLength" autocomplete="off" placeholder="https://login.microsoftonline.com/{tenant}/v2.0" aria-describedby="issuer-help" />
-                <p class="field-help" id="issuer-help">@T("Exactly as in the tokens' iss claim. Microsoft Entra ID: https://login.microsoftonline.com/<tenant ID>/v2.0; Auth0: https://<your domain>/ (with the slash); Keycloak: https://<host>/realms/<realm>; Google: https://accounts.google.com.")</p>
+                <input type="url" id="issuer" name="issuer" value="@_form.Issuer" required maxlength="@IdentityProvider.MaxUrlLength" autocomplete="off" placeholder="@_guide.IssuerExample" aria-describedby="issuer-help" />
+                <p class="field-help" id="issuer-help">@T("The address of the provider's OpenID Connect metadata document may be pasted here too: the issuer is then read from it. Otherwise exactly as in the tokens' iss claim. Microsoft Entra ID: https://login.microsoftonline.com/<tenant ID>/v2.0; Auth0: https://<your domain>/ (with the slash); Keycloak: https://<host>/realms/<realm>; Google: https://accounts.google.com.")</p>
             </div>
             <div class="field">
                 <label for="discovery">@T("Discovery document") <span class="optional">@T("(optional)")</span></label>
@@ -140,7 +178,12 @@
                     <input type="password" id="clientSecret" name="clientSecret" maxlength="@IdentityProviderSecretStore.MaxSecretLength" autocomplete="new-password" aria-describedby="clientSecret-help" />
                     <p class="field-help" id="clientSecret-help">@T("Stored encrypted on this gateway, never in the configuration or an export. Empty: keep the one that is set.")</p>
                 </div>
-                @if (_original is not null && _hints.ContainsKey(_original))
+                <div class="field">
+                    <label for="secretExpires">@T("The client secret expires on") <span class="optional">@T("(optional)")</span></label>
+                    <input type="date" id="secretExpires" name="secretExpires" value="@_secretExpires" aria-describedby="secretExpires-help" />
+                    <p class="field-help" id="secretExpires-help">@T("As the provider shows it (Microsoft Entra ID: Certificates & secrets, Expires). With a date, the dashboard warns 30 days before, and the WAF Administrators with an e-mail address get an e-mail 30, 14, 7 and 1 day before and on the day it expires (when e-mail is set up). Empty: no warnings.")</p>
+                </div>
+                @if (_original is not null && _secrets.ContainsKey(_original))
                 {
                     <div class="field checkbox-field">
                         <input type="checkbox" id="removeSecret" name="removeSecret" value="true" />
@@ -153,8 +196,8 @@
                 <input type="text" id="description" name="description" value="@_form.Description" maxlength="500" autocomplete="off" />
             </div>
             <div class="actions">
-                <button type="submit" name="action" value="save" class="button">@T("Save")</button>
-                <button type="submit" name="action" value="test" class="button button-secondary">@T("Test")</button>
+                <button type="submit" name="intent" value="save" class="button">@T("Save")</button>
+                <button type="submit" name="intent" value="test" class="button button-secondary">@T("Test")</button>
                 @if (_original is not null)
                 {
                     <a href="identity-providers" class="button button-secondary">@T("Cancel")</a>
@@ -201,23 +244,46 @@
     [SupplyParameterFromQuery(Name = "edit")]
     public string? Edit { get; set; }
 
+    /// <summary>The setup guide shown: chosen, or the one that fits the provider being edited (Entra ID by default).</summary>
+    [SupplyParameterFromQuery(Name = "guide")]
+    public string? Guide { get; set; }
+
+    private ProviderGuide _guide = ProviderGuides.Get("entra", [], []);
+
+    private string GuideLink(string key) =>
+        $"identity-providers?guide={key}" + (Edit is { Length: > 0 } edit ? $"&edit={Uri.EscapeDataString(edit)}" : string.Empty) + "#guide-heading";
+
+    private void ChooseGuide()
+    {
+        var key = ProviderGuides.All.Any(g => g.Key == Guide) ? Guide : ProviderGuides.Detect(_form.Issuer) ?? "entra";
+        var (redirects, sites) = _active is null ? ([], []) : ProviderGuides.Addresses(_active.Configuration, _original ?? (_form.Name.Length > 0 ? _form.Name : null));
+        _guide = ProviderGuides.Get(key, redirects, sites);
+    }
+
     private StoredConfiguration? _active;
     private IReadOnlyList<string> _errors = [];
     private IdentityProvider _form = new();
     private string? _original;
     private IdentityProviderTest? _test;
-    private IReadOnlyDictionary<string, string> _hints = new Dictionary<string, string>();
+    private IReadOnlyDictionary<string, IdentityProviderSecretInfo> _secrets = new Dictionary<string, IdentityProviderSecretInfo>();
+
+    /// <summary>The expiry date in the form (yyyy-MM-dd), empty when not known.</summary>
+    private string _secretExpires = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
         _active = await Configurations.GetActiveAsync(CancellationToken.None);
-        _hints = await Secrets.HintsAsync(CancellationToken.None);
+        _secrets = await Secrets.InfoAsync(CancellationToken.None);
         if (HttpContext?.Request.HasFormContentType != true && Edit is { Length: > 0 } edit
             && _active?.Configuration.IdentityProviders.FirstOrDefault(p => string.Equals(p.Name, edit, StringComparison.OrdinalIgnoreCase)) is { } provider)
         {
             _original = provider.Name;
             _form = new IdentityProvider { Name = provider.Name, Issuer = provider.Issuer, DiscoveryUrl = provider.DiscoveryUrl, Description = provider.Description, ClientId = provider.ClientId };
+            _secretExpires = _secrets.TryGetValue(provider.Name, out var info) && info.ExpiresAtUtc is { } expires
+                ? expires.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty;
         }
+
+        ChooseGuide();
     }
 
     /// <summary>The routes whose token uses the provider.</summary>
@@ -239,6 +305,7 @@
             Description = Optional(Form("description")),
             ClientId = Optional(Form("clientId")),
         };
+        ChooseGuide();
         var secret = HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form["clientSecret"].ToString() : string.Empty;
         if (secret.Length > IdentityProviderSecretStore.MaxSecretLength)
         {
@@ -246,7 +313,36 @@
             return;
         }
 
-        if (Form("action") == "test")
+        _secretExpires = Form("secretExpires");
+        DateOnly? expiry = null;
+        if (_secretExpires.Length > 0)
+        {
+            if (!DateOnly.TryParseExact(_secretExpires, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+            {
+                _errors = [Text.N("Enter the expiry date of the client secret as a date, or leave it empty.")];
+                return;
+            }
+
+            expiry = day;
+        }
+
+        // The address of the OpenID Connect metadata document pasted as the issuer (Microsoft Entra ID shows that one on
+        // its Endpoints page): read it, and fill in the issuer it names.
+        if (IdentityProvider.IsDiscoveryAddress(_form.Issuer))
+        {
+            var pasted = _form.Issuer.TrimEnd('/');
+            var found = await Providers.TestAsync(_form, CancellationToken.None);
+            if (!found.Succeeded || found.Issuer is not { } issuer)
+            {
+                _test = found;
+                return;
+            }
+
+            _form.Issuer = issuer;
+            _form.DiscoveryUrl = string.Equals(pasted, _form.DiscoveryAddress, StringComparison.Ordinal) ? null : pasted;
+        }
+
+        if (Form("intent") == "test")
         {
             _test = await Providers.TestAsync(_form, CancellationToken.None);
             return;
@@ -295,6 +391,16 @@
                 await Secrets.SetAsync(provider.Name, secret.Length > 0 ? secret : string.Empty, actor.UserName, CancellationToken.None);
                 await Audit.RecordAsync(AuditCategory.Configuration, "identityprovider.secret", actor,
                     secret.Length > 0 ? $"Client secret of identity provider '{provider.Name}' set." : $"Client secret of identity provider '{provider.Name}' removed.",
+                    null, CancellationToken.None);
+            }
+
+            // The expiry belongs to the secret that is set: changed with it or on its own; empty clears it (no warnings).
+            var before = _secrets.TryGetValue(original ?? provider.Name, out var known) ? known.ExpiresAtUtc : null;
+            var after = expiry?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            if ((secret.Length > 0 || before != after) && await Secrets.SetExpiryAsync(provider.Name, expiry, CancellationToken.None) && before != after)
+            {
+                await Audit.RecordAsync(AuditCategory.Configuration, "identityprovider.secret", actor,
+                    expiry is { } day ? $"Expiry of the client secret of identity provider '{provider.Name}' set to {day:yyyy-MM-dd}." : $"Expiry of the client secret of identity provider '{provider.Name}' removed.",
                     null, CancellationToken.None);
             }
 
