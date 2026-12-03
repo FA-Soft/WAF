@@ -28,6 +28,10 @@ public sealed partial class TranslatedPagesTests(AdminUiFixture gateway) : IClas
     [
         "Let's Encrypt", "Too Many Requests", "Microsoft Authenticator", "Google Authenticator", "Anthropic Console",
         "No admin account exists yet", "HTTP Strict Transport Security", "Cross-Site-Scripting", "WAF Gateway",
+
+        // Menu items and settings of identity providers' own consoles, quoted as they show them (the setup guides).
+        "Accounts in this organizational directory only", "Users and groups", "Add Permissions in the Access Token",
+        "Valid post logout redirect URIs", "Included Client Audience", "Full group path",
     ];
 
     /// <summary>Every routable page of the admin UI, with its route parameters filled in.</summary>
