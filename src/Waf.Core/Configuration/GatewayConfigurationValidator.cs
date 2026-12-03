@@ -226,6 +226,12 @@ public static class GatewayConfigurationValidator
                 errors.Add($"{label}: Key must be ClientIp, ClientIpAndRoute, Route or TokenSubject.");
             }
 
+            if (limit.GraphQlOperation is { } operation
+                && (operation.Length is 0 or > 200 || !operation.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')))
+            {
+                errors.Add($"{label}: the GraphQL operation must be a GraphQL name (letters, digits and _), e.g. login.");
+            }
+
             if (limit.WhenOverLimit is { } answer && !Enum.IsDefined(answer))
             {
                 errors.Add($"{label}: WhenOverLimit must be Refuse or Challenge.");

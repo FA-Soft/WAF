@@ -17,6 +17,7 @@ internal sealed record FakeRequest : IWafRequest
     public bool HasChallengePass { get; init; }
     public bool? IsVerifiedSearchEngine { get; init; }
     public string? TokenSubject { get; init; }
+    public IReadOnlyList<FASoft.Waf.Engine.GraphQl.GraphQlOperation>? GraphQlOperations { get; init; }
 
     public string? GetHeader(string name) => Headers.TryGetValue(name, out var value) ? value : null;
 

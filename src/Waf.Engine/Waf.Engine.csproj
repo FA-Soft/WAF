@@ -14,6 +14,8 @@
     <PackageReference Include="Microsoft.OpenApi.YamlReader" />
     <!-- Bearer tokens of routes (step 80): signature, issuer and audience of JWTs. -->
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+    <!-- GraphQL requests of routes (step 81): parsing the document; the limits are checked by the gateway itself. -->
+    <PackageReference Include="GraphQL-Parser" />
   </ItemGroup>
 
   <ItemGroup>

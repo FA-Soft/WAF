@@ -2705,4 +2705,95 @@
   <data name="{0} client secrets of identity providers need renewing." xml:space="preserve"><value>{0} Client-Geheimnisse von Identitätsanbietern müssen erneuert werden.</value></data>
   <data name="expires in {0} day ({1})." xml:space="preserve"><value>läuft in {0} Tag ab ({1}).</value></data>
   <data name="expires in {0} days ({1})." xml:space="preserve"><value>läuft in {0} Tagen ab ({1}).</value></data>
+  <data name="GraphQL at {0}: depth {1}, {2} aliases, {3} operations per request" xml:space="preserve"><value>GraphQL unter {0}: Tiefe {1}, {2} Aliasse, {3} Operationen pro Anfrage</value></data>
+  <data name="{0} GraphQL operation {3} per {1} {2}" xml:space="preserve"><value>{0} GraphQL-Operation {3} pro {1} {2}</value></data>
+  <data name="{0} GraphQL operations {3} per {1} {2}" xml:space="preserve"><value>{0} GraphQL-Operationen {3} pro {1} {2}</value></data>
+  <data name="{0} GraphQL operation per {1} {2}" xml:space="preserve"><value>{0} GraphQL-Operation pro {1} {2}</value></data>
+  <data name="{0} GraphQL operations per {1} {2}" xml:space="preserve"><value>{0} GraphQL-Operationen pro {1} {2}</value></data>
+  <data name="GraphQL limits (refused, would be refused)" xml:space="preserve"><value>GraphQL-Grenzen (abgelehnt, würde abgelehnt)</value></data>
+  <data name="Refused by GraphQL limits" xml:space="preserve"><value>Von GraphQL-Grenzen abgelehnt</value></data>
+  <data name="Would be refused by GraphQL limits" xml:space="preserve"><value>Würde von GraphQL-Grenzen abgelehnt</value></data>
+  <data name="GraphQL" xml:space="preserve"><value>GraphQL</value></data>
+  <data name="Count GraphQL operations instead of requests" xml:space="preserve"><value>GraphQL-Operationen statt Anfragen zählen</value></data>
+  <data name="On a route with a GraphQL endpoint, every operation of a batch and every aliased root field counts: 100 login mutations in one request count 100." xml:space="preserve"><value>Auf einer Route mit GraphQL-Endpunkt zählt jede Operation eines Batches und jedes Wurzelfeld mit Alias: 100 login-Mutationen in einer Anfrage zählen 100.</value></data>
+  <data name="Only this GraphQL operation" xml:space="preserve"><value>Nur diese GraphQL-Operation</value></data>
+  <data name="The name of an operation or root field, e.g. login: only those count, and other requests are not counted by this limit." xml:space="preserve"><value>Der Name einer Operation oder eines Wurzelfelds, z. B. login: Nur diese zählen, andere Anfragen zählt diese Grenze nicht.</value></data>
+  <data name="Refused (400) by the GraphQL limits of the route: {0}." xml:space="preserve"><value>Abgelehnt (400) durch die GraphQL-Grenzen der Route: {0}.</value></data>
+  <data name="The GraphQL limits would refuse this request ({0}), but they are in log-only mode or detection-only is on: logged, not refused." xml:space="preserve"><value>Die GraphQL-Grenzen würden diese Anfrage ablehnen ({0}), aber sie stehen auf nur protokollieren oder nur erkennen ist aktiv: protokolliert, nicht abgelehnt.</value></data>
+  <data name="A GraphQL request within the route's limits ({0}): its arguments and variables are inspected one by one." xml:space="preserve"><value>Eine GraphQL-Anfrage innerhalb der Grenzen der Route ({0}): Ihre Argumente und Variablen werden einzeln geprüft.</value></data>
+  <data name="None: GraphQL requests are judged as any other request." xml:space="preserve"><value>Keine: GraphQL-Anfragen werden wie jede andere Anfrage beurteilt.</value></data>
+  <data name="Protect a GraphQL endpoint" xml:space="preserve"><value>Einen GraphQL-Endpunkt schützen</value></data>
+  <data name="Manage the GraphQL limits" xml:space="preserve"><value>Die GraphQL-Grenzen verwalten</value></data>
+  <data name="GraphQL of route {0}" xml:space="preserve"><value>GraphQL der Route {0}</value></data>
+  <data name="GraphQL of route '{0}'" xml:space="preserve"><value>GraphQL der Route '{0}'</value></data>
+  <data name="GraphQL sends everything to one endpoint and lets the client choose what to fetch. One request can nest queries deeply, repeat a field hundreds of times under aliases, batch many operations, or ask for the whole schema, and cost the backend minutes. The gateway reads every request to the endpoint and refuses those over the limits below." xml:space="preserve"><value>GraphQL schickt alles an einen Endpunkt und lässt den Client wählen, was er abruft. Eine Anfrage kann Abfragen tief verschachteln, ein Feld hunderte Male unter Aliassen wiederholen, viele Operationen bündeln oder das ganze Schema anfordern und das Backend Minuten kosten. Das Gateway liest jede Anfrage an den Endpunkt und lehnt die ab, die über den Grenzen unten liegen.</value></data>
+  <data name="Attack detection then inspects every argument and variable on its own, named as in the query (login.password, $id), so GraphQL syntax itself no longer looks like an attack." xml:space="preserve"><value>Die Angriffserkennung prüft danach jedes Argument und jede Variable einzeln, benannt wie in der Abfrage (login.password, $id), sodass die GraphQL-Syntax selbst nicht mehr wie ein Angriff aussieht.</value></data>
+  <data name="Start in Log only: every request is forwarded, and the request log shows which would be refused and why. Raise a limit when a real client of the API needs more." xml:space="preserve"><value>Beginnen Sie mit Nur protokollieren: Jede Anfrage wird weitergeleitet, und das Anfrageprotokoll zeigt, welche abgelehnt würden und warum. Erhöhen Sie eine Grenze, wenn ein echter Client der API mehr braucht.</value></data>
+  <data name="The GraphQL settings were not saved." xml:space="preserve"><value>Die GraphQL-Einstellungen wurden nicht gespeichert.</value></data>
+  <data name="The endpoint" xml:space="preserve"><value>Der Endpunkt</value></data>
+  <data name="Endpoint paths" xml:space="preserve"><value>Endpunkt-Pfade</value></data>
+  <data name="One per line, e.g. /graphql. Requests to these paths are read as GraphQL: POST with JSON (also a batch) or application/graphql, and GET with ?query=." xml:space="preserve"><value>Einer pro Zeile, z. B. /graphql. Anfragen an diese Pfade werden als GraphQL gelesen: POST mit JSON (auch ein Batch) oder application/graphql, und GET mit ?query=.</value></data>
+  <data name="Limits per request" xml:space="preserve"><value>Grenzen pro Anfrage</value></data>
+  <data name="Fragments that spread each other in a cycle are always refused." xml:space="preserve"><value>Fragmente, die sich gegenseitig im Kreis verwenden, werden immer abgelehnt.</value></data>
+  <data name="Introspection" xml:space="preserve"><value>Introspektion</value></data>
+  <data name="Who may ask for the schema (__schema, __type)" xml:space="preserve"><value>Wer das Schema abfragen darf (__schema, __type)</value></data>
+  <data name="Nobody (recommended for a public API)" xml:space="preserve"><value>Niemand (empfohlen für eine öffentliche API)</value></data>
+  <data name="Only the networks below" xml:space="preserve"><value>Nur die Netzwerke unten</value></data>
+  <data name="Everybody" xml:space="preserve"><value>Jeder</value></data>
+  <data name="Introspection hands out the whole API: every type, field and argument. Developers need it; attackers like it." xml:space="preserve"><value>Introspektion gibt die ganze API preis: jeden Typ, jedes Feld und Argument. Entwickler brauchen sie; Angreifer mögen sie.</value></data>
+  <data name="Networks that may" xml:space="preserve"><value>Netzwerke, die dürfen</value></data>
+  <data name="One per line: an address or a CIDR range, e.g. 10.0.0.0/8." xml:space="preserve"><value>Einer pro Zeile: eine Adresse oder ein CIDR-Bereich, z. B. 10.0.0.0/8.</value></data>
+  <data name="Remove the GraphQL settings" xml:space="preserve"><value>Die GraphQL-Einstellungen entfernen</value></data>
+  <data name="GraphQL requests of this route that were (or would be) refused" xml:space="preserve"><value>GraphQL-Anfragen dieser Route, die abgelehnt wurden (oder würden)</value></data>
+  <data name="Enforce: refused over a limit" xml:space="preserve"><value>Durchsetzen: über einer Grenze abgelehnt</value></data>
+  <data name="Depth" xml:space="preserve"><value>Tiefe</value></data>
+  <data name="Nesting of selections, fragments counted where they are spread (default {0})." xml:space="preserve"><value>Verschachtelung der Auswahlen, Fragmente dort gezählt, wo sie verwendet werden (Standard {0}).</value></data>
+  <data name="Aliases" xml:space="preserve"><value>Aliasse</value></data>
+  <data name="Per operation, against amplification and brute force such as a1: login(…) a2: login(…) (default {0})." xml:space="preserve"><value>Pro Operation, gegen Verstärkung und Brute Force wie a1: login(…) a2: login(…) (Standard {0}).</value></data>
+  <data name="Fields" xml:space="preserve"><value>Felder</value></data>
+  <data name="Per operation, fragments counted where they are spread (default {0})." xml:space="preserve"><value>Pro Operation, Fragmente dort gezählt, wo sie verwendet werden (Standard {0}).</value></data>
+  <data name="Operations per request" xml:space="preserve"><value>Operationen pro Anfrage</value></data>
+  <data name="A batch is a list of operations in one HTTP request; 1 forbids batching (default {0})." xml:space="preserve"><value>Ein Batch ist eine Liste von Operationen in einer HTTP-Anfrage; 1 verbietet Batches (Standard {0}).</value></data>
+  <data name="Fragments" xml:space="preserve"><value>Fragmente</value></data>
+  <data name="Fragment definitions per document (default {0})." xml:space="preserve"><value>Fragmentdefinitionen pro Dokument (Standard {0}).</value></data>
+  <data name="Directives per field" xml:space="preserve"><value>Direktiven pro Feld</value></data>
+  <data name="Against directive overloading (default {0})." xml:space="preserve"><value>Gegen Überladung mit Direktiven (Standard {0}).</value></data>
+  <data name="Tokens" xml:space="preserve"><value>Token</value></data>
+  <data name="The size of the document: names, punctuation and values (default {0})." xml:space="preserve"><value>Die Größe des Dokuments: Namen, Satzzeichen und Werte (Standard {0}).</value></data>
+  <data name="The GraphQL settings are saved." xml:space="preserve"><value>Die GraphQL-Einstellungen sind gespeichert.</value></data>
+  <data name="The GraphQL settings are removed." xml:space="preserve"><value>Die GraphQL-Einstellungen sind entfernt.</value></data>
+  <data name="A GraphQL name has letters, digits and _ only, e.g. login." xml:space="preserve"><value>Ein GraphQL-Name hat nur Buchstaben, Ziffern und _, z. B. login.</value></data>
+  <data name="cost at most {0}" xml:space="preserve"><value>Kosten höchstens {0}</value></data>
+  <data name="checked against the schema" xml:space="preserve"><value>gegen das Schema geprüft</value></data>
+  <data name="field suggestions hidden" xml:space="preserve"><value>Feldvorschläge ausgeblendet</value></data>
+  <data name="only {0} persisted query" xml:space="preserve"><value>nur {0} persistierte Abfrage</value></data>
+  <data name="only {0} persisted queries" xml:space="preserve"><value>nur {0} persistierte Abfragen</value></data>
+  <data name="With the API's schema uploaded, queries for types, fields or arguments it does not have are refused too; a cost limit stops queries that ask for lists inside lists; and for apps with fixed queries, only the queries on a list can be allowed." xml:space="preserve"><value>Mit dem hochgeladenen Schema der API werden auch Abfragen nach Typen, Feldern oder Argumenten abgelehnt, die es nicht hat; eine Kostengrenze stoppt Abfragen, die Listen in Listen anfordern; und für Apps mit festen Abfragen können nur die Abfragen einer Liste erlaubt werden.</value></data>
+  <data name="Cost" xml:space="preserve"><value>Kosten</value></data>
+  <data name="Highest cost per operation" xml:space="preserve"><value>Höchste Kosten pro Operation</value></data>
+  <data name="Every field costs 1, and what is selected below a field with a first, last, limit or pageSize argument counts that many times: 100 users with 100 friends each cost about 10,000. Empty: no cost limit. To choose one, set it low in Log only: the request log shows the cost of every query over it." xml:space="preserve"><value>Jedes Feld kostet 1, und was unter einem Feld mit einem Argument first, last, limit oder pageSize ausgewählt wird, zählt so oft: 100 Benutzer mit je 100 Freunden kosten etwa 10.000. Leer: keine Kostengrenze. Um eine zu wählen, setzen Sie sie in Nur protokollieren niedrig: Das Anfrageprotokoll zeigt die Kosten jeder Abfrage darüber.</value></data>
+  <data name="Field costs" xml:space="preserve"><value>Feldkosten</value></data>
+  <data name="One per line as Type.field = cost, or field = cost for that field in every type, for fields that cost the API more than others. A cost directive in the schema, @cost(weight: 10), counts as well; these lines take precedence." xml:space="preserve"><value>Eine pro Zeile als Typ.feld = Kosten, oder feld = Kosten für dieses Feld in jedem Typ, für Felder, die die API mehr kosten als andere. Eine Kostendirektive im Schema, @cost(weight: 10), zählt ebenfalls; diese Zeilen haben Vorrang.</value></data>
+  <data name="Persisted queries" xml:space="preserve"><value>Persistierte Abfragen</value></data>
+  <data name="Only allow the queries on the list" xml:space="preserve"><value>Nur die Abfragen der Liste erlauben</value></data>
+  <data name="For an API that only your own apps use, with fixed queries: any other query is refused, whatever it asks. A query is on the list by the SHA-256 of its text, or of its normalized form (white space and comments do not count); the hashes of Apollo persisted queries can be pasted as they are." xml:space="preserve"><value>Für eine API, die nur Ihre eigenen Apps nutzen, mit festen Abfragen: Jede andere Abfrage wird abgelehnt, was sie auch anfordert. Eine Abfrage steht über den SHA-256 ihres Textes oder ihrer normalisierten Form auf der Liste (Leerraum und Kommentare zählen nicht); die Hashes persistierter Apollo-Abfragen können unverändert eingefügt werden.</value></data>
+  <data name="SHA-256 hashes" xml:space="preserve"><value>SHA-256-Hashes</value></data>
+  <data name="One per line. A query that is not on the list shows its hash in the request log, ready to copy here." xml:space="preserve"><value>Einer pro Zeile. Eine Abfrage, die nicht auf der Liste steht, zeigt ihren Hash im Anfrageprotokoll, bereit zum Kopieren hierher.</value></data>
+  <data name="Add a query" xml:space="preserve"><value>Eine Abfrage hinzufügen</value></data>
+  <data name="Paste a query of your app: its hash is added to the list when you save." xml:space="preserve"><value>Fügen Sie eine Abfrage Ihrer App ein: Ihr Hash wird beim Speichern zur Liste hinzugefügt.</value></data>
+  <data name="Error messages" xml:space="preserve"><value>Fehlermeldungen</value></data>
+  <data name="Remove field suggestions (&quot;Did you mean …?&quot;) from the API's error messages" xml:space="preserve"><value>Feldvorschläge ("Did you mean …?") aus den Fehlermeldungen der API entfernen</value></data>
+  <data name="They give field names away even when introspection is blocked. The gateway then asks the API for uncompressed responses and rewrites JSON responses up to the inspection limit; larger ones pass unchanged." xml:space="preserve"><value>Sie verraten Feldnamen, auch wenn die Introspektion blockiert ist. Das Gateway fordert dann von der API unkomprimierte Antworten an und schreibt JSON-Antworten bis zur Prüfgrenze um; größere gehen unverändert durch.</value></data>
+  <data name="Schema" xml:space="preserve"><value>Schema</value></data>
+  <data name="Uploaded: {0}, {1} types." xml:space="preserve"><value>Hochgeladen: {0}, {1} Typen.</value></data>
+  <data name="With the API's schema, a query for a type, field or argument the API does not have is refused, with its name in the request log. Most GraphQL servers can print their schema (SDL), e.g. as schema.graphql; the admin UI does not fetch it." xml:space="preserve"><value>Mit dem Schema der API wird eine Abfrage nach einem Typ, Feld oder Argument, das die API nicht hat, abgelehnt, mit seinem Namen im Anfrageprotokoll. Die meisten GraphQL-Server können ihr Schema (SDL) ausgeben, z. B. als schema.graphql; die Admin-Oberfläche ruft es nicht ab.</value></data>
+  <data name="Schema file (SDL)" xml:space="preserve"><value>Schemadatei (SDL)</value></data>
+  <data name="Check and save the schema" xml:space="preserve"><value>Das Schema prüfen und speichern</value></data>
+  <data name="Remove the schema" xml:space="preserve"><value>Das Schema entfernen</value></data>
+  <data name="'{0}' is not a field cost: Type.field = cost, e.g. Query.search = 10." xml:space="preserve"><value>'{0}' sind keine Feldkosten: Typ.feld = Kosten, z. B. Query.search = 10.</value></data>
+  <data name="The query to add is not a GraphQL document." xml:space="preserve"><value>Die hinzuzufügende Abfrage ist kein GraphQL-Dokument.</value></data>
+  <data name="The schema is larger than 5 MB." xml:space="preserve"><value>Das Schema ist größer als 5 MB.</value></data>
+  <data name="Choose a schema file or paste the schema." xml:space="preserve"><value>Wählen Sie eine Schemadatei oder fügen Sie das Schema ein.</value></data>
+  <data name="The schema is saved." xml:space="preserve"><value>Das Schema ist gespeichert.</value></data>
+  <data name="The schema is removed." xml:space="preserve"><value>Das Schema ist entfernt.</value></data>
 </root>

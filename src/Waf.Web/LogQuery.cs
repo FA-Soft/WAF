@@ -33,6 +33,7 @@ internal sealed record LogQuery
         (LogView.Challenged, Text.N("Browser check (challenged, passed, failed)")),
         (LogView.Contract, Text.N("API contract (refused, would be refused, responses)")),
         (LogView.Token, Text.N("Token (refused, would be refused)")),
+        (LogView.GraphQl, Text.N("GraphQL limits (refused, would be refused)")),
     ];
 
     public static readonly int[] PageSizes = [25, 50, 100, 200];
@@ -191,6 +192,11 @@ internal static class LogFormat
             return (Text.T("Refused: no valid token"), "badge-danger");
         }
 
+        if (entry.Event == "GraphQlRefused")
+        {
+            return (Text.T("Refused by GraphQL limits"), "badge-danger");
+        }
+
         return entry.Action switch
         {
             "Forwarded" => (Text.T("Forwarded"), "badge-ok"),
@@ -222,6 +228,7 @@ internal static class LogFormat
             "ContractDetected" => (Text.T("Would be refused by the API contract"), "badge-warning"),
             "ContractResponse" => (Text.T("Response breaks the API contract"), "badge-warning"),
             "TokenDetected" => (Text.T("Would be refused: no valid token"), "badge-warning"),
+            "GraphQlDetected" => (Text.T("Would be refused by GraphQL limits"), "badge-warning"),
             _ => null,
         };
     }

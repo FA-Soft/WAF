@@ -302,6 +302,52 @@ event, or at shutdown. The request log (`events.db`) still records every request
 - **Grouped violations:** the contract page groups the request log's contract events by operation and reason with a
   bounded SQL query (one route, at most 30 days, at most 100 groups); the reasons hold no request strings (see above).
 
+## GraphQL (step 81, part 1)
+
+- **Parser cost:** a document is lexed and its tokens counted (`MaxTokens`, default 10,000) before it is parsed, so a
+  large document costs a lexer pass only; the parser (GraphQL-Parser, MIT, no reflection, no code execution) is given a
+  nesting limit of 256 and its depth error is reported as "depth > N", never a crash. The body is read once, up to the
+  inspection limit (64 KB, after decompression with the same output cap as attack detection); a larger body is
+  refused as "larger than the inspection limit", not checked in part.
+- **Amplification:** depth and field counts follow fragment spreads, memoized per fragment and depth, with counts capped
+  at 1,000,000 and at most 100,000 visits, so a document of fragments that each spread the previous one twice (2^n
+  fields) is measured in linear time and refused. Fragment cycles are refused outright. Batches are counted before any
+  of their operations is parsed.
+- **Introspection:** `__schema` and `__type` anywhere in the document (also inside a fragment, under an alias) count as
+  introspection; `__typename` does not. `AllowFromNetworks` uses the client address after the trusted-proxy rules.
+- **What the client gets:** `400` with a fixed, translated GraphQL error; the reason (with the counts) is in the request
+  log only. Log only and global detection-only forward and log instead.
+- **Detection:** the GraphQL document itself is not matched against the signatures (its syntax gave false positives);
+  every argument, directive argument, variable default and variable is, under its own name, with exclusions per field
+  as elsewhere. Variables are taken from the JSON `variables` object, nested to their leaves. A request that is not
+  within the limits (also one that does not parse) is refused in Enforce; when it is forwarded (Log only,
+  detection-only) its body is inspected as a whole, like any other body, so a broken document hides nothing.
+- **Rate limits per operation:** the operations of a request are counted from the parsed document (every operation of
+  a batch, every aliased root field), so aliases and batches cannot get around a limit on `login`.
+
+## GraphQL (step 81, part 2)
+
+- **Schema:** parsed with the same parser when the configuration is activated (5 MB at most); one that does not parse,
+  has no query type, or contains queries refuses the configuration, also when the GraphQL checks are off. Only names
+  are kept (types, fields, arguments, `@cost` weights). Every field and argument of every operation and fragment is
+  checked once (fragments by their type condition, not where they are spread), with `__typename` everywhere and
+  `__schema`/`__type` on the query type left to the introspection setting.
+- **Cost:** saturating arithmetic up to 10^12, so a document of fragments that each multiply the next by 1,000 is
+  refused, never overflows; a fragment's cost is worked out once per operation (cost is linear in the list size).
+  List sizes come from literals, the variables sent, or variable defaults; a variable that is missing counts 1, as the
+  API then uses its own default.
+- **Recursion:** every walk (cycle search, depth, schema, cost) stops at 512 nested calls, so a chain of thousands of
+  fragments spreading the next cannot exhaust the stack; such a document is refused for depth.
+- **Persisted queries:** a query is matched by the SHA-256 of its text or of its normalized tokens; a request with a
+  hash and a query is matched by the query, never by the hash the client claims. A hash-only request passes only when
+  the hash is on the list, or the gateway itself checked a query with exactly that hash (remembered in memory, at most
+  10,000, forgotten on a configuration change). Otherwise it is answered `PersistedQueryNotFound` in Enforce; in Log
+  only it is forwarded unchecked (its variables are still inspected), as Log only forwards everything.
+- **Field suggestions:** on the endpoint path only. `Accept-Encoding` is removed toward the backend; an uncompressed
+  JSON response is held until complete up to the route's inspection limit, then `errors[].message` lose
+  "Did you mean …?" (a non-backtracking pattern) and `Content-Length` is set again. A larger, compressed or non-JSON
+  response is passed through unchanged as it streams; nothing else in the response is changed.
+
 ## Access tokens (step 80, part 1)
 
 - **Algorithm confusion:** only RS, PS and ES signatures (256/384/512) are accepted; the token's `alg` is read before

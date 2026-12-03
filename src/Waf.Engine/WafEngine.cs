@@ -108,10 +108,45 @@ public sealed class WafEngine
                 .Select(r => (r.Name, r.Token!, Provider: configuration.IdentityProviders.FirstOrDefault(p => string.Equals(p.Name, r.Token!.Provider, StringComparison.OrdinalIgnoreCase))))
                 .Where(r => r.Provider is not null)
                 .ToDictionary(r => r.Name, r => new Tokens.RouteTokenPolicy(r.Name, r.Item2, r.Provider!), StringComparer.OrdinalIgnoreCase),
+            _graphQl = CompileGraphQl(configuration),
         };
     }
 
     private Dictionary<string, Tokens.RouteTokenPolicy> _tokens = new(StringComparer.OrdinalIgnoreCase);
+
+    private Dictionary<string, GraphQl.GraphQlPolicy> _graphQl = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The GraphQL endpoints of the routes (step 81), compiled now. A schema that cannot be used refuses the configuration
+    /// (an <see cref="ArgumentException"/> naming the route), also when the checks are off, so a broken schema is never kept.
+    /// </summary>
+    private static Dictionary<string, GraphQl.GraphQlPolicy> CompileGraphQl(GatewayConfiguration configuration)
+    {
+        var policies = new Dictionary<string, GraphQl.GraphQlPolicy>(StringComparer.OrdinalIgnoreCase);
+        foreach (var route in configuration.Routes.Where(r => r.GraphQl is not null))
+        {
+            GraphQl.GraphQlPolicy policy;
+            try
+            {
+                policy = new GraphQl.GraphQlPolicy(route.GraphQl!);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new ArgumentException($"Route '{route.Name}': {ex.Message.Split(" (Parameter", 2)[0]}", ex);
+            }
+
+            if (policy.Mode != FASoft.Waf.Core.Routing.GraphQlMode.Off)
+            {
+                policies[route.Name] = policy;
+            }
+        }
+
+        return policies;
+    }
+
+    /// <summary>The GraphQL endpoint of <paramref name="routeName"/> (step 81); null when it has none (or its checks are off).</summary>
+    public GraphQl.GraphQlPolicy? GraphQlPolicyFor(string? routeName) =>
+        routeName is not null && _graphQl.TryGetValue(routeName, out var policy) ? policy : null;
 
     /// <summary>The token <paramref name="routeName"/> requires (step 80); null when it requires none (or the check is off).</summary>
     public Tokens.RouteTokenPolicy? TokenPolicyFor(string? routeName) =>

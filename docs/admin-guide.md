@@ -389,6 +389,39 @@ check the access token of every request before the API sees it. Example with **M
   read again (at most once a minute), the next one passes. **Read keys now** on the Identity providers page does it by hand.
 - The token is identity, not filtering: an Allow rule does not skip it.
 
+**GraphQL.** For a route in front of a GraphQL API: route editor → *GraphQL* → **Protect a GraphQL endpoint**.
+
+1. Check the **endpoint paths** (`/graphql` by default; one per line).
+2. Leave the limits at their defaults to begin with: depth 10, 30 aliases, 500 fields, 5 operations per request,
+   100 fragments, 5 directives per field and 10,000 tokens. **Introspection** (the whole schema) is blocked; allow it
+   for the developers' networks only (`10.0.0.0/8`) if they use a tool such as GraphiQL through the gateway.
+3. It starts in **Log only**: the request log (view **GraphQL limits**) shows "Would be refused by GraphQL limits" with
+   the reason, e.g. `depth 14 > 10` or `120 aliases > 30`. A real client of the API that shows up there needs a higher
+   limit; an unknown address with a deep query is usually someone probing. Switch to **Enforce** when the log is quiet.
+
+- Clients get `400` with a GraphQL error message, without the reason.
+- Attack detection inspects each argument and variable on its own (`login.password`, `$id`), so the GraphQL syntax
+  causes no false positives, and a field exclusion can name an argument the same way.
+- Against password guessing through aliases or batches: add a rate limit on the route, tick **Count GraphQL
+  operations instead of requests** and enter **Only this GraphQL operation** `login`, e.g. 10 per minute per address.
+  100 `login` mutations in one request then count 100.
+
+On the same page (step 81.2):
+
+- **Schema**: export the API's schema as SDL (most servers can print it: Apollo Server, Hot Chocolate and
+  graphql-dotnet all have a way to write `schema.graphql`), then **Check and save the schema**. Queries for a type,
+  field or argument it does not have are then refused, and the request log names it (`unknown field 'User.pasword'`).
+  Upload it again after every release of the API that adds fields, or new fields are refused (in Log only: logged).
+- **Choosing a cost limit**: in Log only, set the highest cost per operation low, e.g. 100. After a few days of
+  normal use, the request log (view **GraphQL limits**) shows `cost 2,340 > 100` for every query over it: take the
+  highest cost of a real client, add a margin (double it), and switch to Enforce. Give expensive fields (a search, a
+  report) a higher cost under **Field costs**, e.g. `Query.search = 10`.
+- **Persisted queries**: for an API that only your own apps call. Paste each query of the app under **Add a query**
+  (or the hashes of its Apollo persisted query manifest under **SHA-256 hashes**) and tick **Only allow the queries on
+  the list**. In Log only first: a query that is missing shows "not a persisted query" with its hash, which you can
+  copy onto the list.
+- **Error messages**: tick **Remove field suggestions** so "Did you mean 'password'?" does not hand out field names.
+
 **Try before you enforce.** Mark a new rule or rate limit **Detection only**, or switch the whole firewall to detection
 only, and watch the request log for "would be blocked" entries for a while. Then switch enforcement on.
 

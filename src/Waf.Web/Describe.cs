@@ -207,7 +207,11 @@ internal static class Describe
             _ => Text.T("per route for all clients together"),
         };
 
-        var text = Text.Plural(limit.PermitLimit, "{0} request per {1} {2}", "{0} requests per {1} {2}", window, per);
+        var text = limit.GraphQlOperation is { } operation
+            ? Text.Plural(limit.PermitLimit, "{0} GraphQL operation {3} per {1} {2}", "{0} GraphQL operations {3} per {1} {2}", window, per, operation)
+            : limit.CountGraphQlOperations == true
+                ? Text.Plural(limit.PermitLimit, "{0} GraphQL operation per {1} {2}", "{0} GraphQL operations per {1} {2}", window, per)
+                : Text.Plural(limit.PermitLimit, "{0} request per {1} {2}", "{0} requests per {1} {2}", window, per);
         return limit.WhenOverLimit == RateLimitAnswer.Challenge ? Text.T("{0}, then a browser check", text) : text;
     }
 
@@ -297,7 +301,8 @@ internal static class Describe
             case ConfigurationSection.Route when source.Routes.FirstOrDefault(r => Named(r.Name)) is { } route:
                 return $"{Match(route.Match)} → {Destinations(route.Destinations, source.Targets)}"
                     + (route.Access.Enabled ? "; " + Access(route.Access) : string.Empty)
-                    + (route.Token is { } token ? "; " + Text.T("token: {0}", RouteTokenEditing.Summary(token)) : string.Empty);
+                    + (route.Token is { } token ? "; " + Text.T("token: {0}", RouteTokenEditing.Summary(token)) : string.Empty)
+                    + (route.GraphQl is { } graphQl ? "; " + GraphQl(graphQl) : string.Empty);
 
             case ConfigurationSection.IdentityProvider when source.IdentityProviders.FirstOrDefault(p => Named(p.Name)) is { } provider:
                 return Text.T("issuer {0}", provider.Issuer);
@@ -467,5 +472,36 @@ internal static class Describe
             1 => list[0],
             _ => $"{string.Join(", ", list.Take(list.Count - 1))} {conjunction} {list[^1]}",
         };
+    }
+
+    /// <summary>The GraphQL section of a route in words (step 81): its endpoint, main limits, and what part 2 adds.</summary>
+    public static string GraphQl(FASoft.Waf.Core.Routing.RouteGraphQlOptions graphQl)
+    {
+        ArgumentNullException.ThrowIfNull(graphQl);
+        var parts = new List<string>
+        {
+            Text.T("GraphQL at {0}: depth {1}, {2} aliases, {3} operations per request", string.Join(", ", graphQl.Paths), graphQl.MaxDepth, graphQl.MaxAliases, graphQl.MaxBatch),
+        };
+        if (graphQl.MaxCost is { } cost)
+        {
+            parts.Add(Text.T("cost at most {0}", cost.ToString("N0", CultureInfo.CurrentCulture)));
+        }
+
+        if (graphQl.Schema is not null)
+        {
+            parts.Add(Text.T("checked against the schema"));
+        }
+
+        if (graphQl.PersistedQueriesOnly)
+        {
+            parts.Add(Text.Plural(graphQl.PersistedQueries.Count, "only {0} persisted query", "only {0} persisted queries"));
+        }
+
+        if (graphQl.HideFieldSuggestions)
+        {
+            parts.Add(Text.T("field suggestions hidden"));
+        }
+
+        return string.Join(", ", parts);
     }
 }

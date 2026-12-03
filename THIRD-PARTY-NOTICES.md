@@ -20,6 +20,7 @@ license. Those licenses apply to those components only.
 | Bouncy Castle (used by MimeKit) | BouncyCastle.Cryptography | MIT | The Legion of the Bouncy Castle Inc. |
 | OpenAPI.NET (reading the API contracts of routes) | Microsoft.OpenApi, Microsoft.OpenApi.YamlReader | MIT | Microsoft Corporation |
 | IdentityModel (validating the bearer tokens of routes) | Microsoft.IdentityModel.JsonWebTokens, Microsoft.IdentityModel.Tokens, Microsoft.IdentityModel.Logging, Microsoft.IdentityModel.Abstractions | MIT | Microsoft Corporation |
+| GraphQL-Parser (reading the GraphQL requests of routes) | GraphQL-Parser | MIT | Marek Magdziak et al. (graphql-dotnet) |
 | SharpYaml (YAML for OpenAPI.NET) | SharpYaml | MIT | Alexandre Mutel |
 | Anthropic SDK for .NET | Anthropic | Apache-2.0 | Anthropic, PBC |
 | OpenTelemetry .NET (metrics, Prometheus and OTLP export; the Prometheus exporter is a prerelease, 1.21.0-beta.1) | OpenTelemetry, OpenTelemetry.Api, OpenTelemetry.Api.ProviderBuilderExtensions, OpenTelemetry.Extensions.Hosting, OpenTelemetry.Exporter.OpenTelemetryProtocol, OpenTelemetry.Exporter.Prometheus.AspNetCore | Apache-2.0 | The OpenTelemetry Authors |

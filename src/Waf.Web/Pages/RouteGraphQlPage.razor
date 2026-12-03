@@ -1,0 +1,394 @@
+@page "/routes/{RouteName}/graphql"
+@inject IGatewayConfigurationService Configurations
+@inject NavigationManager Navigation
+@using FASoft.Waf.Engine.GraphQl
+
+<PageTitle>@T("GraphQL of route {0}", RouteName) · @ProductInfo.Name</PageTitle>
+
+<p><a href="@($"routes/{Uri.EscapeDataString(RouteName)}/edit")">← @T("Route '{0}'", RouteName)</a></p>
+<h1>
+    @T("GraphQL of route '{0}'", RouteName)
+    <HelpTip Title="@T("GraphQL")">
+        <p>@T("GraphQL sends everything to one endpoint and lets the client choose what to fetch. One request can nest queries deeply, repeat a field hundreds of times under aliases, batch many operations, or ask for the whole schema, and cost the backend minutes. The gateway reads every request to the endpoint and refuses those over the limits below.")</p>
+        <p>@T("Attack detection then inspects every argument and variable on its own, named as in the query (login.password, $id), so GraphQL syntax itself no longer looks like an attack.")</p>
+        <p>@T("Start in Log only: every request is forwarded, and the request log shows which would be refused and why. Raise a limit when a real client of the API needs more.")</p>
+        <p>@T("With the API's schema uploaded, queries for types, fields or arguments it does not have are refused too; a cost limit stops queries that ask for lists inside lists; and for apps with fixed queries, only the queries on a list can be allowed.")</p>
+    </HelpTip>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>@T("The GraphQL settings were not saved.")</strong>
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (_route is null)
+{
+    <div class="alert alert-danger" role="alert">@T("Route '{0}' does not exist (any more).", RouteName) <a href="routes">@T("Back to the routes")</a>.</div>
+}
+else
+{
+    var g = _form;
+    <form method="post" @formname="graphql" @onsubmit="SaveAsync" data-enhance class="form">
+        <AntiforgeryToken />
+        <fieldset>
+            <legend>@T("The endpoint")</legend>
+            <div class="field">
+                <label for="mode">@T("Mode")</label>
+                <select id="mode" name="mode">
+                    @foreach (var mode in Enum.GetValues<GraphQlMode>())
+                    {
+                        <option value="@mode" selected="@(mode == g.Mode)">@ModeLabel(mode)</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="paths">@T("Endpoint paths")</label>
+                <textarea id="paths" name="paths" rows="2" required aria-describedby="paths-help">@string.Join("\n", g.Paths)</textarea>
+                <p class="field-help" id="paths-help">@T("One per line, e.g. /graphql. Requests to these paths are read as GraphQL: POST with JSON (also a batch) or application/graphql, and GET with ?query=.")</p>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("Limits per request")</legend>
+            <div class="field-row">
+                @foreach (var (name, label, help, value) in Limits(g))
+                {
+                    <div class="field">
+                        <label for="@name">@label</label>
+                        <input type="number" id="@name" name="@name" value="@value" min="1" aria-describedby="@($"{name}-help")" />
+                        <p class="field-help" id="@($"{name}-help")">@help</p>
+                    </div>
+                }
+            </div>
+            <p class="field-help">@T("Fragments that spread each other in a cycle are always refused.")</p>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("Introspection")</legend>
+            <div class="field">
+                <label for="introspection">@T("Who may ask for the schema (__schema, __type)")</label>
+                <select id="introspection" name="introspection" aria-describedby="introspection-help">
+                    <option value="@GraphQlIntrospection.Block" selected="@(g.Introspection == GraphQlIntrospection.Block)">@T("Nobody (recommended for a public API)")</option>
+                    <option value="@GraphQlIntrospection.AllowFromNetworks" selected="@(g.Introspection == GraphQlIntrospection.AllowFromNetworks)">@T("Only the networks below")</option>
+                    <option value="@GraphQlIntrospection.Allow" selected="@(g.Introspection == GraphQlIntrospection.Allow)">@T("Everybody")</option>
+                </select>
+                <p class="field-help" id="introspection-help">@T("Introspection hands out the whole API: every type, field and argument. Developers need it; attackers like it.")</p>
+            </div>
+            <div class="field">
+                <label for="networks">@T("Networks that may") <span class="optional">@T("(optional)")</span></label>
+                <textarea id="networks" name="networks" rows="2" aria-describedby="networks-help">@string.Join("\n", g.IntrospectionNetworks)</textarea>
+                <p class="field-help" id="networks-help">@T("One per line: an address or a CIDR range, e.g. 10.0.0.0/8.")</p>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("Cost")</legend>
+            <div class="field">
+                <label for="maxCost">@T("Highest cost per operation") <span class="optional">@T("(optional)")</span></label>
+                <input type="number" id="maxCost" name="maxCost" value="@g.MaxCost" min="1" aria-describedby="maxCost-help" />
+                <p class="field-help" id="maxCost-help">@T("Every field costs 1, and what is selected below a field with a first, last, limit or pageSize argument counts that many times: 100 users with 100 friends each cost about 10,000. Empty: no cost limit. To choose one, set it low in Log only: the request log shows the cost of every query over it.")</p>
+            </div>
+            <div class="field">
+                <label for="fieldCosts">@T("Field costs") <span class="optional">@T("(optional)")</span></label>
+                <textarea id="fieldCosts" name="fieldCosts" rows="3" spellcheck="false" aria-describedby="fieldCosts-help" placeholder="Query.search = 10">@string.Join("\n", g.FieldCosts.Select(c => $"{c.Field} = {c.Cost}"))</textarea>
+                <p class="field-help" id="fieldCosts-help">@T("One per line as Type.field = cost, or field = cost for that field in every type, for fields that cost the API more than others. A cost directive in the schema, @cost(weight: 10), counts as well; these lines take precedence.")</p>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("Persisted queries")</legend>
+            <div class="field checkbox-field">
+                <input type="checkbox" id="persistedOnly" name="persistedOnly" value="true" checked="@g.PersistedQueriesOnly" aria-describedby="persistedOnly-help" />
+                <label for="persistedOnly">@T("Only allow the queries on the list")</label>
+                <p class="field-help" id="persistedOnly-help">@T("For an API that only your own apps use, with fixed queries: any other query is refused, whatever it asks. A query is on the list by the SHA-256 of its text, or of its normalized form (white space and comments do not count); the hashes of Apollo persisted queries can be pasted as they are.")</p>
+            </div>
+            <div class="field">
+                <label for="persisted">@T("SHA-256 hashes") <span class="optional">@T("(optional)")</span></label>
+                <textarea id="persisted" name="persisted" rows="3" spellcheck="false" class="code-block" aria-describedby="persisted-help">@string.Join("\n", g.PersistedQueries)</textarea>
+                <p class="field-help" id="persisted-help">@T("One per line. A query that is not on the list shows its hash in the request log, ready to copy here.")</p>
+            </div>
+            <div class="field">
+                <label for="addQuery">@T("Add a query") <span class="optional">@T("(optional)")</span></label>
+                <textarea id="addQuery" name="addQuery" rows="3" spellcheck="false" class="code-block" aria-describedby="addQuery-help"></textarea>
+                <p class="field-help" id="addQuery-help">@T("Paste a query of your app: its hash is added to the list when you save.")</p>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>@T("Error messages")</legend>
+            <div class="field checkbox-field">
+                <input type="checkbox" id="hideSuggestions" name="hideSuggestions" value="true" checked="@g.HideFieldSuggestions" aria-describedby="hideSuggestions-help" />
+                <label for="hideSuggestions">@T("Remove field suggestions (\"Did you mean …?\") from the API's error messages")</label>
+                <p class="field-help" id="hideSuggestions-help">@T("They give field names away even when introspection is blocked. The gateway then asks the API for uncompressed responses and rewrites JSON responses up to the inspection limit; larger ones pass unchanged.")</p>
+            </div>
+        </fieldset>
+
+        <div class="actions">
+            <button type="submit" name="intent" value="save" class="button">@T("Save")</button>
+        </div>
+    </form>
+
+    <form method="post" @formname="graphql-schema" @onsubmit="UploadSchemaAsync" enctype="multipart/form-data" data-enhance class="form section">
+        <AntiforgeryToken />
+        <h2>@T("Schema")</h2>
+        @if (_route.GraphQl?.Schema is not null)
+        {
+            <p>@T("Uploaded: {0}, {1} types.", _route.GraphQl.SchemaFileName ?? T("pasted text"), _schemaTypes)@(_route.GraphQl.SchemaUploadedAtUtc is { } at ? $" {Describe.Time(new DateTimeOffset(at, TimeSpan.Zero))}" : string.Empty)</p>
+        }
+        <p class="field-help">@T("With the API's schema, a query for a type, field or argument the API does not have is refused, with its name in the request log. Most GraphQL servers can print their schema (SDL), e.g. as schema.graphql; the admin UI does not fetch it.")</p>
+        <div class="field">
+            <label for="schema">@T("Schema file (SDL)")</label>
+            <input type="file" id="schema" name="schema" accept=".graphql,.graphqls,.gql,.sdl,.txt" />
+        </div>
+        <div class="field">
+            <label for="pastedSchema">@T("Or paste it") <span class="optional">@T("(optional)")</span></label>
+            <textarea id="pastedSchema" name="pastedSchema" rows="6" class="code-block" spellcheck="false"></textarea>
+        </div>
+        <button type="submit" class="button">@T("Check and save the schema")</button>
+    </form>
+
+    @if (_route.GraphQl?.Schema is not null)
+    {
+        <form method="post" @formname="graphql-schema-remove" @onsubmit="RemoveSchemaAsync" data-enhance class="section">
+            <AntiforgeryToken />
+            <button type="submit" class="button button-secondary">@T("Remove the schema")</button>
+        </form>
+    }
+
+    @if (_route.GraphQl is not null)
+    {
+        <form method="post" @formname="remove" @onsubmit="RemoveAsync" data-enhance>
+            <AntiforgeryToken />
+            <button type="submit" class="button button-secondary">@T("Remove the GraphQL settings")</button>
+        </form>
+        <p><a href="@($"logs?route={Uri.EscapeDataString(RouteName)}&show={nameof(LogView.GraphQl)}")">@T("GraphQL requests of this route that were (or would be) refused")</a></p>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [Parameter]
+    public string RouteName { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    private ProxyRouteOptions? _route;
+    private RouteGraphQlOptions _form = NewSettings();
+    private IReadOnlyList<string> _errors = [];
+    private int _schemaTypes;
+
+    /// <summary>A new GraphQL section: /graphql, in Log only, introspection blocked.</summary>
+    private static RouteGraphQlOptions NewSettings()
+    {
+        var options = new RouteGraphQlOptions { Mode = GraphQlMode.LogOnly };
+        options.Paths.Add("/graphql");
+        return options;
+    }
+
+    /// <summary>The mode in words.</summary>
+    public static string ModeLabel(GraphQlMode mode) => mode switch
+    {
+        GraphQlMode.Off => Text.T("Off: not checked"),
+        GraphQlMode.LogOnly => Text.T("Log only: forwarded, and logged when it would be refused"),
+        _ => Text.T("Enforce: refused over a limit"),
+    };
+
+    private static IEnumerable<(string Name, string Label, string Help, int Value)> Limits(RouteGraphQlOptions g) =>
+    [
+        ("depth", Text.T("Depth"), Text.T("Nesting of selections, fragments counted where they are spread (default {0}).", RouteGraphQlOptions.DefaultMaxDepth), g.MaxDepth),
+        ("aliases", Text.T("Aliases"), Text.T("Per operation, against amplification and brute force such as a1: login(…) a2: login(…) (default {0}).", RouteGraphQlOptions.DefaultMaxAliases), g.MaxAliases),
+        ("fields", Text.T("Fields"), Text.T("Per operation, fragments counted where they are spread (default {0}).", RouteGraphQlOptions.DefaultMaxFields), g.MaxFields),
+        ("batch", Text.T("Operations per request"), Text.T("A batch is a list of operations in one HTTP request; 1 forbids batching (default {0}).", RouteGraphQlOptions.DefaultMaxBatch), g.MaxBatch),
+        ("fragments", Text.T("Fragments"), Text.T("Fragment definitions per document (default {0}).", RouteGraphQlOptions.DefaultMaxFragments), g.MaxFragments),
+        ("directives", Text.T("Directives per field"), Text.T("Against directive overloading (default {0}).", RouteGraphQlOptions.DefaultMaxDirectivesPerField), g.MaxDirectivesPerField),
+        ("tokens", Text.T("Tokens"), Text.T("The size of the document: names, punctuation and values (default {0}).", RouteGraphQlOptions.DefaultMaxTokens), g.MaxTokens),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        _route = active?.Configuration.Routes.FirstOrDefault(r => string.Equals(r.Name, RouteName, StringComparison.OrdinalIgnoreCase));
+        _form = _route?.GraphQl ?? NewSettings();
+        if (_route?.GraphQl?.Schema is { } sdl)
+        {
+            _schemaTypes = GraphQlSchema.Parse(sdl).Schema?.TypeCount ?? 0;
+        }
+    }
+
+    private string Form(string name) => HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form[name].ToString() : string.Empty;
+
+    private int Number(string name, int fallback) =>
+        int.TryParse(Form(name).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : fallback;
+
+    private async Task SaveAsync()
+    {
+        var options = new RouteGraphQlOptions
+        {
+            Mode = Enum.TryParse<GraphQlMode>(Form("mode"), out var mode) ? mode : GraphQlMode.LogOnly,
+            Introspection = Enum.TryParse<GraphQlIntrospection>(Form("introspection"), out var introspection) ? introspection : GraphQlIntrospection.Block,
+            MaxDepth = Number("depth", RouteGraphQlOptions.DefaultMaxDepth),
+            MaxAliases = Number("aliases", RouteGraphQlOptions.DefaultMaxAliases),
+            MaxFields = Number("fields", RouteGraphQlOptions.DefaultMaxFields),
+            MaxBatch = Number("batch", RouteGraphQlOptions.DefaultMaxBatch),
+            MaxFragments = Number("fragments", RouteGraphQlOptions.DefaultMaxFragments),
+            MaxDirectivesPerField = Number("directives", RouteGraphQlOptions.DefaultMaxDirectivesPerField),
+            MaxTokens = Number("tokens", RouteGraphQlOptions.DefaultMaxTokens),
+            MaxCost = int.TryParse(Form("maxCost").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var maxCost) ? maxCost : null,
+            PersistedQueriesOnly = Form("persistedOnly") == "true",
+            HideFieldSuggestions = Form("hideSuggestions") == "true",
+            Schema = _route?.GraphQl?.Schema, // uploaded on its own
+            SchemaFileName = _route?.GraphQl?.SchemaFileName,
+            SchemaUploadedAtUtc = _route?.GraphQl?.SchemaUploadedAtUtc,
+        };
+        foreach (var path in RouteTokenEditing.Lines(Form("paths")))
+        {
+            options.Paths.Add(path);
+        }
+
+        foreach (var network in RouteTokenEditing.Lines(Form("networks")))
+        {
+            options.IntrospectionNetworks.Add(network);
+        }
+
+        var errors = new List<string>();
+        foreach (var line in RouteTokenEditing.Lines(Form("fieldCosts")))
+        {
+            var parts = line.Split('=', 2, StringSplitOptions.TrimEntries);
+            if (parts.Length == 2 && RouteGraphQlOptions.IsFieldName(parts[0]) && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var cost))
+            {
+                options.FieldCosts.Add(new GraphQlFieldCost { Field = parts[0], Cost = cost });
+            }
+            else
+            {
+                errors.Add(Text.F("'{0}' is not a field cost: Type.field = cost, e.g. Query.search = 10.", line));
+            }
+        }
+
+        foreach (var hash in RouteTokenEditing.Lines(Form("persisted")).Select(h => h.ToLowerInvariant()).Distinct(StringComparer.Ordinal))
+        {
+            options.PersistedQueries.Add(hash);
+        }
+
+        if (Form("addQuery").Trim() is { Length: > 0 } query)
+        {
+            if (GraphQlPolicy.NormalizedHash(query) is { } added)
+            {
+                if (!options.PersistedQueries.Contains(added))
+                {
+                    options.PersistedQueries.Add(added);
+                }
+            }
+            else
+            {
+                errors.Add(Text.N("The query to add is not a GraphQL document."));
+            }
+        }
+
+        _form = options;
+        if (errors.Count > 0)
+        {
+            _errors = errors;
+            return;
+        }
+
+        await SaveAsync(options, $"GraphQL of route '{RouteName}': {options.Mode}.", Text.N("The GraphQL settings are saved."));
+    }
+
+    private async Task UploadSchemaAsync()
+    {
+        string? fileName = null;
+        var sdl = Form("pastedSchema").Trim();
+        if (HttpContext?.Request.HasFormContentType == true && HttpContext.Request.Form.Files.GetFile("schema") is { Length: > 0 } file)
+        {
+            if (file.Length > RouteGraphQlOptions.MaxSchemaLength)
+            {
+                _errors = [Text.N("The schema is larger than 5 MB.")];
+                return;
+            }
+
+            using var reader = new StreamReader(file.OpenReadStream());
+            sdl = await reader.ReadToEndAsync();
+            fileName = Path.GetFileName(file.FileName);
+        }
+
+        if (sdl.Length == 0)
+        {
+            _errors = [Text.N("Choose a schema file or paste the schema.")];
+            return;
+        }
+
+        var (schema, error) = GraphQlSchema.Parse(sdl);
+        if (schema is null)
+        {
+            _errors = [error!];
+            return;
+        }
+
+        var options = Copy(_route?.GraphQl ?? NewSettings());
+        options.Schema = sdl;
+        options.SchemaFileName = fileName;
+        options.SchemaUploadedAtUtc = DateTime.UtcNow;
+        await SaveAsync(options, $"GraphQL schema of route '{RouteName}' uploaded: {schema.TypeCount} types.", Text.N("The schema is saved."));
+    }
+
+    private async Task RemoveSchemaAsync()
+    {
+        if (_route?.GraphQl is not { } existing)
+        {
+            return;
+        }
+
+        var options = Copy(existing);
+        options.Schema = null;
+        options.SchemaFileName = null;
+        options.SchemaUploadedAtUtc = null;
+        await SaveAsync(options, $"GraphQL schema of route '{RouteName}' removed.", Text.N("The schema is removed."));
+    }
+
+    /// <summary>A copy of the route's GraphQL section, through its JSON form, so every setting is kept.</summary>
+    private static RouteGraphQlOptions Copy(RouteGraphQlOptions source)
+    {
+        var route = new ProxyRouteOptions { GraphQl = source };
+        return ConfigurationEditing.Clone(new GatewayConfiguration { Routes = { route } }).Routes[0].GraphQl!;
+    }
+
+    private Task RemoveAsync() => SaveAsync(null, $"GraphQL of route '{RouteName}' removed.", Text.N("The GraphQL settings are removed."));
+
+    private async Task SaveAsync(RouteGraphQlOptions? options, string comment, string done)
+    {
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        var configuration = ConfigurationEditing.Clone(active!.Configuration);
+        var route = configuration.Routes.FirstOrDefault(r => string.Equals(r.Name, RouteName, StringComparison.OrdinalIgnoreCase));
+        if (route is null)
+        {
+            _errors = [Text.F("Route '{0}' does not exist (any more).", RouteName)];
+            return;
+        }
+
+        route.GraphQl = options;
+        var result = await Configurations.ActivateIfCurrentAsync(active.Version, configuration, AdminActor.From(HttpContext), comment, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errors = result.Errors;
+            return;
+        }
+
+        Navigation.NavigateTo($"routes/{Uri.EscapeDataString(RouteName)}/graphql?saved={Uri.EscapeDataString(done)}");
+    }
+}

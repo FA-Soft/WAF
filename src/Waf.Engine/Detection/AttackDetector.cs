@@ -318,7 +318,13 @@ public sealed partial class AttackDetector
     /// ("Test a request"). The decision is the same; without it, exclusions that only depend on the request (path,
     /// routes, methods, categories) switch the categories off before inspecting, which is cheaper.
     /// </param>
-    public DetectionResult Analyze(IWafRequest request, RequestBody? body, BodyInspectionPolicy policy, bool complete = false, bool explainExclusions = false)
+    /// <param name="graphQl">
+    /// A GraphQL request read by its route's endpoint (step 81): its arguments and variables are inspected one by one,
+    /// each with its name (<c>login.password</c>), instead of the body (or, for a GET, the query-string parameters that
+    /// carry the document), whose GraphQL syntax would otherwise look like an attack.
+    /// </param>
+    public DetectionResult Analyze(
+        IWafRequest request, RequestBody? body, BodyInspectionPolicy policy, bool complete = false, bool explainExclusions = false, GraphQl.GraphQlCheck? graphQl = null)
     {
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(request);
@@ -336,9 +342,23 @@ public sealed partial class AttackDetector
 
         var scan = new Scan(active, Level(policy.SensitivityLevel), _logOnly, complete ? int.MaxValue : policy.Threshold, ValueExclusions(request, explainExclusions), _disabled);
         InspectValue(request.Path, RequestLocation.Path, null, scan, ContentCategories, plusIsSpace: false);
-        InspectPairs(request.QueryString, '&', RequestLocation.QueryString, scan, ContentCategories, plusIsSpace: true);
+        InspectPairs(graphQl is { FromQueryString: true } ? WithoutGraphQlParameters(request.QueryString) : request.QueryString,
+            '&', RequestLocation.QueryString, scan, ContentCategories, plusIsSpace: true);
         InspectHeaders(request, scan);
-        if (body is not null && policy.InspectBody && !scan.Full)
+        if (graphQl is not null)
+        {
+            var location = graphQl.FromQueryString ? RequestLocation.QueryString : RequestLocation.Body;
+            foreach (var (name, value) in graphQl.Values)
+            {
+                if (scan.Full || !graphQl.FromQueryString && !policy.InspectBody)
+                {
+                    break;
+                }
+
+                InspectValue(value, location, name, scan, ContentCategories, plusIsSpace: false);
+            }
+        }
+        else if (body is not null && policy.InspectBody && !scan.Full)
         {
             InspectBody(body, policy.MaxBodyBytes, scan);
         }
@@ -553,6 +573,15 @@ public sealed partial class AttackDetector
     private static partial Regex HeaderInjectionPattern();
 
     /// <summary>Inspects <c>name=value</c> pairs (query string, cookies, form bodies): names and values.</summary>
+    /// <summary>A query string without the parameters a GraphQL GET request carries its document in.</summary>
+    private static string WithoutGraphQlParameters(string queryString) =>
+        string.Join('&', queryString.Split('&').Where(pair =>
+        {
+            var equals = pair.IndexOf('=', StringComparison.Ordinal);
+            var name = Uri.UnescapeDataString((equals < 0 ? pair : pair[..equals]).Replace('+', ' '));
+            return !GraphQl.GraphQlCheck.QueryParameters.Contains(name);
+        }));
+
     private void InspectPairs(
         string? raw, char separator, RequestLocation location, Scan scan, IReadOnlyCollection<AttackCategory> categories, bool plusIsSpace)
     {

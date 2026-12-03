@@ -49,6 +49,9 @@ public static class VisitorTexts
             "Nicht unterstützter Medientyp. Diese API nimmt diese Art von Inhalt nicht an."),
         ["Not found."] = ("Niet gevonden.", "Introuvable.", "Nicht gefunden."),
 
+        // The answer to a GraphQL request over its route's limits (step 81), in a GraphQL error body.
+        ["Query refused by the gateway"] = ("Query geweigerd door de gateway", "Requête refusée par la passerelle", "Abfrage vom Gateway abgelehnt"),
+
         // Answers to requests without a valid bearer token (step 80).
         ["Unauthorized. A valid access token is required."] = (
             "Niet geautoriseerd. Een geldig toegangstoken is vereist.",

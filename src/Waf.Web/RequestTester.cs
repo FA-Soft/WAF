@@ -185,6 +185,28 @@ internal static class RequestTester
         var body = bytes is null || !policy.InspectBody
             ? null
             : new RequestBody(model.ContentType ?? "text/plain", bytes.AsMemory(0, Math.Min(bytes.Length, policy.MaxBodyBytes)), IsTruncated: bytes.Length > policy.MaxBodyBytes);
+        // The route's GraphQL limits (step 81), as the WAF checks them: before the rate limits and attack detection.
+        FASoft.Waf.Engine.GraphQl.GraphQlCheck? graphQl = null;
+        if (engine.GraphQlPolicyFor(request.RouteName) is { } graphQlPolicy)
+        {
+            var graphQlBody = bytes is null ? null
+                : new RequestBody(model.ContentType ?? "application/json", bytes.AsMemory(0, Math.Min(bytes.Length, policy.MaxBodyBytes)), IsTruncated: bytes.Length > policy.MaxBodyBytes);
+            graphQl = graphQlPolicy.Check(request, graphQlBody);
+            if (graphQl?.Problem is { } problem)
+            {
+                if (graphQlPolicy.Mode == FASoft.Waf.Core.Routing.GraphQlMode.Enforce && !engine.DetectionOnly)
+                {
+                    return new TestRequestResult(true, Text.T("Refused (400) by the GraphQL limits of the route: {0}.", problem), details);
+                }
+
+                details.Add(Text.T("The GraphQL limits would refuse this request ({0}), but they are in log-only mode or detection-only is on: logged, not refused.", problem));
+            }
+            else if (graphQl is not null)
+            {
+                details.Add(Text.T("A GraphQL request within the route's limits ({0}): its arguments and variables are inspected one by one.", graphQl.OperationName));
+            }
+        }
+
         if (bytes is not null && !policy.InspectBody)
         {
             details.Add(Text.T("The body is not inspected: body inspection is off for this route."));
@@ -208,7 +230,7 @@ internal static class RequestTester
             }
         }
 
-        var detection = engine.Detector.Analyze(request, body, policy, complete: true, explainExclusions: true);
+        var detection = engine.Detector.Analyze(request, body, policy, complete: true, explainExclusions: true, graphQl: graphQl is { Problem: null } ? graphQl : null);
         foreach (var skipped in detection.Skipped)
         {
             var exclusion = engine.Detector.Settings.Exclusions[skipped.ExclusionIndex];

@@ -114,7 +114,8 @@ public sealed class RateLimiter
     {
         ArgumentNullException.ThrowIfNull(limit);
         var json = System.Text.Json.JsonSerializer.Serialize(
-            new { limit.Name, limit.PermitLimit, limit.WindowSeconds, limit.Key, limit.Routes, limit.Conditions }, GatewayConfigurationJson.Options);
+            new { limit.Name, limit.PermitLimit, limit.WindowSeconds, limit.Key, limit.Routes, limit.Conditions, limit.CountGraphQlOperations, limit.GraphQlOperation },
+            GatewayConfigurationJson.Options);
         return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json)))[..32];
     }
 
@@ -198,13 +199,14 @@ public sealed class RateLimiter
 
         foreach (var limit in _limits)
         {
-            if (!limit.AppliesTo(request))
+            var weight = limit.AppliesTo(request) ? limit.Weight(request) : 0;
+            if (weight <= 0)
             {
                 continue;
             }
 
             var counter = GetCounter(limit.KeyFor(request), now);
-            if (!counter.TryAcquire(now, limit.WindowTicks, limit.PermitLimit, out var retryAfter))
+            if (!counter.TryAcquire(now, limit.WindowTicks, limit.PermitLimit, out var retryAfter, weight))
             {
                 var outcome = limit.DetectionOnly ? RateLimitOutcome.WouldLimit
                     : limit.Challenges && !request.HasChallengePass ? RateLimitOutcome.Challenge
@@ -310,6 +312,25 @@ public sealed class RateLimiter
         private readonly CompiledCondition[] _conditions;
         private readonly HashSet<string>? _routes;
         private readonly RateLimitKey _key;
+        private readonly bool _countOperations;
+        private readonly string? _operation;
+
+        /// <summary>
+        /// How many the request counts for (step 81): 1, or with <c>CountGraphQlOperations</c> every root field of every
+        /// GraphQL operation; with <c>GraphQlOperation</c> only those of that name (0: the limit does not count it).
+        /// </summary>
+        public int Weight(IWafRequest request)
+        {
+            var operations = request.GraphQlOperations;
+            if (_operation is { } wanted)
+            {
+                return operations is null ? 0 : operations.Sum(o => string.Equals(o.Name, wanted, StringComparison.Ordinal)
+                    ? Math.Max(1, o.RootFields.Count)
+                    : o.RootFields.Count(f => string.Equals(f, wanted, StringComparison.Ordinal)));
+            }
+
+            return _countOperations && operations is not null ? Math.Max(1, operations.Sum(o => Math.Max(1, o.RootFields.Count))) : 1;
+        }
 
         public CompiledLimit(int configIndex, RateLimitRule rule, bool globalDetectionOnly, IIpListSource? lists)
         {
@@ -320,6 +341,8 @@ public sealed class RateLimiter
             WindowTicks = TimeSpan.FromSeconds(rule.WindowSeconds).Ticks;
             DetectionOnly = rule.DetectionOnly || globalDetectionOnly;
             Challenges = rule.WhenOverLimit == RateLimitAnswer.Challenge;
+            _countOperations = rule.CountGraphQlOperations == true;
+            _operation = rule.GraphQlOperation;
             _key = rule.Key;
             _conditions = [.. rule.Conditions.Select(c => CompiledCondition.Compile(c, lists))];
             _routes = rule.Routes.Count == 0 ? null : new HashSet<string>(rule.Routes, StringComparer.OrdinalIgnoreCase);
@@ -424,7 +447,8 @@ public sealed class RateLimiter
 
         public long LastSeen { get; private set; } = now;
 
-        public bool TryAcquire(long now, long windowTicks, int permitLimit, out TimeSpan retryAfter)
+        /// <param name="weight">How many the request counts for (GraphQL operations, step 81); 1 for an HTTP request.</param>
+        public bool TryAcquire(long now, long windowTicks, int permitLimit, out TimeSpan retryAfter, int weight = 1)
         {
             lock (_lock)
             {
@@ -432,9 +456,9 @@ public sealed class RateLimiter
                 LastSeen = now;
 
                 var estimate = Estimate(now, windowTicks);
-                _current++;
+                _current += weight;
 
-                if (estimate < permitLimit)
+                if (estimate + (weight - 1) < permitLimit) // a weight of 1: estimate < permitLimit, as before
                 {
                     retryAfter = TimeSpan.Zero;
                     return true;

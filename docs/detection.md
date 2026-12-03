@@ -38,6 +38,13 @@ Attack detection (`Settings.AttackDetection`, [README](../README.md#full-configu
     looks like `a=1&b=2` as a form, other text as a whole. So a wrong Content-Type does not hide a payload from the
     detector while a backend still reads it.
 
+On a route with GraphQL limits (step 81), a request to its GraphQL endpoint is inspected differently: the document is
+parsed, and every argument value, directive argument, variable default and variable of the `variables` JSON is
+inspected on its own, named as in the query (`login.password`, `user.filter.name`, `@include.if`, `$id`,
+`$input.email`; at most 2,000 values). The other query parameters and the headers are inspected as usual, the
+GraphQL document itself (`query`) is not: its syntax (`{`, `}`, `$`, `...`, `#` comments) matched SQL injection and
+template injection signatures as a whole. A request over the GraphQL limits is refused before detection runs.
+
 Every value is normalized first (`InputNormalizer`): percent-decoding up to three times (also `%uXXXX`), HTML entities,
 Unicode compatibility folding (full-width `＜` becomes `<`), control characters and backslashes, SQL block comments,
 whitespace and case.

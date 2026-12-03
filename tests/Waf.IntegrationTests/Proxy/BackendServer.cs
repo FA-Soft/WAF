@@ -78,6 +78,12 @@ public sealed class BackendServer : IAsyncDisposable
             context.Response.Headers.StrictTransportSecurity = "max-age=5"; // a backend with its own (short) HSTS
             return Results.Text(id);
         });
+        app.MapPost("/graphql-error", (HttpContext context) => Results.Json(new Dictionary<string, object?>
+        {
+            // What a GraphQL server answers to a misspelled field (step 81.2), and whether the client asked for compression.
+            ["errors"] = new[] { new { message = "Cannot query field \"pasword\" on type \"User\". Did you mean \"password\"?" } },
+            ["acceptEncoding"] = context.Request.Headers.AcceptEncoding.FirstOrDefault(),
+        }));
         app.Map("/{**path}", async (HttpContext context) =>
         {
             var headers = context.Request.Headers;
