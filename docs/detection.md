@@ -59,7 +59,11 @@ whitespace and case. Since step 84 also, as browsers, shells and databases read 
 - an empty one- or two-letter tag inside a word is removed (`o<x>nfocus=alert<x>(1)`);
 - an XML body that declares UTF-7 is read as UTF-7 (`+ADwAIQ-DOCTYPE`), and U+560A and U+560D (`嘊`, `嘍`), which
   servers that keep the low byte of a character turn into a line feed and a carriage return, count as line breaks for
-  the header injection check.
+  the header injection check;
+- XML CDATA markers are removed (`<![CDATA[<]]>SCRIPT<![CDATA[>]]>` is `<script>` to an XML parser);
+- in a value with real HTML tags, an escaped `<` or `>` (`&lt;`, `&#60;`, `&#x3c;`) stays escaped: in HTML it is text
+  the browser shows (`<p>&lt;script&gt; tags are not allowed</p>`), never a tag. Without tags around it, it is decoded
+  as before (`&lt;script&gt;alert(1)` is caught).
 
 **Base64** (step 84, `InspectBase64`, on by default, per route in the route editor): a value of at least 8 characters
 of the Base64 alphabet (standard or URL-safe, with or without padding, also percent-encoded) that decodes to at least
@@ -79,12 +83,14 @@ and inspected as well (as a form when it is one), so padding the start of a body
 The body stays buffered for the proxy, as before. Larger bodies only have their first part inspected; refuse them
 (`WhenBodyTooLarge: Refuse`) where that matters.
 
-The categories and their signatures are in `src/Waf.Engine/Detection/AttackSignatures.cs`: SQL injection (8
-signatures), cross-site scripting (8), path traversal (3), command injection (4) and attack-tool user agents (1), and
-since step 64 JNDI/Log4Shell (2), template injection (3), NoSQL injection (3), XML external entities (2) and
+The categories and their signatures are in `src/Waf.Engine/Detection/AttackSignatures.cs`. At level 1: SQL injection
+(14 signatures), cross-site scripting (12), path traversal (4), command injection (10) and attack-tool user agents (1),
+and since step 64 JNDI/Log4Shell (2), template injection (4), NoSQL injection (4), XML external entities (4) and
 deserialization (4). Header (CRLF) injection is a check in code: it needs the line breaks that normalizing turns into
-spaces, so it looks at the decoded value, and only in the path, query, headers and cookies (text areas in a body have
-line breaks and lines such as "Location: Antwerp" of their own). Before matching, Log4j lookups that only produce text
+spaces, so it looks at the decoded value. In the path, query, headers and cookies every line break counts; in a body
+only one encoded once more than the body needs (`%250D%250A` in a form, `%0D%0A` in JSON, multipart or XML), since
+text areas have plain line breaks and lines such as "Location: Antwerp" of their own. `cmd-newline-command` is a check
+of the same kind for a shell command after a line break (`%0Aid%0A`, `%0a ping -i 30 …`). Before matching, Log4j lookups that only produce text
 (`${lower:j}`, `${::-j}`, `${env:X:-j}`, `${date:'j'}`) are resolved, so obfuscated JNDI strings read plainly.
 
 LDAP injection, mail (SMTP/IMAP) command injection and server-side includes (step 84) have a mode like the categories
@@ -108,6 +114,35 @@ the Function constructor, `document?.cookie` and `document["cookie"]`; UNC paths
 (`${@print(…)}`) and classic ASP; MongoDB `$where` delay loops (`new Date()`); DOCTYPEs with an external DTD and XML
 schema includes; and the user agents of OpenVAS, ffuf, Nessus plugins and out-of-band testing domains (Burp
 Collaborator, interact.sh).
+
+After step 84 the corpus misses and false positives were worked through (80% → 98% caught, 54 → 14 false positives):
+
+- `sqli-comment-terminator` (a quote and `--`, `#`, `/*` or `;`) is confirmed in code
+  (`AttackSignatures.Confirms`, also for a pack signature with that id). An injected string is opened by the query, so
+  the quote that ends it is the value's first, third, fifth … quote of that kind; an apostrophe inside a word (`it's`)
+  does not count, and an escaped quote (`\'`) always counts as an injection. With an even number the value closed its
+  own strings, and only a comment that runs to the end still counts (`1 and 'a'='a'--`). A quote right after `=`, `:`,
+  `(`, `,` or `[` opens a value. So `admin'--`, `admin'#` and `admin'/*` are caught, and `"It's the best" -- a
+  customer`, `href="#top"`, `fill="#c00"`, `console.log("done");` and `$('#main')` are not.
+- New SQL signatures: `sqli-boolean-literal` (`' or true--`, `') or ('x')=('x`, `' or ''-'`), `sqli-structure-probe`
+  (`ORDER BY 3--`, `HAVING 1=1`, a value or path segment that is only `OR x=x#`) and `sqli-conditional` (`CASE WHEN
+  (1=1)`, `IF(1=2,…)`, `RANDOMBLOB(…)`, `CONVERT(INT,(…))`, `CHAR(88)+CHAR(88)`). `OR 1=1` is also caught as a path
+  segment. `sqli-time-based` needs a number and then an operator or `)`, so `sleep(8 hours)` is no longer flagged.
+- Command injection: `cmd-newline-command` (above), `cmd-ampersand-command` (a command with options after a single
+  `&`: `& ping -n 30 127.0.0.1 &`; `netstat`), `cmd-escaped-newline` (a written `\n` before a command, for code that
+  turns it into a line break: `\nid\n`, `\n/bin/ls -al`), and in `cmd-php-code` `;system('id')`, `;phpinfo()` and
+  XSLT's `php:function('passthru', …)`.
+- Template injection: `ssti-engine-probe` (`{{self}}`, `{{request}}`, `{$smarty.version}`, Mako's `${self.module…}`,
+  Twig's `|filter('system')`).
+- Cross-site scripting: `xss-legacy-binding` (`<?import implementation=…>`, XML data islands with
+  `DATAFORMATAS=html`, `};alert(1)` after breaking out of a statement).
+- Path traversal: `etc/passwd` without its leading slash, `inetpub` and `global.asa`, and `..` before a `%` (`%25%5c..`);
+  `../` followed by a space is prose (`../ is the parent folder`). Of a `Referer` with a query string only the path is
+  checked for path traversal: the query string belongs to the page the visitor came from (`?ref=../related`).
+
+The other misses are left on purpose: remote script URLs in a parameter with an ordinary name (see below), CRLF
+encoded in ways no server decodes (`%%0a0a`, four layers), XML documents without an attack (`<test></test>`,
+`&foo;`), and bare probes such as `'-'` or `" "` that would flag normal text.
 
 Server-side request forgery and remote file inclusion (step 65) are also checks in code
 (`src/Waf.Engine/Detection/RemoteRequestInspector.cs`), because an address has to be parsed, not matched. A value is
@@ -319,14 +354,14 @@ the missed payloads, is on every CI run.
 
 | Category | path | query | header | cookie | form | json | multipart |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| SQL injection | 72% | 73% | 73% | 73% | 73% | 73% | 73% |
-| Cross-site scripting | 98% | 98% | 97% | 98% | 98% | 98% | 98% |
-| Path traversal | 97% | 95% | 95% | 95% | 95% | 95% | 95% |
-| Command injection | 65% | 65% | 65% | 65% | 65% | 65% | 65% |
+| SQL injection | 98% | 98% | 98% | 98% | 98% | 98% | 98% |
+| Cross-site scripting | 98% | 98% | 98% | 98% | 98% | 98% | 98% |
+| Path traversal | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Command injection | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
 | JNDI / Log4Shell | 97% | 97% | 97% | 97% | 97% | 97% | 97% |
-| Template injection | 75% | 75% | 75% | 75% | 75% | 75% | 75% |
+| Template injection | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
 | NoSQL injection | – | 92% | 92% | 92% | 92% | 92% | 92% |
-| CRLF / header injection | 94% | 88% | 94% | 88% | 6% | 6% | 6% |
+| CRLF / header injection | 94% | 88% | 94% | 88% | 88% | 94% | 94% |
 | Deserialization | – | 96% | 96% | 96% | 96% | 96% | 96% |
 | SSRF | – | 100% | 100% | 100% | 100% | 100% | 100% |
 | Remote file inclusion | – | 72% | 72% | 72% | 72% | 72% | 72% |
@@ -334,38 +369,37 @@ the missed payloads, is on every CI run.
 | Mail command injection | 100% | 100% | – | – | 100% | 100% | 100% |
 | Server-side include | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
 
-Header injection is checked in the path, query, headers and cookies, not in bodies (see above), hence the low body
-numbers. Multipart fields, uploaded text files, JSON sent as `image/png` and gzip-compressed forms (`multipart-file`,
-`json-mislabelled`, `form-gzip`) each catch what a plain form or JSON body catches. XXE in XML bodies: 63% (the misses
-are documents without entities in the PayloadsAllTheThings list). Attack-tool user agents: 100%. Overall: 11,569 of
-14,539 attack values caught (80%; 79% before step 84, 75% before step 65, 65% before step 64, 45% before step 61). The
-remote file inclusion misses are remote script URLs in a parameter with an ordinary name (see above).
+Header injection in a body counts only a line break encoded once more than the body needs (see above), hence the
+slightly lower form number (two payloads use an encoding no server decodes). Multipart fields, uploaded text files,
+JSON sent as `image/png` and gzip-compressed forms (`multipart-file`, `json-mislabelled`, `form-gzip`) each catch what
+a plain form or JSON body catches. XXE in XML bodies: 85% (the misses are documents without an attack in the
+PayloadsAllTheThings list). Attack-tool user agents: 100%. Overall: 14,258 of 14,539 attack values caught (98%; 80%
+after step 84, 79% before it, 75% before step 65, 65% before step 64, 45% before step 61). The remote file inclusion
+misses are remote script URLs in a parameter with an ordinary name (see above).
 
-**False positives:** 54 of 2,006 normal values (3%); none from the step 64 signatures, the step 65 checks or the
-step 84 signatures and Base64 decoding (also
-not for public URLs, IP addresses, `ftp:` links and words such as `data` or `php` in values), also not for 140 normal values that look like them (template syntax, `$` prices and JSON Schema keys, .NET `$type`, an HTML doctype). Most come from `sqli-comment-terminator`, which flags a quote
-followed by `#` or by `;` at the end: `href="#top"` in HTML, `fill="#c00"` in SVG, and code such as
-`console.log("done");`. The others are prose that mentions an attack-like construct (`sleep(8 hours)`, `$(pwd)`,
-`../ is the parent folder`, `/etc/hosts`), wherever it is sent: since step 61 also in a cookie, since step 62 also in
-a multipart field, a mislabelled or compressed body; code in an uploaded text file trips `sqli-comment-terminator` as
-code in a form field does. A `Referer` carries the
-query string of the previous page, so it is flagged for what that query string would be flagged for
-(`?ref=../related`).
+**False positives:** 14 of 2,109 normal values (1%; 54 of 2,006 before the corpus work after step 84). The corpus has
+22 more normal values since then (103 in all places), chosen to look like the new signatures: quotes and `--` in prose, `#` anchors and
+colours, `$('#main')`, `Order by 5 pm`, `Tom & Jerry`, escaped tags in HTML, `/nls/` and `/nid/` paths. What is
+left is prose that mentions a real attack construct, `Use $(pwd) in your shell script` and `see /etc/hosts in the
+docs`, in each of the seven places it is sent: `$(pwd)` is a working command substitution and `/etc/hosts` a
+sensitive file wherever they appear, so they stay flagged; an exclusion for the field allows them where such text is
+normal.
 
 **Per sensitivity level** (the report's "Sensitivity levels" table; a value counts when its score reaches the
 threshold):
 
 | Level | Threshold | Attacks caught | False positives |
 |---:|---:|---:|---:|
-| 1 | 5 | 11,569 of 14,539 (80%) | 54 of 2,006 (3%) |
-| 2 | 5 | 12,207 of 14,539 (84%) | 57 of 2,006 (3%) |
-| 3 | 5 | 12,333 of 14,539 (85%) | 107 of 2,006 (5%) |
-| 4 | 5 | 12,351 of 14,539 (85%) | 108 of 2,006 (5%) |
-| 4 | 3 | 12,963 of 14,539 (89%) | 136 of 2,006 (7%) |
+| 1 | 5 | 14,258 of 14,539 (98%) | 14 of 2,109 (1%) |
+| 2 | 5 | 14,368 of 14,539 (99%) | 40 of 2,109 (2%) |
+| 3 | 5 | 14,386 of 14,539 (99%) | 98 of 2,109 (5%) |
+| 4 | 5 | 14,404 of 14,539 (99%) | 99 of 2,109 (5%) |
+| 4 | 3 | 14,414 of 14,539 (99%) | 135 of 2,109 (6%) |
 
-Level 2 is the step worth taking for most sites: five points more caught for three more false positives. Levels 3 and 4
-mostly add false positives on prose and HTML (`<a href>`, "select a size from the list"), so they need exclusions. In
-the corpus each value is sent alone; in real traffic level 4 notices add up over the values of one request.
+Level 1 now catches nearly what the broader levels catch: level 2 adds one point for 26 more false positives, so it is
+worth it only where the extra findings are welcome (an API without free text, say). Levels 3 and 4 mostly add false
+positives on prose and HTML (`<a href>`, "select a size from the list"), so they need exclusions. In the corpus each
+value is sent alone; in real traffic level 4 notices add up over the values of one request.
 
 ## GoTestWAF scan
 

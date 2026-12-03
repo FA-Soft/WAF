@@ -171,3 +171,12 @@ version 10.0.0.1 of the manual
 see localhost for details
 data: none
 php developer
+Order by 5 pm for same-day delivery
+"Hello" -- said Bob
+It's 'fine' -- really
+Tom & Jerry - the movie
+Fish & chips
+see the #top section
+Sleep 8 hours (or more)
+Use 2 & 3 as the ids
+Pick a size: S, M or L

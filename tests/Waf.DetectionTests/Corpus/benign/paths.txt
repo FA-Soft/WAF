@@ -36,3 +36,7 @@
 /hubs/notifications/negotiate
 /_next/static/chunks/main-1a2b3c.js
 /assets/index-4f5e6d.js
+/static/nls/nl/messages.js
+/js/dojo/nls/nl-be/strings.js
+/api/nid/12345
+/docs/order-by-date

@@ -158,6 +158,7 @@ public sealed partial class AttackDetector
             .Append((AttackSignatures.UploadScriptFileName.Id, AttackSignatures.UploadScriptFileName.Category))
             .Append((HeaderInjectionSignatureId, AttackCategory.HeaderInjection))
             .Append((MailInjectionSignatureId, AttackCategory.MailInjection))
+            .Append((NewlineCommandSignatureId, AttackCategory.CommandInjection))
             .Concat(new[] { RemoteRequestInspector.CloudMetadataId, RemoteRequestInspector.InternalAddressId, RemoteRequestInspector.BackendAddressId, RemoteRequestInspector.DangerousSchemeId }
                 .Select(id => (id, AttackCategory.ServerSideRequestForgery)))
             .Concat(new[] { RemoteRequestInspector.StreamWrapperId, RemoteRequestInspector.RemoteScriptId }.Select(id => (id, AttackCategory.RemoteFileInclusion)))
@@ -480,9 +481,21 @@ public sealed partial class AttackDetector
                 InspectValue(name, RequestLocation.Header, name, scan, ContentCategories, plusIsSpace: false);
             }
 
+            if (string.Equals(name, "Referer", StringComparison.OrdinalIgnoreCase) && limited.IndexOf('?', StringComparison.Ordinal) is var query and >= 0)
+            {
+                // The query string of the page the visitor came from belongs to that page (?ref=../related): only the path
+                // of the URL is checked for path traversal, which browsers resolve before they send it.
+                InspectValue(limited, RequestLocation.Header, name, scan, RefererCategories, plusIsSpace: false);
+                InspectValue(limited[..query], RequestLocation.Header, name, scan, [AttackCategory.PathTraversal], plusIsSpace: false);
+                continue;
+            }
+
             InspectValue(limited, RequestLocation.Header, name, scan, HeaderCategories(name), plusIsSpace: false);
         }
     }
+
+    /// <summary>A Referer with a query string: as Origin, without path traversal (its path is checked on its own).</summary>
+    private static readonly AttackCategory[] RefererCategories = [.. BrowserUrlHeaderCategories.Where(c => c != AttackCategory.PathTraversal)];
 
     private static AttackCategory[] HeaderCategories(string name) =>
         string.Equals(name, "User-Agent", StringComparison.OrdinalIgnoreCase) ? UserAgentCategories
@@ -600,10 +613,18 @@ public sealed partial class AttackDetector
             scan.Add(new AttackFinding(remote.Category, remote.Id, location, scan.NameOf(name), Snip(normalized, remote.Index, remote.Length)));
         }
 
-        if (location != RequestLocation.Body && active.Contains(AttackCategory.HeaderInjection) && Includes(categories, AttackCategory.HeaderInjection)
-            && InspectHeaderInjection(decoded, location, name) is { } injection)
+        // Line breaks: in a body only those encoded once more than the body needs, since text areas have plain ones.
+        var breaks = location == RequestLocation.Body ? EncodedLineBreaks(raw, decoded, plusIsSpace) : decoded;
+        if (breaks is not null && active.Contains(AttackCategory.HeaderInjection) && Includes(categories, AttackCategory.HeaderInjection)
+            && InspectHeaderInjection(breaks, location, name) is { } injection)
         {
-            scan.Add(injection);
+            scan.Add(injection with { Name = scan.NameOf(name) });
+        }
+
+        if (breaks is not null && active.Contains(AttackCategory.CommandInjection) && Includes(categories, AttackCategory.CommandInjection)
+            && InspectNewlineCommand(breaks, location, name) is { } command)
+        {
+            scan.Add(command with { Name = scan.NameOf(name) });
         }
 
         // The name is worked out only for a finding: in a JSON body it means reading the JSON up to the value.
@@ -788,9 +809,66 @@ public sealed partial class AttackDetector
         categories is AttackCategory[] array ? Array.IndexOf(array, category) >= 0 : categories.Contains(category);
 
     /// <summary>
+    /// The decoded body value with only the line breaks that were encoded once more than the body format needs: plain
+    /// line breaks (a text area in JSON or multipart) and, in a form, one level of <c>%0D%0A</c> are left out. Null when
+    /// none remain. <c>%250A</c> in a form or <c>%0A</c> in JSON is how an attack gets a line break past a filter; a
+    /// visitor's text never looks like that (steps 84+).
+    /// </summary>
+    private static string? EncodedLineBreaks(string raw, string? decoded, bool form)
+    {
+        if (decoded is null || decoded.AsSpan().IndexOfAny('\r', '\n') < 0)
+        {
+            return null;
+        }
+
+        var text = raw.Replace('\r', ' ').Replace('\n', ' ');
+        if (form)
+        {
+            text = FormLineBreak().Replace(text, " ");
+        }
+
+        var deeper = InputNormalizer.Decode(text, form);
+        return deeper.AsSpan().IndexOfAny('\r', '\n') >= 0 ? deeper : null;
+    }
+
+    /// <summary>A line break as a form encodes it: <c>%0D</c> or <c>%0A</c>.</summary>
+    [GeneratedRegex("%0[ad]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FormLineBreak();
+
+    /// <summary>The id of the line-break command check (a code check, like header injection: it needs the line breaks).</summary>
+    public const string NewlineCommandSignatureId = "cmd-newline-command";
+
+    /// <summary>
+    /// Command injection through a line break, which a shell reads as the end of a command: a line that starts with a
+    /// shell command with options (<c>%0a ping -i 30 …</c>) or that holds only a command that prints something about the
+    /// system (<c>%0Aid%0A</c>, <c>%0A/usr/bin/id</c>). On the decoded value, since normalizing turns line breaks into spaces.
+    /// </summary>
+    private static AttackFinding? InspectNewlineCommand(string decoded, RequestLocation location, string? name)
+    {
+        if (decoded.AsSpan().IndexOfAny('\r', '\n') < 0)
+        {
+            return null;
+        }
+
+        var match = NewlineCommandPattern().Match(decoded);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        var snippet = Snip(decoded, match.Index, match.Length).Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal);
+        return new AttackFinding(AttackCategory.CommandInjection, NewlineCommandSignatureId, location, name, snippet.ToLowerInvariant());
+    }
+
+    [GeneratedRegex(@"[\r\n][ \t]*(/(usr/)?s?bin/[a-z]+|wget|curl|nc|ncat|netcat|bash|zsh|ksh|sh|powershell|pwsh|python[23]?|perl|ruby|certutil|whoami|uname|ifconfig|ipconfig|nslookup|netstat|cat|ls|id|echo|ping|rm|chmod|kill)[ \t]+-{1,2}[a-z]|[\r\n][ \t]*(/(usr/)?s?bin/[a-z]+|id|pwd|ls|whoami|uname|ifconfig|ipconfig|netstat|hostname)[ \t]*([\r\n;|&`]|$)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex NewlineCommandPattern();
+
+    /// <summary>
     /// CRLF / header injection: a line break (also encoded, %0d%0a) followed by a response header or a status line, in
-    /// the path, the query, a header or a cookie, where a backend may copy it into its response. Bodies are not
-    /// checked: text areas have line breaks and "Location:" lines of their own.
+    /// the path, the query, a header or a cookie, where a backend may copy it into its response. In a body only a line
+    /// break encoded once more than the body needs (<see cref="EncodedLineBreaks"/>): text areas have plain line breaks
+    /// and "Location:" lines of their own.
     /// </summary>
     private static AttackFinding? InspectHeaderInjection(string? decoded, RequestLocation location, string? name)
     {
@@ -1400,6 +1478,11 @@ public sealed partial class AttackDetector
                 }
 
                 var match = regex.Value.Match(normalized);
+                while (match.Success && !AttackSignatures.Confirms(signature.Id, normalized, match))
+                {
+                    match = match.NextMatch(); // a harmless shape of this signature: try its next match
+                }
+
                 if (match.Success)
                 {
                     var testMode = entry.TestUntil is { } until && _time.GetUtcNow() < until;

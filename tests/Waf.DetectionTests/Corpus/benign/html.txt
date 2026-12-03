@@ -26,3 +26,7 @@
 <p>See section 3 &mdash; "Returns &amp; refunds".</p>
 <p><a href="#top">Back to top</a></p>
 <p><a href="/products?category=shoes&amp;sort=price">Shoes</a></p>
+<p>Write &lt;b&gt;bold&lt;/b&gt; for bold text.</p>
+<a href='#contact'>Contact us</a>
+<p>Use &#60;em&#62; for emphasis.</p>
+<svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="#0a0"/></svg>

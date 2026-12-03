@@ -646,6 +646,28 @@ requests passing; the CI scan is a ratchet on those numbers and the same cases r
   them); Windows Defender flags them on a development machine. Exclude the repository folder from real-time scanning
   there; the release packages contain the compiled patterns only.
 
+### After step 84: corpus accuracy
+
+The detection corpus went from 80% to 98% of attack values caught and from 54 to 14 false positives (of 2,006, now
+2,109 normal values). Three changes inspect less than before, on purpose:
+
+- **`sqli-comment-terminator` is confirmed in code.** A match counts when its quote closes a string the query opened
+  (an odd number of that quote up to it), when an escaped quote makes the count unreliable, or when the comment runs to
+  the end. Not counted: an even number with text after the comment (`"It's the best" -- a customer`), and a quote right
+  after `=`, `:`, `(`, `,` or `[`, which would end the injected string with that character (`admin('#` looks for the
+  user `admin(`). Quoted tautologies, `UNION SELECT`, stacked queries and the other SQL signatures are unchanged, so an
+  attack that needs more than a comment is still caught by them.
+- **Escaped `<` and `>` in HTML stay escaped.** In a value with real tags, `&lt;script&gt;` is text the browser shows;
+  only a backend that HTML-decodes such content again before it renders it would turn it into a tag. Without real tags
+  around them, escaped brackets are decoded as before.
+- **The query string of a `Referer` is not checked for path traversal** (only its path is): it is the query of the page
+  the visitor came from. Other categories still apply to the whole `Referer`.
+
+Line breaks in bodies are now inspected when they were encoded once more than the body needs (`%250D%250A` in a form,
+`%0D%0A` in JSON): header injection and a new `cmd-newline-command` check run on those, never on the plain line breaks
+of a text area. Cost: about 7% more detection time on a clean request (11.8 µs instead of 11.0 µs measured side by
+side), 5% on a 40 KB JSON body; allocations unchanged.
+
 ## Scanning (automated)
 
 | What | Where | Fails on |
