@@ -82,29 +82,41 @@ public sealed class ApiContractTests : IAsyncLifetime
             return (response.StatusCode, await response.Content.ReadAsStringAsync(Ct));
         }
 
-        /// <summary>The request log's entries, newest first, once everything is written.</summary>
-        public async Task<IReadOnlyList<RequestEvent>> LogAsync()
+        /// <summary>
+        /// The request log's entries, newest first, once <paramref name="until"/> holds for them (read again until then, at
+        /// most 20 seconds): a request's entry is queued when its response is complete, which can be just after the client
+        /// has its answer, so an empty queue alone does not mean every entry is there.
+        /// </summary>
+        public async Task<IReadOnlyList<RequestEvent>> LogAsync(Func<IReadOnlyList<RequestEvent>, bool> until)
         {
             var monitor = App.Services.GetRequiredService<IRequestLogMonitor>();
             var reader = App.Services.GetRequiredService<RequestLogReader>();
             var deadline = DateTime.UtcNow.AddSeconds(20);
-            while (monitor.Statistics!.Queued > 0)
+            while (true)
             {
-                Assert.True(DateTime.UtcNow < deadline, "Timed out waiting for the request log.");
-                await Task.Delay(50, Ct);
-            }
-
-            await Task.Delay(300, Ct);
-            var entries = new List<RequestEvent>();
-            for (var id = await reader.GetLatestIdAsync(Ct); id > 0; id--)
-            {
-                if (await reader.GetAsync(id, Ct) is { } entry)
+                while (monitor.Statistics!.Queued > 0)
                 {
-                    entries.Add(entry);
+                    Assert.True(DateTime.UtcNow < deadline, "Timed out waiting for the request log.");
+                    await Task.Delay(50, Ct);
                 }
-            }
 
-            return entries;
+                await Task.Delay(100, Ct);
+                var entries = new List<RequestEvent>();
+                for (var id = await reader.GetLatestIdAsync(Ct); id > 0; id--)
+                {
+                    if (await reader.GetAsync(id, Ct) is { } entry)
+                    {
+                        entries.Add(entry);
+                    }
+                }
+
+                if (until(entries) || DateTime.UtcNow >= deadline)
+                {
+                    return entries; // past the deadline the test's own assertions say what is missing
+                }
+
+                await Task.Delay(200, Ct);
+            }
         }
     }
 
@@ -126,7 +138,8 @@ public sealed class ApiContractTests : IAsyncLifetime
         Assert.Equal(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Valid))), echo.BodySha256);
         Assert.Equal(HttpStatusCode.OK, (await _gateway.SendAsync(HttpMethod.Get, "/v1/pets/42")).Status);
 
-        var refused = (await _gateway.LogAsync()).Where(e => e.Event == nameof(WafEventKind.ContractRefused)).ToList();
+        var refused = (await _gateway.LogAsync(log => log.Count(e => e.Event == nameof(WafEventKind.ContractRefused)) >= 3))
+            .Where(e => e.Event == nameof(WafEventKind.ContractRefused)).ToList();
         Assert.Contains(refused, e => e.RuleName == "GET /pets/{petId}" && e.Detail == "Path `petId`: must be a whole number" && e.StatusCode == 400);
         Assert.Contains(refused, e => e.RuleName == "unknown endpoint" && e.StatusCode == 404);
         Assert.Contains(refused, e => e.RuleName == "POST /pets" && e.Detail == "Body: property `isAdmin` is not allowed");
@@ -142,7 +155,8 @@ public sealed class ApiContractTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await _gateway.SendAsync(HttpMethod.Delete, "/v1/pets")).Status);
         Assert.Equal(HttpStatusCode.OK, (await _gateway.SendAsync(HttpMethod.Post, "/v1/pets", """{"id": 1, "name": "Rex", "isAdmin": true}""")).Status);
 
-        var logged = (await _gateway.LogAsync()).Where(e => e.Event == nameof(WafEventKind.ContractDetected)).Select(e => e.Detail).ToList();
+        var logged = (await _gateway.LogAsync(log => log.Count(e => e.Event == nameof(WafEventKind.ContractDetected)) >= 3))
+            .Where(e => e.Event == nameof(WafEventKind.ContractDetected)).Select(e => e.Detail).ToList();
         Assert.Contains("Path `petId`: must be a whole number", logged);
         Assert.Contains("Body: property `isAdmin` is not allowed", logged);
         Assert.Contains(logged, d => d!.StartsWith("No operation of the API contract matches DELETE /v1/pets", StringComparison.Ordinal));
@@ -184,7 +198,7 @@ public sealed class ApiContractTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, leaked.Status);
         Assert.Contains("\"host\"", leaked.Body, StringComparison.Ordinal); // the response itself is not changed
 
-        var log = await _gateway.LogAsync();
+        var log = await _gateway.LogAsync(log => log.Any(e => e.Event == nameof(WafEventKind.ContractResponse)));
         Assert.Contains(log, e => e.Event == nameof(WafEventKind.ContractResponse) && e.StatusCode == 200
             && e.Detail == "Response 200: property `host` is not in the response schema");
 
@@ -209,7 +223,7 @@ public sealed class ApiContractTests : IAsyncLifetime
         var attack = await _gateway.SendAsync(HttpMethod.Post, "/v1/pets", """{"id": 1, "name": "<script>alert(document.cookie)</script>"}""");
 
         Assert.Equal(HttpStatusCode.Forbidden, attack.Status);
-        Assert.Contains(await _gateway.LogAsync(), e => e.Event == nameof(WafEventKind.AttackBlocked));
+        Assert.Contains(await _gateway.LogAsync(log => log.Any(e => e.Event == nameof(WafEventKind.AttackBlocked))), e => e.Event == nameof(WafEventKind.AttackBlocked));
     }
 
     [Fact]
