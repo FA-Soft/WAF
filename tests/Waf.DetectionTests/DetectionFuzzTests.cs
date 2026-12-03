@@ -15,7 +15,7 @@ public partial class DetectionFuzzTests
     private const int Seed = 20261201;
 
     /// <summary>The longest one value may take. Generous for slow CI runners: a linear-time engine needs well under 1 ms.</summary>
-    private static readonly TimeSpan MaxPerValue = TimeSpan.FromMilliseconds(250);
+    private static readonly TimeSpan MaxPerValue = FASoft.Waf.UnitTests.TestTiming.Limit(TimeSpan.FromMilliseconds(250));
 
     /// <summary>Characters that matter to decoders and signatures, plus letters, digits and some exotic ones.</summary>
     private static readonly string Alphabet =
@@ -29,6 +29,24 @@ public partial class DetectionFuzzTests
     ];
 
     private static readonly AttackDetector Detector = new(DetectionRun.Settings());
+
+    /// <summary>
+    /// The time <paramref name="action"/> takes: the fastest of a few runs. One run can be paused for seconds on a busy
+    /// CI runner (other test processes, garbage collection); an input that is really slow is slow every time.
+    /// </summary>
+    internal static TimeSpan Fastest(Action action, int runs = 5)
+    {
+        var fastest = TimeSpan.MaxValue;
+        for (var i = 0; i < runs; i++)
+        {
+            var started = Stopwatch.GetTimestamp();
+            action();
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            fastest = elapsed < fastest ? elapsed : fastest;
+        }
+
+        return fastest;
+    }
 
     public static TheoryData<RequestLocation> Locations =>
         [RequestLocation.Path, RequestLocation.QueryString, RequestLocation.Header, RequestLocation.Cookie, RequestLocation.Body];
@@ -52,6 +70,12 @@ public partial class DetectionFuzzTests
             }
         }
 
+        // The slowest value timed again: a pause of the runner is not the engine's.
+        slowest = Fastest(() =>
+        {
+            InputNormalizer.Normalize(slowestValue, plusIsSpace: true);
+            Detector.InspectValue(slowestValue, RequestLocation.QueryString, "q", plusIsSpace: true);
+        });
         Assert.True(slowest < MaxPerValue, $"Slowest value took {slowest.TotalMilliseconds:0} ms (seed {Seed}): {Escape(slowestValue)}");
     }
 
@@ -101,6 +125,7 @@ public partial class DetectionFuzzTests
             $"--{Boundary}\r\nContent-Disposition: form-data; name=\"a\"; filename=\"x.txt\"\r\nContent-Type: text/plain\r\n\r\n<script>\r\n" +
             $"--{Boundary}\r\nContent-Disposition: form-data; name=\"b\"\r\nContent-Type: multipart/mixed; boundary=in\r\n\r\n--in\r\n\r\nx\r\n--in--\r\n--{Boundary}--\r\n");
         var slowest = TimeSpan.Zero;
+        RequestBody? slowestBody = null;
 
         for (var i = 0; i < 2_000; i++)
         {
@@ -115,12 +140,17 @@ public partial class DetectionFuzzTests
             var started = Stopwatch.GetTimestamp();
             var exception = Record.Exception(() => Detector.Inspect(RequestFactory.Build(Placement.Path, "x")!.Request, body));
             var elapsed = Stopwatch.GetElapsedTime(started);
-            slowest = elapsed > slowest ? elapsed : slowest;
+            if (elapsed > slowest)
+            {
+                (slowest, slowestBody) = (elapsed, body);
+            }
 
             Assert.True(exception is null, $"{body.ContentType} / {body.ContentEncoding} (seed {Seed}, round {i}): {exception}");
         }
 
-        Assert.True(slowest < MaxPerValue, $"Slowest body took {slowest.TotalMilliseconds:0} ms (seed {Seed}).");
+        // The slowest body timed again: a pause of the runner is not the parsers'.
+        slowest = Fastest(() => Detector.Inspect(RequestFactory.Build(Placement.Path, "x")!.Request, slowestBody!));
+        Assert.True(slowest < MaxPerValue, $"Slowest body took {slowest.TotalMilliseconds:0} ms (seed {Seed}): {slowestBody!.ContentType} / {slowestBody.ContentEncoding}.");
     }
 
     private static byte[] RandomBytes(Random random, int length)
@@ -163,7 +193,7 @@ public partial class DetectionFuzzTests
             Detector.InspectValue(value, location, "v");
             var elapsed = Stopwatch.GetElapsedTime(started);
 
-            Assert.True(elapsed < TimeSpan.FromSeconds(2), $"{value.Length} characters starting with {Escape(value[..12])} took {elapsed.TotalMilliseconds:0} ms in {location}.");
+            Assert.True(elapsed < FASoft.Waf.UnitTests.TestTiming.Limit(TimeSpan.FromSeconds(2)), $"{value.Length} characters starting with {Escape(value[..12])} took {elapsed.TotalMilliseconds:0} ms in {location}.");
         }
     }
 

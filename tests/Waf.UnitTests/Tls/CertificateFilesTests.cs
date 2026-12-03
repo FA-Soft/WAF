@@ -104,11 +104,11 @@ public sealed class CertificateFilesTests
         {
             var pem = TestCertificates.CertificatePem(leaf, intermediate, root) + TestCertificates.KeyPem(leaf);
             using var fromPem = CertificateFiles.Read(Ascii(pem)).Certificate!;
-            Assert.Equal("CN=Test Intermediate CA", Assert.Single(fromPem.Intermediates).Subject);
+            Assert.StartsWith("CN=WAF Test Intermediate ", Assert.Single(fromPem.Intermediates).Subject, StringComparison.Ordinal);
 
             using var fromPfx = CertificateFiles.Read(TestCertificates.Pfx(leaf, null, intermediate, root)).Certificate!;
             Assert.Equal("CN=shop.example.com", fromPfx.Leaf.Subject);
-            Assert.Equal("CN=Test Intermediate CA", Assert.Single(fromPfx.Intermediates).Subject);
+            Assert.StartsWith("CN=WAF Test Intermediate ", Assert.Single(fromPfx.Intermediates).Subject, StringComparison.Ordinal);
 
             // What is stored: the PFX export keeps the key and the chain.
             using var reloaded = CertificateFiles.LoadPfx(fromPfx.ExportPfx());

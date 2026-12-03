@@ -147,8 +147,19 @@ internal static class Program
         var backend = await Backend.StartAsync(IPAddress.Loopback, BackendPort).ConfigureAwait(false);
         await using (backend.ConfigureAwait(false))
         {
+            // A scan target: one client (the scanner) sends every attack. With the defaults of a new installation it is
+            // banned after a few blocked requests and its connections are cut (GoTestWAF then reports no answer, "unresolved",
+            // for nearly everything), and its many parallel connections reach the per-client limits. Both are switched off
+            // here, so the scan measures attack detection; they are tested apart (the flood scenarios and integration tests).
+            var scanTarget = new Dictionary<string, string>
+            {
+                ["Gateway__Settings__AutoBan__Enabled"] = "false",
+                ["Gateway__Settings__Connections__PerClientConnections"] = "10000",
+                ["Gateway__Settings__Connections__PerClientNewPerSecond"] = "10000",
+            };
             var gateway = await GatewayProcess.StartAsync(
-                gatewayFile, HttpPort, AdminPort, BackendPort, inspectBody: !options.Flag("no-body-inspection"), requestLog: true, cancellationToken).ConfigureAwait(false);
+                gatewayFile, HttpPort, AdminPort, BackendPort, inspectBody: !options.Flag("no-body-inspection"), requestLog: true, cancellationToken,
+                scanTarget).ConfigureAwait(false);
             await using (gateway.ConfigureAwait(false))
             {
                 Console.WriteLine($"Gateway {gateway.PublicUrl} in front of the backend on 127.0.0.1:{BackendPort}. Ctrl+C stops both.");

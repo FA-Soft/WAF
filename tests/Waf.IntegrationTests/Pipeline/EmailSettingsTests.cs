@@ -67,7 +67,15 @@ public sealed class EmailSettingsTests
 
         // Stored encrypted: the password's bytes are not in config.db.
         SqliteConnection.ClearAllPools();
-        var database = await File.ReadAllBytesAsync(Path.Combine(gateway.DataDirectory, "config.db"), Ct);
+        // Read while sharing write access: File.ReadAllBytes would deny it on Windows, and a connection the gateway opens in
+        // that moment then falls back to read-only ("attempt to write a readonly database" at the next save).
+        byte[] database;
+        await using (var file = new FileStream(Path.Combine(gateway.DataDirectory, "config.db"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (var copy = new MemoryStream())
+        {
+            await file.CopyToAsync(copy, Ct);
+            database = copy.ToArray();
+        }
         Assert.Equal(-1, database.AsSpan().IndexOf(Encoding.UTF8.GetBytes(SmtpPassword)));
 
         // Saving again with the password field empty keeps it.

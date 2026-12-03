@@ -375,7 +375,9 @@ function Set-ServiceEnvironmentVariable([string] $Name, [AllowNull()] [string] $
     $item = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
     $current = if ($null -ne $item -and $null -ne $item.PSObject.Properties['Environment']) { @($item.Environment) } else { @() }
     $kept = @($current | Where-Object { $_ -and -not $_.StartsWith("$Name=", [StringComparison]::OrdinalIgnoreCase) })
-    $new = if ($Value) { @($kept) + "$Name=$Value" } else { $kept }
+    # @(...) around the whole if: an if expression unrolls a list of one into a plain string, which has no Count in
+    # strict mode.
+    $new = @(if ($Value) { @($kept) + "$Name=$Value" } else { $kept })
     if ($new.Count -gt 0) {
         New-ItemProperty -LiteralPath $key -Name Environment -PropertyType MultiString -Value ([string[]] $new) -Force | Out-Null
     }

@@ -309,7 +309,9 @@ the corpus each value is sent alone; in real traffic level 4 notices add up over
 The CI job *GoTestWAF scan (linux-x64)* builds the `linux-x64` package, starts it with `waf-loadtest serve` (the
 load-test backend behind it, body inspection on, ports 18080 and 18500) and runs `wallarm/gotestwaf:0.5.8` against it.
 GoTestWAF sends its own attack payloads in many encodings and places (URL, headers, body, JSON, XML, multipart) and a
-set of normal requests; 403 counts as blocked, 200 and 404 as passed. The summary page shows the overall score and the
+set of normal requests; 403 counts as blocked, 200 and 404 as passed. `serve` switches off the automatic bans and raises
+the per-client connection limits: the scanner is one client that sends every attack, and banning it would cut its
+connections (GoTestWAF then reports nearly everything as "unresolved", no answer) instead of measuring detection. The summary page shows the overall score and the
 results per test set; the JSON and HTML reports are in the `gotestwaf-linux-x64` artifact.
 
 It is a report, not a gate: the scan step may fail without failing the job. It complements the corpus run because it

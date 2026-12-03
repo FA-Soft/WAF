@@ -195,29 +195,41 @@ public sealed class TokenTests : IAsyncLifetime
             return (response.StatusCode, await response.Content.ReadAsStringAsync(Ct), response.Headers.WwwAuthenticate.ToString() is { Length: > 0 } c ? c : null);
         }
 
-        /// <summary>The request log's entries, newest first, once everything is written.</summary>
-        public async Task<IReadOnlyList<RequestEvent>> LogAsync()
+        /// <summary>
+        /// The request log's entries, newest first, once <paramref name="until"/> holds for them (read again until then, at
+        /// most 20 seconds): a request's entry is queued when its response is complete, which can be just after the client
+        /// has its answer, so an empty queue alone does not mean every entry is there.
+        /// </summary>
+        public async Task<IReadOnlyList<RequestEvent>> LogAsync(Func<IReadOnlyList<RequestEvent>, bool> until)
         {
             var monitor = App.Services.GetRequiredService<IRequestLogMonitor>();
             var reader = App.Services.GetRequiredService<RequestLogReader>();
             var deadline = DateTime.UtcNow.AddSeconds(20);
-            while (monitor.Statistics!.Queued > 0)
+            while (true)
             {
-                Assert.True(DateTime.UtcNow < deadline, "Timed out waiting for the request log.");
-                await Task.Delay(50, Ct);
-            }
-
-            await Task.Delay(300, Ct);
-            var entries = new List<RequestEvent>();
-            for (var id = await reader.GetLatestIdAsync(Ct); id > 0; id--)
-            {
-                if (await reader.GetAsync(id, Ct) is { } entry)
+                while (monitor.Statistics!.Queued > 0)
                 {
-                    entries.Add(entry);
+                    Assert.True(DateTime.UtcNow < deadline, "Timed out waiting for the request log.");
+                    await Task.Delay(50, Ct);
                 }
-            }
 
-            return entries;
+                await Task.Delay(100, Ct);
+                var entries = new List<RequestEvent>();
+                for (var id = await reader.GetLatestIdAsync(Ct); id > 0; id--)
+                {
+                    if (await reader.GetAsync(id, Ct) is { } entry)
+                    {
+                        entries.Add(entry);
+                    }
+                }
+
+                if (until(entries) || DateTime.UtcNow >= deadline)
+                {
+                    return entries; // past the deadline the test's own assertions say what is missing
+                }
+
+                await Task.Delay(200, Ct);
+            }
         }
     }
 
@@ -249,7 +261,7 @@ public sealed class TokenTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, open.Status);
         Assert.Null(System.Text.Json.JsonSerializer.Deserialize<BackendEcho>(open.Body, Web)!.XUserId);
 
-        var log = await _gateway.LogAsync();
+        var log = await _gateway.LogAsync(log => log.Count(e => e.Event == nameof(WafEventKind.TokenRefused)) >= 5);
         var refused = log.Where(e => e.Event == nameof(WafEventKind.TokenRefused)).ToList();
         Assert.Contains(refused, e => e.RuleName == "expired" && e.StatusCode == 401 && e.Detail!.Contains("Subject: user-1.", StringComparison.Ordinal));
         Assert.Contains(refused, e => e.RuleName == "wrong audience");
@@ -293,7 +305,7 @@ public sealed class TokenTests : IAsyncLifetime
 
         await Task.Delay(500, Ct);
         Assert.Equal(reads, _provider.Requests.Count(r => r.EndsWith("/keys", StringComparison.Ordinal)));
-        Assert.Contains((await _gateway.LogAsync()), e => e.RuleName == "unknown key");
+        Assert.Contains(await _gateway.LogAsync(log => log.Any(e => e.RuleName == "unknown key")), e => e.RuleName == "unknown key");
     }
 
     [Fact]
@@ -304,7 +316,8 @@ public sealed class TokenTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await _gateway.SendAsync("/orders")).Status);
         Assert.Equal(HttpStatusCode.OK, (await _gateway.SendAsync("/orders", _provider.Token(audience: "api://other"))).Status);
 
-        var logged = (await _gateway.LogAsync()).Where(e => e.Event == nameof(WafEventKind.TokenDetected)).Select(e => e.RuleName).ToList();
+        var logged = (await _gateway.LogAsync(log => log.Count(e => e.Event == nameof(WafEventKind.TokenDetected)) >= 2))
+            .Where(e => e.Event == nameof(WafEventKind.TokenDetected)).Select(e => e.RuleName).ToList();
         Assert.Contains("no token", logged);
         Assert.Contains("wrong audience", logged);
     }

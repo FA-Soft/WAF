@@ -233,7 +233,7 @@ public sealed class RequestLogReaderTests : IAsyncLifetime
             watch.Stop();
             TestContext.Current.TestOutputHelper!.WriteLine($"{name}: {count} rows in {watch.Elapsed.TotalMilliseconds:F1} ms");
             Assert.True(count > 0 || name.Contains("without", StringComparison.Ordinal), name);
-            var limit = name.Contains("worst case", StringComparison.Ordinal) ? TimeSpan.FromSeconds(5) : TimeSpan.FromSeconds(1);
+            var limit = TestTiming.Limit(name.Contains("worst case", StringComparison.Ordinal) ? TimeSpan.FromSeconds(5) : TimeSpan.FromSeconds(1));
             Assert.True(watch.Elapsed < limit, $"{name} took {watch.Elapsed.TotalMilliseconds:F0} ms.");
         }
     }

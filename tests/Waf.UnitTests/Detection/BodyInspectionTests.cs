@@ -172,13 +172,30 @@ public class BodyInspectionTests
         var detector = new AttackDetector(new AttackDetectionSettings { InspectBody = true, MaxBodyBytes = 1024 * 1024 });
         var noise = new byte[1024 * 1024];
         new Random(7).NextBytes(noise);
-        var head = Encoding.ASCII.GetBytes($"--{Boundary}\r\nContent-Disposition: form-data; name=\"upload\"; filename=\"video.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n");
-        var started = Stopwatch.GetTimestamp();
+        Encoding.ASCII.GetBytes("<script>alert(document.cookie)</script>").CopyTo(noise, noise.Length / 2); // an attack inside
+        RequestBody Upload(string type) => new(MultipartType, (byte[])[
+            .. Encoding.ASCII.GetBytes($"--{Boundary}\r\nContent-Disposition: form-data; name=\"upload\"; filename=\"video.bin\"\r\nContent-Type: {type}\r\n\r\n"),
+            .. noise]);
+        var binary = Upload("application/octet-stream");
+        var text = Upload("text/plain");
 
-        var finding = detector.Inspect(new FakeRequest { Method = "POST" }, new RequestBody(MultipartType, (byte[])[.. head, .. noise]));
+        // Skipped: the attack inside the binary upload is not looked at; the same bytes declared as text are scanned.
+        Assert.Null(detector.Inspect(new FakeRequest { Method = "POST" }, binary));
+        Assert.NotNull(detector.Inspect(new FakeRequest { Method = "POST" }, text));
 
-        Assert.Null(finding);
-        Assert.True(Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(1));
+        // Quickly: the fastest of a few runs (one run can be paused on a busy machine), within the time limit, which is
+        // longer on CI runners (TestTiming). Locally skipping takes about 50 ms; comparing with scanning the same bytes
+        // was tried and is not stable under load either (1.6 s against 2.3 s on the Windows runner).
+        var fastest = TimeSpan.MaxValue;
+        for (var i = 0; i < 5; i++)
+        {
+            var started = Stopwatch.GetTimestamp();
+            detector.Inspect(new FakeRequest { Method = "POST" }, binary);
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            fastest = elapsed < fastest ? elapsed : fastest;
+        }
+
+        Assert.True(fastest < TestTiming.Limit(TimeSpan.FromSeconds(1)), $"Skipping a 1 MB upload took {fastest.TotalMilliseconds:0} ms.");
     }
 
     // ---- Content-Type does not match the content ----
@@ -276,7 +293,7 @@ public class BodyInspectionTests
         var decoded = BodyContent.Decompress(output.ToArray(), "gzip", AttackDetectionSettings.DefaultMaxBodyBytes);
 
         Assert.Equal(AttackDetectionSettings.DefaultMaxBodyBytes, decoded.Length);
-        Assert.True(Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(1));
+        Assert.True(Stopwatch.GetElapsedTime(started) < TestTiming.Limit(TimeSpan.FromSeconds(1)));
     }
 
     private static byte[] Compress(byte[] content, Func<Stream, Stream> compressor)

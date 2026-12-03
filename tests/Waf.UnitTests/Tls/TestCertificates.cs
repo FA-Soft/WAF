@@ -16,25 +16,91 @@ internal static class TestCertificates
         return request.CreateSelfSigned(now.AddDays(-1), now.Add(validFor));
     }
 
+    /// <summary>The start of the names of the test CAs; followed by the day (yyyyMMdd) and a unique id.</summary>
+    private const string CaPrefix = "CN=WAF Test ";
+
+    private static readonly Lazy<bool> Cleaned = new(RemoveOldTestCas);
+
+    /// <summary>
+    /// On Windows, .NET keeps the intermediates a TLS server sends in the user's "Intermediate Certification Authorities"
+    /// store. Test CAs that all had the same name piled up there (hundreds, each with another key) until Windows could no
+    /// longer build any chain with that name ("An unknown chain building error occurred"). So every run's CAs have names of
+    /// their own, and the test CAs of earlier days (and the old fixed name) are removed once per run.
+    /// </summary>
+    private static bool RemoveOldTestCas()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return false;
+        }
+
+        var today = DateTime.UtcNow.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
+
+        // The user's store, and the machine's (where tests run by a service, such as the CI runner, leave them): each
+        // when it can be written; a store that cannot is skipped, the unique names alone keep the chains apart.
+        foreach (var location in new[] { StoreLocation.CurrentUser, StoreLocation.LocalMachine })
+        {
+            try
+            {
+                using var store = new X509Store(StoreName.CertificateAuthority, location);
+                store.Open(OpenFlags.ReadWrite);
+                foreach (var certificate in store.Certificates)
+                {
+                    var subject = certificate.Subject;
+                    var old = subject is "CN=Test Intermediate CA" or "CN=Test Root CA"
+                        || subject.StartsWith(CaPrefix, StringComparison.Ordinal) && !subject.Contains($" {today} ", StringComparison.Ordinal);
+                    if (old)
+                    {
+                        try
+                        {
+                            store.Remove(certificate);
+                        }
+                        catch (CryptographicException)
+                        {
+                            // gone already (another test process), or of another store: the others still are removed
+                        }
+                    }
+
+                    certificate.Dispose();
+                }
+            }
+            catch (Exception ex) when (ex is CryptographicException or UnauthorizedAccessException)
+            {
+                // not writable here
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>Root CA, intermediate CA and a leaf for <paramref name="dnsNames"/> issued by the intermediate.</summary>
     public static (X509Certificate2 Root, X509Certificate2 Intermediate, X509Certificate2 Leaf) Chain(params string[] dnsNames)
     {
+        _ = Cleaned.Value;
         var now = DateTimeOffset.UtcNow;
+        var run = $"{now:yyyyMMdd} {Guid.NewGuid():N}";
         using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var rootRequest = new CertificateRequest("CN=Test Root CA", rootKey, HashAlgorithmName.SHA256);
+        var rootRequest = new CertificateRequest($"{CaPrefix}Root {run}", rootKey, HashAlgorithmName.SHA256);
         rootRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         rootRequest.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
+        rootRequest.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(rootRequest.PublicKey, false));
         var root = rootRequest.CreateSelfSigned(now.AddYears(-1), now.AddYears(5)); // valid long enough to issue backdated certificates
 
         using var intermediateKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var intermediateRequest = new CertificateRequest("CN=Test Intermediate CA", intermediateKey, HashAlgorithmName.SHA256);
+        var intermediateRequest = new CertificateRequest($"{CaPrefix}Intermediate {run}", intermediateKey, HashAlgorithmName.SHA256);
         intermediateRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         intermediateRequest.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
+
+        // Key identifiers, as every real CA sets them: each certificate is linked to its issuer by key, not only by name.
+        intermediateRequest.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(intermediateRequest.PublicKey, false));
+        intermediateRequest.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(root, includeKeyIdentifier: true, includeIssuerAndSerial: false));
         using var intermediatePublic = intermediateRequest.Create(root, now.AddDays(-364), now.AddYears(4), [1, 2, 3, 4]);
         var intermediate = intermediatePublic.CopyWithPrivateKey(intermediateKey);
 
         using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        using var leafPublic = LeafRequest(leafKey, dnsNames).Create(intermediate, now.AddHours(-1), now.AddDays(90), [5, 6, 7, 8]);
+        var leafRequest = LeafRequest(leafKey, dnsNames);
+        leafRequest.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(intermediate, includeKeyIdentifier: true, includeIssuerAndSerial: false));
+        using var leafPublic = leafRequest.Create(intermediate, now.AddHours(-1), now.AddDays(90), [5, 6, 7, 8]);
         return (root, intermediate, leafPublic.CopyWithPrivateKey(leafKey));
     }
 

@@ -183,12 +183,13 @@ jobs:
       # Backend, gateway and load generator share the runner's few cores: the numbers vary from run to run and are
       # far below a dedicated machine (docs/performance.md). The job fails when requests fail, or when the gateway's
       # peak memory is more than 20% above the committed baseline (step 78; docs/performance.md says how to update it).
+      # Full paths: dotnet run starts the program in the project's folder, not in the repository root.
       - name: Load test (tests/Waf.LoadTests)
         run: >
           dotnet run --project tests/Waf.LoadTests -c "$CONFIGURATION" --
           suite --gateway "$PWD/artifacts/linux/wafgateway-linux-x64/WafGateway"
-          --seconds 10 --warmup 5 --idle-seconds 10 --output loadtest.md --json loadtest-memory.json
-          --baseline tests/Waf.LoadTests/memory-baseline.json
+          --seconds 10 --warmup 5 --idle-seconds 10 --output "$PWD/loadtest.md" --json "$PWD/loadtest-memory.json"
+          --baseline "$PWD/tests/Waf.LoadTests/memory-baseline.json"
 
       - name: Report
         if: ${{ !cancelled() && hashFiles('loadtest.md') != '' }}
@@ -283,6 +284,7 @@ jobs:
           [ -f "$ready" ] || { echo "::error::The gateway did not start"; cat "$RUNNER_TEMP/serve.log"; exit 1; }
           curl -fsS -o /dev/null -w 'Gateway answers: %{http_code}\n' http://127.0.0.1:18080/
 
+      # --randomDelay=1, not 0: GoTestWAF 0.5.8 draws a random delay below it and panics on 0 ("invalid argument to Intn").
       - name: Scan with GoTestWAF
         id: scan
         continue-on-error: true
@@ -292,7 +294,7 @@ jobs:
           docker run --rm --network host -v "$PWD/gotestwaf:/app/reports" wallarm/gotestwaf:0.5.8 \
             --url=http://127.0.0.1:18080/ --wafName="WAF Gateway" --noEmailReport --skipWAFIdentification \
             --blockStatusCodes=403 --passStatusCodes=200,404 \
-            --workers=10 --sendDelay=0 --randomDelay=0 \
+            --workers=10 --sendDelay=0 --randomDelay=1 \
             --reportFormat=json,html --reportPath=/app/reports --reportName=gotestwaf
 
       - name: Report

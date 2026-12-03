@@ -110,14 +110,14 @@ public sealed class SignatureTests
         Assert.Equal(0, rollback.ExitCode);
         Assert.Contains("2026.12.1 active again", rollback.Output, StringComparison.Ordinal);
 
-        var deadline = DateTime.UtcNow.AddSeconds(30); // the gateway checks config.db every 10 seconds
-        while (gateway.Packs.Status.Version != "2026.12.1")
+        // The gateway checks config.db every 10 seconds; its status shows the pack a moment before the engine with the
+        // pack's signatures is active, so wait for the request itself to pass.
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (gateway.Packs.Status.Version != "2026.12.1" || await gateway.SendAsync("/?q=zz-second-zz") != HttpStatusCode.OK)
         {
             Assert.True(DateTime.UtcNow < deadline, "The running gateway did not pick up the rollback.");
             await Task.Delay(200, Ct);
         }
-
-        Assert.Equal(HttpStatusCode.OK, await gateway.SendAsync("/?q=zz-second-zz"));
     }
 
     [Fact]
