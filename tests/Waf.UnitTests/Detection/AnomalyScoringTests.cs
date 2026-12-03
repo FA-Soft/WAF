@@ -124,7 +124,7 @@ public class AnomalyScoringTests
     }
 
     [Theory]
-    [InlineData("1' ORDER BY 3")]
+    [InlineData("1' ORDER BY name")]
     [InlineData("1 and extractvalue(1,concat(0x7e,version()))")]
     [InlineData("<svg/x>")]
     [InlineData("a; id foo")]

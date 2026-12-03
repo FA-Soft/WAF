@@ -29,6 +29,7 @@ internal static class SignatureCatalog
         (AttackSignatures.UploadScriptFileName.Id, AttackSignatures.UploadScriptFileName.Category, AttackSignatures.UploadScriptFileName.Description),
         (AttackDetector.HeaderInjectionSignatureId, AttackCategory.HeaderInjection, "A line break followed by a response header or a status line (CRLF injection)."),
         (AttackDetector.MailInjectionSignatureId, AttackCategory.MailInjection, "A line break followed by an SMTP or IMAP command (RCPT TO:, QUIT, A1 FETCH …)."),
+        (AttackDetector.NewlineCommandSignatureId, AttackCategory.CommandInjection, "A line break followed by a shell command with options, or by a command such as id alone on its line."),
         ("ssrf-cloud-metadata", AttackCategory.ServerSideRequestForgery, "A URL to a cloud metadata service (169.254.169.254 and the like)."),
         ("ssrf-internal-address", AttackCategory.ServerSideRequestForgery, "A URL to a loopback, private or link-local address, also written in decimal, hex or octal."),
         ("ssrf-backend-address", AttackCategory.ServerSideRequestForgery, "A URL to one of the gateway's own backends."),

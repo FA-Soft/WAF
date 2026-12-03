@@ -51,16 +51,25 @@ public static class AttackSignatures
             @"['""`]\s*\)?\s*(or|and|\|\||&&|xor)\s*\(?\s*['""`]?[a-z0-9_ ]*['""`]?\s*(=|<>|!=|<=?|>=?|\blike\b|\bis\b)",
             "Quote followed by OR/AND comparison, e.g. ' OR '1'='1."),
         new("sqli-numeric-tautology", AttackCategory.SqlInjection,
-            @"(^|[\s'""`)=])(or|and|xor|\|\||&&)\s+\(?\d+\)?\s*(=|<>|!=|<|>)\s*\(?\d+",
+            @"(^|[\s'""`)=/])(or|and|xor|\|\||&&)\s+\(?\d+\)?\s*(=|<>|!=|<|>)\s*\(?\d+",
             "Always-true comparison such as OR 1=1."),
         new("sqli-comment-terminator", AttackCategory.SqlInjection,
-            @"['""`]\s*\)*\s*(--|#|;\s*(--|#|$))",
-            "Quote followed by a comment that cuts off the rest of the query, e.g. admin'--."),
+            @"['""`]\s*\)*\s*(--|#|/\*|;\s*(--|#|$))",
+            "Quote followed by a comment that cuts off the rest of the query, e.g. admin'-- or admin'/*. Confirmed in code: the quote must close a string the value did not open itself (an odd number of them), or the comment must run to the end, so \"best\" -- a customer, href=\"#top\" and console.log(\"done\"); are not matched."),
+        new("sqli-boolean-literal", AttackCategory.SqlInjection,
+            @"['""`)]\s*(or|and|xor|\|\||&&)\s+(not\s+)?(true|false)\b|(^|[\s/])(or|and)\s+(true|false)\s*(--|#|/\*)|['""`]\)+\s*(or|and)\s*\(+\s*['""`]|(^|[\s/])['""]\s*(or|and)\s+(''|"""")",
+            "OR/AND with a boolean literal, a bracketed comparison or an empty string, e.g. ' or true--, ') or ('x')=('x, ' or ''-'."),
+        new("sqli-structure-probe", AttackCategory.SqlInjection,
+            @"(^|['""`)/])\s*(order|group)\s+by\s+\d+\s*(--|#|/\*|$)|(^|['""`)\s/])having\s+\d+\s*(=|<>|<|>)\s*\d+|(^|/)\s*(or|and)\s+[a-z_][a-z0-9_]*\s*=\s*[a-z_][a-z0-9_]*\s*(--|#|$)",
+            "Probes for the shape of the query: ORDER BY 3--, HAVING 1=1, OR x=x# (a value or path segment that is only that)."),
+        new("sqli-conditional", AttackCategory.SqlInjection,
+            @"\bcase\s+when\s*\(?\s*\d+\s*(=|<>|<|>)\s*\d+|\bif\s*\(\s*\d+\s*(=|<>|<|>)\s*\d+\s*[,)]|\brandomblob\s*\(\s*\d|\bconvert\s*\(\s*int\s*,\s*\(|\b(char|chr)\s*\(\s*\d+\s*\)\s*(\+|\|\|)\s*(char|chr)\s*\(\s*\d+\s*\)",
+            "Blind-injection building blocks: CASE WHEN (1=1), IF(1=2,…), RANDOMBLOB(…), CONVERT(INT,(…)) and CHAR(…)+CHAR(…)."),
         new("sqli-stacked-query", AttackCategory.SqlInjection,
             @";\s*(drop\s+(table|database|user)|delete\s+from|truncate\s+table|insert\s+into|update\s+[a-z0-9_.\[\]`""]+\s+set\b|exec(ute)?\s+(xp_|sp_|master\.)|declare\s+@|shutdown\b|alter\s+(table|user|login))",
             "A second, destructive statement after a semicolon."),
         new("sqli-time-based", AttackCategory.SqlInjection,
-            @"\b(sleep|pg_sleep|benchmark)\s*\(\s*\d|waitfor\s+(delay|time)\s+'",
+            @"\b(sleep|pg_sleep|benchmark)\s*\(\s*\d+(\.\d+)?\s*[-+*/,)]|waitfor\s+(delay|time)\s+'",
             "Time-based blind injection (SLEEP, BENCHMARK, WAITFOR DELAY)."),
         new("sqli-system-objects", AttackCategory.SqlInjection,
             @"\b(information_schema|sysobjects|syscolumns|sys\.tables|pg_catalog|xp_cmdshell|sp_executesql|sp_oacreate|load_file\s*\(|into\s+(out|dump)file)\b|@@(version|datadir|hostname)\b",
@@ -112,13 +121,16 @@ public static class AttackSignatures
         new("xss-prototype-gadget", AttackCategory.CrossSiteScripting,
             @"\b__proto__\s*[\[.]|\bconstructor\s*\(\s*['""`]|\bconstructor\s*\.\s*constructor\b|\bconstructor\s*\[\s*['""`]constructor",
             "Prototype pollution or the Function constructor used to run code (__proto__[…], constructor('alert(1)')())."),
+        new("xss-legacy-binding", AttackCategory.CrossSiteScripting,
+            @"<\?\s*import\b[^>]*\bimplementation\s*=|\bdataformatas\s*=\s*['""]?html\b|<\s*xml\b[^>]*\bsrc\s*=|[;}]\s*(alert|prompt|confirm)\s*\(\s*[/'""`\d]",
+            "Old Internet Explorer script loading (<?import implementation=…>, XML data islands with DATAFORMATAS=html) or a script call after breaking out of a statement (};alert(1)."),
 
         // ---- Path traversal ----
         new("traversal-dot-dot", AttackCategory.PathTraversal,
-            @"(^|[/;=:])\.{2,}(/|;|$)",
-            "Parent-directory steps (../) to escape the web root."),
+            @"(^|[/;=:])\.{2,}(/[^ ]|/$|;|%|$)",
+            "Parent-directory steps (../) to escape the web root (not ../ followed by a space, as in \"../ is the parent folder\")."),
         new("traversal-sensitive-file", AttackCategory.PathTraversal,
-            @"/etc/(passwd|shadow|group|hosts|issue|sudoers)\b|/proc/(self|\d+)/|(^|/)(boot|win|system)\.ini\b|\bc:/windows/|/windows/(system32|win\.ini)|(^|/)\.(htaccess|htpasswd|git/|svn/|env\b|aws/|ssh/)|(^|/)web\.config\b|\bid_(rsa|dsa|ecdsa|ed25519)\b|ntuser\.dat\b|\bsam\.(sav|bak)\b",
+            @"(^|/)etc/(passwd|shadow|group|hosts|issue|sudoers)\b|(^|/)inetpub/|\bglobal\.asa\b|/proc/(self|\d+)/|(^|/)(boot|win|system)\.ini\b|\bc:/windows/|/windows/(system32|win\.ini)|(^|/)\.(htaccess|htpasswd|git/|svn/|env\b|aws/|ssh/)|(^|/)web\.config\b|\bid_(rsa|dsa|ecdsa|ed25519)\b|ntuser\.dat\b|\bsam\.(sav|bak)\b",
             "Request for a well-known sensitive file."),
         new("traversal-null-byte", AttackCategory.PathTraversal,
             @"\x00",
@@ -147,8 +159,14 @@ public static class AttackSignatures
             @"\$\(\(\s*\d+\s*[-+*/%]\s*\d+\s*\)\)|(^|[|&;])\s*set\s+/a\s+\d",
             "Shell or cmd.exe arithmetic, the classic probe that the command ran: $((3482*7301)) or set /a 3482*7301."),
         new("cmd-php-code", AttackCategory.CommandInjection,
-            @"\$\{\s*@?\s*(print|eval|system|exec|passthru|shell_exec|assert|phpinfo|include|require|file_get_contents)\s*\(|\b(eval|assert|system|passthru|shell_exec|popen|proc_open)\s*\(\s*\$_(get|post|request|cookie|server)\b|<\?php\b",
-            "PHP code: ${@print(…)}, eval($_GET[…]) or <?php."),
+            @"\$\{\s*@?\s*(print|eval|system|exec|passthru|shell_exec|assert|phpinfo|include|require|file_get_contents)\s*\(|\b(eval|assert|system|passthru|shell_exec|popen|proc_open)\s*\(\s*\$_(get|post|request|cookie|server)\b|<\?php\b|[;)]\s*(system|passthru|shell_exec|exec|popen|proc_open)\s*\(\s*['""]|[;)]\s*phpinfo\s*\(\s*\)|\bphp\s*:\s*function\s*\(\s*['""](system|passthru|exec|shell_exec|popen|proc_open|assert|eval)",
+            "PHP code: ${@print(…)}, eval($_GET[…]), <?php, ;system('id') after a statement, ;phpinfo() or php:function('passthru', …) in XSLT."),
+        new("cmd-ampersand-command", AttackCategory.CommandInjection,
+            $@"(^|[\s'""/])&\s*({ShellCommandsWeak}|{ShellCommandsStrong}|netstat)\s+-[a-z]|(^|[\s'""/])&\s*(id|whoami|uname|netstat)\s*(&|$)|(;|\|\|?|&&)\s*netstat\b",
+            "A shell command with options after a single & (& ping -n 30 127.0.0.1 &), or netstat after a separator."),
+        new("cmd-escaped-newline", AttackCategory.CommandInjection,
+            @"(^|['""`;|&\s/])/n(/(usr/)?s?bin/[a-z]+\b|(id|whoami|uname|ls|netstat|ifconfig|pwd)(/n(['""`;|&\s]|$)|\s*[;|&]))|[;|&]\s*n?(id|whoami|uname|ls|netstat|ifconfig|pwd)/n(['""`;|&\s]|$)|\|\s*usr/s?bin/[a-z]+\b",
+            "A written line break (\\n, a slash once normalized) and a command, for code that turns \\n into a line break: \\n/bin/ls -al, \\nid\\n, ;id\\n; or a pipe into usr/bin/…"),
         new("cmd-asp-code", AttackCategory.CommandInjection,
             @"\bserver\.(scripttimeout\s*=|createobject\s*\()|\bon\s+error\s+resume\s+next\s*:|\bresponse\.(write|end)\b[^:]*:\s*(ex|ev|response\.)",
             "Classic ASP / VBScript code: Server.ScriptTimeout=…, Server.CreateObject(…), On Error Resume Next: …"),
@@ -168,6 +186,9 @@ public static class AttackSignatures
         new("ssti-object-access", AttackCategory.TemplateInjection,
             @"\b__(class|globals|builtins|subclasses|mro|init|import|base)__\b|\{\{\s*(config|self|request|lipsum|cycler|joiner|namespace|settings|app|range)\b[^}]*(\.|\[|\||\()|\{%\s*(import|include|extends|debug|macro)\b|\{\{[^}]*(\.\s*(class|mro|subclasses|base|iteritems|getclass|touppercase)\s*[(.\[]|\bdump\s*\(|\bconfig\.)|\{%[^%]*\bconfig\.",
             "Template access to the interpreter's objects (__class__, {{config.items()}}, {{self.__init__}}) or file includes."),
+        new("ssti-engine-probe", AttackCategory.TemplateInjection,
+            @"\{\{\s*(self|_self|request|config|settings)\s*\}\}|\{\$?smarty\.(version|template|current_dir|now)\b|\$\{\s*self\s*\.\s*(module|template|attr|context)\b|\|\s*(filter|map|reduce|sort)\s*\(\s*['""](system|passthru|exec|shell_exec|popen)['""]",
+            "A template probe or command: {{self}}, {{request}}, {$smarty.version}, Mako ${self.module…}, Twig |filter('system')."),
         new("ssti-method-call", AttackCategory.TemplateInjection,
             @"[$#]\{[^}]*(\.\s*(getclass|forname|getruntime|getmethod|newinstance|invoke)\s*\(|\bruntime\b|java\.lang\.|processbuilder)|\bt\s*\(\s*java\.lang|freemarker\.template\.utility\.execute|<#assign\b|\$class\.inspect|#set\s*\(\s*\$",
             "Template expression calling into the runtime (Java EL, Spring, FreeMarker, Velocity)."),
@@ -328,6 +349,73 @@ public static class AttackSignatures
 
     /// <summary>The signatures used at a sensitivity level: every signature of that level and the levels below.</summary>
     public static IEnumerable<AttackSignature> AtLevel(int level) => All.Where(s => s.Level <= level);
+
+    /// <summary>The signature whose matches are confirmed in code (<see cref="Confirms"/>).</summary>
+    public const string CommentTerminatorId = "sqli-comment-terminator";
+
+    /// <summary>
+    /// False when a match of a built-in signature is a known harmless shape that a regular expression cannot tell apart
+    /// (it has no way to count). Only <see cref="CommentTerminatorId"/> has such a check: its quote must close a string
+    /// the value did not open itself, or its comment must run to the end of the value. A signature pack or custom
+    /// signature with that id gets the same check.
+    /// </summary>
+    internal static bool Confirms(string signatureId, string normalized, Match match) =>
+        !string.Equals(signatureId, CommentTerminatorId, StringComparison.Ordinal) || QuoteEndsInjectedString(normalized, match);
+
+    /// <summary>
+    /// For <c>admin'--</c>: the value is put inside a string the query opened, so the quote that ends it is the value's
+    /// first, third, fifth … quote of that kind (an odd number; an apostrophe between two letters does not count). An
+    /// even number means the value closed its own strings
+    /// (<c>"It's the best" -- a customer</c>, <c>console.log("done");</c>): that is only an injection when the comment
+    /// runs to the end (<c>1 and 'a'='a'--</c>, a number field). A quote right after <c>= : ( , [</c> opens a value
+    /// (<c>href="#top"</c>, <c>color: "#fff"</c>, <c>$('#main')</c>): an injection there would end the string with that
+    /// character (<c>admin('#</c> looks for the user "admin("), which matches no real value. An escaped quote (<c>\'</c>, a slash once normalized) makes the
+    /// count unreliable, so it counts as an injection.
+    /// </summary>
+    private static bool QuoteEndsInjectedString(string text, Match match)
+    {
+        var at = match.Index;
+        var quote = text[at];
+        var before = at - 1;
+        while (before >= 0 && text[before] == ' ')
+        {
+            before--;
+        }
+
+        if (before >= 0 && text[before] is '=' or ':' or '(' or ',' or '[')
+        {
+            return false;
+        }
+
+        var count = 0;
+        for (var i = 0; i <= at; i++)
+        {
+            if (text[i] == quote)
+            {
+                if (i > 0 && text[i - 1] == '/')
+                {
+                    return true;
+                }
+
+                // An apostrophe inside a word (it's, O'Brien) cannot end a string: the letter after it would be an error.
+                if (quote == '\'' && i > 0 && i + 1 < text.Length && char.IsAsciiLetter(text[i - 1]) && char.IsAsciiLetter(text[i + 1]))
+                {
+                    continue;
+                }
+
+                count++;
+            }
+        }
+
+        if (count % 2 == 1)
+        {
+            return true;
+        }
+
+        // Even: only a comment (not a ';') that runs to the end of the value cuts off the rest of a query.
+        var end = at + match.Length;
+        return text[end - 1] != ';' && text.AsSpan(end).Trim(" -+#").IsEmpty;
+    }
 
     /// <summary>
     /// Checked only on the file names of uploads (multipart file parts), not on other values: <c>/index.php</c> in a URL

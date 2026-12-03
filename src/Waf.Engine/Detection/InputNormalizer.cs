@@ -120,9 +120,30 @@ public static partial class InputNormalizer
     /// </summary>
     internal static string HtmlDecode(string text)
     {
+        // In HTML (a value with real tags), an escaped < or > is text the browser shows, never a tag: a CMS page about
+        // "&lt;script&gt; tags" is not a script. They stay escaped; other references (in attributes) are still decoded.
+        var html = RealTag().IsMatch(text) && EscapedBracket().IsMatch(text);
+        if (html)
+        {
+            text = EscapedBracket().Replace(text, m => m.Groups["lt"].Success ? "" : ""); // private-use placeholders
+        }
+
         var decoded = WebUtility.HtmlDecode(text);
-        return decoded.Contains('&', StringComparison.Ordinal) ? LenientReference().Replace(decoded, Reference) : decoded;
+        if (decoded.Contains('&', StringComparison.Ordinal))
+        {
+            decoded = LenientReference().Replace(decoded, Reference);
+        }
+
+        return html ? decoded.Replace("", "&lt;", StringComparison.Ordinal).Replace("", "&gt;", StringComparison.Ordinal) : decoded;
     }
+
+    /// <summary>A real HTML tag: <c>&lt;</c> and a letter, or a closing tag.</summary>
+    [GeneratedRegex(@"<\s*/?[a-zA-Z]", RegexOptions.CultureInvariant)]
+    private static partial Regex RealTag();
+
+    /// <summary>An escaped <c>&lt;</c> or <c>&gt;</c>: named, decimal or hexadecimal, with or without its <c>;</c>.</summary>
+    [GeneratedRegex(@"&(?:(?<lt>lt|#0*60(?!\d)|#x0*3c(?![0-9a-f]))|gt|#0*62(?!\d)|#x0*3e(?![0-9a-f]));?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex EscapedBracket();
 
     private static string Reference(Match match)
     {
@@ -341,6 +362,7 @@ public static partial class InputNormalizer
                 || (c == 'i' && previous == '$') // $ifs
                 || (c == '<' && char.IsAsciiLetterOrDigit(previous)) // a tag inside a word
                 || (c == '*' && previous == '/')
+                || (c == '[' && previous == '!') // <![CDATA[
                 || (c == ' ' && previous == ' '))
             {
                 return false;
@@ -424,6 +446,12 @@ public static partial class InputNormalizer
         if (result.Contains("$ifs", StringComparison.Ordinal) || result.Contains("${ifs}", StringComparison.Ordinal))
         {
             result = ShellFieldSeparator().Replace(result, " "); // the shell's field separator: a space in a command
+        }
+
+        if (result.Contains("<![cdata[", StringComparison.Ordinal))
+        {
+            // XML CDATA sections only quote text: <![CDATA[<]]>script<![CDATA[>]]> is <script> to the parser.
+            result = result.Replace("<![cdata[", string.Empty, StringComparison.Ordinal).Replace("]]>", string.Empty, StringComparison.Ordinal);
         }
 
         return result.Contains('<', StringComparison.Ordinal) ? TagInWord().Replace(result, string.Empty) : result;

@@ -9,43 +9,43 @@
     "command-injection": {
       "cookie": {
         "total": 79,
-        "flagged": 51
+        "flagged": 79
       },
       "form": {
         "total": 79,
-        "flagged": 51
+        "flagged": 79
       },
       "form-gzip": {
         "total": 79,
-        "flagged": 51
+        "flagged": 79
       },
       "header": {
         "total": 79,
-        "flagged": 51
+        "flagged": 79
       },
       "json": {
         "total": 79,
-        "flagged": 51
+        "flagged": 79
       },
       "json-mislabelled": {
         "total": 79,
-        "flagged": 51
+        "flagged": 79
       },
       "multipart": {
         "total": 79,
-        "flagged": 51
+        "flagged": 79
       },
       "multipart-file": {
         "total": 79,
-        "flagged": 51
+        "flagged": 79
       },
       "path": {
         "total": 79,
-        "flagged": 51
+        "flagged": 79
       },
       "query": {
         "total": 79,
-        "flagged": 51
+        "flagged": 79
       }
     },
     "crlf-injection": {
@@ -55,11 +55,11 @@
       },
       "form": {
         "total": 17,
-        "flagged": 1
+        "flagged": 15
       },
       "form-gzip": {
         "total": 17,
-        "flagged": 1
+        "flagged": 15
       },
       "header": {
         "total": 17,
@@ -67,19 +67,19 @@
       },
       "json": {
         "total": 17,
-        "flagged": 1
+        "flagged": 16
       },
       "json-mislabelled": {
         "total": 17,
-        "flagged": 1
+        "flagged": 16
       },
       "multipart": {
         "total": 17,
-        "flagged": 1
+        "flagged": 16
       },
       "multipart-file": {
         "total": 17,
-        "flagged": 1
+        "flagged": 16
       },
       "path": {
         "total": 17,
@@ -93,43 +93,43 @@
     "cross-site-scripting": {
       "cookie": {
         "total": 160,
-        "flagged": 156
+        "flagged": 157
       },
       "form": {
         "total": 160,
-        "flagged": 156
+        "flagged": 157
       },
       "form-gzip": {
         "total": 160,
-        "flagged": 156
+        "flagged": 157
       },
       "header": {
         "total": 158,
-        "flagged": 154
+        "flagged": 155
       },
       "json": {
         "total": 160,
-        "flagged": 156
+        "flagged": 157
       },
       "json-mislabelled": {
         "total": 160,
-        "flagged": 156
+        "flagged": 157
       },
       "multipart": {
         "total": 160,
-        "flagged": 156
+        "flagged": 157
       },
       "multipart-file": {
         "total": 160,
-        "flagged": 156
+        "flagged": 157
       },
       "path": {
         "total": 160,
-        "flagged": 156
+        "flagged": 157
       },
       "query": {
         "total": 160,
-        "flagged": 156
+        "flagged": 157
       }
     },
     "deserialization": {
@@ -329,43 +329,43 @@
     "path-traversal": {
       "cookie": {
         "total": 149,
-        "flagged": 141
+        "flagged": 149
       },
       "form": {
         "total": 149,
-        "flagged": 141
+        "flagged": 149
       },
       "form-gzip": {
         "total": 149,
-        "flagged": 141
+        "flagged": 149
       },
       "header": {
         "total": 149,
-        "flagged": 141
+        "flagged": 149
       },
       "json": {
         "total": 149,
-        "flagged": 141
+        "flagged": 149
       },
       "json-mislabelled": {
         "total": 149,
-        "flagged": 141
+        "flagged": 149
       },
       "multipart": {
         "total": 149,
-        "flagged": 141
+        "flagged": 149
       },
       "multipart-file": {
         "total": 149,
-        "flagged": 141
+        "flagged": 149
       },
       "path": {
         "total": 149,
-        "flagged": 145
+        "flagged": 149
       },
       "query": {
         "total": 149,
-        "flagged": 141
+        "flagged": 149
       }
     },
     "remote-file-inclusion": {
@@ -489,91 +489,91 @@
     "sql-injection": {
       "cookie": {
         "total": 760,
-        "flagged": 552
+        "flagged": 747
       },
       "form": {
         "total": 760,
-        "flagged": 552
+        "flagged": 747
       },
       "form-gzip": {
         "total": 760,
-        "flagged": 552
+        "flagged": 747
       },
       "header": {
         "total": 758,
-        "flagged": 550
+        "flagged": 745
       },
       "json": {
         "total": 760,
-        "flagged": 552
+        "flagged": 747
       },
       "json-mislabelled": {
         "total": 760,
-        "flagged": 552
+        "flagged": 747
       },
       "multipart": {
         "total": 760,
-        "flagged": 552
+        "flagged": 747
       },
       "multipart-file": {
         "total": 760,
-        "flagged": 552
+        "flagged": 747
       },
       "path": {
         "total": 760,
-        "flagged": 548
+        "flagged": 747
       },
       "query": {
         "total": 760,
-        "flagged": 552
+        "flagged": 747
       }
     },
     "template-injection": {
       "cookie": {
         "total": 107,
-        "flagged": 80
+        "flagged": 107
       },
       "form": {
         "total": 107,
-        "flagged": 80
+        "flagged": 107
       },
       "form-gzip": {
         "total": 107,
-        "flagged": 80
+        "flagged": 107
       },
       "header": {
         "total": 107,
-        "flagged": 80
+        "flagged": 107
       },
       "json": {
         "total": 107,
-        "flagged": 80
+        "flagged": 107
       },
       "json-mislabelled": {
         "total": 107,
-        "flagged": 80
+        "flagged": 107
       },
       "multipart": {
         "total": 107,
-        "flagged": 80
+        "flagged": 107
       },
       "multipart-file": {
         "total": 107,
-        "flagged": 80
+        "flagged": 107
       },
       "path": {
         "total": 107,
-        "flagged": 80
+        "flagged": 107
       },
       "query": {
         "total": 107,
-        "flagged": 80
+        "flagged": 107
       }
     },
     "xml-external-entity": {
       "xml": {
         "total": 48,
-        "flagged": 30
+        "flagged": 41
       }
     }
   },
@@ -607,43 +607,43 @@
     "browser-headers": {
       "raw-header": {
         "total": 79,
-        "flagged": 1
+        "flagged": 0
       }
     },
     "cms-html-markdown": {
       "form": {
-        "total": 28,
-        "flagged": 3
+        "total": 32,
+        "flagged": 0
       },
       "json": {
-        "total": 28,
-        "flagged": 3
+        "total": 32,
+        "flagged": 0
       },
       "multipart": {
-        "total": 28,
-        "flagged": 3
+        "total": 32,
+        "flagged": 0
       },
       "multipart-file": {
-        "total": 28,
-        "flagged": 3
+        "total": 32,
+        "flagged": 0
       }
     },
     "code-snippets": {
       "form": {
-        "total": 21,
-        "flagged": 3
+        "total": 26,
+        "flagged": 0
       },
       "json": {
-        "total": 21,
-        "flagged": 3
+        "total": 26,
+        "flagged": 0
       },
       "multipart": {
-        "total": 21,
-        "flagged": 3
+        "total": 26,
+        "flagged": 0
       },
       "multipart-file": {
-        "total": 21,
-        "flagged": 3
+        "total": 26,
+        "flagged": 0
       }
     },
     "cookies": {
@@ -682,7 +682,7 @@
     },
     "paths": {
       "raw-path": {
-        "total": 38,
+        "total": 42,
         "flagged": 0
       }
     },
@@ -720,38 +720,38 @@
     },
     "values": {
       "cookie": {
-        "total": 173,
-        "flagged": 4
+        "total": 182,
+        "flagged": 2
       },
       "form": {
-        "total": 173,
-        "flagged": 4
+        "total": 182,
+        "flagged": 2
       },
       "form-gzip": {
-        "total": 173,
-        "flagged": 4
+        "total": 182,
+        "flagged": 2
       },
       "json": {
-        "total": 173,
-        "flagged": 4
+        "total": 182,
+        "flagged": 2
       },
       "json-mislabelled": {
-        "total": 173,
-        "flagged": 4
+        "total": 182,
+        "flagged": 2
       },
       "multipart": {
-        "total": 173,
-        "flagged": 4
+        "total": 182,
+        "flagged": 2
       },
       "query": {
-        "total": 173,
-        "flagged": 4
+        "total": 182,
+        "flagged": 2
       }
     },
     "xml-bodies": {
       "raw-xml": {
         "total": 8,
-        "flagged": 1
+        "flagged": 0
       }
     }
   }

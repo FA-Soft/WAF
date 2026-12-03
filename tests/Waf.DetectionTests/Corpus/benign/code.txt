@@ -19,3 +19,8 @@ return a == b ? c : d;
 #include <stdio.h>
 SELECT * FROM table
 echo "hello"
+$('#main').hide();
+const css = { color: "#fff" };
+echo "done" # print the status
+items.push('#tag');
+let total = (a + b) * 2; // sum
