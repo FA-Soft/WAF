@@ -18,7 +18,7 @@ public class InputNormalizerTests
     [InlineData("＜ＳＣＲＩＰＴ＞", "<script>")]              // full-width (NFKC)
     [InlineData("UNION/**/SELECT", "union select")]
     [InlineData("UNION/*comment*/SELECT", "union select")]
-    [InlineData("a/*unterminated", "a ")]
+    [InlineData("a/*unterminated", "a/*unterminated")] // not a comment: removing it would hide what follows (step 84)
     [InlineData("a \t\r\n  b", "a b")]
     [InlineData("..\\..\\win.ini", "../../win.ini")]
     [InlineData("a%00b", "a\0b")]                           // null byte kept

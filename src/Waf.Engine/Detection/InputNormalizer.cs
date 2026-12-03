@@ -15,12 +15,19 @@ namespace FASoft.Waf.Engine.Detection;
 /// <list type="number">
 /// <item>Percent-decoding, repeated up to <see cref="MaxDecodePasses"/> times (catches double encoding
 /// such as <c>%253C</c>), including IIS-style <c>%uXXXX</c>; optionally <c>+</c> as space (query strings).</item>
-/// <item>HTML entity decoding (<c>&amp;lt;</c>, <c>&amp;#x3c;</c>, <c>&amp;#60;</c>), also repeated.</item>
+/// <item>HTML entity decoding (<c>&amp;lt;</c>, <c>&amp;#x3c;</c>, <c>&amp;#60;</c>), also repeated; as browsers do, numeric
+/// references and a few named ones also without their <c>;</c> (<c>j&amp;#X41vascript:</c>), and the HTML5 names of
+/// punctuation (<c>&amp;lpar;</c>, <c>&amp;equals;</c>, <c>&amp;colon;</c>, …) (step 84).</item>
+/// <item>Overlong UTF-8 (<c>%C0%AE</c> for <c>.</c>, <c>%C0%AF</c> for <c>/</c>) is read as the character it stands for (step 84).</item>
 /// <item>Unicode compatibility folding (NFKC): full-width <c>＜</c> becomes <c>&lt;</c>.</item>
 /// <item>Log4j lookups that only produce text (<c>${lower:j}</c>, <c>${::-j}</c>, <c>${env:X:-j}</c>, <c>${date:'j'}</c>)
 /// are replaced by that text, so <c>${${lower:j}ndi:…}</c> reads as <c>${jndi:…}</c>.</item>
 /// <item>Control characters become spaces (null bytes are kept, as an attack signal); <c>\</c> becomes <c>/</c>.</item>
-/// <item>SQL block comments (<c>/**/</c>) become a space, so <c>UNION/**/SELECT</c> reads as <c>union select</c>.</item>
+/// <item>SQL block comments (<c>/**/</c>) become a space, so <c>UNION/**/SELECT</c> reads as <c>union select</c>; the content
+/// of a MySQL versioned comment (<c>/*!UNION*/</c>, <c>/*!50000SELECT*/</c>), which MySQL runs, is kept (step 84).</item>
+/// <item>Invisible characters (zero-width spaces and joiners, the byte-order mark, the soft hyphen) are removed; the
+/// shell's <c>$IFS</c>, <c>${IFS}</c> and <c>$IFS$9</c> become a space; and an empty tag of one or two letters inside a
+/// word (<c>o&lt;x&gt;nfocus</c>), which a filter may strip, is removed (step 84).</item>
 /// <item>Whitespace runs collapse to one space; everything is lower-cased (invariant).</item>
 /// </list>
 /// The result is only used for matching; the request itself is never changed.
@@ -85,7 +92,7 @@ public static partial class InputNormalizer
 
             if (decoded.Contains('&', StringComparison.Ordinal))
             {
-                decoded = WebUtility.HtmlDecode(decoded);
+                decoded = HtmlDecode(decoded);
             }
 
             if (decoded == text)
@@ -105,6 +112,69 @@ public static partial class InputNormalizer
 
         return text;
     }
+
+    /// <summary>
+    /// HTML character references as a browser reads them: <see cref="WebUtility.HtmlDecode"/> (named references of
+    /// HTML 4 and numeric ones with their <c>;</c>), then numeric references without <c>;</c> and the HTML5 names of
+    /// punctuation, which <see cref="WebUtility"/> does not know.
+    /// </summary>
+    internal static string HtmlDecode(string text)
+    {
+        var decoded = WebUtility.HtmlDecode(text);
+        return decoded.Contains('&', StringComparison.Ordinal) ? LenientReference().Replace(decoded, Reference) : decoded;
+    }
+
+    private static string Reference(Match match)
+    {
+        if (match.Groups["hex"].Success || match.Groups["dec"].Success)
+        {
+            var number = match.Groups["hex"].Success
+                ? int.Parse(match.Groups["hex"].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture)
+                : int.Parse(match.Groups["dec"].Value, CultureInfo.InvariantCulture);
+            return number is > 0 and <= 0x10FFFF and not (>= 0xD800 and <= 0xDFFF) ? char.ConvertFromUtf32(number) : match.Value;
+        }
+
+        return match.Groups["name"].Value.ToLowerInvariant() switch
+        {
+            "lpar" => "(",
+            "rpar" => ")",
+            "equals" => "=",
+            "colon" => ":",
+            "sol" => "/",
+            "bsol" => "\\",
+            "semi" => ";",
+            "comma" => ",",
+            "period" => ".",
+            "excl" => "!",
+            "quest" => "?",
+            "num" => "#",
+            "dollar" => "$",
+            "percnt" => "%",
+            "lsqb" or "lbrack" => "[",
+            "rsqb" or "rbrack" => "]",
+            "lcub" or "lbrace" => "{",
+            "rcub" or "rbrace" => "}",
+            "lowbar" => "_",
+            "grave" => "`",
+            "hat" => "^",
+            "ast" or "midast" => "*",
+            "plus" => "+",
+            "vert" or "verbar" => "|",
+            "tab" => "\t",
+            "newline" => "\n",
+            "apos" => "'",
+            "quot" => "\"",
+            "lt" => "<",
+            "gt" => ">",
+            "amp" => "&",
+            _ => match.Value,
+        };
+    }
+
+    /// <summary>A numeric reference (up to 6 hex or 7 decimal digits) or a known name, with or without its <c>;</c>.</summary>
+    [GeneratedRegex(@"&#(?:[xX](?<hex>[0-9a-fA-F]{1,6})|(?<dec>[0-9]{1,7}));?|&(?<name>lpar|rpar|equals|colon|sol|bsol|semi|comma|period|excl|quest|num|dollar|percnt|lsqb|rsqb|lbrack|rbrack|lcub|rcub|lbrace|rbrace|lowbar|grave|hat|ast|midast|plus|vert|verbar|tab|newline|apos|quot|lt|gt|amp)(?:;|(?![a-zA-Z0-9]))",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex LenientReference();
 
     /// <summary>How many times nested Log4j lookups are resolved at most (<c>${${lower:j}ndi:…}</c> needs two).</summary>
     private const int MaxLookupPasses = 8;
@@ -180,7 +250,7 @@ public static partial class InputNormalizer
         {
             if (bytes.Count > 0)
             {
-                builder.Append(Encoding.UTF8.GetString([.. bytes]));
+                builder.Append(Encoding.UTF8.GetString(WithoutOverlongAscii(bytes)));
                 bytes.Clear();
             }
         }
@@ -217,6 +287,41 @@ public static partial class InputNormalizer
         return builder.ToString();
     }
 
+    /// <summary>
+    /// The bytes with overlong UTF-8 forms of ASCII characters (<c>C0 AE</c> for <c>.</c>, <c>C0 AF</c> or
+    /// <c>E0 80 AF</c> for <c>/</c>) replaced by the character: invalid UTF-8 that old decoders and some servers still read
+    /// that way, used to hide <c>../</c> (step 84).
+    /// </summary>
+    internal static byte[] WithoutOverlongAscii(List<byte> bytes)
+    {
+        if (!bytes.Exists(b => b is 0xC0 or 0xC1 or 0xE0))
+        {
+            return [.. bytes];
+        }
+
+        var result = new List<byte>(bytes.Count);
+        for (var i = 0; i < bytes.Count; i++)
+        {
+            var b = bytes[i];
+            if (b is 0xC0 or 0xC1 && i + 1 < bytes.Count && bytes[i + 1] is >= 0x80 and <= 0xBF)
+            {
+                result.Add((byte)(((b & 0x1F) << 6) | (bytes[i + 1] & 0x3F)));
+                i++;
+            }
+            else if (b == 0xE0 && i + 2 < bytes.Count && bytes[i + 1] is >= 0x80 and <= 0x81 && bytes[i + 2] is >= 0x80 and <= 0xBF)
+            {
+                result.Add((byte)(((bytes[i + 1] & 0x3F) << 6) | (bytes[i + 2] & 0x3F)));
+                i += 2;
+            }
+            else
+            {
+                result.Add(b);
+            }
+        }
+
+        return [.. result];
+    }
+
     private static readonly SearchValues<char> HexDigits = SearchValues.Create("0123456789abcdefABCDEF");
 
     private static bool IsHex(ReadOnlySpan<char> digits) => !digits.ContainsAnyExcept(HexDigits);
@@ -233,6 +338,8 @@ public static partial class InputNormalizer
             if (c is < ' ' or > '~' or (>= 'A' and <= 'Z') or '%' or '&' or '\\'
                 || (c == '+' && plusIsSpace)
                 || (c == '{' && previous == '$')
+                || (c == 'i' && previous == '$') // $ifs
+                || (c == '<' && char.IsAsciiLetterOrDigit(previous)) // a tag inside a word
                 || (c == '*' && previous == '/')
                 || (c == ' ' && previous == ' '))
             {
@@ -251,17 +358,43 @@ public static partial class InputNormalizer
         text = text.Replace('\\', '/');
         var builder = new StringBuilder(text.Length);
         var lastWasSpace = false;
+        var inVersionedComment = false;
 
         for (var i = 0; i < text.Length; i++)
         {
             var c = text[i];
 
-            // SQL block comment: /* ... */ (unterminated: to the end).
-            if (c == '/' && i + 1 < text.Length && text[i + 1] == '*')
+            // A MySQL versioned comment (/*!UNION*/, /*!50000SELECT*/): MySQL runs its content, so it is kept.
+            if (c == '/' && i + 2 < text.Length && text[i + 1] == '*' && text[i + 2] == '!')
             {
-                var end = text.IndexOf("*/", i + 2, StringComparison.Ordinal);
-                i = end < 0 ? text.Length : end + 1;
+                i += 2;
+                while (i + 1 < text.Length && char.IsAsciiDigit(text[i + 1]))
+                {
+                    i++;
+                }
+
+                inVersionedComment = true;
                 c = ' ';
+            }
+
+            // SQL block comment: /* ... */. An unterminated one is not a comment (a database refuses it): removing it to
+            // the end would let "/*" in front of any payload hide it (step 84).
+            else if (c == '/' && i + 1 < text.Length && text[i + 1] == '*' && text.IndexOf("*/", i + 2, StringComparison.Ordinal) is var end and >= 0)
+            {
+                i = end + 1;
+                c = ' ';
+            }
+            else if (inVersionedComment && c == '*' && i + 1 < text.Length && text[i + 1] == '/')
+            {
+                inVersionedComment = false;
+                i++;
+                c = ' ';
+            }
+
+            // Invisible characters a browser or shell ignores, used to split keywords (java\u200bscript).
+            if (c is '\u200B' or '\u200C' or '\u200D' or '\u200E' or '\u200F' or '\u2060' or '\uFEFF' or '\u00AD' or '\u180E')
+            {
+                continue;
             }
 
             // Null bytes are kept: they are an attack signal themselves (file.php%00.jpg).
@@ -287,6 +420,20 @@ public static partial class InputNormalizer
             builder.Append(char.ToLowerInvariant(c));
         }
 
-        return builder.ToString();
+        var result = builder.ToString();
+        if (result.Contains("$ifs", StringComparison.Ordinal) || result.Contains("${ifs}", StringComparison.Ordinal))
+        {
+            result = ShellFieldSeparator().Replace(result, " "); // the shell's field separator: a space in a command
+        }
+
+        return result.Contains('<', StringComparison.Ordinal) ? TagInWord().Replace(result, string.Empty) : result;
     }
+
+    /// <summary><c>$IFS</c>, <c>${IFS}</c> and <c>$IFS$9</c> (an empty positional parameter after it).</summary>
+    [GeneratedRegex(@"\$\{ifs\}|\$ifs(\$\d)?", RegexOptions.CultureInvariant)]
+    private static partial Regex ShellFieldSeparator();
+
+    /// <summary>An empty tag of one or two letters inside a word (<c>o&lt;x&gt;nfocus</c>, <c>alert&lt;x&gt;(1)</c>).</summary>
+    [GeneratedRegex(@"(?<=[a-z0-9])<[a-z]{1,2}>(?=[a-z0-9(])", RegexOptions.CultureInvariant)]
+    private static partial Regex TagInWord();
 }

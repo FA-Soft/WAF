@@ -425,6 +425,9 @@ internal static class LogActions
         AttackCategory.Deserialization => Text.T("unsafe deserialization"),
         AttackCategory.ServerSideRequestForgery => Text.T("server-side request forgery (SSRF)"),
         AttackCategory.RemoteFileInclusion => Text.T("remote file inclusion"),
+        AttackCategory.LdapInjection => Text.T("LDAP injection"),
+        AttackCategory.MailInjection => Text.T("mail injection (SMTP/IMAP)"),
+        AttackCategory.ServerSideInclude => Text.T("server-side includes (SSI)"),
         AttackCategory.Custom => Text.T("custom signature"),
         _ => Text.T("attack tool"),
     };

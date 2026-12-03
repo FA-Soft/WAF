@@ -622,6 +622,30 @@ fixed in that step. Both had the same effect as the lone surrogate above: a 503 
 - **U+FFFE made Unicode normalization throw** (low). It appears when UTF-16 is read in the wrong byte order (a body
   declared `charset=utf-16` without a byte-order mark). It now becomes U+FFFD like a lone surrogate.
 
+### Step 84: GoTestWAF gaps
+
+GoTestWAF blocked 278 of 674 attacks before this step (0 of 235 Base64-encoded), now 674 of 674 with all 141 normal
+requests passing; the CI scan is a ratchet on those numbers and the same cases run offline in the detection tests.
+
+- **An unterminated `/*` hid the rest of a value** (medium, fixed). The normalizer removed an SQL block comment that
+  was never closed up to the end of the value, so `?q=/*<script>…` and `/p/*)(uid=*…` were matched as `/` and `/p`.
+  Only complete comments are removed now; a database refuses an unterminated one anyway.
+- **Base64 decoding cost and limits.** Only values of 8 to 65,536 characters of the Base64 alphabet are tried; the
+  checks before decoding allocate nothing and reject nearly every ordinary value (a space, a dot or a `=` in the middle);
+  decoding uses stack buffers up to 1 KB. Decoded text is inspected once (no recursion) with the level-1 signatures only.
+  Measured: about 8% of the detection time of a request. Cookies and `Authorization` are not decoded (session tokens,
+  Basic credentials). Padding (`AAAA…`, zeros when decoded) is not treated as text: a test caught it being flagged as a
+  null byte during development.
+- **The end of large bodies.** The rest of a body up to 1 MB is read into the request's buffer (already used to rewind
+  it for the proxy; above 64 KB it is a temporary file) to keep its last 8 KB; a chunked body that turns out larger
+  stops at 1 MB without a tail. Memory per request: one 8 KB window and a 16 KB read buffer from the pool.
+- **A quadratic path found by the benchmark** (fixed before release). The mail check asked for the JSON path of every
+  body value, which re-reads the JSON up to the value: a 40 KB JSON body took 17 ms instead of 0.4 ms. The path is now
+  worked out only for a finding. The detection benchmarks have a Base64-off variant to keep the cost in view.
+- **Antivirus.** The signature source and the GoTestWAF corpus contain attack strings (PHP and ASP web-shell code among
+  them); Windows Defender flags them on a development machine. Exclude the repository folder from real-time scanning
+  there; the release packages contain the compiled patterns only.
+
 ## Scanning (automated)
 
 | What | Where | Fails on |
@@ -634,7 +658,7 @@ fixed in that step. Both had the same effect as the lone surrogate above: a 503 
 | PSScriptAnalyzer (`deploy/windows/*.ps1`) | CI job *Security scan* | errors; warnings are listed |
 | Dependency updates | Dependabot (`.github/dependabot.yml`), weekly | pull requests, tested by CI |
 | Detection corpus and fuzz tests (`tests/Waf.DetectionTests`) | every test run | detection worse than `baseline.json`; any exception or slow value |
-| GoTestWAF scan of the `linux-x64` package | CI job *GoTestWAF scan* | report only |
+| GoTestWAF scan of the `linux-x64` package | CI job *GoTestWAF scan* | attacks blocked below, or a normal request blocked above, `.github/gotestwaf-ratchet.json`; no report |
 
 At the time of the review all of these passed locally: no package with a known vulnerability and no analyzer
 findings. ShellCheck and PSScriptAnalyzer were added for CI and first ran there. GitHub's CodeQL and dependency review

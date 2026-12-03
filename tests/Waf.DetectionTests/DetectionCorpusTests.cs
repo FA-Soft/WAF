@@ -69,7 +69,7 @@ public class DetectionCorpusTests
         var listed = corpus.Attacks.Concat(corpus.Benign).Select(f => f.File).ToList();
         var onDisk = Directory.EnumerateFiles(Corpus.Folder, "*.txt", SearchOption.AllDirectories)
             .Select(path => Path.GetRelativePath(Corpus.Folder, path).Replace('\\', '/'))
-            .Where(path => path != "patt/LICENSE.txt")
+            .Where(path => path is not ("patt/LICENSE.txt" or "gotestwaf/LICENSE.txt"))
             .ToList();
 
         Assert.Equal(listed.Count, listed.Distinct(StringComparer.Ordinal).Count());

@@ -326,8 +326,8 @@ public static class UpgradeNotices
     public const string BodyInspectionOff = "body-inspection-off";
 
     /// <summary>
-    /// The attack checks of steps 64 and 65 (JNDI, template injection, NoSQL, header injection, XXE, deserialization, SSRF,
-    /// remote file inclusion) only log on
+    /// The attack checks of steps 64, 65 and 84 (JNDI, template injection, NoSQL, header injection, XXE, deserialization,
+    /// SSRF, remote file inclusion, LDAP, mail and server-side include injection) only log on
     /// an installation from before: shown while one of them is in "log only" mode, with a link to switch them to blocking.
     /// </summary>
     public const string NewChecksLogOnly = "new-checks-log-only";

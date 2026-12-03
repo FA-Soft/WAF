@@ -134,6 +134,30 @@
                 "Off"
               ]
             },
+            "LdapInjection": {
+              "enum": [
+                "Block",
+                "LogOnly",
+                "Off"
+              ]
+            },
+            "MailInjection": {
+              "enum": [
+                "Block",
+                "LogOnly",
+                "Off"
+              ]
+            },
+            "ServerSideInclude": {
+              "enum": [
+                "Block",
+                "LogOnly",
+                "Off"
+              ]
+            },
+            "InspectBase64": {
+              "type": "boolean"
+            },
             "InspectBody": {
               "type": "boolean"
             },
@@ -184,7 +208,10 @@
                         "Deserialization",
                         "ServerSideRequestForgery",
                         "RemoteFileInclusion",
-                        "Custom"
+                        "Custom",
+                        "LdapInjection",
+                        "MailInjection",
+                        "ServerSideInclude"
                       ]
                     }
                   },
@@ -251,7 +278,10 @@
                       "Deserialization",
                       "ServerSideRequestForgery",
                       "RemoteFileInclusion",
-                      "Custom"
+                      "Custom",
+                      "LdapInjection",
+                      "MailInjection",
+                      "ServerSideInclude"
                     ]
                   },
                   "Pattern": {
@@ -625,6 +655,12 @@
               "Threshold": {
                 "type": [
                   "integer",
+                  "null"
+                ]
+              },
+              "InspectBase64": {
+                "type": [
+                  "boolean",
                   "null"
                 ]
               }

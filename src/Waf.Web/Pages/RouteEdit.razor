@@ -207,7 +207,7 @@ else if (Model is not null)
                         <option value="@action.ToString()">@TooLargeLabel(action)</option>
                     }
                 </InputSelect>
-                <p class="field-help" id="when-too-large-help">@T("Inspecting the first part lets large uploads through, but an attack placed after that part is not seen. Refusing answers 413.")</p>
+                <p class="field-help" id="when-too-large-help">@T("Inspecting the first part lets large uploads through; of bodies up to 1 MB the last 8 KB are inspected as well, but an attack in the middle is not seen. Refusing answers 413.")</p>
             </div>
 
             <div class="field">
@@ -220,6 +220,16 @@ else if (Model is not null)
                     }
                 </InputSelect>
                 <p class="field-help" id="sensitivity-help">@T("A higher level uses broader signatures: it catches more attacks, but also flags more normal requests, so you will need more exclusions. Try a higher level in detection-only mode first and look at the request log.")</p>
+            </div>
+
+            <div class="field">
+                <label for="base64">@T("Decode Base64 values")</label>
+                <InputSelect id="base64" aria-describedby="base64-help" @bind-Value="Model.Base64">
+                    <option value="">@T("As the global setting ({0})", _globalBody.InspectBase64 ? T("on") : T("off"))</option>
+                    <option value="on">@T("On")</option>
+                    <option value="off">@T("Off")</option>
+                </InputSelect>
+                <p class="field-help" id="base64-help">@T("A value that is Base64 of readable text is decoded and inspected too, with the precise signatures only. Switch it off for a route whose clients send Base64 text that looks like an attack, such as encoded code snippets.")</p>
             </div>
 
             <FormField Id="threshold" Label="@T("Attack score to block")" Optional Help="@T("Empty: the global setting ({0}). One critical finding scores 5; a lower number blocks on weaker findings, a higher one needs several findings together.", _globalBody.Threshold)" For="() => Model.Threshold">
@@ -441,7 +451,7 @@ else if (Model is not null)
     {
         BodyTooLargeAction.Refuse => Text.T("Refuse them (413)"),
         BodyTooLargeAction.LogOnly => Text.T("Inspect the first part, forward and log"),
-        _ => Text.T("Inspect the first part and forward"),
+        _ => Text.T("Inspect the first part and the end, and forward"),
     };
 
     /// <summary>A sensitivity level in plain words.</summary>

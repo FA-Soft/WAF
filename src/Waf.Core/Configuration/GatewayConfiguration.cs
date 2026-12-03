@@ -12,9 +12,9 @@ public sealed class GatewayConfiguration
 {
     /// <summary>
     /// The schema version this code writes. Version 2 (step 64) added the attack categories with a mode, version 3
-    /// (step 65) SSRF and remote file inclusion; an older configuration is upgraded when it is read (<see cref="Upgrade"/>).
+    /// (step 65) SSRF and remote file inclusion; 4 (step 84) LDAP, mail and server-side include injection; an older configuration is upgraded when it is read (<see cref="Upgrade"/>).
     /// </summary>
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
 
     /// <summary>
     /// Brings a configuration of an older schema version up to <see cref="CurrentSchemaVersion"/>: the attack categories

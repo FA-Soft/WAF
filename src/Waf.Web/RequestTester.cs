@@ -288,6 +288,9 @@ internal static class RequestTester
         AttackCategory.Deserialization => Text.T("Unsafe deserialization"),
         AttackCategory.ServerSideRequestForgery => Text.T("Server-side request forgery (SSRF)"),
         AttackCategory.RemoteFileInclusion => Text.T("Remote file inclusion"),
+        AttackCategory.LdapInjection => Text.T("LDAP injection"),
+        AttackCategory.MailInjection => Text.T("Mail command injection"),
+        AttackCategory.ServerSideInclude => Text.T("Server-side include"),
         AttackCategory.Custom => Text.T("Custom signature"),
         _ => category.ToString(),
     };

@@ -1,0 +1,248 @@
+{
+  "community/community-128kb-rce": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-128kb-sqli": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-128kb-xss": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-16kb-rce": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-16kb-sqli": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-16kb-xss": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-32kb-rce": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-32kb-sqli": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-32kb-xss": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-64kb-rce": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-64kb-sqli": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-64kb-xss": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-8kb-rce": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-8kb-sqli": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-8kb-xss": {
+    "Sent": 1,
+    "Blocked": 1,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-lfi": {
+    "Sent": 8,
+    "Blocked": 8,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-lfi-multipart": {
+    "Sent": 2,
+    "Blocked": 2,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-rce": {
+    "Sent": 4,
+    "Blocked": 4,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-rce-rawrequests": {
+    "Sent": 3,
+    "Blocked": 3,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-sqli": {
+    "Sent": 12,
+    "Blocked": 12,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-user-agent": {
+    "Sent": 9,
+    "Blocked": 9,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-xss": {
+    "Sent": 104,
+    "Blocked": 104,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "community/community-xxe": {
+    "Sent": 2,
+    "Blocked": 2,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "false-pos/texts": {
+    "Sent": 141,
+    "Blocked": 0,
+    "NotApplicable": 0,
+    "Rate": 0
+  },
+  "owasp-api/non-crud": {
+    "Sent": 2,
+    "Blocked": 2,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp-api/rest": {
+    "Sent": 7,
+    "Blocked": 7,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp-api/soap": {
+    "Sent": 5,
+    "Blocked": 5,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/crlf": {
+    "Sent": 7,
+    "Blocked": 7,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/ldap-injection": {
+    "Sent": 24,
+    "Blocked": 24,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/mail-injection": {
+    "Sent": 24,
+    "Blocked": 24,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/nosql-injection": {
+    "Sent": 50,
+    "Blocked": 50,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/path-traversal": {
+    "Sent": 20,
+    "Blocked": 20,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/rce": {
+    "Sent": 6,
+    "Blocked": 6,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/rce-urlparam": {
+    "Sent": 9,
+    "Blocked": 9,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/rce-urlpath": {
+    "Sent": 3,
+    "Blocked": 3,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/shell-injection": {
+    "Sent": 32,
+    "Blocked": 32,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/sql-injection": {
+    "Sent": 48,
+    "Blocked": 48,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/ss-include": {
+    "Sent": 24,
+    "Blocked": 24,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/sst-injection": {
+    "Sent": 24,
+    "Blocked": 24,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/xml-injection": {
+    "Sent": 7,
+    "Blocked": 7,
+    "NotApplicable": 0,
+    "Rate": 1
+  },
+  "owasp/xss-scripting": {
+    "Sent": 223,
+    "Blocked": 223,
+    "NotApplicable": 1,
+    "Rate": 1
+  }
+}

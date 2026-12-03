@@ -246,8 +246,9 @@ jobs:
           exit-code: '0'
 
   # GoTestWAF (wallarm/gotestwaf, MIT) sends its own attack and normal-request payloads, in many encodings and places,
-  # to the published gateway in front of the load-test backend. A report, not a gate (yet): the scan step may fail
-  # without failing the job; starting the gateway may not. docs/detection.md explains the numbers.
+  # to the published gateway in front of the load-test backend. A ratchet since step 84: the job fails when the share of
+  # attacks blocked drops below .github/gotestwaf-ratchet.json or a normal request is blocked, and when the scan gives
+  # no report. docs/detection.md explains the numbers; tests/Waf.DetectionTests replays the same cases offline.
   gotestwaf:
     name: GoTestWAF scan (linux-x64)
     needs: build-test
@@ -297,9 +298,11 @@ jobs:
             --workers=10 --sendDelay=0 --randomDelay=1 \
             --reportFormat=json,html --reportPath=/app/reports --reportName=gotestwaf
 
-      - name: Report
-        if: ${{ !cancelled() && hashFiles('gotestwaf/gotestwaf.json') != '' }}
-        run: python3 .github/scripts/gotestwaf_summary.py gotestwaf/gotestwaf.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Report and ratchet
+        if: ${{ !cancelled() }}
+        run: |
+          [ -f gotestwaf/gotestwaf.json ] || { echo "::error::GoTestWAF gave no report (see the scan step)"; exit 1; }
+          python3 .github/scripts/gotestwaf_summary.py gotestwaf/gotestwaf.json --ratchet .github/gotestwaf-ratchet.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the report
         if: ${{ !cancelled() && hashFiles('gotestwaf/*') != '' }}

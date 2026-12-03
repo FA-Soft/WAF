@@ -16,6 +16,9 @@ public class AttackDetectionBenchmarks
 {
     private readonly AttackDetector _detector = new(new AttackDetectionSettings { InspectBody = true });
 
+    /// <summary>The same, without decoding Base64 values (step 84), to see what that costs.</summary>
+    private readonly AttackDetector _withoutBase64 = new(new AttackDetectionSettings { InspectBody = true, InspectBase64 = false });
+
     private readonly DetectionRequest _typical = new()
     {
         Path = "/shop/products/42/reviews",
@@ -66,6 +69,14 @@ public class AttackDetectionBenchmarks
     /// <summary>Clean request plus a ~40 KB JSON body (1200 string values).</summary>
     [Benchmark]
     public AttackFinding? CleanRequestWithJsonBody() => _detector.Inspect(_typical, _jsonBody);
+
+    /// <summary>The clean request with Base64 decoding off.</summary>
+    [Benchmark]
+    public AttackFinding? CleanRequestWithoutBase64() => _withoutBase64.Inspect(_typical);
+
+    /// <summary>The JSON body with Base64 decoding off.</summary>
+    [Benchmark]
+    public AttackFinding? JsonBodyWithoutBase64() => _withoutBase64.Inspect(_typical, _jsonBody);
 
     private sealed class DetectionRequest : IWafRequest
     {

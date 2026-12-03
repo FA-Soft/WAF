@@ -56,6 +56,19 @@ class RenderTests(unittest.TestCase):
         self.assertIn("Overall score: **0.0**", text)
         self.assertIn("| Attacks (should be blocked) | 0 | 0 | 0 | 0 | 0 | – |", text)
 
+class RatchetTests(unittest.TestCase):
+    def test_the_shares_are_of_the_resolved_tests(self) -> None:
+        summary = REPORT["summary"]
+        self.assertAlmostEqual(52.5, gotestwaf_summary.share(summary["true_positive_tests"]["summary"], "blocked"))
+        self.assertAlmostEqual(70.0, gotestwaf_summary.share(summary["true_negative_tests"]["summary"], "bypassed"))
+
+    def test_below_the_minimums_is_reported_and_at_them_is_not(self) -> None:
+        problems = gotestwaf_summary.ratchet_problems(REPORT, {"min_attacks_blocked_percent": 60, "min_normal_passed_percent": 100})
+        self.assertEqual(2, len(problems))
+        self.assertIn("attacks blocked 52.5% < 60%", problems[0])
+        self.assertEqual([], gotestwaf_summary.ratchet_problems(REPORT, {"min_attacks_blocked_percent": 52.5, "min_normal_passed_percent": 70}))
+
+
 
 if __name__ == "__main__":
     unittest.main()

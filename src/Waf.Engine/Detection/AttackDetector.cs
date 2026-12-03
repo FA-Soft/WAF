@@ -102,7 +102,8 @@ public sealed record SkippedFinding(AttackFinding Finding, int ExclusionIndex);
 
 /// <summary>A request body to inspect: its content type, (already size-limited) bytes and Content-Encoding, if any.</summary>
 /// <param name="IsTruncated">True when the body is longer than <paramref name="Content"/>: it was read only up to the limit.</param>
-public sealed record RequestBody(string? ContentType, ReadOnlyMemory<byte> Content, string? ContentEncoding = null, bool IsTruncated = false);
+/// <param name="Tail">The last bytes of a body larger than the inspection limit (step 84), inspected too; empty otherwise.</param>
+public sealed record RequestBody(string? ContentType, ReadOnlyMemory<byte> Content, string? ContentEncoding = null, bool IsTruncated = false, ReadOnlyMemory<byte> Tail = default);
 
 /// <summary>
 /// Inspects requests for attack payloads using <see cref="AttackSignatures"/>. Immutable and thread-safe;
@@ -132,11 +133,21 @@ public sealed partial class AttackDetector
         AttackCategory.SqlInjection, AttackCategory.CrossSiteScripting, AttackCategory.PathTraversal, AttackCategory.CommandInjection,
         AttackCategory.JndiInjection, AttackCategory.TemplateInjection, AttackCategory.NoSqlInjection, AttackCategory.HeaderInjection,
         AttackCategory.XmlExternalEntity, AttackCategory.Deserialization, AttackCategory.ServerSideRequestForgery,
-        AttackCategory.RemoteFileInclusion, AttackCategory.Custom,
+        AttackCategory.RemoteFileInclusion, AttackCategory.LdapInjection, AttackCategory.MailInjection, AttackCategory.ServerSideInclude,
+        AttackCategory.Custom,
     ];
 
     /// <summary>The id of the header injection check (a code check, not a regex signature: it needs the line breaks).</summary>
     public const string HeaderInjectionSignatureId = "crlf-header-injection";
+
+    /// <summary>The id of the mail command injection check (step 84; a code check, like header injection: it needs the line breaks).</summary>
+    public const string MailInjectionSignatureId = "mail-command-injection";
+
+    /// <summary>How much of the end of a body larger than the inspection limit is inspected too (step 84).</summary>
+    public const int TailBytes = 8 * 1024;
+
+    /// <summary>The name a finding in the end of a large body gets.</summary>
+    public const string TailName = "(end of body)";
 
     /// <summary>
     /// Every signature id a finding can have, with its category: the regex signatures, the upload file name check and
@@ -146,12 +157,77 @@ public sealed partial class AttackDetector
         AttackSignatures.All.Select(s => (s.Id, s.Category))
             .Append((AttackSignatures.UploadScriptFileName.Id, AttackSignatures.UploadScriptFileName.Category))
             .Append((HeaderInjectionSignatureId, AttackCategory.HeaderInjection))
+            .Append((MailInjectionSignatureId, AttackCategory.MailInjection))
             .Concat(new[] { RemoteRequestInspector.CloudMetadataId, RemoteRequestInspector.InternalAddressId, RemoteRequestInspector.BackendAddressId, RemoteRequestInspector.DangerousSchemeId }
                 .Select(id => (id, AttackCategory.ServerSideRequestForgery)))
             .Concat(new[] { RemoteRequestInspector.StreamWrapperId, RemoteRequestInspector.RemoteScriptId }.Select(id => (id, AttackCategory.RemoteFileInclusion)))
             .ToDictionary(p => p.Item1, p => p.Item2, StringComparer.Ordinal);
 
     private static readonly AttackCategory[] UserAgentCategories = [AttackCategory.BadUserAgent, .. ContentCategories];
+
+    /// <summary>What a query string or form is checked for as a whole when an attack in it may have been split at an <c>&amp;</c>.</summary>
+    private static readonly AttackCategory[] SplitCategories = [AttackCategory.CommandInjection, AttackCategory.CrossSiteScripting, AttackCategory.LdapInjection];
+
+    /// <summary>
+    /// A query string or form body that looks split at an unencoded <c>&amp;</c>: an empty field (<c>&amp;&amp;</c>, as in
+    /// <c>cmd=127.0.0.1 &amp;&amp; ls</c>) or a field name no form has (with brackets, quotes, <c>;</c> or <c>&lt;</c>,
+    /// as in <c>(&amp;(uid=admin)</c> or <c>&amp;lt;svg…</c>). Then it is also inspected as a whole, for command
+    /// injection, cross-site scripting and LDAP injection (step 84), since the parts alone may look harmless.
+    /// </summary>
+    private void InspectIfSplit(string raw, RequestLocation location, Scan scan)
+    {
+        if (scan.Full || !raw.Contains('&', StringComparison.Ordinal) || !LooksSplit(raw))
+        {
+            return;
+        }
+
+        InspectValue(raw, location, null, scan, SplitCategories, plusIsSpace: true);
+    }
+
+    private static bool LooksSplit(string raw)
+    {
+        // One pass, no allocation (it runs for every query string): a character in a field name (before its '=') that no
+        // form field name has, also percent-encoded (%28 for '(').
+        var inName = true;
+        for (var i = 0; i < raw.Length; i++)
+        {
+            var c = raw[i];
+            if (c == '&')
+            {
+                if (i + 1 < raw.Length && raw[i + 1] == '&')
+                {
+                    return true; // an empty field: "a && b"
+                }
+
+                inName = true;
+                continue;
+            }
+
+            if (!inName)
+            {
+                continue;
+            }
+
+            if (c == '=')
+            {
+                inName = false;
+                continue;
+            }
+
+            if (c == '%' && i + 2 < raw.Length && char.IsAsciiHexDigit(raw[i + 1]) && char.IsAsciiHexDigit(raw[i + 2]))
+            {
+                c = (char)Convert.ToByte(raw.Substring(i + 1, 2), 16);
+                i += 2;
+            }
+
+            if (c is '(' or ')' or ';' or '<' or '>' or '"' or '\'' or '#' or '!' or '|' or '*')
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// For <c>Referer</c> and <c>Origin</c>: browsers set them to the page the visitor came from, which on a local network
@@ -340,10 +416,14 @@ public sealed partial class AttackDetector
             return DetectionResult.None(policy.Threshold);
         }
 
-        var scan = new Scan(active, Level(policy.SensitivityLevel), _logOnly, complete ? int.MaxValue : policy.Threshold, ValueExclusions(request, explainExclusions), _disabled);
+        var scan = new Scan(active, Level(policy.SensitivityLevel), _logOnly, complete ? int.MaxValue : policy.Threshold, ValueExclusions(request, explainExclusions), _disabled)
+        {
+            Base64 = policy.InspectBase64 ? Level(AttackDetectionSettings.MinSensitivityLevel) : null,
+        };
         InspectValue(request.Path, RequestLocation.Path, null, scan, ContentCategories, plusIsSpace: false);
-        InspectPairs(graphQl is { FromQueryString: true } ? WithoutGraphQlParameters(request.QueryString) : request.QueryString,
-            '&', RequestLocation.QueryString, scan, ContentCategories, plusIsSpace: true);
+        var query = graphQl is { FromQueryString: true } ? WithoutGraphQlParameters(request.QueryString) : request.QueryString;
+        InspectPairs(query, '&', RequestLocation.QueryString, scan, ContentCategories, plusIsSpace: true);
+        InspectIfSplit(query.TrimStart('?'), RequestLocation.QueryString, scan);
         InspectHeaders(request, scan);
         if (graphQl is not null)
         {
@@ -525,7 +605,171 @@ public sealed partial class AttackDetector
         {
             scan.Add(injection);
         }
+
+        // The name is worked out only for a finding: in a JSON body it means reading the JSON up to the value.
+        if (active.Contains(AttackCategory.MailInjection) && Includes(categories, AttackCategory.MailInjection)
+            && InspectMailInjection(decoded, location, name) is { } mail)
+        {
+            scan.Add(mail with { Name = scan.NameOf(name) });
+        }
+
+        // Step 84: a value that is Base64 of readable text is inspected decoded too, with the signatures of level 1.
+        if (scan.Base64 is { } precise && !scan.Full && location != RequestLocation.Cookie
+            && !string.Equals(name, "authorization", StringComparison.OrdinalIgnoreCase)
+            && Base64Text(location == RequestLocation.Path ? raw.TrimStart('/') : raw) is { } text)
+        {
+            InspectBase64(text, location, scan.NameOf(name), scan, categories, precise);
+        }
     }
+
+    /// <summary>The longest value that is tried as Base64 (characters).</summary>
+    private const int MaxBase64Length = 64 * 1024;
+
+    /// <summary>
+    /// The text a value holds when it is Base64 (standard or URL-safe, with or without padding, percent-encoded or not)
+    /// of readable UTF-8 text: at least 8 characters of the Base64 alphabet, decoding to at least 6 bytes in which no
+    /// character is a control character other than tab, line breaks and the null character. Null for anything else: ordinary words, numbers, and
+    /// random tokens (session ids, keys), which decode to binary data.
+    /// </summary>
+    internal static string? Base64Text(string raw)
+    {
+        // Every value goes through here: the checks before decoding allocate nothing, and most values fail them (a
+        // space, a dot, a ':' or a '=' in the middle is not Base64).
+        if (raw.Length is < 8 or > MaxBase64Length * 3)
+        {
+            return null;
+        }
+
+        var text = raw.AsSpan().Trim();
+        string? percentDecoded = null;
+        if (text.Contains('%'))
+        {
+            percentDecoded = InputNormalizer.PercentDecode(text.ToString());
+            text = percentDecoded.AsSpan().Trim();
+        }
+
+        if (text.Length is < 8 or > MaxBase64Length)
+        {
+            return null;
+        }
+
+        var padding = 0;
+        var digitsOrSymbols = false;
+        var upper = false;
+        foreach (var c in text)
+        {
+            if (c == '=')
+            {
+                if (++padding > 2)
+                {
+                    return null;
+                }
+
+                continue;
+            }
+
+            if (padding > 0 || !(char.IsAsciiLetterOrDigit(c) || c is '+' or '/' or '-' or '_'))
+            {
+                return null; // '=' only at the end
+            }
+
+            digitsOrSymbols |= !char.IsAsciiLetter(c);
+            upper |= char.IsAsciiLetterUpper(c);
+        }
+
+        if (!digitsOrSymbols && !upper)
+        {
+            return null; // a word in lower case
+        }
+
+        var length = text.Length - padding;
+        if (length % 4 == 1)
+        {
+            return null;
+        }
+
+        var padded = length + (4 - length % 4) % 4;
+        Span<char> chars = padded <= 1024 ? stackalloc char[padded] : new char[padded];
+        for (var i = 0; i < length; i++)
+        {
+            chars[i] = text[i] switch { '-' => '+', '_' => '/', var c => c };
+        }
+
+        chars[length..].Fill('=');
+        Span<byte> bytes = padded <= 1024 ? stackalloc byte[padded / 4 * 3] : new byte[padded / 4 * 3];
+        if (!Convert.TryFromBase64Chars(chars, bytes, out var written) || written < 6)
+        {
+            return null;
+        }
+
+        // Readable text only. A null byte or two is allowed (scr\0ipt: an attack signal of its own); more means binary
+        // data, such as the A's of padding, which decode to zeros.
+        var decoded = bytes[..written];
+        var nulls = 0;
+        foreach (var b in decoded)
+        {
+            if (b == 0 && ++nulls > 2 || b < 0x20 && b is not ((byte)'\t' or (byte)'\r' or (byte)'\n' or 0) || b == 0x7F)
+            {
+                return null;
+            }
+        }
+
+        return System.Text.Unicode.Utf8.IsValid(decoded) ? Encoding.UTF8.GetString(decoded) : null;
+    }
+
+    /// <summary>The decoded text of a Base64 value, with the precise signatures (level 1) and the line-break checks.</summary>
+    private static void InspectBase64(string text, RequestLocation location, string? name, Scan scan, IReadOnlyCollection<AttackCategory> categories, LevelMatchers precise)
+    {
+        var normalized = InputNormalizer.Normalize(text, plusIsSpace: false, out var decoded);
+        if (precise.MatchesAny(normalized))
+        {
+            foreach (var category in categories)
+            {
+                if (scan.Active.Contains(category) && precise.Matchers.TryGetValue(category, out var matcher)
+                    && matcher.Match(normalized, s => scan.IsExcluded(category, s.Id, location, name), location, name) is { } hit)
+                {
+                    scan.Add(new AttackFinding(category, hit.Id, location, name, "base64: " + Snip(normalized, hit.Index, hit.Length), hit.TestMode, hit.Severity));
+                    if (scan.AtCapacity)
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+
+        if (scan.Active.Contains(AttackCategory.MailInjection) && Includes(categories, AttackCategory.MailInjection)
+            && InspectMailInjection(decoded ?? text, location, name) is { } mail)
+        {
+            scan.Add(mail with { Snippet = "base64: " + mail.Snippet });
+        }
+    }
+
+    /// <summary>
+    /// Mail (SMTP or IMAP) command injection (step 84): a line break followed by <c>RCPT TO:</c> or <c>MAIL FROM:</c>, a
+    /// tagged IMAP command (<c>V100 CAPABILITY</c>), <c>HELO</c>/<c>EHLO</c> with a host name, or, at the start of the value
+    /// or of a path segment, an SMTP command alone on its line (<c>QUIT</c>, <c>RSET</c>). Checked everywhere, bodies too (contact forms send mail), on the decoded value with its
+    /// line breaks.
+    /// </summary>
+    private static AttackFinding? InspectMailInjection(string? decoded, RequestLocation location, string? name)
+    {
+        if (decoded is null || decoded.AsSpan().IndexOfAny('\r', '\n') < 0)
+        {
+            return null;
+        }
+
+        var match = MailInjectionPattern().Match(decoded);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        var snippet = Snip(decoded, match.Index, match.Length).Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal);
+        return new AttackFinding(AttackCategory.MailInjection, MailInjectionSignatureId, location, name, snippet.ToLowerInvariant());
+    }
+
+    [GeneratedRegex(@"[\r\n][ \t]*(rcpt[ \t]+to|mail[ \t]+from)[ \t]*:|[\r\n][ \t]*[a-z]{1,3}\d{1,5}[ \t]+(capability|fetch|login|select|examine|logout|append|store|uid|authenticate|starttls|lsub|status|copy)\b|(^|/)[ \t]*[\r\n]+[ \t]*(quit|rset|noop|helo|ehlo|vrfy|expn|starttls|data)[ \t]*(\r|\n|$)|[\r\n][ \t]*(helo|ehlo)[ \t]+[a-z0-9.-]+[ \t]*(\r|\n|$)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex MailInjectionPattern();
 
     /// <summary>
     /// After an exclusion skipped the best signature of a category on a value: the category's best signature that is not
@@ -551,7 +795,19 @@ public sealed partial class AttackDetector
     private static AttackFinding? InspectHeaderInjection(string? decoded, RequestLocation location, string? name)
     {
         // Null: the value needed no decoding and has no control characters, so no line break either.
-        if (decoded is null || decoded.AsSpan().IndexOfAny('\r', '\n') < 0)
+        if (decoded is null)
+        {
+            return null;
+        }
+
+        // U+560A and U+560D (嘊, 嘍) become a line feed and a carriage return in servers that keep the low byte of a
+        // character (Node.js writing headers as Latin-1): a CRLF that a filter does not see (step 84).
+        if (decoded.AsSpan().IndexOfAny('嘊', '嘍') >= 0)
+        {
+            decoded = decoded.Replace('嘊', '\n').Replace('嘍', '\r');
+        }
+
+        if (decoded.AsSpan().IndexOfAny('\r', '\n') < 0)
         {
             return null;
         }
@@ -640,6 +896,20 @@ public sealed partial class AttackDetector
         {
             InspectContent(content, body.ContentType, null, scan, depth: 0);
         }
+
+        // Step 84: the end of a body larger than the limit, so padding the start does not hide an attack at the end.
+        if (!body.Tail.IsEmpty && string.IsNullOrWhiteSpace(body.ContentEncoding) && !scan.Full)
+        {
+            var text = BodyContent.Decode(body.Tail.Span, BodyContent.Parameter(body.ContentType, "charset"));
+            if (BodyContent.MediaType(body.ContentType) == "application/x-www-form-urlencoded")
+            {
+                InspectPairs(text, '&', RequestLocation.Body, scan, ContentCategories, plusIsSpace: true);
+            }
+            else
+            {
+                InspectValue(text, RequestLocation.Body, TailName, scan, ContentCategories, plusIsSpace: false);
+            }
+        }
     }
 
     /// <summary>
@@ -654,7 +924,9 @@ public sealed partial class AttackDetector
 
         if (mediaType == "application/x-www-form-urlencoded")
         {
-            InspectPairs(BodyContent.Decode(content.Span, charset), '&', RequestLocation.Body, scan, ContentCategories, plusIsSpace: true);
+            var form = BodyContent.Decode(content.Span, charset);
+            InspectPairs(form, '&', RequestLocation.Body, scan, ContentCategories, plusIsSpace: true);
+            InspectIfSplit(form, RequestLocation.Body, scan);
             return;
         }
 
@@ -672,7 +944,8 @@ public sealed partial class AttackDetector
 
         if (mediaType.StartsWith("text/", StringComparison.Ordinal) || mediaType.Contains("xml", StringComparison.Ordinal))
         {
-            InspectValue(BodyContent.Decode(content.Span, charset), RequestLocation.Body, name, scan, ContentCategories, plusIsSpace: false);
+            var declared = BodyContent.Decode(content.Span, charset);
+            InspectValue(BodyContent.IsUtf7Xml(declared) ? BodyContent.DecodeUtf7(declared) : declared, RequestLocation.Body, name, scan, ContentCategories, plusIsSpace: false);
             return;
         }
 
@@ -956,6 +1229,9 @@ public sealed partial class AttackDetector
     private sealed class Scan(HashSet<AttackCategory> active, LevelMatchers level, HashSet<AttackCategory> logOnly, int stopAt, CompiledExclusion[]? exclusions, HashSet<string>? disabled)
     {
         public HashSet<AttackCategory> Active { get; } = active;
+
+        /// <summary>The precise signatures for the text of Base64 values (step 84); null when they are not decoded.</summary>
+        public LevelMatchers? Base64 { get; init; }
 
         /// <summary>The JSON body being read.</summary>
         public ReadOnlyMemory<byte> Json { get; set; }

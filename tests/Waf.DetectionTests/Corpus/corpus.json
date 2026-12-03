@@ -18,10 +18,14 @@
     { "file": "attacks/jndi-injection.txt", "name": "jndi-injection", "source": "fa-soft" },
     { "file": "attacks/server-side-request-forgery.txt", "name": "server-side-request-forgery", "source": "fa-soft", "locations": ["query", "header", "cookie", "form", "json", "multipart", "multipart-file", "json-mislabelled", "form-gzip"] },
     { "file": "attacks/remote-file-inclusion.txt", "name": "remote-file-inclusion", "source": "fa-soft", "locations": ["query", "header", "cookie", "form", "json", "multipart", "multipart-file", "json-mislabelled", "form-gzip"] },
+    { "file": "attacks/ldap-injection.txt", "name": "ldap-injection", "source": "fa-soft" },
+    { "file": "attacks/mail-injection.txt", "name": "mail-injection", "source": "fa-soft", "locations": ["path", "query", "form", "json", "multipart", "multipart-file", "json-mislabelled", "form-gzip"] },
+    { "file": "attacks/server-side-include.txt", "name": "server-side-include", "source": "fa-soft" },
     { "file": "attacks/deserialization.txt", "name": "deserialization", "source": "fa-soft", "locations": ["query", "header", "cookie", "form", "json", "multipart", "multipart-file", "json-mislabelled", "form-gzip"] },
     { "file": "attacks/bad-user-agent.txt", "name": "bad-user-agent", "source": "fa-soft", "locations": ["user-agent"] }
   ],
   "benign": [
+    { "file": "benign/base64.txt", "name": "base64-values", "source": "fa-soft", "locations": ["path", "query", "header", "form", "json", "multipart"] },
     { "file": "benign/values.txt", "name": "values", "source": "fa-soft", "locations": ["query", "cookie", "form", "json", "multipart", "json-mislabelled", "form-gzip"] },
     { "file": "benign/html.txt", "name": "cms-html-markdown", "source": "fa-soft", "locations": ["form", "json", "multipart", "multipart-file"] },
     { "file": "benign/code.txt", "name": "code-snippets", "source": "fa-soft", "locations": ["form", "json", "multipart", "multipart-file"] },

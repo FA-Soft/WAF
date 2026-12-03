@@ -215,6 +215,81 @@ internal static partial class BodyContent
     /// The bytes as text in <paramref name="charset"/> (or as a byte-order mark says; UTF-8 by default). Undecodable bytes
     /// become U+FFFD.
     /// </summary>
+    /// <summary>True for an XML document that declares itself UTF-7 (<c>&lt;?xml … encoding="UTF-7"?&gt;</c>), as XXE payloads do to hide their markup.</summary>
+    public static bool IsUtf7Xml(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var start = text.AsSpan().TrimStart();
+        if (!start.StartsWith("<?xml", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var end = start.IndexOf("?>", StringComparison.Ordinal);
+        var declaration = end < 0 ? start : start[..end];
+        return declaration.Contains("utf-7", StringComparison.OrdinalIgnoreCase) || declaration.Contains("utf7", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// UTF-7 (RFC 2152): every <c>+…-</c> run is modified Base64 of UTF-16 big-endian, <c>+-</c> is a plus; the rest is
+    /// itself. Done here because .NET's UTF-7 encoding is obsolete and off by default.
+    /// </summary>
+    public static string DecodeUtf7(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var result = new StringBuilder(text.Length);
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] != '+')
+            {
+                result.Append(text[i]);
+                continue;
+            }
+
+            var end = i + 1;
+            while (end < text.Length && (char.IsAsciiLetterOrDigit(text[end]) || text[end] is '+' or '/'))
+            {
+                end++;
+            }
+
+            var run = text[(i + 1)..end];
+            if (run.Length == 0)
+            {
+                result.Append('+'); // "+-" is a plus
+            }
+            else
+            {
+                var bits = 0;
+                var bitCount = 0;
+                var bytes = new List<byte>();
+                foreach (var c in run)
+                {
+                    var value = c switch
+                    {
+                        >= 'A' and <= 'Z' => c - 'A',
+                        >= 'a' and <= 'z' => c - 'a' + 26,
+                        >= '0' and <= '9' => c - '0' + 52,
+                        '+' => 62,
+                        _ => 63,
+                    };
+                    bits = (bits << 6) | value;
+                    bitCount += 6;
+                    if (bitCount >= 8)
+                    {
+                        bitCount -= 8;
+                        bytes.Add((byte)((bits >> bitCount) & 0xFF));
+                    }
+                }
+
+                result.Append(Encoding.BigEndianUnicode.GetString([.. bytes.Take(bytes.Count / 2 * 2)]));
+            }
+
+            i = end < text.Length && text[end] == '-' ? end : end - 1;
+        }
+
+        return result.ToString();
+    }
+
     public static string Decode(ReadOnlySpan<byte> content, string? charset)
     {
         var (encoding, skip) = EncodingOf(content, charset);

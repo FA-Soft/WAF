@@ -289,7 +289,8 @@ public sealed class WafEngineHolder
 /// <param name="Threshold">Anomaly score at which a request is blocked (step 67).</param>
 public sealed record BodyInspectionPolicy(
     bool InspectBody, int MaxBodyBytes, BodyTooLargeAction WhenBodyTooLarge,
-    int SensitivityLevel = AttackDetectionSettings.MinSensitivityLevel, int Threshold = AttackDetectionSettings.DefaultThreshold)
+    int SensitivityLevel = AttackDetectionSettings.MinSensitivityLevel, int Threshold = AttackDetectionSettings.DefaultThreshold,
+    bool InspectBase64 = true)
 {
     /// <summary>The "rule" name of body-size events in the request log and the traffic counts.</summary>
     public const string RuleName = "body-too-large";
@@ -306,6 +307,7 @@ public sealed record BodyInspectionPolicy(
             route?.MaxBodyBytes ?? global.MaxBodyBytes,
             route?.WhenBodyTooLarge ?? global.WhenBodyTooLarge,
             route?.SensitivityLevel ?? global.SensitivityLevel,
-            route?.Threshold ?? global.Threshold);
+            route?.Threshold ?? global.Threshold,
+            route?.InspectBase64 ?? global.InspectBase64);
     }
 }
