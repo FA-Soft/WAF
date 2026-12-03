@@ -52,6 +52,7 @@
 }
 :root[data-theme="standard"] .only-dark { display: none; }
 :root[data-theme="standard"] .topbar { border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, var(--brand-navy), var(--brand-light)) 1; }
+:root[data-theme="standard"] .footbar { border-top: 3px solid transparent; border-image: linear-gradient(90deg, var(--brand-navy), var(--brand-light)) 1; }
 :root[data-theme="standard"] .brand { color: var(--brand-navy); }
 :root[data-theme="standard"] h1 { color: var(--brand-navy); }
 :root[data-theme="standard"] .sidenav a:hover { background: var(--info-bg); }
@@ -137,8 +138,8 @@ a { color: var(--accent); }
 .shell {
     display: grid;
     grid-template-columns: 220px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas: "top top" "nav main";
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "top top" "nav main" "foot foot";
     min-height: 100vh;
     /* On very wide screens the whole page is centred, at most 1920px wide. */
     max-width: 1920px;
@@ -171,6 +172,22 @@ a { color: var(--accent); }
 .topbar-end form { margin: 0; }
 .topbar-end .button { padding: 0.35rem 0.9rem; }
 .account-link { color: var(--text); }
+
+/* The foot bar: like the top bar, but it scrolls with the page. */
+.footbar {
+    grid-area: foot;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1.5rem;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+}
+.footbar-brand { line-height: 0; }
+.footbar-brand img { height: 33px; width: auto; display: block; }
+.footbar-links { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+.footbar-links a { color: var(--accent); }
 
 /* Sign-in and first-run pages. */
 .account-shell { min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 3rem 1rem; }
@@ -210,7 +227,8 @@ h2 { font-size: 1.15rem; margin: 1.5rem 0 0.5rem; display: flex; align-items: ce
 
 @media (max-width: 720px) {
     /* Three rows: the menu takes only the height it needs; the page gets the rest. */
-    .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "top" "nav" "main"; }
+    .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; grid-template-areas: "top" "nav" "main" "foot"; }
+    .footbar { padding: 0.75rem 1rem; }
     /* The top bar wraps (long labels in some languages), so the page never gets wider than the screen. */
     .topbar { flex-wrap: wrap; padding: 0.75rem 1rem; }
     .sidenav { flex-direction: row; flex-wrap: wrap; align-items: flex-start; border-right: none; border-bottom: 1px solid var(--border); }

@@ -1187,6 +1187,8 @@
   <data name="Strict: also refuse addresses whose location is not known yet (their first requests, or when lookups are off)." xml:space="preserve"><value>Strict: also refuse addresses whose location is not known yet (their first requests, or when lookups are off).</value></data>
   <data name="Subject" xml:space="preserve"><value>Subject</value></data>
   <data name="Summary" xml:space="preserve"><value>Summary</value></data>
+  <data name="Learn" xml:space="preserve"><value>Learn</value></data>
+  <data name="Support" xml:space="preserve"><value>Support</value></data>
   <data name="Switch off {0} detection for {1} and below." xml:space="preserve"><value>Switch off {0} detection for {1} and below.</value></data>
   <data name="Switch off: enforce blocks" xml:space="preserve"><value>Switch off: enforce blocks</value></data>
   <data name="Switch on every attack detector and block probes for hidden files and unusual methods." xml:space="preserve"><value>Switch on every attack detector and block probes for hidden files and unusual methods.</value></data>
