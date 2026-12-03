@@ -90,7 +90,8 @@ public sealed class RequestLogFeature(DateTimeOffset startedAt, long startTimest
 /// </summary>
 public sealed class RequestLoggingMiddleware(
     RequestDelegate next, IRequestLog log, IRequestMetrics metrics, LiveTraffic live, TimeProvider time, IClientLocations locations,
-    ISearchEngineVerifier crawlers, AutoBans? bans = null, WafMeters? meters = null, IEventExport? export = null)
+    ISearchEngineVerifier crawlers, AutoBans? bans = null, WafMeters? meters = null, IEventExport? export = null,
+    FASoft.Waf.Engine.Discovery.IApiDiscovery? discovery = null)
 {
     public const int MaxHostLength = 255;
     public const int MaxPathLength = 2048;
@@ -153,6 +154,13 @@ public sealed class RequestLoggingMiddleware(
             live.Record(entry, failed, origin); // the live window; per second only while a dashboard watches
             log.Write(entry);
             export?.Offer(entry); // syslog and SIEMs (step 76): a filter check and a queue write, never blocking
+
+            // API discovery (step 82): requests the API answered; a queue write, never blocking.
+            if (discovery is not null && entry.Action == RequestAction.Forwarded && !failed && entry.RouteName is { } route
+                && context.Features.Get<DiscoveryFeature>() is { } learned)
+            {
+                discovery.Observe(learned.Observation(context, route, entry.StatusCode, entry.Timestamp, DiscoveryFeature.NetworkOf(context.Connection.RemoteIpAddress)));
+            }
         }
     }
 

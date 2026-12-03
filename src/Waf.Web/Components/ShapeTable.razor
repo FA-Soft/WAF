@@ -1,0 +1,26 @@
+@* The learned shape of JSON bodies (step 82): every property path, its types, how often it was there, and whether it looks sensitive. *@
+@using FASoft.Waf.Engine.Discovery
+@using FASoft.Waf.Web.Pages
+
+@if (Shape is { Samples: > 0 } shape)
+{
+    <table>
+        <caption>@Plural((int)Math.Min(shape.Samples, int.MaxValue), "Learned from {0} sample.", "Learned from {0} samples.")</caption>
+        <thead><tr><th scope="col">@T("Property")</th><th scope="col">@T("Values")</th><th scope="col">@T("Present")</th></tr></thead>
+        <tbody>
+            @foreach (var (path, property) in shape.Properties.OrderBy(p => p.Key, StringComparer.Ordinal))
+            {
+                <tr>
+                    <td><code>@path</code> @if (property.Sensitive is { } sensitive) { <span class="badge badge-warning">@ApiEndpointPage.SensitiveLabel(sensitive)</span> }</td>
+                    <td>@ApiEndpointPage.TypesText(property.Types)</td>
+                    <td>@((property.Count / (double)shape.Samples).ToString("P0", CultureInfo.CurrentCulture))</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter]
+    public ShapeData? Shape { get; set; }
+}

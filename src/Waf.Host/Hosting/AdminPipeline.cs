@@ -91,6 +91,7 @@ internal static class AdminPipeline
             // Everything else needs a signed-in admin; only the sign-in and first-run pages are marked [AllowAnonymous].
             var signedIn = endpoints.MapGroup(string.Empty).RequireAuthorization();
             signedIn.MapAdminDownloads();
+            signedIn.MapApiInventory();
             signedIn.MapLogEndpoints();
             signedIn.MapLiveTraffic();
             signedIn.MapPerformanceEndpoints();

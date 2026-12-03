@@ -60,6 +60,9 @@ public sealed class ProxyRouteOptions
     /// <summary>The GraphQL API behind the route: its endpoint paths and limits (step 81); null: none.</summary>
     public RouteGraphQlOptions? GraphQl { get; set; }
 
+    /// <summary>API discovery: an inventory of the endpoints learned from the route's traffic (step 82); null: off.</summary>
+    public RouteDiscoveryOptions? Discovery { get; set; }
+
     /// <summary>
     /// Optional short text for visitors when no backend answers, e.g. "Planned maintenance until 14:00". Shown in the
     /// error response, in every format.

@@ -2796,4 +2796,111 @@
   <data name="Choose a schema file or paste the schema." xml:space="preserve"><value>Kies een schemabestand of plak het schema.</value></data>
   <data name="The schema is saved." xml:space="preserve"><value>Het schema is opgeslagen.</value></data>
   <data name="The schema is removed." xml:space="preserve"><value>Het schema is verwijderd.</value></data>
+  <data name="{0} API endpoint to review." xml:space="preserve"><value>{0} API-endpoint om na te kijken.</value></data>
+  <data name="{0} API endpoints to review." xml:space="preserve"><value>{0} API-endpoints om na te kijken.</value></data>
+  <data name="{0} new endpoint or call without credentials." xml:space="preserve"><value>{0} nieuw endpoint of oproep zonder inloggegevens.</value></data>
+  <data name="{0} new endpoints or calls without credentials." xml:space="preserve"><value>{0} nieuwe endpoints of oproepen zonder inloggegevens.</value></data>
+  <data name="API endpoint" xml:space="preserve"><value>API-endpoint</value></data>
+  <data name="API inventory of route '{0}'" xml:space="preserve"><value>API-inventaris van route '{0}'</value></data>
+  <data name="This endpoint is not in the inventory (any more)." xml:space="preserve"><value>Dit endpoint staat (niet meer) in de inventaris.</value></data>
+  <data name="New on a route whose API is marked stable (first call {0}). Check whether it should exist." xml:space="preserve"><value>Nieuw op een route waarvan de API als stabiel is gemarkeerd (eerste oproep {0}). Ga na of het hoort te bestaan.</value></data>
+  <data name="It answered a call without credentials ({0}), although every earlier call had them. Check whether it checks access." xml:space="preserve"><value>Het beantwoordde een oproep zonder inloggegevens ({0}), hoewel elke eerdere oproep ze had. Ga na of het de toegang controleert.</value></data>
+  <data name="Calls" xml:space="preserve"><value>Oproepen</value></data>
+  <data name="{0} in total, {1} in the last 30 days" xml:space="preserve"><value>{0} in totaal, {1} in de laatste 30 dagen</value></data>
+  <data name="Seen" xml:space="preserve"><value>Gezien</value></data>
+  <data name="Credentials" xml:space="preserve"><value>Inloggegevens</value></data>
+  <data name="{0} calls with an Authorization header or a session cookie, {1} without" xml:space="preserve"><value>{0} oproepen met een Authorization-header of een sessiecookie, {1} zonder</value></data>
+  <data name="Answers" xml:space="preserve"><value>Antwoorden</value></data>
+  <data name="in the contract, marked deprecated" xml:space="preserve"><value>in het contract, als verouderd gemarkeerd</value></data>
+  <data name="in the contract" xml:space="preserve"><value>in het contract</value></data>
+  <data name="not in the contract: a shadow API" xml:space="preserve"><value>niet in het contract: een schaduw-API</value></data>
+  <data name="the route has no API contract" xml:space="preserve"><value>de route heeft geen API-contract</value></data>
+  <data name="Parameters" xml:space="preserve"><value>Parameters</value></data>
+  <data name="In" xml:space="preserve"><value>In</value></data>
+  <data name="query" xml:space="preserve"><value>query</value></data>
+  <data name="No body." xml:space="preserve"><value>Geen body.</value></data>
+  <data name="Content types: {0}" xml:space="preserve"><value>Inhoudstypes: {0}</value></data>
+  <data name="Response" xml:space="preserve"><value>Antwoord</value></data>
+  <data name="Busiest client networks" xml:space="preserve"><value>Drukste clientnetwerken</value></data>
+  <data name="Calls per day" xml:space="preserve"><value>Oproepen per dag</value></data>
+  <data name="Its requests in the request log" xml:space="preserve"><value>Zijn verzoeken in het verzoekenlogboek</value></data>
+  <data name="Block this endpoint" xml:space="preserve"><value>Dit endpoint blokkeren</value></data>
+  <data name="Mark as reviewed" xml:space="preserve"><value>Als nagekeken markeren</value></data>
+  <data name="Reviewed" xml:space="preserve"><value>Nagekeken</value></data>
+  <data name="Marked as reviewed." xml:space="preserve"><value>Als nagekeken gemarkeerd.</value></data>
+  <data name="whole number" xml:space="preserve"><value>geheel getal</value></data>
+  <data name="number" xml:space="preserve"><value>getal</value></data>
+  <data name="true/false" xml:space="preserve"><value>waar/onwaar</value></data>
+  <data name="text" xml:space="preserve"><value>tekst</value></data>
+  <data name="object" xml:space="preserve"><value>object</value></data>
+  <data name="hash or long number" xml:space="preserve"><value>hash of lang getal</value></data>
+  <data name="code or token" xml:space="preserve"><value>code of token</value></data>
+  <data name="date" xml:space="preserve"><value>datum</value></data>
+  <data name="one of many words" xml:space="preserve"><value>een van veel woorden</value></data>
+  <data name="card number" xml:space="preserve"><value>kaartnummer</value></data>
+  <data name="password or secret" xml:space="preserve"><value>wachtwoord of geheim</value></data>
+  <data name="token or key" xml:space="preserve"><value>token of sleutel</value></data>
+  <data name="national id" xml:space="preserve"><value>rijksregisternummer</value></data>
+  <data name="phone number" xml:space="preserve"><value>telefoonnummer</value></data>
+  <data name="The gateway learns which endpoints of an API really exist from the requests it forwards: every method and path template, its parameters, how often it is called and by whom, and whether the calls carry credentials. Most organizations have endpoints nobody documented (shadow APIs), old versions that still answer (zombie APIs), or endpoints that return personal data without anyone knowing." xml:space="preserve"><value>De gateway leert welke endpoints van een API echt bestaan uit de verzoeken die hij doorstuurt: elke methode en elk padsjabloon, de parameters, hoe vaak en door wie het wordt opgeroepen, en of de oproepen inloggegevens bevatten. De meeste organisaties hebben endpoints die niemand documenteerde (schaduw-API's), oude versies die nog antwoorden (zombie-API's) of endpoints die persoonsgegevens teruggeven zonder dat iemand het weet.</value></data>
+  <data name="Only names and types are kept, never values: no query values, bodies, cookies or tokens. Paths become templates such as /orders/{id}, so the ids are not kept either." xml:space="preserve"><value>Alleen namen en types worden bewaard, nooit waarden: geen querywaarden, bodies, cookies of tokens. Paden worden sjablonen zoals /orders/{id}, dus ook de id's worden niet bewaard.</value></data>
+  <data name="The inventory can be turned into a draft OpenAPI document, to review and use as the route's API contract." xml:space="preserve"><value>De inventaris kan omgezet worden in een ontwerp-OpenAPI-document, om na te kijken en als API-contract van de route te gebruiken.</value></data>
+  <data name="API discovery is switched off for this gateway (Gateway:Discovery:Enabled in appsettings.json)." xml:space="preserve"><value>API-ontdekking staat uit voor deze gateway (Gateway:Discovery:Enabled in appsettings.json).</value></data>
+  <data name="Endpoints" xml:space="preserve"><value>Endpoints</value></data>
+  <data name="{0} requests not learned: the limit of {1} endpoints is reached" xml:space="preserve"><value>{0} verzoeken niet geleerd: de limiet van {1} endpoints is bereikt</value></data>
+  <data name="Learn the endpoints of this route from its traffic" xml:space="preserve"><value>De endpoints van deze route uit het verkeer leren</value></data>
+  <data name="Also learn the JSON shapes of requests and responses" xml:space="preserve"><value>Ook de JSON-vormen van verzoeken en antwoorden leren</value></data>
+  <data name="Property names and types, and which properties look like personal data (e-mail addresses, card numbers, IBANs, passwords, tokens), from a few requests per second. The values are only looked at, never kept." xml:space="preserve"><value>Namen en types van eigenschappen, en welke eigenschappen op persoonsgegevens lijken (e-mailadressen, kaartnummers, IBAN's, wachtwoorden, tokens), uit enkele verzoeken per seconde. De waarden worden alleen bekeken, nooit bewaard.</value></data>
+  <data name="The API of this route is stable: report new endpoints" xml:space="preserve"><value>De API van deze route is stabiel: nieuwe endpoints melden</value></data>
+  <data name="A new endpoint, or a call without credentials that an endpoint answered although it normally gets them, is shown on the dashboard and sent to the alert webhooks. Turn it on once the inventory is complete." xml:space="preserve"><value>Een nieuw endpoint, of een oproep zonder inloggegevens die een endpoint beantwoordde hoewel het ze normaal krijgt, wordt op het dashboard getoond en naar de alert-webhooks gestuurd. Zet het aan zodra de inventaris volledig is.</value></data>
+  <data name="Filters" xml:space="preserve"><value>Filters</value></data>
+  <data name="Calls (30 days)" xml:space="preserve"><value>Oproepen (30 dagen)</value></data>
+  <data name="Server errors" xml:space="preserve"><value>Serverfouten</value></data>
+  <data name="First seen" xml:space="preserve"><value>Eerst gezien</value></data>
+  <data name="Last seen" xml:space="preserve"><value>Laatst gezien</value></data>
+  <data name="Notes" xml:space="preserve"><value>Opmerkingen</value></data>
+  <data name="To review" xml:space="preserve"><value>Na te kijken</value></data>
+  <data name="Download a draft OpenAPI document" xml:space="preserve"><value>Een ontwerp-OpenAPI-document downloaden</value></data>
+  <data name="Use it as the route's API contract (Log only)" xml:space="preserve"><value>Als API-contract van de route gebruiken (Alleen loggen)</value></data>
+  <data name="Replace the route's API contract with it (Log only)" xml:space="preserve"><value>Het API-contract van de route ermee vervangen (Alleen loggen)</value></data>
+  <data name="Forget what was learned" xml:space="preserve"><value>Vergeten wat geleerd werd</value></data>
+  <data name="Endpoints not called for {0} days are removed. The inventory is kept in discovery.db, not in the configuration or its backups." xml:space="preserve"><value>Endpoints die {0} dagen niet opgeroepen werden, worden verwijderd. De inventaris staat in discovery.db, niet in de configuratie of haar back-ups.</value></data>
+  <data name="Nothing learned yet: the inventory fills as requests are forwarded." xml:space="preserve"><value>Nog niets geleerd: de inventaris vult zich naarmate verzoeken worden doorgestuurd.</value></data>
+  <data name="Learning with shapes; stable" xml:space="preserve"><value>Leert met vormen; stabiel</value></data>
+  <data name="Learning with shapes" xml:space="preserve"><value>Leert met vormen</value></data>
+  <data name="Learning; stable" xml:space="preserve"><value>Leert; stabiel</value></data>
+  <data name="Learning" xml:space="preserve"><value>Leert</value></data>
+  <data name="mixed" xml:space="preserve"><value>gemengd</value></data>
+  <data name="New this week" xml:space="preserve"><value>Nieuw deze week</value></data>
+  <data name="Not seen for 30 days" xml:space="preserve"><value>30 dagen niet gezien</value></data>
+  <data name="Without credentials" xml:space="preserve"><value>Zonder inloggegevens</value></data>
+  <data name="Sensitive data" xml:space="preserve"><value>Gevoelige gegevens</value></data>
+  <data name="Not in the contract" xml:space="preserve"><value>Niet in het contract</value></data>
+  <data name="Zombie" xml:space="preserve"><value>Zombie</value></data>
+  <data name="New" xml:space="preserve"><value>Nieuw</value></data>
+  <data name="The API discovery settings are saved." xml:space="preserve"><value>De instellingen van API-ontdekking zijn opgeslagen.</value></data>
+  <data name="What was learned is forgotten." xml:space="preserve"><value>Wat geleerd werd is vergeten.</value></data>
+  <data name="deprecated in the API contract, but still called" xml:space="preserve"><value>verouderd in het API-contract, maar nog opgeroepen</value></data>
+  <data name="not called for 30 days" xml:space="preserve"><value>30 dagen niet opgeroepen</value></data>
+  <data name="an older version: a newer one exists" xml:space="preserve"><value>een oudere versie: er bestaat een nieuwere</value></data>
+  <data name="Block {0} {1}. {2}" xml:space="preserve"><value>{0} {1} blokkeren. {2}</value></data>
+  <data name="From the API inventory." xml:space="preserve"><value>Uit de API-inventaris.</value></data>
+  <data name="API discovery with shapes" xml:space="preserve"><value>API-ontdekking met vormen</value></data>
+  <data name="API discovery" xml:space="preserve"><value>API-ontdekking</value></data>
+  <data name="stable" xml:space="preserve"><value>stabiel</value></data>
+  <data name="New API endpoints and unexpected calls without credentials" xml:space="preserve"><value>Nieuwe API-endpoints en onverwachte oproepen zonder inloggegevens</value></data>
+  <data name="API inventory" xml:space="preserve"><value>API-inventaris</value></data>
+  <data name="Off: the endpoints of this route are not learned." xml:space="preserve"><value>Uit: de endpoints van deze route worden niet geleerd.</value></data>
+  <data name="Learning the endpoints and their JSON shapes." xml:space="preserve"><value>Leert de endpoints en hun JSON-vormen.</value></data>
+  <data name="Learning the endpoints." xml:space="preserve"><value>Leert de endpoints.</value></data>
+  <data name="Learn the endpoints of this route" xml:space="preserve"><value>De endpoints van deze route leren</value></data>
+  <data name="Show the API inventory" xml:space="preserve"><value>De API-inventaris tonen</value></data>
+  <data name="Property" xml:space="preserve"><value>Eigenschap</value></data>
+  <data name="Present" xml:space="preserve"><value>Aanwezig</value></data>
+  <data name="Learned from {0} sample." xml:space="preserve"><value>Geleerd uit {0} staal.</value></data>
+  <data name="Learned from {0} samples." xml:space="preserve"><value>Geleerd uit {0} stalen.</value></data>
+  <data name="URL path" xml:space="preserve"><value>URL-pad</value></data>
+  <data name="list of values" xml:space="preserve"><value>lijst van waarden</value></data>
+  <data name="an e-mail address" xml:space="preserve"><value>een e-mailadres</value></data>
+  <data name="never" xml:space="preserve"><value>nooit</value></data>
 </root>

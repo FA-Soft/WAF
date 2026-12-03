@@ -1,0 +1,25 @@
+@* A notice on the dashboard (step 82): endpoints of the API inventory to review, new on a stable route or answering calls without credentials unexpectedly. *@
+@using FASoft.Waf.Engine.Discovery
+@inject IApiInventory Inventory
+
+@if (_routes.Count > 0)
+{
+    <div class="alert alert-warning" role="status">
+        <strong>@Plural(_routes.Sum(r => r.Count), "{0} API endpoint to review.", "{0} API endpoints to review.")</strong>
+        <ul>
+            @foreach (var (route, count) in _routes)
+            {
+                <li><a href="@($"api-inventory?route={Uri.EscapeDataString(route)}&show={InventoryFilter.Notices}#route")">@T("Route '{0}'", route)</a>: @Plural(count, "{0} new endpoint or call without credentials.", "{0} new endpoints or calls without credentials.")</li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<(string Route, int Count)> _routes = [];
+
+    protected override void OnInitialized() =>
+        _routes = [.. Inventory.Routes()
+            .Select(r => (r.Route, Inventory.Endpoints(r.Route).Count(ApiInventoryView.HasNotice)))
+            .Where(r => r.Item2 > 0)];
+}

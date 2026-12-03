@@ -951,6 +951,21 @@
             },
             "additionalProperties": false
           },
+          "Discovery": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "LearnShapes": {
+                "type": "boolean"
+              },
+              "Stable": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
           "ErrorMessage": {
             "type": [
               "string",

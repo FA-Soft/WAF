@@ -240,6 +240,7 @@ public static class ApiContractCompiler
             Media = media,
             Security = CompileSecurity(operation.Security ?? document.Security, display, context),
             Responses = CompileResponses(operation, display, context),
+            Deprecated = operation.Deprecated,
         };
     }
 

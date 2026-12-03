@@ -2796,4 +2796,111 @@
   <data name="Choose a schema file or paste the schema." xml:space="preserve"><value>Wählen Sie eine Schemadatei oder fügen Sie das Schema ein.</value></data>
   <data name="The schema is saved." xml:space="preserve"><value>Das Schema ist gespeichert.</value></data>
   <data name="The schema is removed." xml:space="preserve"><value>Das Schema ist entfernt.</value></data>
+  <data name="{0} API endpoint to review." xml:space="preserve"><value>{0} API-Endpunkt zu prüfen.</value></data>
+  <data name="{0} API endpoints to review." xml:space="preserve"><value>{0} API-Endpunkte zu prüfen.</value></data>
+  <data name="{0} new endpoint or call without credentials." xml:space="preserve"><value>{0} neuer Endpunkt oder Aufruf ohne Anmeldedaten.</value></data>
+  <data name="{0} new endpoints or calls without credentials." xml:space="preserve"><value>{0} neue Endpunkte oder Aufrufe ohne Anmeldedaten.</value></data>
+  <data name="API endpoint" xml:space="preserve"><value>API-Endpunkt</value></data>
+  <data name="API inventory of route '{0}'" xml:space="preserve"><value>API-Inventar der Route '{0}'</value></data>
+  <data name="This endpoint is not in the inventory (any more)." xml:space="preserve"><value>Dieser Endpunkt ist (nicht mehr) im Inventar.</value></data>
+  <data name="New on a route whose API is marked stable (first call {0}). Check whether it should exist." xml:space="preserve"><value>Neu auf einer Route, deren API als stabil markiert ist (erster Aufruf {0}). Prüfen Sie, ob er existieren soll.</value></data>
+  <data name="It answered a call without credentials ({0}), although every earlier call had them. Check whether it checks access." xml:space="preserve"><value>Er hat einen Aufruf ohne Anmeldedaten beantwortet ({0}), obwohl jeder frühere Aufruf sie hatte. Prüfen Sie, ob er den Zugriff kontrolliert.</value></data>
+  <data name="Calls" xml:space="preserve"><value>Aufrufe</value></data>
+  <data name="{0} in total, {1} in the last 30 days" xml:space="preserve"><value>{0} insgesamt, {1} in den letzten 30 Tagen</value></data>
+  <data name="Seen" xml:space="preserve"><value>Gesehen</value></data>
+  <data name="Credentials" xml:space="preserve"><value>Anmeldedaten</value></data>
+  <data name="{0} calls with an Authorization header or a session cookie, {1} without" xml:space="preserve"><value>{0} Aufrufe mit Authorization-Header oder Sitzungscookie, {1} ohne</value></data>
+  <data name="Answers" xml:space="preserve"><value>Antworten</value></data>
+  <data name="in the contract, marked deprecated" xml:space="preserve"><value>im Vertrag, als veraltet markiert</value></data>
+  <data name="in the contract" xml:space="preserve"><value>im Vertrag</value></data>
+  <data name="not in the contract: a shadow API" xml:space="preserve"><value>nicht im Vertrag: eine Schatten-API</value></data>
+  <data name="the route has no API contract" xml:space="preserve"><value>die Route hat keinen API-Vertrag</value></data>
+  <data name="Parameters" xml:space="preserve"><value>Parameter</value></data>
+  <data name="In" xml:space="preserve"><value>In</value></data>
+  <data name="query" xml:space="preserve"><value>Abfrage</value></data>
+  <data name="No body." xml:space="preserve"><value>Kein Body.</value></data>
+  <data name="Content types: {0}" xml:space="preserve"><value>Inhaltstypen: {0}</value></data>
+  <data name="Response" xml:space="preserve"><value>Antwort</value></data>
+  <data name="Busiest client networks" xml:space="preserve"><value>Aktivste Client-Netzwerke</value></data>
+  <data name="Calls per day" xml:space="preserve"><value>Aufrufe pro Tag</value></data>
+  <data name="Its requests in the request log" xml:space="preserve"><value>Seine Anfragen im Anfrageprotokoll</value></data>
+  <data name="Block this endpoint" xml:space="preserve"><value>Diesen Endpunkt blockieren</value></data>
+  <data name="Mark as reviewed" xml:space="preserve"><value>Als geprüft markieren</value></data>
+  <data name="Reviewed" xml:space="preserve"><value>Geprüft</value></data>
+  <data name="Marked as reviewed." xml:space="preserve"><value>Als geprüft markiert.</value></data>
+  <data name="whole number" xml:space="preserve"><value>Ganzzahl</value></data>
+  <data name="number" xml:space="preserve"><value>Zahl</value></data>
+  <data name="true/false" xml:space="preserve"><value>wahr/falsch</value></data>
+  <data name="text" xml:space="preserve"><value>Text</value></data>
+  <data name="object" xml:space="preserve"><value>Objekt</value></data>
+  <data name="hash or long number" xml:space="preserve"><value>Hash oder lange Zahl</value></data>
+  <data name="code or token" xml:space="preserve"><value>Code oder Token</value></data>
+  <data name="date" xml:space="preserve"><value>Datum</value></data>
+  <data name="one of many words" xml:space="preserve"><value>eines von vielen Wörtern</value></data>
+  <data name="card number" xml:space="preserve"><value>Kartennummer</value></data>
+  <data name="password or secret" xml:space="preserve"><value>Passwort oder Geheimnis</value></data>
+  <data name="token or key" xml:space="preserve"><value>Token oder Schlüssel</value></data>
+  <data name="national id" xml:space="preserve"><value>Personenkennziffer</value></data>
+  <data name="phone number" xml:space="preserve"><value>Telefonnummer</value></data>
+  <data name="The gateway learns which endpoints of an API really exist from the requests it forwards: every method and path template, its parameters, how often it is called and by whom, and whether the calls carry credentials. Most organizations have endpoints nobody documented (shadow APIs), old versions that still answer (zombie APIs), or endpoints that return personal data without anyone knowing." xml:space="preserve"><value>Das Gateway lernt aus den weitergeleiteten Anfragen, welche Endpunkte einer API wirklich existieren: jede Methode und Pfadvorlage, ihre Parameter, wie oft und von wem sie aufgerufen wird und ob die Aufrufe Anmeldedaten tragen. Die meisten Organisationen haben Endpunkte, die niemand dokumentiert hat (Schatten-APIs), alte Versionen, die noch antworten (Zombie-APIs), oder Endpunkte, die personenbezogene Daten liefern, ohne dass es jemand weiß.</value></data>
+  <data name="Only names and types are kept, never values: no query values, bodies, cookies or tokens. Paths become templates such as /orders/{id}, so the ids are not kept either." xml:space="preserve"><value>Nur Namen und Typen werden gespeichert, nie Werte: keine Abfragewerte, Bodies, Cookies oder Token. Pfade werden zu Vorlagen wie /orders/{id}, also werden auch die IDs nicht gespeichert.</value></data>
+  <data name="The inventory can be turned into a draft OpenAPI document, to review and use as the route's API contract." xml:space="preserve"><value>Das Inventar kann in einen OpenAPI-Entwurf umgewandelt werden, zum Prüfen und als API-Vertrag der Route.</value></data>
+  <data name="API discovery is switched off for this gateway (Gateway:Discovery:Enabled in appsettings.json)." xml:space="preserve"><value>Die API-Erkennung ist für dieses Gateway ausgeschaltet (Gateway:Discovery:Enabled in appsettings.json).</value></data>
+  <data name="Endpoints" xml:space="preserve"><value>Endpunkte</value></data>
+  <data name="{0} requests not learned: the limit of {1} endpoints is reached" xml:space="preserve"><value>{0} Anfragen nicht gelernt: die Grenze von {1} Endpunkten ist erreicht</value></data>
+  <data name="Learn the endpoints of this route from its traffic" xml:space="preserve"><value>Die Endpunkte dieser Route aus dem Verkehr lernen</value></data>
+  <data name="Also learn the JSON shapes of requests and responses" xml:space="preserve"><value>Auch die JSON-Formen von Anfragen und Antworten lernen</value></data>
+  <data name="Property names and types, and which properties look like personal data (e-mail addresses, card numbers, IBANs, passwords, tokens), from a few requests per second. The values are only looked at, never kept." xml:space="preserve"><value>Namen und Typen der Eigenschaften und welche wie personenbezogene Daten aussehen (E-Mail-Adressen, Kartennummern, IBANs, Passwörter, Token), aus einigen Anfragen pro Sekunde. Die Werte werden nur angesehen, nie gespeichert.</value></data>
+  <data name="The API of this route is stable: report new endpoints" xml:space="preserve"><value>Die API dieser Route ist stabil: neue Endpunkte melden</value></data>
+  <data name="A new endpoint, or a call without credentials that an endpoint answered although it normally gets them, is shown on the dashboard and sent to the alert webhooks. Turn it on once the inventory is complete." xml:space="preserve"><value>Ein neuer Endpunkt oder ein Aufruf ohne Anmeldedaten, den ein Endpunkt beantwortet hat, obwohl er sie normalerweise bekommt, wird auf dem Dashboard angezeigt und an die Alarm-Webhooks gesendet. Schalten Sie es ein, sobald das Inventar vollständig ist.</value></data>
+  <data name="Filters" xml:space="preserve"><value>Filter</value></data>
+  <data name="Calls (30 days)" xml:space="preserve"><value>Aufrufe (30 Tage)</value></data>
+  <data name="Server errors" xml:space="preserve"><value>Serverfehler</value></data>
+  <data name="First seen" xml:space="preserve"><value>Zuerst gesehen</value></data>
+  <data name="Last seen" xml:space="preserve"><value>Zuletzt gesehen</value></data>
+  <data name="Notes" xml:space="preserve"><value>Hinweise</value></data>
+  <data name="To review" xml:space="preserve"><value>Zu prüfen</value></data>
+  <data name="Download a draft OpenAPI document" xml:space="preserve"><value>Einen OpenAPI-Entwurf herunterladen</value></data>
+  <data name="Use it as the route's API contract (Log only)" xml:space="preserve"><value>Als API-Vertrag der Route verwenden (Nur protokollieren)</value></data>
+  <data name="Replace the route's API contract with it (Log only)" xml:space="preserve"><value>Den API-Vertrag der Route damit ersetzen (Nur protokollieren)</value></data>
+  <data name="Forget what was learned" xml:space="preserve"><value>Das Gelernte vergessen</value></data>
+  <data name="Endpoints not called for {0} days are removed. The inventory is kept in discovery.db, not in the configuration or its backups." xml:space="preserve"><value>Endpunkte, die {0} Tage nicht aufgerufen wurden, werden entfernt. Das Inventar liegt in discovery.db, nicht in der Konfiguration oder ihren Sicherungen.</value></data>
+  <data name="Nothing learned yet: the inventory fills as requests are forwarded." xml:space="preserve"><value>Noch nichts gelernt: Das Inventar füllt sich, während Anfragen weitergeleitet werden.</value></data>
+  <data name="Learning with shapes; stable" xml:space="preserve"><value>Lernt mit Formen; stabil</value></data>
+  <data name="Learning with shapes" xml:space="preserve"><value>Lernt mit Formen</value></data>
+  <data name="Learning; stable" xml:space="preserve"><value>Lernt; stabil</value></data>
+  <data name="Learning" xml:space="preserve"><value>Lernt</value></data>
+  <data name="mixed" xml:space="preserve"><value>gemischt</value></data>
+  <data name="New this week" xml:space="preserve"><value>Neu diese Woche</value></data>
+  <data name="Not seen for 30 days" xml:space="preserve"><value>Seit 30 Tagen nicht gesehen</value></data>
+  <data name="Without credentials" xml:space="preserve"><value>Ohne Anmeldedaten</value></data>
+  <data name="Sensitive data" xml:space="preserve"><value>Sensible Daten</value></data>
+  <data name="Not in the contract" xml:space="preserve"><value>Nicht im Vertrag</value></data>
+  <data name="Zombie" xml:space="preserve"><value>Zombie</value></data>
+  <data name="New" xml:space="preserve"><value>Neu</value></data>
+  <data name="The API discovery settings are saved." xml:space="preserve"><value>Die Einstellungen der API-Erkennung sind gespeichert.</value></data>
+  <data name="What was learned is forgotten." xml:space="preserve"><value>Das Gelernte ist vergessen.</value></data>
+  <data name="deprecated in the API contract, but still called" xml:space="preserve"><value>im API-Vertrag veraltet, aber noch aufgerufen</value></data>
+  <data name="not called for 30 days" xml:space="preserve"><value>seit 30 Tagen nicht aufgerufen</value></data>
+  <data name="an older version: a newer one exists" xml:space="preserve"><value>eine ältere Version: eine neuere existiert</value></data>
+  <data name="Block {0} {1}. {2}" xml:space="preserve"><value>{0} {1} blockieren. {2}</value></data>
+  <data name="From the API inventory." xml:space="preserve"><value>Aus dem API-Inventar.</value></data>
+  <data name="API discovery with shapes" xml:space="preserve"><value>API-Erkennung mit Formen</value></data>
+  <data name="API discovery" xml:space="preserve"><value>API-Erkennung</value></data>
+  <data name="stable" xml:space="preserve"><value>stabil</value></data>
+  <data name="New API endpoints and unexpected calls without credentials" xml:space="preserve"><value>Neue API-Endpunkte und unerwartete Aufrufe ohne Anmeldedaten</value></data>
+  <data name="API inventory" xml:space="preserve"><value>API-Inventar</value></data>
+  <data name="Off: the endpoints of this route are not learned." xml:space="preserve"><value>Aus: Die Endpunkte dieser Route werden nicht gelernt.</value></data>
+  <data name="Learning the endpoints and their JSON shapes." xml:space="preserve"><value>Lernt die Endpunkte und ihre JSON-Formen.</value></data>
+  <data name="Learning the endpoints." xml:space="preserve"><value>Lernt die Endpunkte.</value></data>
+  <data name="Learn the endpoints of this route" xml:space="preserve"><value>Die Endpunkte dieser Route lernen</value></data>
+  <data name="Show the API inventory" xml:space="preserve"><value>Das API-Inventar anzeigen</value></data>
+  <data name="Property" xml:space="preserve"><value>Eigenschaft</value></data>
+  <data name="Present" xml:space="preserve"><value>Vorhanden</value></data>
+  <data name="Learned from {0} sample." xml:space="preserve"><value>Aus {0} Stichprobe gelernt.</value></data>
+  <data name="Learned from {0} samples." xml:space="preserve"><value>Aus {0} Stichproben gelernt.</value></data>
+  <data name="URL path" xml:space="preserve"><value>URL-Pfad</value></data>
+  <data name="list of values" xml:space="preserve"><value>Liste von Werten</value></data>
+  <data name="an e-mail address" xml:space="preserve"><value>eine E-Mail-Adresse</value></data>
+  <data name="never" xml:space="preserve"><value>nie</value></data>
 </root>

@@ -1,0 +1,192 @@
+@page "/api-inventory/endpoint"
+@using FASoft.Waf.Engine.Discovery
+@inject IApiInventory Inventory
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+
+<PageTitle>@T("API endpoint") · @ProductInfo.Name</PageTitle>
+
+<p><a href="@($"api-inventory?route={Uri.EscapeDataString(RouteName ?? string.Empty)}#route")">← @T("API inventory of route '{0}'", RouteName ?? string.Empty)</a></p>
+
+@if (_endpoint is null)
+{
+    <h1>@T("API endpoint")</h1>
+    <div class="alert alert-danger" role="alert">@T("This endpoint is not in the inventory (any more).")</div>
+}
+else
+{
+    var e = _endpoint;
+    <h1><code>@e.Method @e.Template</code></h1>
+
+    @if (!string.IsNullOrEmpty(Saved))
+    {
+        <div class="alert alert-ok" role="status">@Message(Saved)</div>
+    }
+
+    @if (ApiInventoryView.HasNotice(e))
+    {
+        <div class="alert alert-warning" role="status">
+            @if (e.NewOnStableAt is { } appeared)
+            {
+                <p>@T("New on a route whose API is marked stable (first call {0}). Check whether it should exist.", Describe.Time(appeared))</p>
+            }
+            @if (e.UnexpectedAnonymousAt is { } anonymous)
+            {
+                <p>@T("It answered a call without credentials ({0}), although every earlier call had them. Check whether it checks access.", Describe.Time(anonymous))</p>
+            }
+        </div>
+    }
+
+    <p>
+        @foreach (var badge in ApiInventoryView.Badges(e, _all, _now))
+        {
+            <span class="badge @ApiInventoryPage.BadgeClass(badge)">@ApiInventoryPage.BadgeLabel(badge)</span>
+        }
+        @if (ApiInventoryView.ZombieReason(e, _all, _now) is { } zombie)
+        {
+            <span class="muted">@Message(zombie)</span>
+        }
+    </p>
+
+    <dl class="details">
+        <dt>@T("Calls")</dt>
+        <dd>@T("{0} in total, {1} in the last 30 days", e.Calls.ToString("N0", CultureInfo.CurrentCulture), ApiInventoryView.CallsInLast(e, 30, _now).ToString("N0", CultureInfo.CurrentCulture))</dd>
+        <dt>@T("Seen")</dt>
+        <dd>@Describe.Time(e.FirstSeen) – @Describe.Time(e.LastSeen)</dd>
+        <dt>@T("Credentials")</dt>
+        <dd>@T("{0} calls with an Authorization header or a session cookie, {1} without", e.WithCredentials.ToString("N0", CultureInfo.CurrentCulture), e.WithoutCredentials.ToString("N0", CultureInfo.CurrentCulture))</dd>
+        <dt>@T("Answers")</dt>
+        <dd>@string.Join(", ", e.Statuses.OrderBy(s => s.Key).Select(s => $"{s.Key} × {s.Value.ToString("N0", CultureInfo.CurrentCulture)}"))</dd>
+        <dt>@T("API contract")</dt>
+        <dd>@(e.InContract switch { true => e.Deprecated ? T("in the contract, marked deprecated") : T("in the contract"), false => T("not in the contract: a shadow API"), _ => T("the route has no API contract") })</dd>
+    </dl>
+
+    @if (e.PathParameters.Count > 0 || e.Query.Count > 0)
+    {
+        <h2>@T("Parameters")</h2>
+        <table>
+            <thead><tr><th scope="col">@T("Name")</th><th scope="col">@T("In")</th><th scope="col">@T("Values")</th><th scope="col">@T("Present")</th></tr></thead>
+            <tbody>
+                @foreach (var (name, kinds) in e.PathParameters)
+                {
+                    <tr><td><code>@name</code></td><td>@T("URL path")</td><td>@KindsText(kinds)</td><td>@T("always")</td></tr>
+                }
+                @foreach (var (name, parameter) in e.Query.OrderBy(q => q.Key, StringComparer.Ordinal))
+                {
+                    <tr>
+                        <td><code>@name</code> @if (parameter.Sensitive is { } sensitive) { <span class="badge badge-warning">@SensitiveLabel(sensitive)</span> }</td>
+                        <td>@T("query")</td>
+                        <td>@TypesText(parameter.Types)</td>
+                        <td>@Share(parameter.Count, e.Calls)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <h2>@T("Request")</h2>
+    <p>@(e.RequestTypes.Count == 0 ? T("No body.") : T("Content types: {0}", string.Join(", ", e.RequestTypes.OrderByDescending(t => t.Value).Select(t => $"{t.Key} × {t.Value.ToString("N0", CultureInfo.CurrentCulture)}"))))</p>
+    <ShapeTable Shape="e.RequestShape" />
+
+    <h2>@T("Response")</h2>
+    <p>@(e.ResponseTypes.Count == 0 ? T("No body.") : T("Content types: {0}", string.Join(", ", e.ResponseTypes.OrderByDescending(t => t.Value).Select(t => $"{t.Key} × {t.Value.ToString("N0", CultureInfo.CurrentCulture)}"))))</p>
+    <ShapeTable Shape="e.ResponseShape" />
+
+    @if (e.Sources.Count > 0)
+    {
+        <h2>@T("Busiest client networks")</h2>
+        <ul>
+            @foreach (var (network, calls) in e.Sources.OrderByDescending(s => s.Value))
+            {
+                <li><code>@network</code>: @calls.ToString("N0", CultureInfo.CurrentCulture)</li>
+            }
+        </ul>
+    }
+
+    <h2>@T("Calls per day")</h2>
+    <ul class="inline-list">
+        @for (var day = EndpointInventory.Day(_now) - 13; day <= EndpointInventory.Day(_now); day++)
+        {
+            var date = DateTimeOffset.FromUnixTimeSeconds(day * 86_400L).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            <li>@date: @e.Days.GetValueOrDefault(day).ToString("N0", CultureInfo.CurrentCulture)</li>
+        }
+    </ul>
+
+    <div class="actions section">
+        <a class="button button-secondary" href="@($"logs?route={Uri.EscapeDataString(RouteName!)}&q={Uri.EscapeDataString(ApiInventoryView.LogSearch(e.Template))}")">@T("Its requests in the request log")</a>
+        <a class="button button-danger" href="@($"rules/new?endpointRoute={Uri.EscapeDataString(RouteName!)}&endpointMethod={Uri.EscapeDataString(e.Method)}&endpointTemplate={Uri.EscapeDataString(e.Template)}")">@T("Block this endpoint")</a>
+        @if (!e.Reviewed)
+        {
+            <form method="post" @formname="reviewed" @onsubmit="MarkReviewedAsync" data-enhance>
+                <AntiforgeryToken />
+                <button type="submit" class="button">@T("Mark as reviewed")</button>
+            </form>
+        }
+        else
+        {
+            <span class="badge badge-ok">@T("Reviewed")</span>
+        }
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "route")]
+    public string? RouteName { get; set; }
+
+    [SupplyParameterFromQuery(Name = "method")]
+    public string? Method { get; set; }
+
+    [SupplyParameterFromQuery(Name = "template")]
+    public string? Template { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    private EndpointData? _endpoint;
+    private IReadOnlyList<EndpointData> _all = [];
+    private DateTimeOffset _now;
+
+    protected override void OnInitialized()
+    {
+        _now = Time.GetUtcNow();
+        if (RouteName is { Length: > 0 } && Method is { Length: > 0 } && Template is { Length: > 0 })
+        {
+            _endpoint = Inventory.Endpoint(RouteName, Method, Template);
+            _all = Inventory.Endpoints(RouteName);
+        }
+    }
+
+    private Task MarkReviewedAsync()
+    {
+        Inventory.MarkReviewed(RouteName!, Method!, Template!);
+        Navigation.NavigateTo($"api-inventory/endpoint?route={Uri.EscapeDataString(RouteName!)}&method={Uri.EscapeDataString(Method!)}&template={Uri.EscapeDataString(Template!)}&saved={Uri.EscapeDataString(Text.N("Marked as reviewed."))}");
+        return Task.CompletedTask;
+    }
+
+    private static string Share(long count, long calls) => calls == 0 ? "–" : (count / (double)calls).ToString("P0", CultureInfo.CurrentCulture);
+
+    internal static string TypesText(ValueTypes types) => string.Join(", ", new[]
+    {
+        (ValueTypes.Integer, Text.T("whole number")), (ValueTypes.Number, Text.T("number")), (ValueTypes.Boolean, Text.T("true/false")),
+        (ValueTypes.String, Text.T("text")), (ValueTypes.Object, Text.T("object")), (ValueTypes.Array, Text.T("list of values")), (ValueTypes.Null, "null"),
+    }.Where(t => (types & t.Item1) != 0).Select(t => t.Item2));
+
+    private static string KindsText(SegmentKind kinds) => string.Join(", ", new[]
+    {
+        (SegmentKind.Integer, Text.T("whole number")), (SegmentKind.Uuid, "UUID"), (SegmentKind.Hash, Text.T("hash or long number")),
+        (SegmentKind.Token, Text.T("code or token")), (SegmentKind.Date, Text.T("date")), (SegmentKind.Email, Text.T("an e-mail address")),
+        (SegmentKind.Name, Text.T("one of many words")),
+    }.Where(t => (kinds & t.Item1) != 0).Select(t => t.Item2));
+
+    internal static string SensitiveLabel(string kind) => kind switch
+    {
+        "email" => Text.T("an e-mail address"),
+        "card" => Text.T("card number"),
+        "iban" => "IBAN",
+        "password" => Text.T("password or secret"),
+        "token" => Text.T("token or key"),
+        "national id" => Text.T("national id"),
+        "phone" => Text.T("phone number"),
+        _ => kind,
+    };
+}

@@ -58,6 +58,9 @@ public sealed class HttpContextWafRequest(HttpContext context) : IWafRequest
     /// <summary>The subject of the route's validated token (step 80), set by the WAF once it checked the token.</summary>
     public string? TokenSubject { get; set; }
 
+    /// <summary>The body as the WAF read it (for the contract or attack detection); null when it was not read.</summary>
+    public FASoft.Waf.Engine.Detection.RequestBody? ReadBody { get; set; }
+
     /// <summary>The route's token check (step 80), set by the WAF: the claim headers to pass on.</summary>
     internal FASoft.Waf.Engine.Tokens.TokenCheck? Token { get; set; }
 

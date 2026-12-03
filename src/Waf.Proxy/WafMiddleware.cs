@@ -26,7 +26,8 @@ namespace FASoft.Waf.Proxy;
 /// forwarded. In detection-only mode blocks are reported but not enforced.
 /// </summary>
 public sealed partial class WafMiddleware(
-    RequestDelegate next, WafEngineHolder engines, IWafEventSink events, TimeProvider time, ILogger<WafMiddleware> logger)
+    RequestDelegate next, WafEngineHolder engines, IWafEventSink events, TimeProvider time, ILogger<WafMiddleware> logger,
+    FASoft.Waf.Engine.Discovery.IApiDiscovery? discovery = null)
 {
     /// <summary>Body of 403 responses. Deliberately generic: no rule names or reasons for attackers.</summary>
     public const string ForbiddenMessage = "Forbidden. The request was blocked by the web application firewall.";
@@ -96,6 +97,11 @@ public sealed partial class WafMiddleware(
 
         if (proceed)
         {
+            // API discovery (step 82): before the token or claims are changed, so the credentials the client sent count.
+            var learn = discovery is not null && engine.DiscoveryFor(request.RouteName) is { } routeDiscovery
+                ? await StartLearningAsync(context, request, engine, routeDiscovery).ConfigureAwait(false)
+                : null;
+
             // The browser check's pass is the gateway's own; the backend never sees it.
             GatewayPages.RemoveCookies(context.Request, pair => pair.StartsWith(ChallengePasses.CookieName + "=", StringComparison.Ordinal));
             if (engine.TokenPolicyFor(request.RouteName) is { } tokenPolicy)
@@ -107,6 +113,11 @@ public sealed partial class WafMiddleware(
             Func<Task> forward = engine.ContractFor(request.RouteName) is { } contract && contract.Match(request) is { Exempt: false, Operation: { Responses.Count: > 0 } operation }
                 ? () => ForwardAndCheckResponseAsync(context, request, engine, operation)
                 : () => next(context);
+            if (learn is not null && context.Items.ContainsKey(SampleItemKey))
+            {
+                var inner = forward;
+                forward = () => ForwardAndSampleAsync(context, learn, inner);
+            }
             if (engine.GraphQlPolicyFor(request.RouteName) is { HideFieldSuggestions: true } graphQl && graphQl.IsEndpoint(request.Path))
             {
                 await ForwardWithoutSuggestionsAsync(context, engine.BodyPolicyFor(request.RouteName).MaxBodyBytes, forward).ConfigureAwait(false);
@@ -115,6 +126,68 @@ public sealed partial class WafMiddleware(
             {
                 await forward().ConfigureAwait(false);
             }
+        }
+    }
+
+    private const string SampleItemKey = "waf.discovery.sample";
+
+    /// <summary>
+    /// Sets up what API discovery learns of a forwarded request (step 82): whether it had credentials, whether the route's
+    /// contract has it, and on routes that learn shapes, for a few requests per second, the JSON body.
+    /// </summary>
+    private async Task<DiscoveryFeature> StartLearningAsync(HttpContext context, HttpContextWafRequest request, WafEngine engine, FASoft.Waf.Core.Routing.RouteDiscoveryOptions options)
+    {
+        var contract = engine.ContractFor(request.RouteName);
+        var operation = contract?.Match(request).Operation;
+        var feature = new DiscoveryFeature
+        {
+            HasCredentials = DiscoveryFeature.CredentialsIn(context.Request),
+            InContract = contract is null ? null : operation is not null,
+            Deprecated = operation?.Deprecated == true,
+            Stable = options.Stable,
+        };
+        context.Features.Set(feature);
+        if (options.LearnShapes && discovery!.TakeShapeSample(request.RouteName!))
+        {
+            context.Items[SampleItemKey] = true;
+            if (DiscoveryFeature.IsJson(DiscoveryFeature.MediaType(context.Request.ContentType)))
+            {
+                var body = request.ReadBody;
+                if (body is null && MayHaveBody(context.Request))
+                {
+                    body = await RequestBodyReader.ReadAsync(context.Request, FASoft.Waf.Engine.Discovery.JsonShapes.MaxBytes, context.RequestAborted).ConfigureAwait(false);
+                }
+
+                if (body is { IsTruncated: false } && body.Content.Length is > 0 and <= FASoft.Waf.Engine.Discovery.JsonShapes.MaxBytes
+                    && string.IsNullOrEmpty(body.ContentEncoding))
+                {
+                    feature.RequestJson = body.Content.ToArray();
+                }
+            }
+        }
+
+        return feature;
+    }
+
+    /// <summary>Forwards the request and keeps a copy of its JSON response (up to 64 KB) for API discovery to learn its shape.</summary>
+    private static async Task ForwardAndSampleAsync(HttpContext context, DiscoveryFeature feature, Func<Task> forward)
+    {
+        var original = context.Response.Body;
+        using var tee = new ResponseTee(original, FASoft.Waf.Engine.Discovery.JsonShapes.MaxBytes);
+        context.Response.Body = tee;
+        try
+        {
+            await forward().ConfigureAwait(false);
+        }
+        finally
+        {
+            context.Response.Body = original;
+        }
+
+        if (!tee.Truncated && tee.Copy.Length > 0 && context.Response.Headers.ContentEncoding.Count == 0
+            && DiscoveryFeature.IsJson(DiscoveryFeature.MediaType(context.Response.ContentType)))
+        {
+            feature.ResponseJson = tee.Copy.ToArray();
         }
     }
 
@@ -234,6 +307,7 @@ public sealed partial class WafMiddleware(
             if (MayHaveBody(context.Request))
             {
                 body = await RequestBodyReader.ReadAsync(context.Request, policy.MaxBodyBytes, context.RequestAborted).ConfigureAwait(false);
+                request.ReadBody = body;
                 bodyRead = true;
             }
 
@@ -287,6 +361,7 @@ public sealed partial class WafMiddleware(
         if (!bodyRead && (policy.InspectBody && inspects || contract is not null) && MayHaveBody(context.Request))
         {
             body = await RequestBodyReader.ReadAsync(context.Request, policy.MaxBodyBytes, context.RequestAborted).ConfigureAwait(false);
+            request.ReadBody = body;
         }
 
         // 5. The route's API contract (step 79): what the API accepts, before looking for attacks in it.

@@ -109,10 +109,18 @@ public sealed class WafEngine
                 .Where(r => r.Provider is not null)
                 .ToDictionary(r => r.Name, r => new Tokens.RouteTokenPolicy(r.Name, r.Item2, r.Provider!), StringComparer.OrdinalIgnoreCase),
             _graphQl = CompileGraphQl(configuration),
+            _discovery = configuration.Routes.Where(r => r.Discovery is not null)
+                .ToDictionary(r => r.Name, r => r.Discovery!, StringComparer.OrdinalIgnoreCase),
         };
     }
 
     private Dictionary<string, Tokens.RouteTokenPolicy> _tokens = new(StringComparer.OrdinalIgnoreCase);
+
+    private Dictionary<string, FASoft.Waf.Core.Routing.RouteDiscoveryOptions> _discovery = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The API discovery settings of <paramref name="routeName"/> (step 82); null when it does not learn its endpoints.</summary>
+    public FASoft.Waf.Core.Routing.RouteDiscoveryOptions? DiscoveryFor(string? routeName) =>
+        routeName is not null && _discovery.TryGetValue(routeName, out var discovery) ? discovery : null;
 
     private Dictionary<string, GraphQl.GraphQlPolicy> _graphQl = new(StringComparer.OrdinalIgnoreCase);
 

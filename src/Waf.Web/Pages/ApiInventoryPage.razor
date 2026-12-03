@@ -1,0 +1,308 @@
+@page "/api-inventory"
+@using FASoft.Waf.Engine.Contracts
+@using FASoft.Waf.Engine.Discovery
+@inject IGatewayConfigurationService Configurations
+@inject IApiInventory Inventory
+@inject NavigationManager Navigation
+@inject TimeProvider Time
+
+<PageTitle>@T("API inventory") · @ProductInfo.Name</PageTitle>
+
+<h1>
+    @T("API inventory")
+    <HelpTip Title="@T("API inventory")">
+        <p>@T("The gateway learns which endpoints of an API really exist from the requests it forwards: every method and path template, its parameters, how often it is called and by whom, and whether the calls carry credentials. Most organizations have endpoints nobody documented (shadow APIs), old versions that still answer (zombie APIs), or endpoints that return personal data without anyone knowing.")</p>
+        <p>@T("Only names and types are kept, never values: no query values, bodies, cookies or tokens. Paths become templates such as /orders/{id}, so the ids are not kept either.")</p>
+        <p>@T("The inventory can be turned into a draft OpenAPI document, to review and use as the route's API contract.")</p>
+    </HelpTip>
+</h1>
+
+@if (!string.IsNullOrEmpty(Saved))
+{
+    <div class="alert alert-ok" role="status">@Message(Saved)</div>
+}
+
+@if (_errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <ul>
+            @foreach (var error in _errors)
+            {
+                <li>@Message(error)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (!Inventory.Enabled)
+{
+    <div class="alert alert-warning" role="status">@T("API discovery is switched off for this gateway (Gateway:Discovery:Enabled in appsettings.json).")</div>
+}
+
+<table>
+    <thead>
+        <tr><th scope="col">@T("Route")</th><th scope="col">@T("API discovery")</th><th scope="col">@T("Endpoints")</th><th scope="col"><span class="visually-hidden">@T("Actions")</span></th></tr>
+    </thead>
+    <tbody>
+        @foreach (var route in _routes)
+        {
+            var learned = _inventories.GetValueOrDefault(route.Name);
+            <tr>
+                <td>@route.Name</td>
+                <td>@Status(route.Discovery)</td>
+                <td>@(learned is null ? "–" : learned.Endpoints.ToString("N0", CultureInfo.CurrentCulture))@(learned is { Dropped: > 0 } ? $" ({T("{0} requests not learned: the limit of {1} endpoints is reached", learned.Dropped.ToString("N0", CultureInfo.CurrentCulture), Inventory.MaxEndpointsPerRoute.ToString("N0", CultureInfo.CurrentCulture))})" : string.Empty)</td>
+                <td><a href="@($"api-inventory?route={Uri.EscapeDataString(route.Name)}")">@T("Show")</a></td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (_route is not null)
+{
+    var discovery = _route.Discovery;
+    <h2 id="route">@T("Route '{0}'", _route.Name)</h2>
+
+    <form method="post" @formname="discovery-settings" @onsubmit="SaveSettingsAsync" data-enhance class="form section">
+        <AntiforgeryToken />
+        <div class="field checkbox-field">
+            <input type="checkbox" id="learn" name="learn" value="true" checked="@(discovery is not null)" />
+            <label for="learn">@T("Learn the endpoints of this route from its traffic")</label>
+        </div>
+        <div class="field checkbox-field">
+            <input type="checkbox" id="shapes" name="shapes" value="true" checked="@(discovery?.LearnShapes == true)" aria-describedby="shapes-help" />
+            <label for="shapes">@T("Also learn the JSON shapes of requests and responses")</label>
+            <p class="field-help" id="shapes-help">@T("Property names and types, and which properties look like personal data (e-mail addresses, card numbers, IBANs, passwords, tokens), from a few requests per second. The values are only looked at, never kept.")</p>
+        </div>
+        <div class="field checkbox-field">
+            <input type="checkbox" id="stable" name="stable" value="true" checked="@(discovery?.Stable == true)" aria-describedby="stable-help" />
+            <label for="stable">@T("The API of this route is stable: report new endpoints")</label>
+            <p class="field-help" id="stable-help">@T("A new endpoint, or a call without credentials that an endpoint answered although it normally gets them, is shown on the dashboard and sent to the alert webhooks. Turn it on once the inventory is complete.")</p>
+        </div>
+        <button type="submit" class="button">@T("Save")</button>
+    </form>
+
+    @if (_endpoints.Count > 0)
+    {
+        <nav class="actions" aria-label="@T("Filters")">
+            @foreach (var filter in Enum.GetValues<InventoryFilter>())
+            {
+                var count = _endpoints.Count(e => ApiInventoryView.Matches(e, _endpoints, filter, _now));
+                <a href="@($"api-inventory?route={Uri.EscapeDataString(_route.Name)}&show={filter}#route")" class="@(filter == _filter ? "button" : "button button-secondary")" aria-current="@(filter == _filter ? "page" : null)">@FilterLabel(filter) (@count)</a>
+            }
+        </nav>
+
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">@T("Endpoint")</th>
+                    <th scope="col">@T("Calls (30 days)")</th>
+                    <th scope="col">@T("Server errors")</th>
+                    <th scope="col">@T("Credentials")</th>
+                    <th scope="col">@T("First seen")</th>
+                    <th scope="col">@T("Last seen")</th>
+                    <th scope="col">@T("Notes")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var endpoint in _endpoints.Where(e => ApiInventoryView.Matches(e, _endpoints, _filter, _now)))
+                {
+                    <tr>
+                        <td><a href="@DetailUrl(_route.Name, endpoint)"><code>@endpoint.Method @endpoint.Template</code></a></td>
+                        <td>@ApiInventoryView.CallsInLast(endpoint, 30, _now).ToString("N0", CultureInfo.CurrentCulture)</td>
+                        <td>@(endpoint.Calls == 0 ? "–" : (endpoint.ServerErrors / (double)endpoint.Calls).ToString("P1", CultureInfo.CurrentCulture))</td>
+                        <td>@Credentials(endpoint)</td>
+                        <td>@Describe.Time(endpoint.FirstSeen)</td>
+                        <td>@Describe.Time(endpoint.LastSeen)</td>
+                        <td>
+                            @foreach (var badge in ApiInventoryView.Badges(endpoint, _endpoints, _now))
+                            {
+                                <span class="badge @BadgeClass(badge)">@BadgeLabel(badge)</span>
+                            }
+                            @if (ApiInventoryView.HasNotice(endpoint))
+                            {
+                                <span class="badge badge-danger">@T("To review")</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="actions section">
+            @* A plain form (not enhanced): the answer is a file to download. *@
+            <form method="post" action="@ApiInventoryEndpoints.OpenApiPath">
+                <AntiforgeryToken />
+                <input type="hidden" name="route" value="@_route.Name" />
+                <button type="submit" class="button button-secondary">@T("Download a draft OpenAPI document")</button>
+            </form>
+            <form method="post" @formname="use-contract" @onsubmit="UseAsContractAsync" data-enhance>
+                <AntiforgeryToken />
+                <button type="submit" class="button button-secondary">@(_route.Api is null ? T("Use it as the route's API contract (Log only)") : T("Replace the route's API contract with it (Log only)"))</button>
+            </form>
+            <form method="post" @formname="forget" @onsubmit="ForgetAsync" data-enhance>
+                <AntiforgeryToken />
+                <button type="submit" class="button button-danger">@T("Forget what was learned")</button>
+            </form>
+        </div>
+        <p class="field-help">@T("Endpoints not called for {0} days are removed. The inventory is kept in discovery.db, not in the configuration or its backups.", Inventory.RetentionDays)</p>
+    }
+    else if (discovery is not null)
+    {
+        <p>@T("Nothing learned yet: the inventory fills as requests are forwarded.")</p>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    public HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery(Name = "route")]
+    public string? RouteName { get; set; }
+
+    [SupplyParameterFromQuery(Name = "show")]
+    public string? Show { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Saved { get; set; }
+
+    private IReadOnlyList<ProxyRouteOptions> _routes = [];
+    private Dictionary<string, RouteInventory> _inventories = new(StringComparer.OrdinalIgnoreCase);
+    private ProxyRouteOptions? _route;
+    private IReadOnlyList<EndpointData> _endpoints = [];
+    private InventoryFilter _filter;
+    private DateTimeOffset _now;
+    private IReadOnlyList<string> _errors = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _now = Time.GetUtcNow();
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        _routes = active?.Configuration.Routes.ToList() ?? [];
+        _inventories = Inventory.Routes().ToDictionary(r => r.Route, StringComparer.OrdinalIgnoreCase);
+        _route = _routes.FirstOrDefault(r => string.Equals(r.Name, RouteName, StringComparison.OrdinalIgnoreCase));
+        _filter = Enum.TryParse<InventoryFilter>(Show, ignoreCase: true, out var filter) && Enum.IsDefined(filter) ? filter : InventoryFilter.All;
+        if (_route is not null)
+        {
+            _endpoints = Inventory.Endpoints(_route.Name);
+        }
+    }
+
+    internal static string DetailUrl(string route, EndpointData endpoint) =>
+        $"api-inventory/endpoint?route={Uri.EscapeDataString(route)}&method={Uri.EscapeDataString(endpoint.Method)}&template={Uri.EscapeDataString(endpoint.Template)}";
+
+    private static string Status(RouteDiscoveryOptions? discovery) => discovery switch
+    {
+        null => Text.T("Off"),
+        { LearnShapes: true, Stable: true } => Text.T("Learning with shapes; stable"),
+        { LearnShapes: true } => Text.T("Learning with shapes"),
+        { Stable: true } => Text.T("Learning; stable"),
+        _ => Text.T("Learning"),
+    };
+
+    private static string Credentials(EndpointData endpoint) => endpoint switch
+    {
+        { MixedCredentials: true } => Text.T("mixed"),
+        { WithoutCredentials: > 0 } => Text.T("never"),
+        _ => Text.T("always"),
+    };
+
+    internal static string FilterLabel(InventoryFilter filter) => filter switch
+    {
+        InventoryFilter.New => Text.T("New this week"),
+        InventoryFilter.Stale => Text.T("Not seen for 30 days"),
+        InventoryFilter.WithoutCredentials => Text.T("Without credentials"),
+        InventoryFilter.Sensitive => Text.T("Sensitive data"),
+        InventoryFilter.NotInContract => Text.T("Not in the contract"),
+        InventoryFilter.Zombie => Text.T("Zombie"),
+        InventoryFilter.Notices => Text.T("To review"),
+        _ => Text.T("All"),
+    };
+
+    internal static string BadgeLabel(InventoryBadge badge) => badge switch
+    {
+        InventoryBadge.New => Text.T("New"),
+        InventoryBadge.WithoutCredentials => Text.T("Without credentials"),
+        InventoryBadge.Sensitive => Text.T("Sensitive data"),
+        InventoryBadge.NotInContract => Text.T("Not in the contract"),
+        _ => Text.T("Zombie"),
+    };
+
+    internal static string BadgeClass(InventoryBadge badge) => badge switch
+    {
+        InventoryBadge.New => "badge-ok",
+        InventoryBadge.WithoutCredentials or InventoryBadge.Sensitive => "badge-warning",
+        InventoryBadge.NotInContract or InventoryBadge.Zombie => "badge-danger",
+        _ => "badge-muted",
+    };
+
+    private string Form(string name) => HttpContext?.Request.HasFormContentType == true ? HttpContext.Request.Form[name].ToString() : string.Empty;
+
+    private async Task SaveSettingsAsync()
+    {
+        RouteDiscoveryOptions? options = Form("learn") == "true"
+            ? new RouteDiscoveryOptions { LearnShapes = Form("shapes") == "true", Stable = Form("stable") == "true" }
+            : null;
+        await ChangeRouteAsync(route => route.Discovery = options,
+            $"API discovery of route '{RouteName}': {(options is null ? "off" : $"on{(options.LearnShapes ? ", with shapes" : string.Empty)}{(options.Stable ? ", stable" : string.Empty)}")}.",
+            Text.N("The API discovery settings are saved."));
+    }
+
+    private async Task UseAsContractAsync()
+    {
+        if (_route is null)
+        {
+            return;
+        }
+
+        var api = new RouteApiOptions
+        {
+            Document = OpenApiDraft.Generate(_route.Name, Inventory.Endpoints(_route.Name), Time.GetUtcNow()),
+            FileName = $"discovered-{_route.Name}.json",
+            UploadedAtUtc = Time.GetUtcNow().UtcDateTime,
+            Mode = ApiContractMode.LogOnly,
+        };
+        var compiled = ApiContractCompiler.Compile(_route.Name, api);
+        if (compiled.Errors.Count > 0)
+        {
+            _errors = compiled.Errors;
+            return;
+        }
+
+        await ChangeRouteAsync(route => route.Api = api,
+            $"API contract of route '{_route.Name}' made from its API inventory: {compiled.Operations.Count} operations, LogOnly.",
+            Text.N("The API contract is saved."), $"routes/{Uri.EscapeDataString(_route.Name)}/api");
+    }
+
+    private Task ForgetAsync()
+    {
+        if (_route is not null)
+        {
+            Inventory.Forget(_route.Name);
+        }
+
+        Navigation.NavigateTo($"api-inventory?route={Uri.EscapeDataString(RouteName ?? string.Empty)}&saved={Uri.EscapeDataString(Text.N("What was learned is forgotten."))}");
+        return Task.CompletedTask;
+    }
+
+    private async Task ChangeRouteAsync(Action<ProxyRouteOptions> change, string comment, string done, string? next = null)
+    {
+        var active = await Configurations.GetActiveAsync(CancellationToken.None);
+        var configuration = ConfigurationEditing.Clone(active!.Configuration);
+        var route = configuration.Routes.FirstOrDefault(r => string.Equals(r.Name, RouteName, StringComparison.OrdinalIgnoreCase));
+        if (route is null)
+        {
+            _errors = [Text.F("Route '{0}' does not exist (any more).", RouteName)];
+            return;
+        }
+
+        change(route);
+        var result = await Configurations.ActivateIfCurrentAsync(active.Version, configuration, AdminActor.From(HttpContext), comment, CancellationToken.None);
+        if (!result.Succeeded)
+        {
+            _errors = result.Errors;
+            return;
+        }
+
+        Navigation.NavigateTo((next ?? $"api-inventory?route={Uri.EscapeDataString(route.Name)}") + (next is null ? "&" : "?") + $"saved={Uri.EscapeDataString(done)}");
+    }
+}
