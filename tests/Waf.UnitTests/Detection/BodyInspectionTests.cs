@@ -172,22 +172,36 @@ public class BodyInspectionTests
         var detector = new AttackDetector(new AttackDetectionSettings { InspectBody = true, MaxBodyBytes = 1024 * 1024 });
         var noise = new byte[1024 * 1024];
         new Random(7).NextBytes(noise);
-        var head = Encoding.ASCII.GetBytes($"--{Boundary}\r\nContent-Disposition: form-data; name=\"upload\"; filename=\"video.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n");
-        var body = new RequestBody(MultipartType, (byte[])[.. head, .. noise]);
+        Encoding.ASCII.GetBytes("<script>alert(document.cookie)</script>").CopyTo(noise, noise.Length / 2); // an attack inside
+        RequestBody Upload(string type) => new(MultipartType, (byte[])[
+            .. Encoding.ASCII.GetBytes($"--{Boundary}\r\nContent-Disposition: form-data; name=\"upload\"; filename=\"video.bin\"\r\nContent-Type: {type}\r\n\r\n"),
+            .. noise]);
+        var binary = Upload("application/octet-stream");
+        var text = Upload("text/plain");
 
-        Assert.Null(detector.Inspect(new FakeRequest { Method = "POST" }, body));
+        // Skipped: the attack inside the binary upload is not looked at; the same bytes declared as text are scanned.
+        Assert.Null(detector.Inspect(new FakeRequest { Method = "POST" }, binary));
+        Assert.NotNull(detector.Inspect(new FakeRequest { Method = "POST" }, text));
 
-        // The fastest of a few runs: one run can be paused for a second on a busy CI runner; skipping is fast every time.
-        var fastest = TimeSpan.MaxValue;
-        for (var i = 0; i < 5; i++)
+        // Quickly: compared with scanning the same bytes, not with a fixed time, which a busy CI runner can make any
+        // test miss (both slow down alike). Locally skipping takes about a quarter of scanning; the fastest of a few runs.
+        TimeSpan Fastest(RequestBody body)
         {
-            var started = Stopwatch.GetTimestamp();
-            detector.Inspect(new FakeRequest { Method = "POST" }, body);
-            var elapsed = Stopwatch.GetElapsedTime(started);
-            fastest = elapsed < fastest ? elapsed : fastest;
+            var fastest = TimeSpan.MaxValue;
+            for (var i = 0; i < 5; i++)
+            {
+                var started = Stopwatch.GetTimestamp();
+                detector.Inspect(new FakeRequest { Method = "POST" }, body);
+                var elapsed = Stopwatch.GetElapsedTime(started);
+                fastest = elapsed < fastest ? elapsed : fastest;
+            }
+
+            return fastest;
         }
 
-        Assert.True(fastest < TimeSpan.FromSeconds(1), $"Skipping a 1 MB upload took {fastest.TotalMilliseconds:0} ms.");
+        var skipped = Fastest(binary);
+        var scanned = Fastest(text);
+        Assert.True(skipped < scanned * 0.6, $"Skipping a 1 MB upload took {skipped.TotalMilliseconds:0} ms, scanning it {scanned.TotalMilliseconds:0} ms.");
     }
 
     // ---- Content-Type does not match the content ----
