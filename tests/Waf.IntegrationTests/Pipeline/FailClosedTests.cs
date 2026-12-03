@@ -15,6 +15,18 @@ public sealed class FailClosedFixture : GatewayFixture
 
     protected override IEnumerable<string> ExtraArgs => new RouteArgs().Add("catch-all", [("http", _backend!.Port)]).ToArray();
 
+    /// <summary>
+    /// Without the watcher of config.db: it builds the engine of the stored configuration again within 2 seconds when none
+    /// is active (it heals), which on a slow runner ended the tests' "unavailable" before they looked.
+    /// </summary>
+    protected override void ConfigureServices(IServiceCollection services)
+    {
+        base.ConfigureServices(services);
+        var watcher = services.Single(d => d.ServiceType == typeof(Microsoft.Extensions.Hosting.IHostedService)
+            && d.ImplementationType == typeof(FASoft.Waf.Host.Hosting.StoreChangeWatcher));
+        services.Remove(watcher);
+    }
+
     internal WafEngineHolder Engines => App.Services.GetRequiredService<WafEngineHolder>();
 
     internal InMemoryAcmeChallengeStore AcmeStore => App.Services.GetRequiredService<InMemoryAcmeChallengeStore>();

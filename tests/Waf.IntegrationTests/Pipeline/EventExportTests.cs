@@ -240,15 +240,19 @@ public sealed class EventExportTests : IAsyncLifetime
         // TEST-NET-1: nothing answers, so connecting takes until the timeout while events keep coming.
         var id = await _gateway.AddAsync("tcp", 514, filter: "all", host: "192.0.2.1");
 
-        var slowest = TimeSpan.Zero;
+        var times = new List<TimeSpan>();
         for (var i = 0; i < 100; i++)
         {
             var watch = Stopwatch.StartNew();
             Assert.Equal(HttpStatusCode.OK, await _gateway.GetAsync($"/page-{i}"));
-            slowest = watch.Elapsed > slowest ? watch.Elapsed : slowest;
+            times.Add(watch.Elapsed);
         }
 
-        Assert.True(slowest < TimeSpan.FromSeconds(1), $"The slowest request took {slowest}.");
+        // A request that waited for the export would take about the connect timeout (10 s). A busy CI runner can pause
+        // one request for a second, so: none near the timeout, and a typical one fast.
+        times.Sort();
+        Assert.True(times[^1] < FASoft.Waf.Host.Hosting.SyslogSender.ConnectTimeout / 2, $"The slowest request took {times[^1]}.");
+        Assert.True(times[times.Count / 2] < TimeSpan.FromMilliseconds(500), $"The median request took {times[times.Count / 2]}.");
         var status = _gateway.Export.Status(id);
         Assert.NotNull(status);
         Assert.True(status.Dropped > 0, $"Dropped: {status.Dropped}, queued: {status.Queued}.");

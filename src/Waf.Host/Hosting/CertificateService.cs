@@ -1,4 +1,5 @@
 using System.Net.Security;
+using System.Security.Cryptography;
 using FASoft.Waf.Core.Configuration;
 using FASoft.Waf.Core.Tls;
 using FASoft.Waf.Data;
@@ -220,7 +221,14 @@ internal sealed partial class CertificateService(
                     continue;
                 }
 
-                entry = (certificate, SslStreamCertificateContext.Create(certificate.Leaf, certificate.Intermediates, offline: true));
+                if (Context(certificate) is not { } context)
+                {
+                    statuses.Add(new CertificateStatus(binding.HostName, binding.Source, CertificateState.Missing, null, binding.Thumbprint, null,
+                        "This machine could not build the certificate's chain (Windows cryptography error); HTTPS for it is refused until it can."));
+                    continue;
+                }
+
+                entry = (certificate, context);
                 loaded[key] = entry;
             }
 
@@ -316,6 +324,34 @@ internal sealed partial class CertificateService(
             certificate.Dispose();
         }
     }
+
+    /// <summary>
+    /// The TLS context of a certificate: with its intermediates, or (when the operating system cannot build that chain, an
+    /// error seen on Windows under load or without a loaded user profile) with the leaf only; null when not even that works.
+    /// One certificate that fails never refuses the whole configuration.
+    /// </summary>
+    private SslStreamCertificateContext? Context(ServerCertificate certificate)
+    {
+        try
+        {
+            return SslStreamCertificateContext.Create(certificate.Leaf, certificate.Intermediates, offline: true);
+        }
+        catch (CryptographicException first)
+        {
+            LogChainFailed(logger, certificate.Leaf.Subject, first.Message);
+            try
+            {
+                return SslStreamCertificateContext.Create(certificate.Leaf, null, offline: true);
+            }
+            catch (CryptographicException)
+            {
+                return null;
+            }
+        }
+    }
+
+    [LoggerMessage(EventId = 602, Level = LogLevel.Warning, Message = "The chain of certificate {Subject} could not be built ({Reason}); it is served without its intermediates, or not at all.")]
+    private static partial void LogChainFailed(ILogger logger, string subject, string reason);
 
     [LoggerMessage(EventId = 600, Level = LogLevel.Warning, Message = "Certificate for {HostName}: {State}. {Problem}")]
     private static partial void LogProblem(ILogger logger, string hostName, CertificateState state, string problem);

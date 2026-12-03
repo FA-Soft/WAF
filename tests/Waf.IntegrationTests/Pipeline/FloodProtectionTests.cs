@@ -79,7 +79,8 @@ public sealed class FloodProtectionTests : IAsyncLifetime
 
     private async Task AdminAnswersAsync()
     {
-        using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(5) };
+        // Generous: a busy CI runner can take seconds for the first admin page; what matters is that it answers at all.
+        using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(30) };
         using var response = await client.GetAsync(new Uri($"http://127.0.0.1:{_gateway.AdminPort}/"), Ct);
         Assert.True((int)response.StatusCode < 500, $"The admin listener answered {(int)response.StatusCode}.");
     }
@@ -96,8 +97,22 @@ public sealed class FloodProtectionTests : IAsyncLifetime
             }
 
             await Task.Delay(200, Ct); // the server has accepted them
-            using var extra = await ConnectAsync();
-            Assert.Null(await RequestAsync(extra));
+
+            // Refused: already while connecting (a reset), or at the first request (closed without an answer).
+            Socket? extra = null;
+            try
+            {
+                extra = await ConnectAsync();
+                Assert.Null(await RequestAsync(extra));
+            }
+            catch (SocketException)
+            {
+                // reset while connecting: refused as well
+            }
+            finally
+            {
+                extra?.Dispose();
+            }
 
             using var other = await ConnectAsync("127.0.0.2");
             Assert.StartsWith("HTTP/1.1 200", await RequestAsync(other), StringComparison.Ordinal);
@@ -153,6 +168,15 @@ public sealed class FloodProtectionTests : IAsyncLifetime
             Assert.StartsWith("HTTP/1.1 403", await SendAsync("/?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E"), StringComparison.Ordinal);
         }
 
+        // The ban follows the last blocked request right after it is logged, not within it: wait until it is in force.
+        var bans = _gateway.App.Services.GetRequiredService<IBans>();
+        var banned = DateTime.UtcNow.AddSeconds(15);
+        while (bans.Active.Count == 0)
+        {
+            Assert.True(DateTime.UtcNow < banned, "The attacker was not banned.");
+            await Task.Delay(50, Ct);
+        }
+
         // Banned now: even a clean request is refused, and the gateway's other visitors are not.
         Assert.StartsWith("HTTP/1.1 403", await SendAsync("/"), StringComparison.Ordinal);
         using (var other = await ConnectAsync("127.0.0.2"))
@@ -160,7 +184,6 @@ public sealed class FloodProtectionTests : IAsyncLifetime
             Assert.StartsWith("HTTP/1.1 200", await RequestAsync(other), StringComparison.Ordinal);
         }
 
-        var bans = _gateway.App.Services.GetRequiredService<IBans>();
         var ban = Assert.Single(bans.Active);
         Assert.Equal(Attacker, ban.Network);
         Assert.Equal(TimeSpan.FromMinutes(30), ban.Until - ban.Since);

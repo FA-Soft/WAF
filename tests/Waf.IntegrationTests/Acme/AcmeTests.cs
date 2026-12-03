@@ -126,7 +126,7 @@ public sealed class AcmeTests
             Assert.True(acme.BadNoncesSent >= 1);
             using (var first = (await PresentedAsync(gateway, Host))!)
             {
-                Assert.Equal("CN=Test Intermediate CA", first.Issuer);
+                Assert.StartsWith("CN=WAF Test Intermediate ", first.Issuer, StringComparison.Ordinal);
                 Assert.Contains(Host, CertificateNames.DnsNames(first));
             }
 

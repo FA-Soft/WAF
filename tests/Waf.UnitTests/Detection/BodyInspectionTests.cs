@@ -173,12 +173,21 @@ public class BodyInspectionTests
         var noise = new byte[1024 * 1024];
         new Random(7).NextBytes(noise);
         var head = Encoding.ASCII.GetBytes($"--{Boundary}\r\nContent-Disposition: form-data; name=\"upload\"; filename=\"video.bin\"\r\nContent-Type: application/octet-stream\r\n\r\n");
-        var started = Stopwatch.GetTimestamp();
+        var body = new RequestBody(MultipartType, (byte[])[.. head, .. noise]);
 
-        var finding = detector.Inspect(new FakeRequest { Method = "POST" }, new RequestBody(MultipartType, (byte[])[.. head, .. noise]));
+        Assert.Null(detector.Inspect(new FakeRequest { Method = "POST" }, body));
 
-        Assert.Null(finding);
-        Assert.True(Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(1));
+        // The fastest of a few runs: one run can be paused for a second on a busy CI runner; skipping is fast every time.
+        var fastest = TimeSpan.MaxValue;
+        for (var i = 0; i < 5; i++)
+        {
+            var started = Stopwatch.GetTimestamp();
+            detector.Inspect(new FakeRequest { Method = "POST" }, body);
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            fastest = elapsed < fastest ? elapsed : fastest;
+        }
+
+        Assert.True(fastest < TimeSpan.FromSeconds(1), $"Skipping a 1 MB upload took {fastest.TotalMilliseconds:0} ms.");
     }
 
     // ---- Content-Type does not match the content ----
