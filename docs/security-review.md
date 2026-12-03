@@ -325,6 +325,29 @@ event, or at shutdown. The request log (`events.db`) still records every request
 - **Rate limits per operation:** the operations of a request are counted from the parsed document (every operation of
   a batch, every aliased root field), so aliases and batches cannot get around a limit on `login`.
 
+## GraphQL (step 81, part 2)
+
+- **Schema:** parsed with the same parser when the configuration is activated (5 MB at most); one that does not parse,
+  has no query type, or contains queries refuses the configuration, also when the GraphQL checks are off. Only names
+  are kept (types, fields, arguments, `@cost` weights). Every field and argument of every operation and fragment is
+  checked once (fragments by their type condition, not where they are spread), with `__typename` everywhere and
+  `__schema`/`__type` on the query type left to the introspection setting.
+- **Cost:** saturating arithmetic up to 10^12, so a document of fragments that each multiply the next by 1,000 is
+  refused, never overflows; a fragment's cost is worked out once per operation (cost is linear in the list size).
+  List sizes come from literals, the variables sent, or variable defaults; a variable that is missing counts 1, as the
+  API then uses its own default.
+- **Recursion:** every walk (cycle search, depth, schema, cost) stops at 512 nested calls, so a chain of thousands of
+  fragments spreading the next cannot exhaust the stack; such a document is refused for depth.
+- **Persisted queries:** a query is matched by the SHA-256 of its text or of its normalized tokens; a request with a
+  hash and a query is matched by the query, never by the hash the client claims. A hash-only request passes only when
+  the hash is on the list, or the gateway itself checked a query with exactly that hash (remembered in memory, at most
+  10,000, forgotten on a configuration change). Otherwise it is answered `PersistedQueryNotFound` in Enforce; in Log
+  only it is forwarded unchecked (its variables are still inspected), as Log only forwards everything.
+- **Field suggestions:** on the endpoint path only. `Accept-Encoding` is removed toward the backend; an uncompressed
+  JSON response is held until complete up to the route's inspection limit, then `errors[].message` lose
+  "Did you mean …?" (a non-backtracking pattern) and `Content-Length` is set again. A larger, compressed or non-JSON
+  response is passed through unchanged as it streams; nothing else in the response is changed.
+
 ## Access tokens (step 80, part 1)
 
 - **Algorithm confusion:** only RS, PS and ES signatures (256/384/512) are accepted; the token's `alg` is read before

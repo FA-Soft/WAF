@@ -2763,4 +2763,37 @@
   <data name="The GraphQL settings are saved." xml:space="preserve"><value>Les paramètres GraphQL sont enregistrés.</value></data>
   <data name="The GraphQL settings are removed." xml:space="preserve"><value>Les paramètres GraphQL sont supprimés.</value></data>
   <data name="A GraphQL name has letters, digits and _ only, e.g. login." xml:space="preserve"><value>Un nom GraphQL n'a que des lettres, des chiffres et _, p. ex. login.</value></data>
+  <data name="cost at most {0}" xml:space="preserve"><value>coût au plus {0}</value></data>
+  <data name="checked against the schema" xml:space="preserve"><value>vérifié par rapport au schéma</value></data>
+  <data name="field suggestions hidden" xml:space="preserve"><value>suggestions de champs masquées</value></data>
+  <data name="only {0} persisted query" xml:space="preserve"><value>seulement {0} requête persistée</value></data>
+  <data name="only {0} persisted queries" xml:space="preserve"><value>seulement {0} requêtes persistées</value></data>
+  <data name="With the API's schema uploaded, queries for types, fields or arguments it does not have are refused too; a cost limit stops queries that ask for lists inside lists; and for apps with fixed queries, only the queries on a list can be allowed." xml:space="preserve"><value>Avec le schéma de l'API téléversé, les requêtes vers des types, champs ou arguments qu'il n'a pas sont aussi refusées ; une limite de coût arrête les requêtes qui demandent des listes dans des listes ; et pour les applications aux requêtes fixes, seules les requêtes d'une liste peuvent être autorisées.</value></data>
+  <data name="Cost" xml:space="preserve"><value>Coût</value></data>
+  <data name="Highest cost per operation" xml:space="preserve"><value>Coût le plus élevé par opération</value></data>
+  <data name="Every field costs 1, and what is selected below a field with a first, last, limit or pageSize argument counts that many times: 100 users with 100 friends each cost about 10,000. Empty: no cost limit. To choose one, set it low in Log only: the request log shows the cost of every query over it." xml:space="preserve"><value>Chaque champ coûte 1, et ce qui est sélectionné sous un champ avec un argument first, last, limit ou pageSize compte autant de fois : 100 utilisateurs avec chacun 100 amis coûtent environ 10 000. Vide : pas de limite de coût. Pour en choisir une, réglez-la bas en Journaliser seulement : le journal des requêtes montre le coût de chaque requête au-dessus.</value></data>
+  <data name="Field costs" xml:space="preserve"><value>Coûts des champs</value></data>
+  <data name="One per line as Type.field = cost, or field = cost for that field in every type, for fields that cost the API more than others. A cost directive in the schema, @cost(weight: 10), counts as well; these lines take precedence." xml:space="preserve"><value>Un par ligne comme Type.champ = coût, ou champ = coût pour ce champ dans chaque type, pour les champs qui coûtent plus à l'API que d'autres. Une directive de coût dans le schéma, @cost(weight: 10), compte aussi ; ces lignes ont la priorité.</value></data>
+  <data name="Persisted queries" xml:space="preserve"><value>Requêtes persistées</value></data>
+  <data name="Only allow the queries on the list" xml:space="preserve"><value>N'autoriser que les requêtes de la liste</value></data>
+  <data name="For an API that only your own apps use, with fixed queries: any other query is refused, whatever it asks. A query is on the list by the SHA-256 of its text, or of its normalized form (white space and comments do not count); the hashes of Apollo persisted queries can be pasted as they are." xml:space="preserve"><value>Pour une API que seules vos propres applications utilisent, avec des requêtes fixes : toute autre requête est refusée, quoi qu'elle demande. Une requête est sur la liste par le SHA-256 de son texte, ou de sa forme normalisée (les espaces et commentaires ne comptent pas) ; les hachages des requêtes persistées Apollo peuvent être collés tels quels.</value></data>
+  <data name="SHA-256 hashes" xml:space="preserve"><value>Hachages SHA-256</value></data>
+  <data name="One per line. A query that is not on the list shows its hash in the request log, ready to copy here." xml:space="preserve"><value>Un par ligne. Une requête qui n'est pas sur la liste montre son hachage dans le journal des requêtes, prêt à être copié ici.</value></data>
+  <data name="Add a query" xml:space="preserve"><value>Ajouter une requête</value></data>
+  <data name="Paste a query of your app: its hash is added to the list when you save." xml:space="preserve"><value>Collez une requête de votre application : son hachage est ajouté à la liste à l'enregistrement.</value></data>
+  <data name="Error messages" xml:space="preserve"><value>Messages d'erreur</value></data>
+  <data name="Remove field suggestions (&quot;Did you mean …?&quot;) from the API's error messages" xml:space="preserve"><value>Retirer les suggestions de champs ("Did you mean …?") des messages d'erreur de l'API</value></data>
+  <data name="They give field names away even when introspection is blocked. The gateway then asks the API for uncompressed responses and rewrites JSON responses up to the inspection limit; larger ones pass unchanged." xml:space="preserve"><value>Elles révèlent des noms de champs même quand l'introspection est bloquée. La passerelle demande alors à l'API des réponses non compressées et réécrit les réponses JSON jusqu'à la limite d'inspection ; les plus grandes passent inchangées.</value></data>
+  <data name="Schema" xml:space="preserve"><value>Schéma</value></data>
+  <data name="Uploaded: {0}, {1} types." xml:space="preserve"><value>Téléversé : {0}, {1} types.</value></data>
+  <data name="With the API's schema, a query for a type, field or argument the API does not have is refused, with its name in the request log. Most GraphQL servers can print their schema (SDL), e.g. as schema.graphql; the admin UI does not fetch it." xml:space="preserve"><value>Avec le schéma de l'API, une requête vers un type, un champ ou un argument que l'API n'a pas est refusée, avec son nom dans le journal des requêtes. La plupart des serveurs GraphQL peuvent imprimer leur schéma (SDL), p. ex. en schema.graphql ; l'interface d'administration ne le récupère pas.</value></data>
+  <data name="Schema file (SDL)" xml:space="preserve"><value>Fichier de schéma (SDL)</value></data>
+  <data name="Check and save the schema" xml:space="preserve"><value>Vérifier et enregistrer le schéma</value></data>
+  <data name="Remove the schema" xml:space="preserve"><value>Supprimer le schéma</value></data>
+  <data name="'{0}' is not a field cost: Type.field = cost, e.g. Query.search = 10." xml:space="preserve"><value>'{0}' n'est pas un coût de champ : Type.champ = coût, p. ex. Query.search = 10.</value></data>
+  <data name="The query to add is not a GraphQL document." xml:space="preserve"><value>La requête à ajouter n'est pas un document GraphQL.</value></data>
+  <data name="The schema is larger than 5 MB." xml:space="preserve"><value>Le schéma dépasse 5 Mo.</value></data>
+  <data name="Choose a schema file or paste the schema." xml:space="preserve"><value>Choisissez un fichier de schéma ou collez le schéma.</value></data>
+  <data name="The schema is saved." xml:space="preserve"><value>Le schéma est enregistré.</value></data>
+  <data name="The schema is removed." xml:space="preserve"><value>Le schéma est supprimé.</value></data>
 </root>

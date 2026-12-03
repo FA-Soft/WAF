@@ -481,6 +481,26 @@ aliased root field counts, so 100 login mutations in one request count 100) and 
 (`GraphQlOperation`, e.g. `login`). Checking a typical query takes about 0.015 ms; a dense 64 KB document is refused at
 the token limit before it is parsed (parsing one with the limit raised takes about 5 ms).
 
+Beyond the shape of a query (step 81.2):
+
+- **Cost** (`MaxCost`): every field costs 1, and what is selected below a field with a `first`, `last`, `limit` or
+  `pageSize` argument (a number or a variable) counts that many times, so `users(first: 100) { friends(first: 100)
+  { name } }` costs 10,101 and is refused with a limit of 1,000. Fields that cost the API more get a cost in
+  `FieldCosts` (`Query.search = 10`, or `search = 10` in every type) or in the schema (`@cost(weight: 10)`).
+- **Schema allowlist** (`Schema`): with the API's schema (SDL) uploaded, a query for a type, field or argument it does
+  not have is refused, with its name in the log (`unknown field 'User.pasword'`). A schema that does not parse
+  refuses the configuration.
+- **Persisted queries** (`PersistedQueriesOnly`, `PersistedQueries`): for apps with fixed queries, only queries whose
+  SHA-256 is on the list pass: the hash of the query text, or of its normalized form (tokens separated by one space,
+  without comments), so Apollo's persisted query hashes can be used as they are. A refused query shows its hash in the
+  log. Requests with only a hash (Apollo automatic persisted queries) pass when the hash is on the list or the gateway
+  checked that query before; otherwise the gateway answers `PersistedQueryNotFound` in Enforce, so the client sends
+  the query along and it is checked (and remembered, up to 10,000 hashes).
+- **Field suggestions** (`HideFieldSuggestions`): GraphQL servers answer a misspelled field with "Did you mean
+  'password'?", which hands out the schema even with introspection off. With this option the gateway asks the backend
+  for uncompressed responses on the endpoint and removes the suggestions from `errors[].message` of JSON responses up
+  to the inspection limit (larger or other responses pass unchanged).
+
 ### Targets
 
 ![Targets page with a machine and its labelled ports](docs/images/admin-targets.png)

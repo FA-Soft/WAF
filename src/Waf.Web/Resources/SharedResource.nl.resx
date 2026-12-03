@@ -2763,4 +2763,37 @@
   <data name="The GraphQL settings are saved." xml:space="preserve"><value>De GraphQL-instellingen zijn opgeslagen.</value></data>
   <data name="The GraphQL settings are removed." xml:space="preserve"><value>De GraphQL-instellingen zijn verwijderd.</value></data>
   <data name="A GraphQL name has letters, digits and _ only, e.g. login." xml:space="preserve"><value>Een GraphQL-naam heeft alleen letters, cijfers en _, bv. login.</value></data>
+  <data name="cost at most {0}" xml:space="preserve"><value>kost hoogstens {0}</value></data>
+  <data name="checked against the schema" xml:space="preserve"><value>gecontroleerd tegen het schema</value></data>
+  <data name="field suggestions hidden" xml:space="preserve"><value>veldsuggesties verborgen</value></data>
+  <data name="only {0} persisted query" xml:space="preserve"><value>alleen {0} vaste query</value></data>
+  <data name="only {0} persisted queries" xml:space="preserve"><value>alleen {0} vaste query's</value></data>
+  <data name="With the API's schema uploaded, queries for types, fields or arguments it does not have are refused too; a cost limit stops queries that ask for lists inside lists; and for apps with fixed queries, only the queries on a list can be allowed." xml:space="preserve"><value>Met het schema van de API opgeladen worden ook queries naar types, velden of argumenten die het niet heeft geweigerd; een kostlimiet houdt queries tegen die lijsten in lijsten vragen; en voor apps met vaste queries kunnen alleen de queries op een lijst worden toegelaten.</value></data>
+  <data name="Cost" xml:space="preserve"><value>Kost</value></data>
+  <data name="Highest cost per operation" xml:space="preserve"><value>Hoogste kost per operatie</value></data>
+  <data name="Every field costs 1, and what is selected below a field with a first, last, limit or pageSize argument counts that many times: 100 users with 100 friends each cost about 10,000. Empty: no cost limit. To choose one, set it low in Log only: the request log shows the cost of every query over it." xml:space="preserve"><value>Elk veld kost 1, en wat onder een veld met een argument first, last, limit of pageSize geselecteerd wordt telt zoveel keer: 100 gebruikers met elk 100 vrienden kosten ongeveer 10.000. Leeg: geen kostlimiet. Om er een te kiezen, zet ze laag in Alleen loggen: het verzoekenlogboek toont de kost van elke query erboven.</value></data>
+  <data name="Field costs" xml:space="preserve"><value>Veldkosten</value></data>
+  <data name="One per line as Type.field = cost, or field = cost for that field in every type, for fields that cost the API more than others. A cost directive in the schema, @cost(weight: 10), counts as well; these lines take precedence." xml:space="preserve"><value>Eén per regel als Type.veld = kost, of veld = kost voor dat veld in elk type, voor velden die de API meer kosten dan andere. Een kostdirectief in het schema, @cost(weight: 10), telt ook; deze regels gaan voor.</value></data>
+  <data name="Persisted queries" xml:space="preserve"><value>Vaste query's</value></data>
+  <data name="Only allow the queries on the list" xml:space="preserve"><value>Alleen de query's op de lijst toelaten</value></data>
+  <data name="For an API that only your own apps use, with fixed queries: any other query is refused, whatever it asks. A query is on the list by the SHA-256 of its text, or of its normalized form (white space and comments do not count); the hashes of Apollo persisted queries can be pasted as they are." xml:space="preserve"><value>Voor een API die alleen uw eigen apps gebruiken, met vaste query's: elke andere query wordt geweigerd, wat hij ook vraagt. Een query staat op de lijst via de SHA-256 van zijn tekst, of van zijn genormaliseerde vorm (witruimte en commentaar tellen niet); de hashes van Apollo persisted queries kunnen zo geplakt worden.</value></data>
+  <data name="SHA-256 hashes" xml:space="preserve"><value>SHA-256-hashes</value></data>
+  <data name="One per line. A query that is not on the list shows its hash in the request log, ready to copy here." xml:space="preserve"><value>Eén per regel. Een query die niet op de lijst staat toont zijn hash in het verzoekenlogboek, klaar om hier te kopiëren.</value></data>
+  <data name="Add a query" xml:space="preserve"><value>Een query toevoegen</value></data>
+  <data name="Paste a query of your app: its hash is added to the list when you save." xml:space="preserve"><value>Plak een query van uw app: zijn hash wordt aan de lijst toegevoegd als u opslaat.</value></data>
+  <data name="Error messages" xml:space="preserve"><value>Foutmeldingen</value></data>
+  <data name="Remove field suggestions (&quot;Did you mean …?&quot;) from the API's error messages" xml:space="preserve"><value>Veldsuggesties ("Did you mean …?") uit de foutmeldingen van de API verwijderen</value></data>
+  <data name="They give field names away even when introspection is blocked. The gateway then asks the API for uncompressed responses and rewrites JSON responses up to the inspection limit; larger ones pass unchanged." xml:space="preserve"><value>Ze geven veldnamen prijs, ook als introspectie geblokkeerd is. De gateway vraagt de API dan om niet-gecomprimeerde antwoorden en herschrijft JSON-antwoorden tot de inspectielimiet; grotere gaan ongewijzigd door.</value></data>
+  <data name="Schema" xml:space="preserve"><value>Schema</value></data>
+  <data name="Uploaded: {0}, {1} types." xml:space="preserve"><value>Opgeladen: {0}, {1} types.</value></data>
+  <data name="With the API's schema, a query for a type, field or argument the API does not have is refused, with its name in the request log. Most GraphQL servers can print their schema (SDL), e.g. as schema.graphql; the admin UI does not fetch it." xml:space="preserve"><value>Met het schema van de API wordt een query naar een type, veld of argument dat de API niet heeft geweigerd, met zijn naam in het verzoekenlogboek. De meeste GraphQL-servers kunnen hun schema (SDL) afdrukken, bv. als schema.graphql; de beheerinterface haalt het niet op.</value></data>
+  <data name="Schema file (SDL)" xml:space="preserve"><value>Schemabestand (SDL)</value></data>
+  <data name="Check and save the schema" xml:space="preserve"><value>Het schema controleren en opslaan</value></data>
+  <data name="Remove the schema" xml:space="preserve"><value>Het schema verwijderen</value></data>
+  <data name="'{0}' is not a field cost: Type.field = cost, e.g. Query.search = 10." xml:space="preserve"><value>'{0}' is geen veldkost: Type.veld = kost, bv. Query.search = 10.</value></data>
+  <data name="The query to add is not a GraphQL document." xml:space="preserve"><value>De toe te voegen query is geen GraphQL-document.</value></data>
+  <data name="The schema is larger than 5 MB." xml:space="preserve"><value>Het schema is groter dan 5 MB.</value></data>
+  <data name="Choose a schema file or paste the schema." xml:space="preserve"><value>Kies een schemabestand of plak het schema.</value></data>
+  <data name="The schema is saved." xml:space="preserve"><value>Het schema is opgeslagen.</value></data>
+  <data name="The schema is removed." xml:space="preserve"><value>Het schema is verwijderd.</value></data>
 </root>

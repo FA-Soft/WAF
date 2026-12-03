@@ -406,6 +406,22 @@ check the access token of every request before the API sees it. Example with **M
   operations instead of requests** and enter **Only this GraphQL operation** `login`, e.g. 10 per minute per address.
   100 `login` mutations in one request then count 100.
 
+On the same page (step 81.2):
+
+- **Schema**: export the API's schema as SDL (most servers can print it: Apollo Server, Hot Chocolate and
+  graphql-dotnet all have a way to write `schema.graphql`), then **Check and save the schema**. Queries for a type,
+  field or argument it does not have are then refused, and the request log names it (`unknown field 'User.pasword'`).
+  Upload it again after every release of the API that adds fields, or new fields are refused (in Log only: logged).
+- **Choosing a cost limit**: in Log only, set the highest cost per operation low, e.g. 100. After a few days of
+  normal use, the request log (view **GraphQL limits**) shows `cost 2,340 > 100` for every query over it: take the
+  highest cost of a real client, add a margin (double it), and switch to Enforce. Give expensive fields (a search, a
+  report) a higher cost under **Field costs**, e.g. `Query.search = 10`.
+- **Persisted queries**: for an API that only your own apps call. Paste each query of the app under **Add a query**
+  (or the hashes of its Apollo persisted query manifest under **SHA-256 hashes**) and tick **Only allow the queries on
+  the list**. In Log only first: a query that is missing shows "not a persisted query" with its hash, which you can
+  copy onto the list.
+- **Error messages**: tick **Remove field suggestions** so "Did you mean 'password'?" does not hand out field names.
+
 **Try before you enforce.** Mark a new rule or rate limit **Detection only**, or switch the whole firewall to detection
 only, and watch the request log for "would be blocked" entries for a while. Then switch enforcement on.
 

@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using FASoft.Waf.Core.Net;
@@ -21,8 +23,13 @@ public sealed record GraphQlOperation(string? Name, IReadOnlyList<string> RootFi
 /// <param name="Operations">The operations it runs (every item of a batch).</param>
 /// <param name="Values">Every argument value and variable, by name (<c>login.password</c>, <c>$input.email</c>), for attack detection.</param>
 /// <param name="FromQueryString">The request came as GET <c>?query=</c>: its values are in the query string, not the body.</param>
+/// <param name="AskForQuery">
+/// An automatic persisted query (Apollo APQ: only the hash, no query) the gateway has not checked yet (step 81.2): in
+/// Enforce it answers <c>PersistedQueryNotFound</c>, so the client sends the query along, which is then checked.
+/// </param>
 public sealed record GraphQlCheck(
-    string? Problem, string OperationName, IReadOnlyList<GraphQlOperation> Operations, IReadOnlyList<KeyValuePair<string, string>> Values, bool FromQueryString)
+    string? Problem, string OperationName, IReadOnlyList<GraphQlOperation> Operations, IReadOnlyList<KeyValuePair<string, string>> Values, bool FromQueryString,
+    bool AskForQuery = false)
 {
     /// <summary>The query-string parameters a GraphQL GET request carries its document in; inspected value by value instead.</summary>
     public static IReadOnlySet<string> QueryParameters { get; } = new HashSet<string>(StringComparer.Ordinal) { "query", "variables", "operationName", "extensions" };
@@ -43,10 +50,22 @@ public sealed class GraphQlPolicy
     /// <summary>The most values handed to attack detection from one request.</summary>
     public const int MaxValues = 2_000;
 
+    /// <summary>The most automatic persisted queries remembered as checked; when full, the memory starts again.</summary>
+    public const int MaxRememberedQueries = 10_000;
+
+    /// <summary>The arguments whose value multiplies the cost of what is selected below a field (a page of a list).</summary>
+    private static readonly string[] ListArguments = ["first", "last", "limit", "pageSize"];
+
     private readonly string[] _paths;
     private readonly RouteGraphQlOptions _options;
     private readonly IPNetwork[] _introspectionNetworks;
+    private readonly GraphQlSchema? _schema;
+    private readonly Dictionary<string, int> _fieldCosts = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _persisted;
+    private readonly ConcurrentDictionary<string, GraphQlOperation> _remembered = new(StringComparer.Ordinal);
 
+    /// <param name="options">The route's GraphQL section.</param>
+    /// <exception cref="ArgumentException">The schema cannot be used.</exception>
     public GraphQlPolicy(RouteGraphQlOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -54,9 +73,65 @@ public sealed class GraphQlPolicy
         Mode = options.Mode;
         _paths = [.. options.Paths.Select(p => p.Length > 1 ? p.TrimEnd('/') : p)];
         _introspectionNetworks = [.. options.IntrospectionNetworks.Select(n => StrictCidr.TryParse(n, out var network) ? network : (IPNetwork?)null).OfType<IPNetwork>()];
+        if (options.Schema is { } sdl)
+        {
+            var (schema, error) = GraphQlSchema.Parse(sdl);
+            _schema = schema ?? throw new ArgumentException("the GraphQL schema cannot be used: " + error, nameof(options));
+        }
+
+        foreach (var cost in options.FieldCosts)
+        {
+            _fieldCosts[cost.Field] = cost.Cost;
+        }
+
+        _persisted = new HashSet<string>(options.PersistedQueries, StringComparer.Ordinal);
     }
 
     public GraphQlMode Mode { get; }
+
+    /// <summary>The schema the requests are checked against; null when none was uploaded.</summary>
+    public GraphQlSchema? Schema => _schema;
+
+    /// <summary>Remove "Did you mean …?" from the error messages of the endpoint's responses.</summary>
+    public bool HideFieldSuggestions => _options.HideFieldSuggestions;
+
+    /// <summary>
+    /// The SHA-256 of a query's normalized form: its tokens, without comments, separated by one space, so the same query
+    /// written with other white space or comments has the same hash. Null when the document cannot be read.
+    /// </summary>
+    public static string? NormalizedHash(string query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var normalized = new StringBuilder(query.Length);
+        try
+        {
+            var position = 0;
+            while (true)
+            {
+                var token = Lexer.Lex(query, position);
+                if (token.Kind == TokenKind.EOF)
+                {
+                    break;
+                }
+
+                if (token.Kind != TokenKind.COMMENT)
+                {
+                    normalized.Append(normalized.Length == 0 ? string.Empty : " ").Append(query.AsSpan(token.Start, token.End - token.Start));
+                }
+
+                position = token.End;
+            }
+        }
+        catch (GraphQLParserException)
+        {
+            return null;
+        }
+
+        return Sha256(normalized.ToString());
+    }
+
+    /// <summary>The SHA-256 of a text (UTF-8), as 64 lowercase hexadecimal characters: how Apollo names a persisted query.</summary>
+    public static string Sha256(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 
     /// <summary>True when <paramref name="path"/> is one of the endpoint paths.</summary>
     public bool IsEndpoint(string path)
@@ -91,7 +166,9 @@ public sealed class GraphQlPolicy
         {
             if (fromQuery)
             {
-                items = [new Item(QueryValue(request.QueryString, "query")!, QueryValue(request.QueryString, "variables"), QueryValue(request.QueryString, "operationName"))];
+                items = [new Item(
+                    QueryValue(request.QueryString, "query") ?? string.Empty, QueryValue(request.QueryString, "variables"), QueryValue(request.QueryString, "operationName"),
+                    Hash: PersistedHash(QueryValue(request.QueryString, "extensions")))];
             }
             else
             {
@@ -141,10 +218,43 @@ public sealed class GraphQlPolicy
         var operations = new List<GraphQlOperation>();
         var values = new List<KeyValuePair<string, string>>();
         string? firstName = null;
+        var askForQuery = false;
         foreach (var item in items)
         {
+            if (item.Query.Length == 0)
+            {
+                // Only the hash of a persisted query: the backend runs the query it keeps under that hash.
+                firstName ??= item.OperationName;
+                if (item.Hash is not { } hash)
+                {
+                    return new GraphQlCheck("the GraphQL request has no query", firstName ?? "anonymous", operations, values, fromQuery);
+                }
+
+                if (_remembered.TryGetValue(hash, out var known) || _persisted.Contains(hash))
+                {
+                    operations.Add(known ?? new GraphQlOperation(item.OperationName, []));
+                }
+                else if (_options.PersistedQueriesOnly)
+                {
+                    return new GraphQlCheck($"persisted query {hash} is not on the list", firstName ?? "anonymous", operations, values, fromQuery);
+                }
+                else
+                {
+                    askForQuery = true; // not checked by the gateway yet: the client is asked for the query
+                    operations.Add(new GraphQlOperation(item.OperationName, []));
+                }
+
+                CollectVariables(item, values);
+                continue;
+            }
+
             var (problem, operation, introspection) = Analyze(item, values);
             firstName ??= operation?.Name;
+            if (problem is null && _options.PersistedQueriesOnly && !IsPersisted(item.Query, out var normalizedHash))
+            {
+                problem = $"not a persisted query (SHA-256 {normalizedHash ?? Sha256(item.Query)})";
+            }
+
             if (problem is not null)
             {
                 return new GraphQlCheck(problem, firstName ?? "anonymous", operations, values, fromQuery);
@@ -156,9 +266,13 @@ public sealed class GraphQlPolicy
             }
 
             operations.Add(operation!);
+            if (item.Hash is { } sent && sent == Sha256(item.Query))
+            {
+                Remember(sent, operation!);
+            }
         }
 
-        return new GraphQlCheck(null, firstName ?? "anonymous", operations, values, fromQuery);
+        return new GraphQlCheck(null, firstName ?? "anonymous", operations, values, fromQuery, askForQuery);
 
         GraphQlCheck Refused(string problem) => new(problem, "anonymous", [], [], fromQuery);
     }
@@ -170,7 +284,57 @@ public sealed class GraphQlPolicy
         _ => false,
     };
 
-    private sealed record Item(string Query, string? Variables, string? OperationName, JsonElement? VariablesJson = null);
+    /// <summary>True when the query's hash (of its text, or of its normalized form) is on the list.</summary>
+    private bool IsPersisted(string query, out string? normalizedHash)
+    {
+        normalizedHash = NormalizedHash(query);
+        return _persisted.Contains(Sha256(query)) || normalizedHash is not null && _persisted.Contains(normalizedHash);
+    }
+
+    /// <summary>Remembers a checked automatic persisted query, so later requests with only its hash pass.</summary>
+    private void Remember(string hash, GraphQlOperation operation)
+    {
+        if (_remembered.Count >= MaxRememberedQueries)
+        {
+            _remembered.Clear(); // clients send the query again when asked
+        }
+
+        _remembered[hash] = operation;
+    }
+
+    /// <summary>The <c>sha256Hash</c> of an Apollo <c>persistedQuery</c> extension, lowercase; null without a valid one.</summary>
+    private static string? PersistedHash(JsonElement? extensions)
+    {
+        if (extensions is { ValueKind: JsonValueKind.Object } root
+            && root.TryGetProperty("persistedQuery", out var persisted) && persisted.ValueKind == JsonValueKind.Object
+            && persisted.TryGetProperty("sha256Hash", out var hash) && hash.ValueKind == JsonValueKind.String
+            && hash.GetString()!.ToLowerInvariant() is { Length: 64 } value && value.All(char.IsAsciiHexDigitLower))
+        {
+            return value;
+        }
+
+        return null;
+    }
+
+    private static string? PersistedHash(string? extensions)
+    {
+        if (string.IsNullOrEmpty(extensions))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var parsed = JsonDocument.Parse(extensions, new JsonDocumentOptions { MaxDepth = 16 });
+            return PersistedHash(parsed.RootElement);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private sealed record Item(string Query, string? Variables, string? OperationName, JsonElement? VariablesJson = null, string? Hash = null);
 
     /// <summary>The items of a JSON GraphQL request: one object, or an array of them (a batch).</summary>
     private List<Item> ReadJson(byte[] content)
@@ -200,14 +364,29 @@ public sealed class GraphQlPolicy
 
         static Item ItemOf(JsonElement element)
         {
-            if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty("query", out var query) || query.ValueKind != JsonValueKind.String)
+            if (element.ValueKind != JsonValueKind.Object)
+            {
+                throw new InvalidDataException("an item is not an object");
+            }
+
+            var hash = PersistedHash(element.TryGetProperty("extensions", out var extensions) ? extensions : null);
+            string query;
+            if (element.TryGetProperty("query", out var text) && text.ValueKind == JsonValueKind.String)
+            {
+                query = text.GetString()!;
+            }
+            else if (hash is not null && (!element.TryGetProperty("query", out text) || text.ValueKind == JsonValueKind.Null))
+            {
+                query = string.Empty; // a persisted query: only its hash
+            }
+            else
             {
                 throw new InvalidDataException("an item has no query");
             }
 
             string? name = element.TryGetProperty("operationName", out var op) && op.ValueKind == JsonValueKind.String ? op.GetString() : null;
             JsonElement? variables = element.TryGetProperty("variables", out var v) && v.ValueKind == JsonValueKind.Object ? v.Clone() : null;
-            return new Item(query.GetString()!, null, name, variables);
+            return new Item(query, null, name, variables, hash);
         }
     }
 
@@ -237,7 +416,7 @@ public sealed class GraphQlPolicy
             }
 
             var document = Parser.Parse(item.Query, new ParserOptions { Ignore = IgnoreOptions.All, MaxDepth = ParserMaxDepth });
-            return new DocumentAnalysis(document, _options, values).Run(item);
+            return new DocumentAnalysis(this, document, values).Run(item);
         }
         catch (GraphQLMaxDepthExceededException)
         {
@@ -250,11 +429,21 @@ public sealed class GraphQlPolicy
     }
 
     /// <summary>One parsed document: its fragments, and the walk that measures an operation.</summary>
-    private sealed class DocumentAnalysis(GraphQLDocument document, RouteGraphQlOptions options, List<KeyValuePair<string, string>> values)
+    private sealed class DocumentAnalysis(GraphQlPolicy policy, GraphQLDocument document, List<KeyValuePair<string, string>> values)
     {
+        /// <summary>The deepest the walks recurse (selections, and fragments spread in fragments), whatever the limits.</summary>
+        private const int MaxNesting = 512;
+
+        /// <summary>The highest cost counted; above every cost limit.</summary>
+        private const long CostCap = 1_000_000_000_000;
+
+        private readonly RouteGraphQlOptions options = policy._options;
+        private readonly GraphQlSchema? schema = policy._schema;
         private readonly Dictionary<string, GraphQLFragmentDefinition> _fragments = new(StringComparer.Ordinal);
         private readonly Dictionary<string, (long Depth, long Fields, long Aliases)> _measured = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, long> _fragmentCosts = new(StringComparer.Ordinal);
         private int _calls;
+        private int _nesting;
         private bool _introspection;
         private int _maxDirectives;
 
@@ -280,6 +469,25 @@ public sealed class GraphQlPolicy
             {
                 return ($"fragment cycle ({cycle})", null, false);
             }
+
+            if (schema is not null)
+            {
+                foreach (var fragment in _fragments.Values)
+                {
+                    var type = fragment.TypeCondition.Type.Name.StringValue;
+                    if (!schema.HasType(type))
+                    {
+                        return ($"unknown type '{type}' in fragment {fragment.FragmentName.Name.StringValue}", null, false);
+                    }
+
+                    if (SchemaProblem(fragment.SelectionSet, type) is { } problem)
+                    {
+                        return (problem, null, false);
+                    }
+                }
+            }
+
+            using var variables = options.MaxCost is null ? null : VariablesOf(item); // only the cost needs them parsed
 
             // Every operation of the document is measured (the backend parses them all); the one asked for runs.
             GraphQlOperation? chosen = null;
@@ -307,6 +515,30 @@ public sealed class GraphQlPolicy
                     return ($"{_maxDirectives} directives on a field > {options.MaxDirectivesPerField}", Op(name, operation), false);
                 }
 
+                var root = schema?.RootType(operation.Operation);
+                if (schema is not null)
+                {
+                    if (root is null)
+                    {
+                        return ($"the schema has no {operation.Operation.ToString().ToLowerInvariant()} type", Op(name, operation), false);
+                    }
+
+                    if (SchemaProblem(operation.SelectionSet, root) is { } problem)
+                    {
+                        return (problem, Op(name, operation), false);
+                    }
+                }
+
+                if (options.MaxCost is { } maxCost)
+                {
+                    _fragmentCosts.Clear(); // list sizes can come from this operation's variables
+                    var cost = Cost(operation.SelectionSet, root, new Variables(operation, variables?.RootElement));
+                    if (cost > maxCost)
+                    {
+                        return ($"cost {Count(cost, CostCap)} > {maxCost.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}", Op(name, operation), false);
+                    }
+                }
+
                 if (chosen is null && (item.OperationName is null || string.Equals(item.OperationName, name, StringComparison.Ordinal)))
                 {
                     chosen = Op(name, operation);
@@ -320,7 +552,7 @@ public sealed class GraphQlPolicy
                 CollectSelections(fragment.SelectionSet, fragment.FragmentName.Name.StringValue);
             }
 
-            CollectVariables(item);
+            CollectVariables(item, values);
             return (null, chosen ?? Op(operations[0].Name?.StringValue, operations[0]), _introspection);
         }
 
@@ -386,7 +618,7 @@ public sealed class GraphQlPolicy
                     return s == 1 ? string.Join(" → ", path.SkipWhile(p => p != name).Append(name)) : null;
                 }
 
-                if (!_fragments.TryGetValue(name, out var fragment) || path.Count > options.MaxFragments)
+                if (!_fragments.TryGetValue(name, out var fragment) || path.Count > MaxNesting)
                 {
                     return null;
                 }
@@ -449,11 +681,24 @@ public sealed class GraphQlPolicy
                 return (0, 0, 0);
             }
 
-            if (++_calls > 100_000 || depth > ParserMaxDepth)
+            if (++_calls > 100_000 || depth > ParserMaxDepth || _nesting > MaxNesting)
             {
                 return (ParserMaxDepth + 1, 0, 0); // far past any limit: refused for depth anyway
             }
 
+            _nesting++;
+            try
+            {
+                return MeasureSelections(set, depth);
+            }
+            finally
+            {
+                _nesting--;
+            }
+        }
+
+        private (long Depth, long Fields, long Aliases) MeasureSelections(GraphQLSelectionSet set, int depth)
+        {
             long maxDepth = 0, fields = 0, aliases = 0;
             foreach (var selection in set.Selections)
             {
@@ -590,54 +835,255 @@ public sealed class GraphQlPolicy
             }
         }
 
-        /// <summary>The variables sent with the query (JSON), every string and number named by its path, e.g. <c>$input.email</c>.</summary>
-        private void CollectVariables(Item item)
+        // ---- The schema (step 81.2) ----
+
+        /// <summary>The first type, field or argument below <paramref name="set"/> that <paramref name="type"/> does not have; fragments spread are checked on their own.</summary>
+        private string? SchemaProblem(GraphQLSelectionSet? set, string type)
         {
-            if (item.VariablesJson is { } json)
+            if (set is null || ++_calls > 200_000 || _nesting > MaxNesting)
             {
-                AddJson("$", json, 0);
+                return null; // the other limits refuse such documents
             }
-            else if (item.Variables is { Length: > 0 } text)
+
+            _nesting++;
+            try
             {
-                try
+                foreach (var selection in set.Selections)
                 {
-                    using var parsed = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 64 });
-                    AddJson("$", parsed.RootElement, 0);
+                    switch (selection)
+                    {
+                        case GraphQLField field:
+                            var name = field.Name.StringValue;
+                            if (name == "__typename" || name is "__schema" or "__type" && type == schema!.QueryType)
+                            {
+                                continue; // introspection has its own setting
+                            }
+
+                            if (schema!.Field(type, name) is not { } known)
+                            {
+                                return $"unknown field '{type}.{name}'";
+                            }
+
+                            foreach (var argument in field.Arguments?.Items ?? [])
+                            {
+                                if (!known.Arguments.Contains(argument.Name.StringValue))
+                                {
+                                    return $"unknown argument '{type}.{name}({argument.Name.StringValue})'";
+                                }
+                            }
+
+                            if (field.SelectionSet is { } inner && SchemaProblem(inner, known.Type) is { } problem) // on a union only __typename and fragments
+                            {
+                                return problem;
+                            }
+
+                            break;
+                        case GraphQLInlineFragment inline:
+                            var condition = inline.TypeCondition?.Type.Name.StringValue ?? type;
+                            if (!schema!.HasType(condition))
+                            {
+                                return $"unknown type '{condition}'";
+                            }
+
+                            if (SchemaProblem(inline.SelectionSet, condition) is { } inlineProblem)
+                            {
+                                return inlineProblem;
+                            }
+
+                            break;
+                    }
                 }
-                catch (JsonException)
-                {
-                    values.Add(new("variables", text)); // not JSON: inspected as it is
-                }
+
+                return null;
+            }
+            finally
+            {
+                _nesting--;
             }
         }
 
-        private void AddJson(string path, JsonElement element, int depth)
+        // ---- The cost (step 81.2) ----
+
+        /// <summary>The variables of one operation: their values as sent, else their defaults.</summary>
+        private sealed class Variables(GraphQLOperationDefinition operation, JsonElement? sent)
         {
-            if (values.Count >= MaxValues || depth > 64)
+            public long? Number(string name)
             {
-                return;
+                if (sent is { ValueKind: JsonValueKind.Object } values && values.TryGetProperty(name, out var value) && value.TryGetInt64(out var number))
+                {
+                    return number;
+                }
+
+                var definition = operation.Variables?.Items.FirstOrDefault(v => v.Variable.Name.StringValue == name);
+                return definition?.DefaultValue is GraphQLIntValue literal ? Parse(literal) : null;
             }
 
-            switch (element.ValueKind)
+            public static long? Parse(GraphQLIntValue literal) =>
+                long.TryParse(literal.Value.Span, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : null;
+        }
+
+        /// <summary>
+        /// The cost of <paramref name="set"/>: every field its cost, plus what is selected below it times its list size
+        /// (<c>first</c>, <c>last</c>, <c>limit</c>, <c>pageSize</c>). Linear in the list size, so a fragment's cost is
+        /// worked out once and multiplied where it is spread.
+        /// </summary>
+        private long Cost(GraphQLSelectionSet? set, string? type, Variables variables)
+        {
+            if (set is null)
             {
-                case JsonValueKind.Object:
-                    foreach (var property in element.EnumerateObject())
-                    {
-                        AddJson(path == "$" ? "$" + property.Name : $"{path}.{property.Name}", property.Value, depth + 1);
-                    }
-
-                    break;
-                case JsonValueKind.Array:
-                    foreach (var item in element.EnumerateArray())
-                    {
-                        AddJson(path, item, depth + 1);
-                    }
-
-                    break;
-                case JsonValueKind.String:
-                    values.Add(new(path, element.GetString()!));
-                    break;
+                return 0;
             }
+
+            if (++_calls > 200_000 || _nesting > MaxNesting)
+            {
+                return CostCap;
+            }
+
+            _nesting++;
+            try
+            {
+                long total = 0;
+                foreach (var selection in set.Selections)
+                {
+                    long cost;
+                    switch (selection)
+                    {
+                        case GraphQLField field:
+                            var name = field.Name.StringValue;
+                            var known = type is null ? null : schema?.Field(type, name);
+                            cost = FieldCost(type, name, known);
+                            if (field.SelectionSet is { } inner)
+                            {
+                                var below = Cost(inner, known?.Type, variables);
+                                cost = Add(cost, Multiply(ListSize(field, variables), below));
+                            }
+
+                            break;
+                        case GraphQLInlineFragment inline:
+                            cost = Cost(inline.SelectionSet, inline.TypeCondition?.Type.Name.StringValue ?? type, variables);
+                            break;
+                        case GraphQLFragmentSpread spread when _fragments.TryGetValue(spread.FragmentName.Name.StringValue, out var fragment):
+                            var fragmentName = fragment.FragmentName.Name.StringValue;
+                            if (!_fragmentCosts.TryGetValue(fragmentName, out cost))
+                            {
+                                cost = Cost(fragment.SelectionSet, schema is null ? null : fragment.TypeCondition.Type.Name.StringValue, variables);
+                                _fragmentCosts[fragmentName] = cost;
+                            }
+
+                            break;
+                        default:
+                            continue;
+                    }
+
+                    total = Add(total, cost);
+                }
+
+                return total;
+            }
+            finally
+            {
+                _nesting--;
+            }
+        }
+
+        private long FieldCost(string? type, string name, GraphQlSchemaField? known) =>
+            type is not null && policy._fieldCosts.TryGetValue($"{type}.{name}", out var typed) ? typed
+            : policy._fieldCosts.TryGetValue(name, out var named) ? named
+            : known?.Cost ?? 1;
+
+        /// <summary>The largest list argument of the field (a number, or a variable's value); 1 when it has none.</summary>
+        private static long ListSize(GraphQLField field, Variables variables)
+        {
+            long? size = null;
+            foreach (var argument in field.Arguments?.Items ?? [])
+            {
+                if (!ListArguments.Contains(argument.Name.StringValue))
+                {
+                    continue;
+                }
+
+                var value = argument.Value switch
+                {
+                    GraphQLIntValue literal => Variables.Parse(literal),
+                    GraphQLVariable variable => variables.Number(variable.Name.StringValue),
+                    _ => null,
+                };
+                if (value is { } number)
+                {
+                    size = Math.Max(size ?? 0, Math.Clamp(number, 0, 1_000_000_000));
+                }
+            }
+
+            return size ?? 1;
+        }
+
+        private static long Add(long a, long b) => Math.Min(a + b, CostCap);
+
+        private static long Multiply(long a, long b) => a == 0 || b == 0 ? 0 : a > CostCap / b ? CostCap : Math.Min(a * b, CostCap);
+
+        /// <summary>The variables sent with the query, parsed once; null without them.</summary>
+        private static JsonDocument? VariablesOf(Item item)
+        {
+            try
+            {
+                return item.VariablesJson is { } json ? JsonDocument.Parse(json.GetRawText())
+                    : item.Variables is { Length: > 0 } text ? JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 64 })
+                    : null;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+    }
+
+    /// <summary>The variables sent with the query (JSON), every string named by its path, e.g. <c>$input.email</c>.</summary>
+    private static void CollectVariables(Item item, List<KeyValuePair<string, string>> values)
+    {
+        if (item.VariablesJson is { } json)
+        {
+            AddJson(values, "$", json, 0);
+        }
+        else if (item.Variables is { Length: > 0 } text)
+        {
+            try
+            {
+                using var parsed = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 64 });
+                AddJson(values, "$", parsed.RootElement, 0);
+            }
+            catch (JsonException)
+            {
+                values.Add(new("variables", text)); // not JSON: inspected as it is
+            }
+        }
+    }
+
+    private static void AddJson(List<KeyValuePair<string, string>> values, string path, JsonElement element, int depth)
+    {
+        if (values.Count >= MaxValues || depth > 64)
+        {
+            return;
+        }
+
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                foreach (var property in element.EnumerateObject())
+                {
+                    AddJson(values, path == "$" ? "$" + property.Name : $"{path}.{property.Name}", property.Value, depth + 1);
+                }
+
+                break;
+            case JsonValueKind.Array:
+                foreach (var item in element.EnumerateArray())
+                {
+                    AddJson(values, path, item, depth + 1);
+                }
+
+                break;
+            case JsonValueKind.String:
+                values.Add(new(path, element.GetString()!));
+                break;
         }
     }
 

@@ -895,6 +895,58 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "MaxCost": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "FieldCosts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "Field": {
+                      "type": "string"
+                    },
+                    "Cost": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "Schema": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "SchemaFileName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "SchemaUploadedAtUtc": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "PersistedQueriesOnly": {
+                "type": "boolean"
+              },
+              "PersistedQueries": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "HideFieldSuggestions": {
+                "type": "boolean"
               }
             },
             "additionalProperties": false

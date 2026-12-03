@@ -104,15 +104,40 @@ public sealed partial class WafMiddleware(
             }
 
             // Outside the try: errors while proxying are backend errors (502), not WAF failures.
-            if (engine.ContractFor(request.RouteName) is { } contract && contract.Match(request) is { Exempt: false, Operation: { Responses.Count: > 0 } operation })
+            Func<Task> forward = engine.ContractFor(request.RouteName) is { } contract && contract.Match(request) is { Exempt: false, Operation: { Responses.Count: > 0 } operation }
+                ? () => ForwardAndCheckResponseAsync(context, request, engine, operation)
+                : () => next(context);
+            if (engine.GraphQlPolicyFor(request.RouteName) is { HideFieldSuggestions: true } graphQl && graphQl.IsEndpoint(request.Path))
             {
-                await ForwardAndCheckResponseAsync(context, request, engine, operation).ConfigureAwait(false);
+                await ForwardWithoutSuggestionsAsync(context, engine.BodyPolicyFor(request.RouteName).MaxBodyBytes, forward).ConfigureAwait(false);
             }
             else
             {
-                await next(context).ConfigureAwait(false);
+                await forward().ConfigureAwait(false);
             }
         }
+    }
+
+    /// <summary>
+    /// Forwards a request to a GraphQL endpoint whose field suggestions are hidden (step 81.2): the backend is asked for an
+    /// uncompressed response, and its JSON (up to the inspection limit) reaches the client without "Did you mean …?".
+    /// </summary>
+    private static async Task ForwardWithoutSuggestionsAsync(HttpContext context, int limit, Func<Task> forward)
+    {
+        context.Request.Headers.Remove("Accept-Encoding");
+        var original = context.Response.Body;
+        using var filter = new SuggestionFilter(context.Response, original, limit);
+        context.Response.Body = filter;
+        try
+        {
+            await forward().ConfigureAwait(false);
+        }
+        finally
+        {
+            context.Response.Body = original;
+        }
+
+        await filter.CompleteAsync(context.RequestAborted).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -213,6 +238,12 @@ public sealed partial class WafMiddleware(
             }
 
             graphQl = graphQlPolicy.Check(request, body);
+            if (graphQl is { AskForQuery: true, Problem: null } && graphQlPolicy.Mode == FASoft.Waf.Core.Routing.GraphQlMode.Enforce && !engine.DetectionOnly)
+            {
+                await RespondPersistedQueryNotFoundAsync(context).ConfigureAwait(false);
+                return false;
+            }
+
             if (graphQl?.Problem is { } problem)
             {
                 if (graphQlPolicy.Mode == FASoft.Waf.Core.Routing.GraphQlMode.Enforce && !engine.DetectionOnly)
@@ -472,6 +503,18 @@ public sealed partial class WafMiddleware(
                 challenge = ChallengeEndpoints.Path,
             }),
             context.RequestAborted);
+    }
+
+    /// <summary>
+    /// The answer of a GraphQL server to the hash of an automatic persisted query it does not know (Apollo APQ): the client
+    /// sends the request again with the query, which the gateway then checks (step 81.2).
+    /// </summary>
+    private static Task RespondPersistedQueryNotFoundAsync(HttpContext context)
+    {
+        context.Response.StatusCode = StatusCodes.Status200OK;
+        context.Response.ContentType = "application/json; charset=utf-8";
+        context.Response.Headers.CacheControl = "no-store";
+        return context.Response.WriteAsync("""{"errors":[{"message":"PersistedQueryNotFound","extensions":{"code":"PERSISTED_QUERY_NOT_FOUND"}}]}""", context.RequestAborted);
     }
 
     /// <summary>400 with a GraphQL-shaped body, so GraphQL clients show the refusal like any other error; no details.</summary>

@@ -4,6 +4,7 @@ using FASoft.Waf.Core.Configuration;
 using FASoft.Waf.Core.Routing;
 using FASoft.Waf.Data;
 using FASoft.Waf.Engine;
+using FASoft.Waf.Engine.GraphQl;
 using FASoft.Waf.IntegrationTests.Proxy;
 using FASoft.Waf.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,11 +30,12 @@ public sealed class GraphQlTests : IAsyncLifetime
 
         public IGatewayConfigurationService Configurations => App.Services.GetRequiredService<IGatewayConfigurationService>();
 
-        public async Task ConfigureAsync(GraphQlMode mode, RateLimitRule? limit = null)
+        public async Task ConfigureAsync(GraphQlMode mode, RateLimitRule? limit = null, Action<RouteGraphQlOptions>? change = null)
         {
             var configuration = ConfigurationEditing.Clone((await Configurations.GetActiveAsync(Ct))!.Configuration);
             var graphQl = new RouteGraphQlOptions { Mode = mode, MaxBatch = 2 };
             graphQl.Paths.Add("/graphql");
+            change?.Invoke(graphQl);
             configuration.Routes.Single(r => r.Name == "api").GraphQl = graphQl;
             if (limit is not null)
             {
@@ -44,11 +46,15 @@ public sealed class GraphQlTests : IAsyncLifetime
             Assert.True(result.Succeeded, string.Join(" ", result.Errors));
         }
 
-        public async Task<(HttpStatusCode Status, string Body)> PostGraphQlAsync(string json)
+        public async Task<(HttpStatusCode Status, string Body)> PostGraphQlAsync(string json, string path = "/graphql")
         {
             using var content = new StringContent(json, Encoding.UTF8, "application/json");
-            using var response = await Public.PostAsync(new Uri($"http://127.0.0.1:{HttpPort}/graphql"), content, Ct);
-            return (response.StatusCode, await response.Content.ReadAsStringAsync(Ct));
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"http://127.0.0.1:{HttpPort}{path}")) { Content = content };
+            request.Headers.AcceptEncoding.ParseAdd("gzip, br");
+            using var response = await Public.SendAsync(request, Ct);
+            var body = await response.Content.ReadAsStringAsync(Ct);
+            Assert.True(response.Content.Headers.ContentLength is null || response.Content.Headers.ContentLength == Encoding.UTF8.GetByteCount(body));
+            return (response.StatusCode, body);
         }
 
         /// <summary>The request log's entries, newest first, once <paramref name="until"/> holds for them (at most 20 seconds).</summary>
@@ -188,5 +194,88 @@ public sealed class GraphQlTests : IAsyncLifetime
             ["mode"] = nameof(GraphQlMode.Enforce), ["paths"] = "graphql", ["introspection"] = nameof(GraphQlIntrospection.Block), ["intent"] = "save",
         });
         Assert.Contains("The GraphQL settings were not saved.", wrong, StringComparison.Ordinal);
+    }
+
+    private const string Schema = """
+        type Query { users(first: Int): [User!]! user(id: ID!): User me: User }
+        type User { id: ID! name: String! password: String friends(first: Int): [User!]! }
+        """;
+
+    [Fact]
+    public async Task Expensive_queries_and_fields_the_schema_does_not_have_are_refused_with_the_reason_in_the_log()
+    {
+        await _gateway.ConfigureAsync(GraphQlMode.Enforce, change: o => { o.MaxCost = 1_000; o.Schema = Schema; });
+
+        Assert.Equal(HttpStatusCode.OK, (await _gateway.PostGraphQlAsync(Request("{ users(first: 10) { name friends(first: 5) { name } } }"))).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _gateway.PostGraphQlAsync(Request("{ users(first: 100) { friends(first: 100) { name } } }"))).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _gateway.PostGraphQlAsync(Request("{ user(id: 1) { pasword } }"))).Status);
+
+        var refused = (await _gateway.LogAsync(log => log.Count(e => e.Event == nameof(WafEventKind.GraphQlRefused)) >= 2))
+            .Where(e => e.Event == nameof(WafEventKind.GraphQlRefused)).Select(e => e.Detail).ToList();
+        Assert.Contains("cost 10,101 > 1,000", refused);
+        Assert.Contains("unknown field 'User.pasword'", refused);
+    }
+
+    [Fact]
+    public async Task With_persisted_queries_only_the_listed_query_passes_and_automatic_persisted_queries_are_asked_for()
+    {
+        const string Me = "query Me { me { id name } }";
+        var hash = GraphQlPolicy.Sha256(Me);
+        await _gateway.ConfigureAsync(GraphQlMode.Enforce, change: o => { o.PersistedQueriesOnly = true; o.PersistedQueries.Add(GraphQlPolicy.NormalizedHash(Me)!); });
+
+        Assert.Equal(HttpStatusCode.OK, (await _gateway.PostGraphQlAsync(Request(Me))).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _gateway.PostGraphQlAsync(Request("query Me { me { id name password } }"))).Status);
+        var log = await _gateway.LogAsync(log => log.Any(e => e.Event == nameof(WafEventKind.GraphQlRefused)));
+        Assert.Contains(log, e => e.Detail!.StartsWith("not a persisted query (SHA-256 ", StringComparison.Ordinal));
+
+        // Without the list: a hash the gateway has not checked is asked for (Apollo APQ), then the query is checked and remembered.
+        await _gateway.ConfigureAsync(GraphQlMode.Enforce);
+        static string Apq(string hash, string? query) => System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["query"] = query, ["extensions"] = new { persistedQuery = new { version = 1, sha256Hash = hash } },
+        });
+
+        var asked = await _gateway.PostGraphQlAsync(Apq(hash, null));
+        Assert.Equal((HttpStatusCode.OK, """{"errors":[{"message":"PersistedQueryNotFound","extensions":{"code":"PERSISTED_QUERY_NOT_FOUND"}}]}"""), asked);
+        Assert.Contains("\"backend\":\"A\"", (await _gateway.PostGraphQlAsync(Apq(hash, Me))).Body, StringComparison.Ordinal);
+        Assert.Contains("\"backend\":\"A\"", (await _gateway.PostGraphQlAsync(Apq(hash, null))).Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Field_suggestions_are_removed_from_the_backends_error_messages_when_the_option_is_on()
+    {
+        const string Misspelled = "{ user(id: 1) { pasword } }";
+        await _gateway.ConfigureAsync(GraphQlMode.Enforce, change: o => o.Paths.Add("/graphql-error"));
+        Assert.Contains("Did you mean", (await _gateway.PostGraphQlAsync(Request(Misspelled), "/graphql-error")).Body, StringComparison.Ordinal);
+
+        await _gateway.ConfigureAsync(GraphQlMode.Enforce, change: o => { o.Paths.Add("/graphql-error"); o.HideFieldSuggestions = true; });
+        var answer = System.Text.Json.Nodes.JsonNode.Parse((await _gateway.PostGraphQlAsync(Request(Misspelled), "/graphql-error")).Body)!;
+        Assert.Equal("Cannot query field \"pasword\" on type \"User\".", (string?)answer["errors"]![0]!["message"]);
+        Assert.Null((string?)answer["acceptEncoding"]); // the backend was asked for an uncompressed response
+    }
+
+    [Fact]
+    public async Task The_page_uploads_a_schema_and_saving_the_limits_keeps_it()
+    {
+        var wrong = WebUtility.HtmlDecode(await _gateway.PostAsync("/routes/api/graphql", "graphql-schema", new() { ["pastedSchema"] = "type User { id: ID }" }));
+        Assert.Contains("The schema has no query type", wrong, StringComparison.Ordinal);
+
+        var uploaded = await _gateway.PostAsync("/routes/api/graphql", "graphql-schema", new() { ["pastedSchema"] = Schema });
+        Assert.Contains("The schema is saved.", uploaded, StringComparison.Ordinal);
+        Assert.Contains("7 types", uploaded, StringComparison.Ordinal); // User, Query and the 5 built-in scalars
+
+        var saved = await _gateway.PostAsync("/routes/api/graphql", "graphql", new()
+        {
+            ["mode"] = nameof(GraphQlMode.Enforce), ["paths"] = "/graphql", ["introspection"] = nameof(GraphQlIntrospection.Block), ["maxCost"] = "500",
+            ["fieldCosts"] = "Query.users = 5", ["persisted"] = string.Empty, ["addQuery"] = "query Me { me { id } }", ["hideSuggestions"] = "true", ["intent"] = "save",
+        });
+        Assert.Contains("The GraphQL settings are saved.", saved, StringComparison.Ordinal);
+        var graphQl = (await _gateway.Configurations.GetActiveAsync(Ct))!.Configuration.Routes.Single(r => r.Name == "api").GraphQl!;
+        Assert.Equal((Schema, 500, "Query.users", 5, true), (graphQl.Schema, graphQl.MaxCost!.Value, graphQl.FieldCosts.Single().Field, graphQl.FieldCosts.Single().Cost, graphQl.HideFieldSuggestions));
+        Assert.Equal([GraphQlPolicy.NormalizedHash("query Me { me { id } }")!], graphQl.PersistedQueries);
+
+        var removed = await _gateway.PostAsync("/routes/api/graphql", "graphql-schema-remove", []);
+        Assert.Contains("The schema is removed.", removed, StringComparison.Ordinal);
+        Assert.Null((await _gateway.Configurations.GetActiveAsync(Ct))!.Configuration.Routes.Single(r => r.Name == "api").GraphQl!.Schema);
     }
 }
