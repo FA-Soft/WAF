@@ -299,7 +299,7 @@ public class BodyInspectionTests
         var decoded = BodyContent.Decompress(output.ToArray(), "gzip", AttackDetectionSettings.DefaultMaxBodyBytes);
 
         Assert.Equal(AttackDetectionSettings.DefaultMaxBodyBytes, decoded.Length);
-        Assert.True(Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(1));
+        Assert.True(Stopwatch.GetElapsedTime(started) < TestTiming.Limit(TimeSpan.FromSeconds(1)));
     }
 
     private static byte[] Compress(byte[] content, Func<Stream, Stream> compressor)

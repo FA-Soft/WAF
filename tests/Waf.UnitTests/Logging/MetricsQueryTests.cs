@@ -243,7 +243,7 @@ public sealed class MetricsQueryTests : IDisposable
         Assert.Equal(MetricsTier.Month, tierChosen);
         Assert.InRange(series.Count, 36, 37);
         Assert.True(series.Sum(b => b.Total) > 0);
-        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(1), $"took {stopwatch.Elapsed}");
+        Assert.True(stopwatch.Elapsed < TestTiming.Limit(TimeSpan.FromSeconds(1)), $"took {stopwatch.Elapsed}");
     }
 
     /// <summary>Rows of a coarser tier, as the history job writes them.</summary>

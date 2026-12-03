@@ -181,7 +181,7 @@ public class FailoverTests
 
         await Assert.ThrowsAnyAsync<SocketException>(async () =>
             await FailoverHttpClientFactory.ConnectAsync(new DnsEndPoint("127.0.0.1", port), TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
-        Assert.True(TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(5));
+        Assert.True(TimeProvider.System.GetElapsedTime(started) < TestTiming.Limit(TimeSpan.FromSeconds(5)));
     }
 
     [Fact]

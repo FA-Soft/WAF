@@ -125,7 +125,7 @@ public class RequestLogWriterTests
         var watch = Stopwatch.StartNew();
         await writer.StopAsync(Ct);
 
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"Stopping took {watch.Elapsed}.");
+        Assert.True(watch.Elapsed < TestTiming.Limit(TimeSpan.FromSeconds(10)), $"Stopping took {watch.Elapsed}.");
         Assert.Equal(11, store.Stored.Count);
     }
 
@@ -146,7 +146,7 @@ public class RequestLogWriterTests
         watch.Stop();
 
         // 200,000 writes against a database that does not move: far below a millisecond each.
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"Writing took {watch.Elapsed}.");
+        Assert.True(watch.Elapsed < TestTiming.Limit(TimeSpan.FromSeconds(2)), $"Writing took {watch.Elapsed}.");
         var stats = writer.Statistics!;
         Assert.True(stats.Queued <= 100);
         Assert.True(stats.Dropped >= Total - 100 - 10, $"Dropped {stats.Dropped}.");

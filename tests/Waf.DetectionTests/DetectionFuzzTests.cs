@@ -15,7 +15,7 @@ public partial class DetectionFuzzTests
     private const int Seed = 20261201;
 
     /// <summary>The longest one value may take. Generous for slow CI runners: a linear-time engine needs well under 1 ms.</summary>
-    private static readonly TimeSpan MaxPerValue = TimeSpan.FromMilliseconds(250);
+    private static readonly TimeSpan MaxPerValue = FASoft.Waf.UnitTests.TestTiming.Limit(TimeSpan.FromMilliseconds(250));
 
     /// <summary>Characters that matter to decoders and signatures, plus letters, digits and some exotic ones.</summary>
     private static readonly string Alphabet =
@@ -193,7 +193,7 @@ public partial class DetectionFuzzTests
             Detector.InspectValue(value, location, "v");
             var elapsed = Stopwatch.GetElapsedTime(started);
 
-            Assert.True(elapsed < TimeSpan.FromSeconds(2), $"{value.Length} characters starting with {Escape(value[..12])} took {elapsed.TotalMilliseconds:0} ms in {location}.");
+            Assert.True(elapsed < FASoft.Waf.UnitTests.TestTiming.Limit(TimeSpan.FromSeconds(2)), $"{value.Length} characters starting with {Escape(value[..12])} took {elapsed.TotalMilliseconds:0} ms in {location}.");
         }
     }
 
