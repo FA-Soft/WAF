@@ -302,7 +302,8 @@ internal static class Describe
                 return $"{Match(route.Match)} → {Destinations(route.Destinations, source.Targets)}"
                     + (route.Access.Enabled ? "; " + Access(route.Access) : string.Empty)
                     + (route.Token is { } token ? "; " + Text.T("token: {0}", RouteTokenEditing.Summary(token)) : string.Empty)
-                    + (route.GraphQl is { } graphQl ? "; " + GraphQl(graphQl) : string.Empty);
+                    + (route.GraphQl is { } graphQl ? "; " + GraphQl(graphQl) : string.Empty)
+                    + (route.Discovery is { } discovery ? "; " + (discovery.LearnShapes ? Text.T("API discovery with shapes") : Text.T("API discovery")) + (discovery.Stable ? ", " + Text.T("stable") : string.Empty) : string.Empty);
 
             case ConfigurationSection.IdentityProvider when source.IdentityProviders.FirstOrDefault(p => Named(p.Name)) is { } provider:
                 return Text.T("issuer {0}", provider.Issuer);

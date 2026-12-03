@@ -41,6 +41,7 @@ public static class ProxyServiceCollectionExtensions
         services.TryAddSingleton<IClientLocations>(NoClientLocations.Instance);
         // Search engine verification (step 71): the host registers its DNS verifier; without one no client is verified.
         services.TryAddSingleton<ISearchEngineVerifier>(NoSearchEngineVerifier.Instance);
+        services.TryAddSingleton<FASoft.Waf.Engine.Discovery.IApiDiscovery, FASoft.Waf.Engine.Discovery.NullApiDiscovery>();
 
         // Temporary bans of addresses that keep attacking (step 72).
         services.TryAddSingleton<BanList>();

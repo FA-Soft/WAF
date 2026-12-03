@@ -244,6 +244,12 @@ else if (Model is not null)
                 <p><a href="@($"routes/{Uri.EscapeDataString(RouteName ?? string.Empty)}/api")">@(_api is null ? T("Add an API contract (OpenAPI)") : T("Manage the API contract"))</a></p>
             </fieldset>
 
+            <fieldset id="discovery">
+                <legend>@T("API discovery")</legend>
+                <p>@(_discovery is null ? T("Off: the endpoints of this route are not learned.") : _discovery.LearnShapes ? T("Learning the endpoints and their JSON shapes.") : T("Learning the endpoints."))</p>
+                <p><a href="@($"api-inventory?route={Uri.EscapeDataString(RouteName ?? string.Empty)}#route")">@(_discovery is null ? T("Learn the endpoints of this route") : T("Show the API inventory"))</a></p>
+            </fieldset>
+
             <fieldset id="graphql">
                 <legend>@T("GraphQL")</legend>
                 <p>@(_graphQl is null ? T("None: GraphQL requests are judged as any other request.") : $"{RouteGraphQlPage.ModeLabel(_graphQl.Mode)} · {string.Join(", ", _graphQl.Paths)}")</p>
@@ -542,6 +548,7 @@ else if (Model is not null)
         _api = route.Api;
         _token = route.Token;
         _graphQl = route.GraphQl;
+        _discovery = route.Discovery;
         _accessEnabled = route.Access.Enabled;
         _routeId = route.Name;
     }
@@ -557,6 +564,9 @@ else if (Model is not null)
 
     /// <summary>The route's GraphQL limits (step 81), managed on their own page; kept when the route is saved here.</summary>
     private RouteGraphQlOptions? _graphQl;
+
+    /// <summary>The route's API discovery (step 82), managed on the API inventory page; kept when the route is saved here.</summary>
+    private RouteDiscoveryOptions? _discovery;
 
     /// <summary>The route's name as configured (the address may differ in case).</summary>
     private string? _routeId;
@@ -615,6 +625,7 @@ else if (Model is not null)
             route.Api = configuration.Routes[index].Api; // managed on its own page (step 79): kept as it is
             route.Token = configuration.Routes[index].Token; // and the token (step 80)
             route.GraphQl = configuration.Routes[index].GraphQl; // and the GraphQL limits (step 81)
+            route.Discovery = configuration.Routes[index].Discovery; // and API discovery (step 82)
             configuration.Routes[index] = route;
         }
 

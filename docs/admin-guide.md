@@ -422,6 +422,26 @@ On the same page (step 81.2):
   copy onto the list.
 - **Error messages**: tick **Remove field suggestions** so "Did you mean 'password'?" does not hand out field names.
 
+**API inventory.** Which endpoints does the API behind a route really have? Open **API inventory**, choose the route
+and tick **Learn the endpoints of this route from its traffic** (and **Also learn the JSON shapes** to see which
+endpoints take or return personal data). After a few days of normal use:
+
+- Look at **Not in the contract** (shadow APIs: endpoints the contract does not describe) and **Zombie** (old versions
+  and deprecated endpoints still called). Block what should not be reachable with **Block this endpoint** on the
+  endpoint's page: the rule editor opens with the method and the path pattern filled in.
+- **Without credentials** lists endpoints that answered calls without an `Authorization` header or a session cookie:
+  fine for a public endpoint, a finding for an admin endpoint.
+- **Sensitive data** lists endpoints whose requests or responses have properties that look like e-mail addresses,
+  card numbers, IBANs, passwords or tokens.
+- No contract yet? **Use it as the route's API contract** turns the inventory into an OpenAPI document and sets it as
+  the route's contract in Log only. Review it on the API contract page (download it, add what the traffic did not
+  show, mark required fields), upload it again, and switch to Enforce when the log is quiet.
+- Once the inventory is complete, tick **The API of this route is stable**: a new endpoint, or a call without
+  credentials that an endpoint answered although it normally gets them, then shows on the dashboard and goes to the
+  webhooks that receive "New API endpoints". **Mark as reviewed** on the endpoint's page clears the notice.
+
+Only names and types are kept, never values; see [API discovery](../README.md#api-discovery) for what is stored.
+
 **Try before you enforce.** Mark a new rule or rate limit **Detection only**, or switch the whole firewall to detection
 only, and watch the request log for "would be blocked" entries for a while. Then switch enforcement on.
 

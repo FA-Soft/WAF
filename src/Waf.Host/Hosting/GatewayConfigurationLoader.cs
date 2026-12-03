@@ -18,7 +18,7 @@ internal static class GatewayConfigurationLoader
     public const string SectionName = "Gateway";
 
     /// <summary>Keys of the Gateway section that are not part of <see cref="GatewayConfiguration"/>.</summary>
-    private static readonly string[] HostKeys = ["Endpoints", "Storage", "EventLog", "Metrics", "Locations", "Acme", "Ai", "TargetResolver", "Failover", "Mail", "HighAvailability", "EventExport", "Admin"];
+    private static readonly string[] HostKeys = ["Endpoints", "Storage", "EventLog", "Metrics", "Locations", "Acme", "Ai", "TargetResolver", "Failover", "Mail", "HighAvailability", "EventExport", "Admin", "Discovery"];
 
     /// <summary>
     /// Fingerprint (SHA-256, hex) of the configuration part of the Gateway section, i.e. without the host-only

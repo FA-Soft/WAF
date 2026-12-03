@@ -24,7 +24,13 @@ public static class AlertKinds
     /// <summary>The high-availability pair is out of sync or out of contact for more than 5 minutes, and back.</summary>
     public const string HighAvailability = "high-availability";
 
-    public static IReadOnlyList<string> All { get; } = [FailClosed, Certificate, Traffic, SignIn, HighAvailability];
+    /// <summary>
+    /// API discovery (step 82): a new endpoint on a route whose API is marked stable, or a call without credentials that
+    /// an endpoint answered although it normally gets them.
+    /// </summary>
+    public const string ApiDiscovery = "api-discovery";
+
+    public static IReadOnlyList<string> All { get; } = [FailClosed, Certificate, Traffic, SignIn, HighAvailability, ApiDiscovery];
 }
 
 /// <summary>How serious an alert is.</summary>

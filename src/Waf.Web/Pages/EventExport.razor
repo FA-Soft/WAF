@@ -225,6 +225,7 @@
         AlertKinds.Traffic => Text.T("Unusual traffic"),
         AlertKinds.SignIn => Text.T("Sign-ins from a new address and lockouts"),
         AlertKinds.HighAvailability => Text.T("The high-availability pair out of sync"),
+        AlertKinds.ApiDiscovery => Text.T("New API endpoints and unexpected calls without credentials"),
         _ => kind,
     };
 

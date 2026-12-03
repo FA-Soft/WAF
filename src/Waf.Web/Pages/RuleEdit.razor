@@ -133,6 +133,16 @@ else if (Model is not null)
     [SupplyParameterFromQuery(Name = LogActions.CountryParameter)]
     public string? Country { get; set; }
 
+    /// <summary>An endpoint of the API inventory to block (step 82): its route, method and template.</summary>
+    [SupplyParameterFromQuery(Name = "endpointRoute")]
+    public string? EndpointRoute { get; set; }
+
+    [SupplyParameterFromQuery(Name = "endpointMethod")]
+    public string? EndpointMethod { get; set; }
+
+    [SupplyParameterFromQuery(Name = "endpointTemplate")]
+    public string? EndpointTemplate { get; set; }
+
     private RequestEvent? _logEntry;
     private bool _logMissing;
     private string? _logMessage;
@@ -156,6 +166,13 @@ else if (Model is not null)
         {
             _logEntry = await LogReader.GetAsync(id, CancellationToken.None);
             _logMissing = _logEntry is null;
+        }
+
+        if (RuleName is null && active is not null && EndpointRoute is { Length: > 0 } && EndpointMethod is { Length: > 0 and <= 20 } method
+            && method.All(char.IsAsciiLetterUpper) && EndpointTemplate is { Length: > 0 and <= 2048 } template && template.StartsWith('/'))
+        {
+            Model = ApiInventoryView.NewEndpointBlock(EndpointRoute, method, template, active.Configuration, version);
+            return;
         }
 
         var country = action == LogAction.Block ? LogActions.ParseCountry(Country) : null;

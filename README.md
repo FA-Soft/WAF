@@ -18,6 +18,7 @@ Built for personal use (one administrator, a modest number of sites), but design
 - **Reverse proxy** with routing by host, path and method, to any IP address and port (HTTP or HTTPS backends, WebSockets supported)
 - **WAF engine** with IP allow/deny lists (CIDR, IPv4/IPv6), rate limiting, path/method/header rules, and detection of SQL injection, XSS, path traversal, command injection, Log4Shell/JNDI lookups, template injection, NoSQL injection, header (CRLF) injection, XML external entities, unsafe deserialization, server-side request forgery (SSRF), remote file inclusion and attack tools
 - **API protection**: OpenAPI contracts, bearer tokens (JWT) from an identity provider, and GraphQL limits (depth, aliases, batches, introspection) with inspection of every GraphQL argument
+- **API discovery**: an inventory of the endpoints that really exist behind a route, learned from its traffic (shadow and zombie APIs, endpoints without credentials or with personal data), and a draft OpenAPI contract made from it
 - **Fail-closed**: if the engine or its configuration fails, traffic is blocked (HTTP 503), never passed through unchecked
 - **Web UI** with plain-language forms, inline help, a sample/template library and one-click presets
 - **AI configuration assistant** (optional): describe what you want in a sentence, review a generated diff, then approve it
@@ -500,6 +501,69 @@ Beyond the shape of a query (step 81.2):
   'password'?", which hands out the schema even with introspection off. With this option the gateway asks the backend
   for uncompressed responses on the endpoint and removes the suggestions from `errors[].message` of JSON responses up
   to the inspection limit (larger or other responses pass unchanged).
+
+### API discovery
+
+A route can learn its API from its own traffic (step 82; **API inventory** page, or `Discovery` on the route). For
+every request the backend answered, the gateway notes the method and the path **template**, the query parameter
+names with the types of their values, the request and response content types, the status code, whether an
+`Authorization` header or a session cookie was sent, and the client's network (IPv4 /24, IPv6 /64). Paths become
+templates in the background: numbers, UUIDs, hashes, dates, e-mail addresses and long random tokens are parameters
+(`/orders/123` and `/orders/124` are `/orders/{id}`), and when one place has more than 25 different words they become
+`{name}` too (`/users/anna`, `/users/bob`, … are `/users/{name}`); words every API uses (`api`, `v2`, `users`,
+`search`, …) stay words. Answers 404 and 405 (the endpoint does not exist) and static files (`.js`, `.css`, images,
+fonts) are not learned.
+
+With `LearnShapes`, a few requests per second (`Gateway:Discovery:ShapeSamplesPerSecond`, default 10 per route) also
+teach the shape of their JSON bodies: property names and JSON types, how often each property is there, and whether it
+looks like personal data or a secret: by its name (`email`, `iban`, `card`, `password`, `token`, `ssn`, `phone`, …) or
+its value (an e-mail address, a card number that passes the Luhn check, a valid IBAN). The values are looked at in
+memory and never kept: only the verdict is. Response shapes are learned from successful (2xx) uncompressed JSON
+responses up to 64 KB.
+
+The **API inventory** page lists the endpoints of a route with their calls (last 30 days), server error rate,
+credentials (always, never, mixed), first and last seen, and badges: **New** (first seen in the last 7 days),
+**Without credentials**, **Sensitive data**, **Not in the contract** (the route has an [API contract](#api-contract-openapi)
+and this endpoint is not in it: a shadow API) and **Zombie** (deprecated in the contract but still called, not called
+for 30 days, or an older version `/v1/` while `/v2/` exists). An endpoint's page shows its parameters, request and
+response shapes, status codes, busiest networks and calls per day, links to its requests in the request log, and has
+**Block this endpoint** (the rule editor, filled in with the method and a path pattern) and **Mark as reviewed**.
+**Download a draft OpenAPI document** gives a valid OpenAPI 3.1 document of the route's endpoints, and **Use it as the
+route's API contract** sets it as the contract in Log only, to review: it is written loosely enough (optional query
+parameters and bodies, objects that allow other properties) that the traffic it was learned from passes it.
+
+With `Stable` (the API is complete), a new endpoint, and a call without credentials that an endpoint answered with 2xx
+although its earlier calls (at least 20) all had credentials, are shown on the dashboard until reviewed and sent to
+the alert webhooks (kind `api-discovery`).
+
+Learning never slows a request: the request path only writes to a bounded queue (`MaxPending`; when it is full, the
+request is not learned and that is counted). A background writer keeps the inventory in memory and writes what
+changed to `discovery.db` in the data folder every few seconds. At most `MaxEndpointsPerRoute` endpoints (and four
+times as many path nodes) are kept per route, so a scan of random paths cannot fill it; requests beyond it are
+counted as "not learned". Endpoints not called for `RetentionDays` are removed. `discovery.db` is not part of the
+configuration, its versions or backups, and is not replicated to a standby.
+
+```json
+"Gateway": {
+  "Discovery": {
+    "Enabled": true,               // false: no route learns its endpoints
+    "DatabasePath": "",            // empty: discovery.db in the data folder; a relative path is relative to it
+    "RetentionDays": 90,           // 1 to 3650: endpoints not called for this long are removed
+    "MaxEndpointsPerRoute": 5000,  // 10 to 100,000
+    "FlushIntervalSeconds": 10,    // 1 to 300: how often changes are written
+    "MaxPending": 10000,           // requests that may wait to be learned (100 to 1,000,000)
+    "ShapeSamplesPerSecond": 10    // body samples per route and second, for the shapes (0: none)
+  }
+}
+```
+
+**What is stored.** Per endpoint: the method and template, counts (calls, errors, with and without credentials, per
+status code, per content type, per day), query parameter names and the types of their values, the template's
+parameters and what kinds of values they had (number, UUID, date, …), the JSON property names and types, a verdict per
+name ("looks like an e-mail address"), and the 10 busiest client networks (/24 or /64) with their calls. **Not
+stored**: query values, path values that are parameters, bodies, headers, cookies, tokens, client addresses. A path
+word stays in its template until 25 different words are seen at that place, so a few personal names in paths can be
+in `discovery.db` until they are folded or removed by the retention.
 
 ### Targets
 

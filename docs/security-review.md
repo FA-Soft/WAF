@@ -325,6 +325,33 @@ event, or at shutdown. The request log (`events.db`) still records every request
 - **Rate limits per operation:** the operations of a request are counted from the parsed document (every operation of
   a batch, every aliased root field), so aliases and batches cannot get around a limit on `login`.
 
+## API discovery (step 82)
+
+- **Request path:** a forwarded request of a route with discovery only builds a small record (names and types) and
+  writes it to a bounded channel (`TryWrite`; full: dropped and counted); templates, shapes and the database are
+  handled by one background writer. A body sample is taken for at most `ShapeSamplesPerSecond` requests per route
+  and only while less than 16 MB of samples wait; the request body is the one the WAF already read (or at most 64 KB
+  more), the response is copied by the same tee as the contract's response check, at most 64 KB, uncompressed JSON only.
+- **Bounds:** per route at most `MaxEndpointsPerRoute` endpoints and four times as many path nodes; paths with more
+  than 20 segments, 404 and 405 answers and static files are not learned. Per endpoint at most 100 query parameters,
+  10 media types, 30 status codes, 10 sources (space-saving: a new network replaces the least busy one) and one day
+  counter per retention day; per shape 300 properties and 12 levels. A scan of 100,000 random paths stays within the
+  limit (unit test) and every request of a 2,000-path scan is answered (integration test).
+- **Privacy:** the database is checked by a test for the values a request carried (query values, a path id, JSON
+  values, a bearer token, a session cookie): none is in `discovery.db` or its write-ahead log. Sensitive values are
+  classified in memory (e-mail pattern, Luhn, IBAN mod 97) and only the verdict is kept. Sources are networks (/24,
+  /64), not addresses. Path words before folding can be personal (`/users/anna`); documented, and removed by the
+  retention.
+- **Credentials:** "with credentials" is an `Authorization` header or a cookie whose name looks like a session
+  (`session`, `sid`, `auth`, `token`, `.AspNetCore.`, `PHPSESSID`, …), noted before the gateway removes a token or
+  claims. It is a hint for the admin, not an access check.
+- **Alerts:** a new endpoint on a stable route and the first 2xx answer without credentials of an endpoint with at least
+  20 calls that all had credentials: once per endpoint, in English, with the route and the template (never a value).
+- **The draft contract:** generated from names and types only; loose by design (optional parameters and bodies, open
+  objects), and set in Log only, so it cannot refuse traffic until an admin reviews it and switches it to Enforce.
+- **Admin actions:** the settings are part of the configuration (versioned, audited); the download is a POST with an
+  antiforgery token; "Forget" and "Mark as reviewed" change only `discovery.db`.
+
 ## GraphQL (step 81, part 2)
 
 - **Schema:** parsed with the same parser when the configuration is activated (5 MB at most); one that does not parse,

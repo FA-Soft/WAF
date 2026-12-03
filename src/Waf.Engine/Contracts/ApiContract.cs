@@ -108,6 +108,9 @@ public sealed class ContractOperation
     /// <summary>The responses the operation describes (step 79.2); empty when it describes none.</summary>
     public IReadOnlyList<ResponseRule> Responses { get; init; } = [];
 
+    /// <summary>The operation is marked deprecated in the document; a call to it is a zombie API call (step 82).</summary>
+    public bool Deprecated { get; init; }
+
     /// <summary>Whether checking this operation needs the body.</summary>
     public bool NeedsBody => Media is { Count: > 0 } media && media.Any(m => m.Schema is not null) || BodyRequired;
 }

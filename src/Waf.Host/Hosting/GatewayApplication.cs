@@ -166,6 +166,7 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<IWafEventSink, LoggingWafEventSink>();
         AddRequestLog(builder, storagePaths);
         AddRequestMetrics(builder, storagePaths);
+        AddApiDiscovery(builder, storagePaths);
         AddClientLocations(builder, storagePaths);
         builder.Services.AddSingleton<InMemoryAcmeChallengeStore>();
         builder.Services.AddSingleton<IAcmeChallengeStore>(sp => sp.GetRequiredService<InMemoryAcmeChallengeStore>());
@@ -440,6 +441,33 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<TrafficAlertService>();
         builder.Services.AddSingleton<FASoft.Waf.Web.ITrafficAlerts>(sp => sp.GetRequiredService<TrafficAlertService>());
         builder.Services.AddHostedService(sp => sp.GetRequiredService<TrafficAlertService>());
+    }
+
+    /// <summary>API discovery (step 82, <c>discovery.db</c>), or an empty inventory when it is switched off for the gateway.</summary>
+    private static void AddApiDiscovery(WebApplicationBuilder builder, StoragePaths paths)
+    {
+        var options = builder.Configuration.GetSection(DiscoveryOptions.SectionName).Get<DiscoveryOptions>() ?? new DiscoveryOptions();
+        var errors = options.Validate();
+        if (errors.Count > 0)
+        {
+            throw new OptionsValidationException(DiscoveryOptions.SectionName, typeof(DiscoveryOptions), errors);
+        }
+
+        if (!options.Enabled)
+        {
+            builder.Services.AddSingleton<FASoft.Waf.Engine.Discovery.IApiDiscovery, FASoft.Waf.Engine.Discovery.NullApiDiscovery>();
+            builder.Services.AddSingleton<FASoft.Waf.Web.IApiInventory, FASoft.Waf.Web.DisabledApiInventory>();
+            return;
+        }
+
+        builder.Services.AddSingleton(options);
+        builder.Services.AddSingleton(new DiscoveryStore(DiscoveryStore.ResolvePath(paths, options.DatabasePath)));
+        builder.Services.AddSingleton(sp => new ApiDiscoveryService(
+            sp.GetRequiredService<DiscoveryStore>(), options, sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILogger<ApiDiscoveryService>>(), sp.GetService<AlertService>()));
+        builder.Services.AddSingleton<FASoft.Waf.Engine.Discovery.IApiDiscovery>(sp => sp.GetRequiredService<ApiDiscoveryService>());
+        builder.Services.AddSingleton<FASoft.Waf.Web.IApiInventory>(sp => sp.GetRequiredService<ApiDiscoveryService>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<ApiDiscoveryService>());
     }
 
     /// <summary>
