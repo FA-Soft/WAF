@@ -2903,4 +2903,17 @@
   <data name="list of values" xml:space="preserve"><value>Liste von Werten</value></data>
   <data name="an e-mail address" xml:space="preserve"><value>eine E-Mail-Adresse</value></data>
   <data name="never" xml:space="preserve"><value>nie</value></data>
+  <data name="LDAP injection detection" xml:space="preserve"><value>Erkennung von LDAP-Injection</value></data>
+  <data name="Mail command injection detection" xml:space="preserve"><value>Erkennung von Mail-Befehls-Injection</value></data>
+  <data name="Server-side include detection" xml:space="preserve"><value>Erkennung von Server-Side Includes</value></data>
+  <data name="Decode and inspect Base64 values" xml:space="preserve"><value>Base64-Werte dekodieren und prüfen</value></data>
+  <data name="LDAP injection" xml:space="preserve"><value>LDAP-Injection</value></data>
+  <data name="Mail command injection" xml:space="preserve"><value>Mail-Befehls-Injection</value></data>
+  <data name="Server-side include" xml:space="preserve"><value>Server-Side Include</value></data>
+  <data name="mail injection (SMTP/IMAP)" xml:space="preserve"><value>Mail-Injection (SMTP/IMAP)</value></data>
+  <data name="server-side includes (SSI)" xml:space="preserve"><value>Server-Side Includes (SSI)</value></data>
+  <data name="Inspecting the first part lets large uploads through; of bodies up to 1 MB the last 8 KB are inspected as well, but an attack in the middle is not seen. Refusing answers 413." xml:space="preserve"><value>Das Prüfen des ersten Teils lässt große Uploads durch; bei Bodies bis 1 MB werden auch die letzten 8 KB geprüft, aber ein Angriff in der Mitte wird nicht gesehen. Ablehnen antwortet mit 413.</value></data>
+  <data name="Decode Base64 values" xml:space="preserve"><value>Base64-Werte dekodieren</value></data>
+  <data name="A value that is Base64 of readable text is decoded and inspected too, with the precise signatures only. Switch it off for a route whose clients send Base64 text that looks like an attack, such as encoded code snippets." xml:space="preserve"><value>Ein Wert, der Base64 eines lesbaren Textes ist, wird ebenfalls dekodiert und geprüft, nur mit den präzisen Signaturen. Schalten Sie es für eine Route aus, deren Clients Base64-Text senden, der wie ein Angriff aussieht, etwa kodierte Codeausschnitte.</value></data>
+  <data name="Inspect the first part and the end, and forward" xml:space="preserve"><value>Den ersten Teil und das Ende prüfen und weiterleiten</value></data>
 </root>

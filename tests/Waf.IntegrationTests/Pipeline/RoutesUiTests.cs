@@ -377,7 +377,7 @@ public sealed partial class RoutesUiTests
         Assert.Contains("id=\"inspection\"", page, StringComparison.Ordinal);
         Assert.Contains("As the global setting (on)", page, StringComparison.Ordinal);
         Assert.Contains("Empty: the global setting (64 KB).", page, StringComparison.Ordinal);
-        Assert.Contains("As the global setting (Inspect the first part and forward)", page, StringComparison.Ordinal);
+        Assert.Contains("As the global setting (Inspect the first part and the end, and forward)", page, StringComparison.Ordinal);
     }
 
     [GeneratedRegex("""name="__RequestVerificationToken" value="(?<token>[^"]+)""")]

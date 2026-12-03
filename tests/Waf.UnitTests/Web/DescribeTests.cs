@@ -89,7 +89,8 @@ public class DescribeTests
         };
 
         Assert.Equal(
-            ["SQL injection", "Cross-site scripting", "Path traversal", "Attack tools", "JNDI lookup (Log4Shell)", "Unsafe deserialization (log only)", "Server-side request forgery (SSRF)"],
+            ["SQL injection", "Cross-site scripting", "Path traversal", "Attack tools", "JNDI lookup (Log4Shell)", "Unsafe deserialization (log only)", "Server-side request forgery (SSRF)",
+             "LDAP injection", "Mail command injection", "Server-side include"],
             Describe.EnabledDetections(settings));
         Assert.Empty(Describe.EnabledDetections(new AttackDetectionSettings { Enabled = false }));
     }

@@ -113,6 +113,9 @@ internal sealed class RouteFormModel : IValidatableObject
     /// <summary>Attack score at which this route's requests are blocked; empty: the global setting (step 67).</summary>
     public int? Threshold { get; set; }
 
+    /// <summary>Decode Base64 values: empty (as the global setting), "on" or "off" (step 84).</summary>
+    public string? Base64 { get; set; }
+
     /// <summary>The largest size the form takes, in KB (the configuration's limit of 10 MB).</summary>
     public const int MaxBodyKilobytesLimit = GatewayConfigurationValidator.MaxInspectedBodyBytes / 1024;
 
@@ -126,6 +129,7 @@ internal sealed class RouteFormModel : IValidatableObject
             WhenBodyTooLarge = Enum.TryParse<BodyTooLargeAction>(WhenBodyTooLarge, out var action) && Enum.IsDefined(action) ? action : null,
             SensitivityLevel = SensitivityLevel,
             Threshold = Threshold,
+            InspectBase64 = Base64 switch { "on" => true, "off" => false, _ => null },
         };
         return inspection.IsEmpty ? null : inspection;
     }
@@ -342,6 +346,7 @@ internal sealed class RouteFormModel : IValidatableObject
             WhenBodyTooLarge = route.Inspection?.WhenBodyTooLarge?.ToString(),
             SensitivityLevel = route.Inspection?.SensitivityLevel,
             Threshold = route.Inspection?.Threshold,
+            Base64 = route.Inspection?.InspectBase64 switch { true => "on", false => "off", null => null },
             AccessEnabled = route.Access.Enabled,
             AccessUsers = [.. route.Access.Users],
             AccessTeams = [.. route.Access.Teams],

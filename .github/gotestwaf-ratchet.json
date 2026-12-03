@@ -1,0 +1,5 @@
+{
+  "comment": "Minimums for the GoTestWAF scan of CI (step 84; docs/detection.md). Raise them when detection gets better; never lower them without a reason in the pull request.",
+  "min_attacks_blocked_percent": 99.0,
+  "min_normal_passed_percent": 100.0
+}

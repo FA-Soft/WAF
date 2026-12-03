@@ -3,49 +3,49 @@
     "bad-user-agent": {
       "user-agent": {
         "total": 33,
-        "flagged": 32
+        "flagged": 33
       }
     },
     "command-injection": {
       "cookie": {
         "total": 79,
-        "flagged": 50
+        "flagged": 51
       },
       "form": {
         "total": 79,
-        "flagged": 50
+        "flagged": 51
       },
       "form-gzip": {
         "total": 79,
-        "flagged": 50
+        "flagged": 51
       },
       "header": {
         "total": 79,
-        "flagged": 50
+        "flagged": 51
       },
       "json": {
         "total": 79,
-        "flagged": 50
+        "flagged": 51
       },
       "json-mislabelled": {
         "total": 79,
-        "flagged": 50
+        "flagged": 51
       },
       "multipart": {
         "total": 79,
-        "flagged": 50
+        "flagged": 51
       },
       "multipart-file": {
         "total": 79,
-        "flagged": 50
+        "flagged": 51
       },
       "path": {
         "total": 79,
-        "flagged": 50
+        "flagged": 51
       },
       "query": {
         "total": 79,
-        "flagged": 50
+        "flagged": 51
       }
     },
     "crlf-injection": {
@@ -93,43 +93,43 @@
     "cross-site-scripting": {
       "cookie": {
         "total": 160,
-        "flagged": 153
+        "flagged": 156
       },
       "form": {
         "total": 160,
-        "flagged": 153
+        "flagged": 156
       },
       "form-gzip": {
         "total": 160,
-        "flagged": 153
+        "flagged": 156
       },
       "header": {
         "total": 158,
-        "flagged": 151
+        "flagged": 154
       },
       "json": {
         "total": 160,
-        "flagged": 153
+        "flagged": 156
       },
       "json-mislabelled": {
         "total": 160,
-        "flagged": 153
+        "flagged": 156
       },
       "multipart": {
         "total": 160,
-        "flagged": 153
+        "flagged": 156
       },
       "multipart-file": {
         "total": 160,
-        "flagged": 153
+        "flagged": 156
       },
       "path": {
         "total": 160,
-        "flagged": 150
+        "flagged": 156
       },
       "query": {
         "total": 160,
-        "flagged": 153
+        "flagged": 156
       }
     },
     "deserialization": {
@@ -212,6 +212,82 @@
         "flagged": 29
       }
     },
+    "ldap-injection": {
+      "cookie": {
+        "total": 13,
+        "flagged": 13
+      },
+      "form": {
+        "total": 13,
+        "flagged": 13
+      },
+      "form-gzip": {
+        "total": 13,
+        "flagged": 13
+      },
+      "header": {
+        "total": 13,
+        "flagged": 13
+      },
+      "json": {
+        "total": 13,
+        "flagged": 13
+      },
+      "json-mislabelled": {
+        "total": 13,
+        "flagged": 13
+      },
+      "multipart": {
+        "total": 13,
+        "flagged": 13
+      },
+      "multipart-file": {
+        "total": 13,
+        "flagged": 13
+      },
+      "path": {
+        "total": 13,
+        "flagged": 13
+      },
+      "query": {
+        "total": 13,
+        "flagged": 13
+      }
+    },
+    "mail-injection": {
+      "form": {
+        "total": 10,
+        "flagged": 10
+      },
+      "form-gzip": {
+        "total": 10,
+        "flagged": 10
+      },
+      "json": {
+        "total": 10,
+        "flagged": 10
+      },
+      "json-mislabelled": {
+        "total": 10,
+        "flagged": 10
+      },
+      "multipart": {
+        "total": 10,
+        "flagged": 10
+      },
+      "multipart-file": {
+        "total": 10,
+        "flagged": 10
+      },
+      "path": {
+        "total": 10,
+        "flagged": 10
+      },
+      "query": {
+        "total": 10,
+        "flagged": 10
+      }
+    },
     "nosql-injection": {
       "cookie": {
         "total": 26,
@@ -285,7 +361,7 @@
       },
       "path": {
         "total": 149,
-        "flagged": 144
+        "flagged": 145
       },
       "query": {
         "total": 149,
@@ -328,6 +404,48 @@
       "query": {
         "total": 25,
         "flagged": 18
+      }
+    },
+    "server-side-include": {
+      "cookie": {
+        "total": 10,
+        "flagged": 10
+      },
+      "form": {
+        "total": 10,
+        "flagged": 10
+      },
+      "form-gzip": {
+        "total": 10,
+        "flagged": 10
+      },
+      "header": {
+        "total": 10,
+        "flagged": 10
+      },
+      "json": {
+        "total": 10,
+        "flagged": 10
+      },
+      "json-mislabelled": {
+        "total": 10,
+        "flagged": 10
+      },
+      "multipart": {
+        "total": 10,
+        "flagged": 10
+      },
+      "multipart-file": {
+        "total": 10,
+        "flagged": 10
+      },
+      "path": {
+        "total": 10,
+        "flagged": 10
+      },
+      "query": {
+        "total": 10,
+        "flagged": 10
       }
     },
     "server-side-request-forgery": {
@@ -460,6 +578,32 @@
     }
   },
   "benign": {
+    "base64-values": {
+      "form": {
+        "total": 19,
+        "flagged": 0
+      },
+      "header": {
+        "total": 19,
+        "flagged": 0
+      },
+      "json": {
+        "total": 19,
+        "flagged": 0
+      },
+      "multipart": {
+        "total": 19,
+        "flagged": 0
+      },
+      "path": {
+        "total": 19,
+        "flagged": 0
+      },
+      "query": {
+        "total": 19,
+        "flagged": 0
+      }
+    },
     "browser-headers": {
       "raw-header": {
         "total": 79,

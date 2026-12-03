@@ -48,7 +48,10 @@ The detection tests (`tests/Waf.DetectionTests/Corpus/patt/`) use payload lists 
 [PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings), unchanged, under the MIT License
 (Copyright (c) 2019 Swissky; full text in `tests/Waf.DetectionTests/Corpus/patt/LICENSE.txt`). They are only used to
 measure detection and are not part of any package. The CI job *GoTestWAF scan* runs the
-[GoTestWAF](https://github.com/wallarm/gotestwaf) Docker image (MIT, Wallarm) as a tool; nothing of it is included.
+[GoTestWAF](https://github.com/wallarm/gotestwaf) Docker image (MIT, Wallarm) as a tool. The detection tests also
+replay its test cases (`tests/Waf.DetectionTests/Corpus/gotestwaf/`, version 0.5.8, unchanged, MIT License, Copyright
+(c) 2020 Wallarm; full text in `tests/Waf.DetectionTests/Corpus/gotestwaf/LICENSE.txt`); they are not part of any
+package.
 
 ## MIT License
 

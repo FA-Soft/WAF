@@ -227,7 +227,7 @@ public class NewCategoryTests
 
         Assert.True(result.IsValid, string.Join("; ", result.Errors));
         var detection = result.Configuration!.Settings.AttackDetection;
-        Assert.Equal(3, result.Configuration.SchemaVersion);
+        Assert.Equal(GatewayConfiguration.CurrentSchemaVersion, result.Configuration.SchemaVersion);
         Assert.Equal(
             (DetectionMode.Block, DetectionMode.LogOnly, DetectionMode.LogOnly, DetectionMode.LogOnly),
             (detection.JndiInjection, detection.TemplateInjection, detection.ServerSideRequestForgery, detection.RemoteFileInclusion));
@@ -235,7 +235,7 @@ public class NewCategoryTests
 
     [Fact]
     public void A_current_configuration_is_not_upgraded() =>
-        Assert.Equal(DetectionMode.Block, GatewayConfigurationJson.Parse("""{ "SchemaVersion": 3 }""").Configuration!.Settings.AttackDetection.ServerSideRequestForgery);
+        Assert.Equal(DetectionMode.Block, GatewayConfigurationJson.Parse("""{ "SchemaVersion": 4 }""").Configuration!.Settings.AttackDetection.LdapInjection);
 
     [Fact]
     public void An_upgraded_configuration_is_written_as_the_current_version_and_keeps_its_modes()

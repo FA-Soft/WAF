@@ -212,9 +212,12 @@ public sealed class RouteInspectionOptions
     /// <summary>Anomaly score at which this route's requests are blocked; null: the global setting.</summary>
     public int? Threshold { get; set; }
 
+    /// <summary>Decode Base64 values and inspect them (step 84); null: the global setting.</summary>
+    public bool? InspectBase64 { get; set; }
+
     /// <summary>True when nothing is set: the route follows the global settings.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsEmpty => InspectBody is null && MaxBodyBytes is null && WhenBodyTooLarge is null && SensitivityLevel is null && Threshold is null;
+    public bool IsEmpty => InspectBody is null && MaxBodyBytes is null && WhenBodyTooLarge is null && SensitivityLevel is null && Threshold is null && InspectBase64 is null;
 }
 
 public sealed class RouteHttpsOptions

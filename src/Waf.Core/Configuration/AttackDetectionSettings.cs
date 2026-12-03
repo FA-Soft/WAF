@@ -51,6 +51,21 @@ public sealed class AttackDetectionSettings
     /// <summary>Remote file inclusion: PHP stream wrappers, remote scripts in include-like parameters (step 65).</summary>
     public DetectionMode RemoteFileInclusion { get; set; } = DetectionMode.Block;
 
+    /// <summary>LDAP injection: filters that widen or break out of a directory search (<c>*)(|(uid=*</c>, <c>(&amp;(uid=admin)</c>) (step 84).</summary>
+    public DetectionMode LdapInjection { get; set; } = DetectionMode.Block;
+
+    /// <summary>Mail (SMTP/IMAP) command injection: a line break followed by <c>RCPT TO:</c>, <c>QUIT</c> or an IMAP command (step 84).</summary>
+    public DetectionMode MailInjection { get; set; } = DetectionMode.Block;
+
+    /// <summary>Server-side includes: <c>&lt;!--#exec</c>, <c>&lt;!--#include</c> and the other SSI directives (step 84).</summary>
+    public DetectionMode ServerSideInclude { get; set; } = DetectionMode.Block;
+
+    /// <summary>
+    /// Also decode values that are Base64 of readable text and inspect that text, with the precise signatures of level 1
+    /// only (step 84). Routes can override it.
+    /// </summary>
+    public bool InspectBase64 { get; set; } = true;
+
     /// <summary>The mode of a category: <see cref="DetectionMode.Block"/> or <see cref="DetectionMode.Off"/> for the switches.</summary>
     public DetectionMode ModeOf(AttackCategory category) => category switch
     {
@@ -67,6 +82,9 @@ public sealed class AttackDetectionSettings
         AttackCategory.Deserialization => Deserialization,
         AttackCategory.ServerSideRequestForgery => ServerSideRequestForgery,
         AttackCategory.RemoteFileInclusion => RemoteFileInclusion,
+        AttackCategory.LdapInjection => LdapInjection,
+        AttackCategory.MailInjection => MailInjection,
+        AttackCategory.ServerSideInclude => ServerSideInclude,
         AttackCategory.Custom => DetectionMode.Block, // custom and pack signatures: each has its own on/off
         _ => DetectionMode.Off,
     };
@@ -77,6 +95,7 @@ public sealed class AttackDetectionSettings
         AttackCategory.JndiInjection, AttackCategory.TemplateInjection, AttackCategory.NoSqlInjection,
         AttackCategory.HeaderInjection, AttackCategory.XmlExternalEntity, AttackCategory.Deserialization,
         AttackCategory.ServerSideRequestForgery, AttackCategory.RemoteFileInclusion,
+        AttackCategory.LdapInjection, AttackCategory.MailInjection, AttackCategory.ServerSideInclude,
     ];
 
     /// <summary>
@@ -86,6 +105,7 @@ public sealed class AttackDetectionSettings
     public static int AddedInSchemaVersion(AttackCategory category) => category switch
     {
         AttackCategory.ServerSideRequestForgery or AttackCategory.RemoteFileInclusion => 3, // step 65
+        AttackCategory.LdapInjection or AttackCategory.MailInjection or AttackCategory.ServerSideInclude => 4, // step 84
         _ => 2,                                                                              // step 64
     };
 
@@ -102,6 +122,9 @@ public sealed class AttackDetectionSettings
             case AttackCategory.Deserialization: Deserialization = mode; break;
             case AttackCategory.ServerSideRequestForgery: ServerSideRequestForgery = mode; break;
             case AttackCategory.RemoteFileInclusion: RemoteFileInclusion = mode; break;
+            case AttackCategory.LdapInjection: LdapInjection = mode; break;
+            case AttackCategory.MailInjection: MailInjection = mode; break;
+            case AttackCategory.ServerSideInclude: ServerSideInclude = mode; break;
             default: throw new ArgumentOutOfRangeException(nameof(category), category, "This category is switched on or off, it has no mode.");
         }
     }
@@ -168,7 +191,10 @@ public sealed class AttackDetectionSettings
 /// <summary>What happens to a request body larger than the inspection limit.</summary>
 public enum BodyTooLargeAction
 {
-    /// <summary>Inspect the first part (up to the limit) and forward the request; the rest is not inspected.</summary>
+    /// <summary>
+    /// Inspect the first part (up to the limit) and the last 8 KB (step 84, for bodies up to 1 MB), and forward the
+    /// request; the middle is not inspected.
+    /// </summary>
     InspectFirstPart,
 
     /// <summary>Refuse the request with 413: nothing that was not inspected reaches the backend.</summary>
@@ -250,6 +276,11 @@ public enum AttackCategory
 
     /// <summary>Signatures written by an administrator or from a signature pack that fit no other category (step 69).</summary>
     Custom,
+
+    // Step 84: added after Custom, so the numbers of the categories before stay the same.
+    LdapInjection,
+    MailInjection,
+    ServerSideInclude,
 }
 
 /// <summary>What attack detection does with a category.</summary>

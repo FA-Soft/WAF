@@ -37,7 +37,7 @@ public sealed record AttackSignature(
 public static class AttackSignatures
 {
     private const string ShellCommandsStrong =
-        "wget|curl|nc|ncat|netcat|bash|zsh|ksh|powershell|pwsh|cmd|cmd\\.exe|python[23]?|perl|ruby|certutil|bitsadmin|whoami|uname|ifconfig|ipconfig|nslookup|telnet|/bin/[a-z]+|/usr/bin/[a-z]+";
+        "wget|curl|nc|ncat|netcat|bash|zsh|ksh|powershell|pwsh|cmd|cmd\\.exe|python[23]?|perl|ruby|certutil|bitsadmin|whoami|uname|ifconfig|ipconfig|nslookup|telnet|getent|/bin/[a-z]+|/usr/bin/[a-z]+";
 
     private const string ShellCommandsWeak = "cat|ls|id|pwd|echo|ping|sleep|rm|chmod|chown|kill|net|sh";
 
@@ -68,6 +68,15 @@ public static class AttackSignatures
         new("sqli-char-encoding", AttackCategory.SqlInjection,
             @"\b(char|chr|nchar)\s*\(\s*\d+\s*(,\s*\d+\s*){2,}\)",
             "Strings built with CHAR(…) to hide keywords."),
+        new("sqli-quote-boolean-function", AttackCategory.SqlInjection,
+            @"['""`]\s*\)*\s*(or|and|xor|\|\||&&)\s+\(?\s*(json_[a-z_]+|extractvalue|updatexml|ascii|ord|substring|substr|mid|length|char|concat|sleep|benchmark|pg_sleep|exp|floor|rand|if|elt|make_set|exists|row|database|version|user)\s*\(",
+            "Quote, OR/AND and an SQL function, e.g. ') OR JSON_EXTRACT(…)."),
+        new("sqli-declare-variable", AttackCategory.SqlInjection,
+            @"\bdeclare\s+@[a-z_][a-z0-9_]*\s+(n?varchar|n?char|int|bigint|sysname|table|varbinary)\b",
+            "DECLARE @x varchar(…): a T-SQL batch, as in stacked queries."),
+        new("sqli-time-subselect", AttackCategory.SqlInjection,
+            @"\(\s*select\s*\(?\s*(sleep|pg_sleep|benchmark)\s*\(",
+            "SLEEP in a sub-select: (SELECT(SLEEP(5)))."),
 
         // ---- Cross-site scripting ----
         new("xss-script-tag", AttackCategory.CrossSiteScripting,
@@ -89,19 +98,34 @@ public static class AttackSignatures
             @"\bdata\s*:\s*(text/html|image/svg\+xml|application/(x-)?javascript)",
             "data: URL with HTML or script."),
         new("xss-dom-sink", AttackCategory.CrossSiteScripting,
-            @"\bdocument\s*\.\s*(cookie|domain|write(ln)?)\b|\beval\s*\(|\bstring\s*\.\s*fromcharcode\s*\(|\bexpression\s*\(|\bsrcdoc\s*=|\binnerhtml\s*=",
-            "Script constructs used to steal cookies or run code."),
+            @"\bdocument\s*\??\.\s*(cookie|domain|write(ln)?)\b|\bdocument\s*\[\s*['""`](cookie|domain|write(ln)?)['""`]|\beval\s*\(|\bstring\s*\.\s*fromcharcode\s*\(|\bexpression\s*\(|\bsrcdoc\s*=|\binnerhtml\s*=",
+            "Script constructs used to steal cookies or run code (also document?.cookie and document[\"cookie\"])."),
+        new("xss-call-trick", AttackCategory.CrossSiteScripting,
+            @"\b(alert|prompt|confirm|eval)\s*\.\s*(call|apply|bind)\s*\(|\(\s*(alert|prompt|confirm|eval)\s*\)\s*\(|\b(alert|prompt|confirm)\s*\?\.\s*\(|['""`]\s*[-+*/%^|&]\s*(alert|prompt|confirm|eval)\s*[(`]",
+            "A script call written to get past filters: alert.call(…), (alert)(1), alert?.(…), or after a quote and an operator ('-alert(1))."),
+        new("xss-handler-call", AttackCategory.CrossSiteScripting,
+            @"\bon[a-z]{3,}\s*=\s*['""`]?\s*(alert|prompt|confirm|eval|fetch|import|settimeout|setinterval|top\s*\[|window\s*\[|self\s*\[|document\s*\.|location\s*=)",
+            "An event handler that calls a script function, e.g. onerror=alert(1) or onauxclick=alert'xss', also without a tag."),
+        new("xss-script-uri-global", AttackCategory.CrossSiteScripting,
+            @"\b(javascript|vbscript)\s*:\s*((alert|prompt|confirm|eval|fetch|import|atob|settimeout|setinterval|msgbox)|(document|window|top|self|this|location)\b)",
+            "A javascript: or vbscript: URL that starts with a script global (alert, document, window, …)."),
+        new("xss-prototype-gadget", AttackCategory.CrossSiteScripting,
+            @"\b__proto__\s*[\[.]|\bconstructor\s*\(\s*['""`]|\bconstructor\s*\.\s*constructor\b|\bconstructor\s*\[\s*['""`]constructor",
+            "Prototype pollution or the Function constructor used to run code (__proto__[…], constructor('alert(1)')())."),
 
         // ---- Path traversal ----
         new("traversal-dot-dot", AttackCategory.PathTraversal,
             @"(^|[/;=:])\.{2,}(/|;|$)",
             "Parent-directory steps (../) to escape the web root."),
         new("traversal-sensitive-file", AttackCategory.PathTraversal,
-            @"/etc/(passwd|shadow|group|hosts|issue|sudoers)\b|/proc/(self|\d+)/|(^|/)(boot|win|system)\.ini\b|\bc:/windows/|/windows/(system32|win\.ini)|(^|/)\.(htaccess|htpasswd|git/|svn/|env\b|aws/|ssh/)|(^|/)web\.config\b|\bid_(rsa|dsa|ecdsa|ed25519)\b",
+            @"/etc/(passwd|shadow|group|hosts|issue|sudoers)\b|/proc/(self|\d+)/|(^|/)(boot|win|system)\.ini\b|\bc:/windows/|/windows/(system32|win\.ini)|(^|/)\.(htaccess|htpasswd|git/|svn/|env\b|aws/|ssh/)|(^|/)web\.config\b|\bid_(rsa|dsa|ecdsa|ed25519)\b|ntuser\.dat\b|\bsam\.(sav|bak)\b",
             "Request for a well-known sensitive file."),
         new("traversal-null-byte", AttackCategory.PathTraversal,
             @"\x00",
             "Null byte, used to cut off a file extension (file.php%00.jpg)."),
+        new("traversal-unc-share", AttackCategory.PathTraversal,
+            @"(^|[\s'""=(])//[a-z0-9.:\[\]_-]+/[a-z]\$(/|$)",
+            "A Windows network path to an administrative share (\\\\host\\c$\\…)."),
 
         // ---- Command injection ----
         new("cmd-chained-command", AttackCategory.CommandInjection,
@@ -116,6 +140,18 @@ public static class AttackSignatures
         new("cmd-shell-artifacts", AttackCategory.CommandInjection,
             @"/bin/(ba|z|da|k)?sh\b|/dev/(tcp|udp)/|\bcmd(\.exe)?\s*/[ck]\b|\bpowershell(\.exe)?\s+-(e|enc|encodedcommand|c|command|nop|w)\b|\$\{ifs\}|\bnc\s+-[a-z]*e\b",
             "Shell binaries, reverse-shell devices or encoded PowerShell."),
+        new("cmd-known-substitution", AttackCategory.CommandInjection,
+            @"(\$\(|`)\s*(printf|echo|base64|rev|xxd|id|whoami|hostname|uname|cat|ls|curl|wget|sleep|ping|nslookup|getent|dig|host)\b",
+            "Command substitution $(…) or `…` with a command that prints, decodes or reaches out, e.g. $(printf …|rev)."),
+        new("cmd-arithmetic", AttackCategory.CommandInjection,
+            @"\$\(\(\s*\d+\s*[-+*/%]\s*\d+\s*\)\)|(^|[|&;])\s*set\s+/a\s+\d",
+            "Shell or cmd.exe arithmetic, the classic probe that the command ran: $((3482*7301)) or set /a 3482*7301."),
+        new("cmd-php-code", AttackCategory.CommandInjection,
+            @"\$\{\s*@?\s*(print|eval|system|exec|passthru|shell_exec|assert|phpinfo|include|require|file_get_contents)\s*\(|\b(eval|assert|system|passthru|shell_exec|popen|proc_open)\s*\(\s*\$_(get|post|request|cookie|server)\b|<\?php\b",
+            "PHP code: ${@print(…)}, eval($_GET[…]) or <?php."),
+        new("cmd-asp-code", AttackCategory.CommandInjection,
+            @"\bserver\.(scripttimeout\s*=|createobject\s*\()|\bon\s+error\s+resume\s+next\s*:|\bresponse\.(write|end)\b[^:]*:\s*(ex|ev|response\.)",
+            "Classic ASP / VBScript code: Server.ScriptTimeout=…, Server.CreateObject(…), On Error Resume Next: …"),
 
         // ---- JNDI / Log4Shell (step 64). Lookups that only produce text are resolved first (InputNormalizer). ----
         new("jndi-lookup", AttackCategory.JndiInjection,
@@ -146,6 +182,9 @@ public static class AttackSignatures
         new("nosql-where-javascript", AttackCategory.NoSqlInjection,
             @"['""\d]\s*;\s*(return\s*\(?\s*(true|1)\b|while\s*\(\s*true|it\s*=\s*new\s+date)|\bthis\.[a-z_]+\.(match|length)\b|\bdb\.[a-z_]+\.(find|drop|insert|remove)\s*\(|\|\|\s*(\d+)\s*==\s*\d+\b",
             "JavaScript for a MongoDB $where clause, e.g. '; return true; or this.password.match(…)."),
+        new("nosql-javascript-delay", AttackCategory.NoSqlInjection,
+            @"(^|[;'""\d])\s*;?\s*(var|let|const)\s+[a-z_$][a-z0-9_$]*\s*=\s*new\s+date\s*\(|\bdo\s*\{[^}]*\bnew\s+date\s*\(",
+            "JavaScript that loops on new Date(): a time-based probe of a MongoDB $where clause."),
 
         // ---- XML external entities (step 64) ----
         new("xxe-entity", AttackCategory.XmlExternalEntity,
@@ -154,6 +193,28 @@ public static class AttackSignatures
         new("xxe-xinclude", AttackCategory.XmlExternalEntity,
             @"<\s*xi\s*:\s*include\b|xmlns\s*:\s*xi\s*=",
             "XInclude, which makes an XML parser read another file."),
+        new("xxe-external-dtd", AttackCategory.XmlExternalEntity,
+            @"<!doctype\s+[a-z0-9_:.-]+\s+system\s+['""]\s*(https?:|ftp:|file:|netdoc:|jar:|php:|gopher:|//|/)",
+            "A DOCTYPE whose DTD is a URL or an absolute path (SYSTEM \"//host/x\", \"http://…\"), which the parser may fetch. A DTD next to the document (\"note.dtd\") is not matched."),
+        new("xxe-schema-include", AttackCategory.XmlExternalEntity,
+            @"<\s*xsd?\s*:\s*(include|import|redefine)\b|\bxsi\s*:\s*(no)?namespaceschemalocation\s*=\s*['""][^'""]*(https?|ftp|file):|\bxsi\s*:\s*schemalocation\s*=\s*['""]\s*(https?|ftp|file):",
+            "An XML schema include or schema location the parser may fetch (xs:include, xsi:schemaLocation=\"http://…\")."),
+
+        // ---- LDAP injection (step 84) ----
+        new("ldap-filter-operator", AttackCategory.LdapInjection,
+            @"\(\s*[&|]\s*\(\s*[a-z][a-z0-9.;-]*\s*[~<>]?=|\(\s*!\s*\(\s*[&|]?\s*\(",
+            "An LDAP filter with AND, OR or NOT, e.g. (&(uid=admin)(!(…))) or (|(objectclass=*))."),
+        new("ldap-filter-breakout", AttackCategory.LdapInjection,
+            @"\*\s*\)\s*\(\s*[|&!]|\*\s*\)\s*\(\s*[a-z][a-z0-9-]*\s*=\s*\*|\(\s*\(\s*[|&!]\s*[a-z][a-z0-9-]*\s*=|\)\s*\(\s*[|&!]\s*\(\s*[a-z][a-z0-9-]*\s*[~<>]?=|\(\s*(objectclass|uid|cn|userpassword|samaccountname|mail|memberof|objectcategory)\s*=\s*\*\s*\)",
+            "Closing an LDAP filter and starting another, or a wildcard on a directory attribute: *)(|(uid=*), (objectclass=*)."),
+        new("ldap-extensible-match", AttackCategory.LdapInjection,
+            @"\b[a-z][a-z0-9-]*(:dn)?:\d+(\.\d+){2,}:\s*=|:dn:[a-z0-9.]*:?=",
+            "An LDAP extensible match with a matching rule OID, e.g. userPassword:2.5.13.18:=…"),
+
+        // ---- Server-side includes (step 84) ----
+        new("ssi-directive", AttackCategory.ServerSideInclude,
+            @"<!--\s*#\s*(exec|include|echo|config|set|printenv|fsize|flastmod|if|elif)\b",
+            "A server-side include directive: <!--#exec cmd=…-->, <!--#include virtual=…-->."),
 
         // ---- Deserialization (step 64) ----
         new("deser-java", AttackCategory.Deserialization,
@@ -173,8 +234,8 @@ public static class AttackSignatures
 
         // ---- Bad user agents ----
         new("ua-attack-tool", AttackCategory.BadUserAgent,
-            @"\b(sqlmap|nikto|nmap|masscan|zgrab|nuclei|acunetix|netsparker|w3af|dirbuster|dirb|gobuster|wpscan|joomscan|havij|fimap|nessus|openvas|arachni|skipfish|wfuzz|ffuf|feroxbuster|commix|jaeles|xsstrike|whatweb|zmeu|morfeus|paros|webinspect|appscan|hydra|medusa|interactsh)\b",
-            "User-Agent of a known attack or vulnerability-scanning tool."),
+            @"\b(sqlmap|nikto|nmap|masscan|zgrab|nuclei|acunetix|netsparker|w3af|dirbuster|dirb|gobuster|wpscan|joomscan|havij|fimap|nessus|arachni|skipfish|wfuzz|ffuf|feroxbuster|commix|jaeles|xsstrike|whatweb|zmeu|morfeus|paros|webinspect|appscan|hydra|medusa|interactsh)\b|\bopenvas|\bfuzz faster u fool\b|\.nasl\b|\b(burpcollaborator\.net|oastify\.com|interact\.sh|dnslog\.cn|canarytokens\.com)\b|\.oast\.(pro|live|site|online|fun|me)\b",
+            "User-Agent of a known attack or vulnerability-scanning tool, or with an out-of-band testing domain (Burp Collaborator, interact.sh)."),
 
         // ---- Sensitivity level 2 (step 67): broader, still mostly attack-specific. ----
         new("sqli-quote-keyword", AttackCategory.SqlInjection,

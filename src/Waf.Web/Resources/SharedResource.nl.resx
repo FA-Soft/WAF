@@ -2903,4 +2903,17 @@
   <data name="list of values" xml:space="preserve"><value>lijst van waarden</value></data>
   <data name="an e-mail address" xml:space="preserve"><value>een e-mailadres</value></data>
   <data name="never" xml:space="preserve"><value>nooit</value></data>
+  <data name="LDAP injection detection" xml:space="preserve"><value>Detectie van LDAP-injectie</value></data>
+  <data name="Mail command injection detection" xml:space="preserve"><value>Detectie van injectie van mailcommando's</value></data>
+  <data name="Server-side include detection" xml:space="preserve"><value>Detectie van server-side includes</value></data>
+  <data name="Decode and inspect Base64 values" xml:space="preserve"><value>Base64-waarden decoderen en inspecteren</value></data>
+  <data name="LDAP injection" xml:space="preserve"><value>LDAP-injectie</value></data>
+  <data name="Mail command injection" xml:space="preserve"><value>Injectie van mailcommando's</value></data>
+  <data name="Server-side include" xml:space="preserve"><value>Server-side include</value></data>
+  <data name="mail injection (SMTP/IMAP)" xml:space="preserve"><value>mailinjectie (SMTP/IMAP)</value></data>
+  <data name="server-side includes (SSI)" xml:space="preserve"><value>server-side includes (SSI)</value></data>
+  <data name="Inspecting the first part lets large uploads through; of bodies up to 1 MB the last 8 KB are inspected as well, but an attack in the middle is not seen. Refusing answers 413." xml:space="preserve"><value>Het eerste deel inspecteren laat grote uploads door; van bodies tot 1 MB worden ook de laatste 8 KB geïnspecteerd, maar een aanval in het midden wordt niet gezien. Weigeren antwoordt 413.</value></data>
+  <data name="Decode Base64 values" xml:space="preserve"><value>Base64-waarden decoderen</value></data>
+  <data name="A value that is Base64 of readable text is decoded and inspected too, with the precise signatures only. Switch it off for a route whose clients send Base64 text that looks like an attack, such as encoded code snippets." xml:space="preserve"><value>Een waarde die Base64 van leesbare tekst is, wordt ook gedecodeerd en geïnspecteerd, alleen met de precieze signaturen. Zet het uit voor een route waarvan de clients Base64-tekst sturen die op een aanval lijkt, zoals gecodeerde codefragmenten.</value></data>
+  <data name="Inspect the first part and the end, and forward" xml:space="preserve"><value>Het eerste deel en het einde inspecteren en doorsturen</value></data>
 </root>

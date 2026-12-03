@@ -17,6 +17,8 @@
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <!-- Reads the GoTestWAF test cases (Corpus/gotestwaf, YAML). The same version OpenAPI.NET brings into the gateway. -->
+    <PackageReference Include="SharpYaml" />
   </ItemGroup>
 
   <ItemGroup>
