@@ -183,12 +183,13 @@ jobs:
       # Backend, gateway and load generator share the runner's few cores: the numbers vary from run to run and are
       # far below a dedicated machine (docs/performance.md). The job fails when requests fail, or when the gateway's
       # peak memory is more than 20% above the committed baseline (step 78; docs/performance.md says how to update it).
+      # Full paths: dotnet run starts the program in the project's folder, not in the repository root.
       - name: Load test (tests/Waf.LoadTests)
         run: >
           dotnet run --project tests/Waf.LoadTests -c "$CONFIGURATION" --
           suite --gateway "$PWD/artifacts/linux/wafgateway-linux-x64/WafGateway"
-          --seconds 10 --warmup 5 --idle-seconds 10 --output loadtest.md --json loadtest-memory.json
-          --baseline tests/Waf.LoadTests/memory-baseline.json
+          --seconds 10 --warmup 5 --idle-seconds 10 --output "$PWD/loadtest.md" --json "$PWD/loadtest-memory.json"
+          --baseline "$PWD/tests/Waf.LoadTests/memory-baseline.json"
 
       - name: Report
         if: ${{ !cancelled() && hashFiles('loadtest.md') != '' }}
