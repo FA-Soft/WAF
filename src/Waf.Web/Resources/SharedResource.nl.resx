@@ -3024,4 +3024,12 @@
   <data name="unhealthy" xml:space="preserve"><value>ongezond</value></data>
   <data name="working set" xml:space="preserve"><value>werkset</value></data>
   <data name="{0} d {1} h" xml:space="preserve"><value>{0} d {1} u</value></data>
+  <data name="As Microsoft Entra ID shows it (Certificates &amp; secrets, Expires). With a date, the Overview dashboard of the Performance page shows the days left." xml:space="preserve"><value>Zoals Microsoft Entra ID het toont (Certificaten en geheimen, Verloopt). Met een datum toont het dashboard Overzicht van de pagina Prestaties de resterende dagen.</value></data>
+  <data name="Certificates and secrets" xml:space="preserve"><value>Certificaten en geheimen</value></data>
+  <data name="Days left of app certificates and client secrets" xml:space="preserve"><value>Resterende dagen van app-certificaten en clientgeheimen</value></data>
+  <data name="E-mail (Microsoft 365): certificate" xml:space="preserve"><value>E-mail (Microsoft 365): certificaat</value></data>
+  <data name="E-mail (Microsoft 365): client secret" xml:space="preserve"><value>E-mail (Microsoft 365): clientgeheim</value></data>
+  <data name="Identity provider {0}: client secret" xml:space="preserve"><value>Identiteitsprovider {0}: clientgeheim</value></data>
+  <data name="No certificates or client secrets with an expiry date. Enter the date of a client secret on the E-mail and Identity providers pages." xml:space="preserve"><value>Geen certificaten of clientgeheimen met een vervaldatum. Vul de datum van een clientgeheim in op de pagina's E-mail en Identiteitsproviders.</value></data>
+  <data name="The Microsoft 365 app that sends e-mail, and the identity providers that routes sign in through. A client secret's expiry date is the one you entered with it; a certificate's is read from the certificate." xml:space="preserve"><value>De Microsoft 365-app die e-mail verstuurt, en de identiteitsproviders waarmee routes aanmelden. De vervaldatum van een clientgeheim is de datum die u ermee invulde; die van een certificaat wordt uit het certificaat gelezen.</value></data>
 </root>

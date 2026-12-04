@@ -57,6 +57,9 @@ public sealed class MailSettings
     /// <summary>Microsoft 365: the app's client secret, encrypted; empty without one.</summary>
     public byte[] ProtectedClientSecret { get; set; } = [];
 
+    /// <summary>Microsoft 365: the day the client secret expires (as the administrator entered it), midnight UTC; null: not known.</summary>
+    public DateTime? ClientSecretExpiresAtUtc { get; set; }
+
     /// <summary>Microsoft 365: the app's certificate with its private key (PKCS#12 without password), encrypted; empty without one.</summary>
     public byte[] ProtectedCertificate { get; set; } = [];
 
@@ -110,6 +113,9 @@ public sealed record MailSettingsInfo(
 
     public bool HasClientSecret { get; init; }
 
+    /// <summary>When the client secret expires, when entered.</summary>
+    public DateTime? ClientSecretExpiresAtUtc { get; init; }
+
     /// <summary>The app's certificate (its thumbprint); empty without one.</summary>
     public string CertificateThumbprint { get; init; } = string.Empty;
 
@@ -132,7 +138,7 @@ public sealed record MailSettingsInfo(
 public sealed record MailSettingsInput(
     MailProvider Provider, string Host, int Port, MailSecurity Security, string UserName, string? Password, bool RemovePassword,
     string TenantId, string ClientId, string? ClientSecret, bool RemoveClientSecret,
-    string FromAddress, string FromName, string BaseAddress);
+    string FromAddress, string FromName, string BaseAddress, DateOnly? ClientSecretExpires = null);
 
 /// <summary>Reads and writes <see cref="MailSettings"/>.</summary>
 public sealed class MailSettingsStore(IDbContextFactory<ConfigDbContext> contexts, IApiKeyProtector protector, TimeProvider time)
@@ -192,6 +198,9 @@ public sealed class MailSettingsStore(IDbContextFactory<ConfigDbContext> context
             s.BaseAddress = (input.BaseAddress ?? string.Empty).Trim().TrimEnd('/');
             s.ProtectedPassword = Secret(s.ProtectedPassword, input.Password, input.RemovePassword);
             s.ProtectedClientSecret = Secret(s.ProtectedClientSecret, input.ClientSecret?.Trim(), input.RemoveClientSecret);
+            s.ClientSecretExpiresAtUtc = s.ProtectedClientSecret.Length > 0 && input.ClientSecretExpires is { } day
+                ? day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)
+                : null;
         }, updatedBy, cancellationToken).ConfigureAwait(false);
     }
 
@@ -254,6 +263,7 @@ public sealed class MailSettingsStore(IDbContextFactory<ConfigDbContext> context
             TenantId = s.TenantId,
             ClientId = s.ClientId,
             HasClientSecret = s.ProtectedClientSecret.Length > 0,
+            ClientSecretExpiresAtUtc = s.ClientSecretExpiresAtUtc,
             CertificateThumbprint = s.CertificateThumbprint,
             CertificateNotAfterUtc = s.CertificateNotAfterUtc,
         };

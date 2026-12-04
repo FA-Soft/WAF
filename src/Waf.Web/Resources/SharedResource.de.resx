@@ -3024,4 +3024,12 @@
   <data name="unhealthy" xml:space="preserve"><value>nicht gesund</value></data>
   <data name="working set" xml:space="preserve"><value>Working Set</value></data>
   <data name="{0} d {1} h" xml:space="preserve"><value>{0} T {1} Std.</value></data>
+  <data name="As Microsoft Entra ID shows it (Certificates &amp; secrets, Expires). With a date, the Overview dashboard of the Performance page shows the days left." xml:space="preserve"><value>Wie Microsoft Entra ID es anzeigt (Zertifikate &amp; Geheimnisse, Läuft ab). Mit einem Datum zeigt das Dashboard Übersicht der Seite Leistung die verbleibenden Tage.</value></data>
+  <data name="Certificates and secrets" xml:space="preserve"><value>Zertifikate und Geheimnisse</value></data>
+  <data name="Days left of app certificates and client secrets" xml:space="preserve"><value>Verbleibende Tage von App-Zertifikaten und Clientgeheimnissen</value></data>
+  <data name="E-mail (Microsoft 365): certificate" xml:space="preserve"><value>E-Mail (Microsoft 365): Zertifikat</value></data>
+  <data name="E-mail (Microsoft 365): client secret" xml:space="preserve"><value>E-Mail (Microsoft 365): Clientgeheimnis</value></data>
+  <data name="Identity provider {0}: client secret" xml:space="preserve"><value>Identitätsanbieter {0}: Clientgeheimnis</value></data>
+  <data name="No certificates or client secrets with an expiry date. Enter the date of a client secret on the E-mail and Identity providers pages." xml:space="preserve"><value>Keine Zertifikate oder Clientgeheimnisse mit Ablaufdatum. Geben Sie das Datum eines Clientgeheimnisses auf den Seiten E-Mail und Identitätsanbieter ein.</value></data>
+  <data name="The Microsoft 365 app that sends e-mail, and the identity providers that routes sign in through. A client secret's expiry date is the one you entered with it; a certificate's is read from the certificate." xml:space="preserve"><value>Die Microsoft-365-App, die E-Mails sendet, und die Identitätsanbieter, über die sich Routen anmelden. Das Ablaufdatum eines Clientgeheimnisses ist das, das Sie dazu eingegeben haben; das eines Zertifikats wird aus dem Zertifikat gelesen.</value></data>
 </root>

@@ -25,6 +25,9 @@ internal sealed class MailFormModel : IValidatableObject
 
     public bool RemoveClientSecret { get; set; }
 
+    /// <summary>When the client secret expires at Microsoft (optional), for the warnings.</summary>
+    public DateOnly? ClientSecretExpires { get; set; }
+
     [Range(1, 65535, ErrorMessage = "Use a port between 1 and 65535, usually 587 (STARTTLS) or 465 (TLS).")]
     public int Port { get; set; } = 587;
 
@@ -58,6 +61,7 @@ internal sealed class MailFormModel : IValidatableObject
             Provider = settings.Provider,
             TenantId = settings.TenantId,
             ClientId = settings.ClientId,
+            ClientSecretExpires = settings.ClientSecretExpiresAtUtc is { } expires ? DateOnly.FromDateTime(expires) : null,
             Host = settings.Host,
             Port = settings.Port,
             Security = settings.Security,

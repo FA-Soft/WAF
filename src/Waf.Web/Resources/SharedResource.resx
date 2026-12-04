@@ -3024,4 +3024,12 @@
   <data name="unhealthy" xml:space="preserve"><value>unhealthy</value></data>
   <data name="working set" xml:space="preserve"><value>working set</value></data>
   <data name="{0} d {1} h" xml:space="preserve"><value>{0} d {1} h</value></data>
+  <data name="As Microsoft Entra ID shows it (Certificates &amp; secrets, Expires). With a date, the Overview dashboard of the Performance page shows the days left." xml:space="preserve"><value>As Microsoft Entra ID shows it (Certificates &amp; secrets, Expires). With a date, the Overview dashboard of the Performance page shows the days left.</value></data>
+  <data name="Certificates and secrets" xml:space="preserve"><value>Certificates and secrets</value></data>
+  <data name="Days left of app certificates and client secrets" xml:space="preserve"><value>Days left of app certificates and client secrets</value></data>
+  <data name="E-mail (Microsoft 365): certificate" xml:space="preserve"><value>E-mail (Microsoft 365): certificate</value></data>
+  <data name="E-mail (Microsoft 365): client secret" xml:space="preserve"><value>E-mail (Microsoft 365): client secret</value></data>
+  <data name="Identity provider {0}: client secret" xml:space="preserve"><value>Identity provider {0}: client secret</value></data>
+  <data name="No certificates or client secrets with an expiry date. Enter the date of a client secret on the E-mail and Identity providers pages." xml:space="preserve"><value>No certificates or client secrets with an expiry date. Enter the date of a client secret on the E-mail and Identity providers pages.</value></data>
+  <data name="The Microsoft 365 app that sends e-mail, and the identity providers that routes sign in through. A client secret's expiry date is the one you entered with it; a certificate's is read from the certificate." xml:space="preserve"><value>The Microsoft 365 app that sends e-mail, and the identity providers that routes sign in through. A client secret's expiry date is the one you entered with it; a certificate's is read from the certificate.</value></data>
 </root>

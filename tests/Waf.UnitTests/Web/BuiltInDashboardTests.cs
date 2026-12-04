@@ -138,6 +138,28 @@ public sealed class BuiltInDashboardTests : IDisposable
     }
 
     [Fact]
+    public async Task The_overview_lists_app_certificates_and_client_secrets_soonest_first()
+    {
+        await FillAsync();
+        var context = Context() with
+        {
+            Credentials =
+            [
+                new("E-mail (Microsoft 365): certificate", Now.UtcDateTime.AddDays(300), "email"),
+                new("Identity provider entra: client secret", Now.UtcDateTime.Date.AddDays(-2), "identity-providers"),
+                new("E-mail (Microsoft 365): client secret", Now.UtcDateTime.Date.AddDays(10), "email"),
+            ],
+        };
+        var overview = await Dashboards.BuildAsync(Dashboards.Overview, _store, new MetricsRetention(), Parse("view=overview"), context, Now, Ct);
+
+        var rows = overview.Bars.Single(b => b.Id == "app-credential-days").Rows;
+        Assert.Equal(
+            [("Identity provider entra: client secret", Text.T("Expired"), DashboardTone.Danger), ("E-mail (Microsoft 365): client secret", "10", DashboardTone.Warn), ("E-mail (Microsoft 365): certificate", "300", DashboardTone.Ok)],
+            rows.Select(r => (r.Label, r.Text, r.Tone)));
+        Assert.Empty((await BuildAsync("view=overview")).Bars.Single(b => b.Id == "app-credential-days").Rows);
+    }
+
+    [Fact]
     public async Task The_attack_dashboard_separates_blocks_from_detections()
     {
         await FillAsync();

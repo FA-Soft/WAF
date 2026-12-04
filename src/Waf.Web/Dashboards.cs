@@ -125,7 +125,16 @@ internal static class Dashboards
 
     /// <summary>What a dashboard shows besides metrics.db: the newest samples and the gateway's state.</summary>
     internal sealed record Context(
-        IGatewayVitals? Vitals, long? ConfigurationVersion, IReadOnlyList<CertificateStatus> Certificates, HaStatus? Pair);
+        IGatewayVitals? Vitals, long? ConfigurationVersion, IReadOnlyList<CertificateStatus> Certificates, HaStatus? Pair)
+    {
+        /// <summary>Certificates and client secrets of the apps the gateway signs in to (e-mail, identity providers) with a known expiry.</summary>
+        public IReadOnlyList<AppCredential> Credentials { get; init; } = [];
+    }
+
+    /// <summary>A certificate or client secret of an app registration, and when it expires.</summary>
+    /// <param name="Name">What it is, as shown: "E-mail (Microsoft 365): client secret".</param>
+    /// <param name="Url">The page where it is renewed.</param>
+    internal sealed record AppCredential(string Name, DateTime ExpiresAtUtc, string Url);
 
     /// <summary>The newest samples and the gateway's state, from the services that are there.</summary>
     public static async Task<Context> ContextAsync(IServiceProvider services, CancellationToken cancellationToken)
@@ -137,7 +146,51 @@ internal static class Dashboards
             services.GetService(typeof(IGatewayVitals)) as IGatewayVitals,
             active?.Version,
             (services.GetService(typeof(ICertificateManager)) as ICertificateManager)?.Statuses ?? [],
-            (services.GetService(typeof(IHighAvailability)) as IHighAvailability)?.Status);
+            (services.GetService(typeof(IHighAvailability)) as IHighAvailability)?.Status)
+        {
+            Credentials = await CredentialsAsync(services, active?.Configuration, cancellationToken).ConfigureAwait(false),
+        };
+    }
+
+    /// <summary>The e-mail app's certificate and client secret, and the client secrets of the configured identity providers.</summary>
+    private static async Task<IReadOnlyList<AppCredential>> CredentialsAsync(
+        IServiceProvider services, FASoft.Waf.Core.Configuration.GatewayConfiguration? configuration, CancellationToken cancellationToken)
+    {
+        var credentials = new List<AppCredential>();
+        try
+        {
+            if (services.GetService(typeof(MailSettingsStore)) is MailSettingsStore mail
+                && await mail.GetAsync(cancellationToken).ConfigureAwait(false) is { Provider: MailProvider.Microsoft365 } settings)
+            {
+                if (settings.HasCertificate && settings.CertificateNotAfterUtc is { } notAfter)
+                {
+                    credentials.Add(new(Text.T("E-mail (Microsoft 365): certificate"), notAfter, "email"));
+                }
+
+                if (settings.HasClientSecret && settings.ClientSecretExpiresAtUtc is { } expires)
+                {
+                    credentials.Add(new(Text.T("E-mail (Microsoft 365): client secret"), expires, "email"));
+                }
+            }
+
+            if (services.GetService(typeof(IdentityProviderSecretStore)) is IdentityProviderSecretStore secrets && configuration is not null)
+            {
+                var configured = configuration.IdentityProviders.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (var (name, info) in await secrets.InfoAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    if (configured.Contains(name) && info.ExpiresAtUtc is { } expires)
+                    {
+                        credentials.Add(new(Text.T("Identity provider {0}: client secret", name), expires, "identity-providers"));
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
+        {
+            // config.db is being created or migrated: the panel is empty this time.
+        }
+
+        return credentials;
     }
 
     public static async Task<BuiltInDashboard> BuildAsync(
@@ -334,11 +387,17 @@ internal static class Dashboards
                     Text.T("No requests in this period.")),
             ]);
 
-            var certs = new DashboardSection(Text.T("Certificates"), [], [],
+            var certs = new DashboardSection(Text.T("Certificates and secrets"), [], [],
             [
                 new("certificate-days", Text.T("Certificate days left per host name"), [.. certificates.OrderBy(c => c.Days)
                     .Select(c => new DashboardBar(c.Host, Math.Max(0, c.Days), Number(c.Days), CertificateTone(c.Days)))],
                     Text.T("No certificates: the gateway serves only HTTP, or none was obtained yet.")),
+                new("app-credential-days", Text.T("Days left of app certificates and client secrets"), [.. context.Credentials
+                    .Select(c => (c.Name, Days: SecretExpiry.DaysLeft(c.ExpiresAtUtc, now)))
+                    .OrderBy(c => c.Days)
+                    .Select(c => new DashboardBar(c.Name, Math.Max(0, c.Days), c.Days < 0 ? Text.T("Expired") : Number(c.Days), CertificateTone(c.Days)))],
+                    Text.T("No certificates or client secrets with an expiry date. Enter the date of a client secret on the E-mail and Identity providers pages."),
+                    Text.T("The Microsoft 365 app that sends e-mail, and the identity providers that routes sign in through. A client secret's expiry date is the one you entered with it; a certificate's is read from the certificate.")),
             ]);
             return [state, traffic, certs];
         }

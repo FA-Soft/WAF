@@ -3024,4 +3024,12 @@
   <data name="unhealthy" xml:space="preserve"><value>défaillant</value></data>
   <data name="working set" xml:space="preserve"><value>ensemble de travail</value></data>
   <data name="{0} d {1} h" xml:space="preserve"><value>{0} j {1} h</value></data>
+  <data name="As Microsoft Entra ID shows it (Certificates &amp; secrets, Expires). With a date, the Overview dashboard of the Performance page shows the days left." xml:space="preserve"><value>Tel que Microsoft Entra ID l'affiche (Certificats et secrets, Expire). Avec une date, le tableau de bord Vue d'ensemble de la page Performances affiche les jours restants.</value></data>
+  <data name="Certificates and secrets" xml:space="preserve"><value>Certificats et secrets</value></data>
+  <data name="Days left of app certificates and client secrets" xml:space="preserve"><value>Jours restants des certificats et secrets client des applications</value></data>
+  <data name="E-mail (Microsoft 365): certificate" xml:space="preserve"><value>E-mail (Microsoft 365) : certificat</value></data>
+  <data name="E-mail (Microsoft 365): client secret" xml:space="preserve"><value>E-mail (Microsoft 365) : secret client</value></data>
+  <data name="Identity provider {0}: client secret" xml:space="preserve"><value>Fournisseur d'identité {0} : secret client</value></data>
+  <data name="No certificates or client secrets with an expiry date. Enter the date of a client secret on the E-mail and Identity providers pages." xml:space="preserve"><value>Aucun certificat ni secret client avec une date d'expiration. Saisissez la date d'un secret client sur les pages E-mail et Fournisseurs d'identité.</value></data>
+  <data name="The Microsoft 365 app that sends e-mail, and the identity providers that routes sign in through. A client secret's expiry date is the one you entered with it; a certificate's is read from the certificate." xml:space="preserve"><value>L'application Microsoft 365 qui envoie les e-mails, et les fournisseurs d'identité par lesquels les routes se connectent. La date d'expiration d'un secret client est celle que vous avez saisie avec lui ; celle d'un certificat est lue dans le certificat.</value></data>
 </root>

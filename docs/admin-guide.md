@@ -513,7 +513,7 @@ need Prometheus or Grafana for them:
 
 | Dashboard | What it shows |
 |---|---|
-| **Overview** | The WAF engine (running or fail-closed), requests per second and the share refused and of server errors over the last 5 minutes, the configuration version, certificate days left; requests per second by outcome, refused requests by kind, attack blocks by category, the top routes, and days left per certificate |
+| **Overview** | The WAF engine (running or fail-closed), requests per second and the share refused and of server errors over the last 5 minutes, the configuration version, certificate days left; requests per second by outcome, refused requests by kind, attack blocks by category, the top routes, days left per route certificate, and days left of the e-mail app's certificate and client secret and of the identity providers' client secrets |
 | **Attacks** | Attack blocks per category; blocks per rule, limit and list; blocked next to *would block* (detection only); would block per reason; bodies too large; refused requests per country; bans and refused connections |
 | **Backends** | Backend response times p50, p95 and p99 per route (the 8 busiest); forwarded per route; 502, 503 and 504 per route; clusters without a healthy backend and on failover; backend health over time; unhealthy destinations per cluster |
 | **Gateway health** | Version, uptime, memory against the limit, the WAF engine, the pair, open connections; CPU, memory, garbage collections, GC pause time and the thread pool; connections, the request log and traffic count queues with drops, rate limiter clients, bans, route sessions, event export and alerts, failed configuration changes and Let's Encrypt failures |
@@ -840,7 +840,9 @@ first account (made at the first sign-in) is the first **WAF Administrator**.
      **Mail.Send**, and grant admin consent.
   2. Enter the directory (tenant) ID, the application (client) ID and the sender's mailbox, and save.
   3. Click **Make a certificate**, download the `.cer` file and upload it to the app under **Certificates & secrets**.
-     The private key stays on the gateway. You can also upload a PFX file, or use a client secret instead.
+     The private key stays on the gateway. You can also upload a PFX file, or use a client secret instead. With a
+     client secret, also enter its **Expires** date as Entra ID shows it: the **Overview** dashboard of the
+     Performance page then counts down the days left, next to those of the certificate.
   4. **Send a test e-mail.** If Microsoft refuses, the page says why: for example a wrong ID, a missing permission or a
      certificate that is not uploaded.
 
