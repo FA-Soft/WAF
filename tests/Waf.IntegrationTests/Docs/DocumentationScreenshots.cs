@@ -674,6 +674,15 @@ public sealed partial class DocumentationScreenshots
                 }
             };
             page.PageError += (_, error) => errors.Add(error);
+
+            // The e-mail app's certificate and client secret, for the overview's days left of app credentials.
+            await gateway.PostAsync("/email", "mail-settings", new()
+            {
+                ["Model.Provider"] = "Microsoft365", ["Model.TenantId"] = "contoso.onmicrosoft.com", ["Model.ClientId"] = "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d",
+                ["Model.ClientSecret"] = "documentation secret", ["Model.ClientSecretExpires"] = DateTime.UtcNow.AddDays(12).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                ["Model.Port"] = "587", ["Model.FromAddress"] = "waf@example.com", ["Model.FromName"] = "WAF Gateway", ["Model.BaseAddress"] = "https://admin.example.com",
+            });
+            await gateway.PostAsync("/email", "mail-certificate-create", []);
             foreach (var view in new[] { Dashboards.Overview, Dashboards.Attacks, Dashboards.Backends, Dashboards.Health })
             {
                 await page.GotoAsync($"{Admin}/performance?view={view}&period=24h", new() { WaitUntil = WaitUntilState.NetworkIdle });
