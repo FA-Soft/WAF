@@ -100,6 +100,17 @@ Notices of unusual traffic: the list of past notices (here still learning what i
 
 ![Notice settings](images/admin-notice-settings.png)
 
+The built-in dashboards (the Grafana dashboards without Grafana), updated every 15 seconds: overview, attacks,
+backends and gateway health, here over 24 hours.
+
+![Dashboard: overview](images/admin-dashboard-overview.png)
+
+![Dashboard: attacks](images/admin-dashboard-attacks.png)
+
+![Dashboard: backends](images/admin-dashboard-backends.png)
+
+![Dashboard: gateway health](images/admin-dashboard-health.png)
+
 ## Request log
 
 Every public request, newest first, with filters, free-text search and a live view.

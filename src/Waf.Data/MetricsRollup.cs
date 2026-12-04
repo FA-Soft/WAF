@@ -282,7 +282,7 @@ public sealed partial class SqliteMetricsStore
                     SELECT $tier, {bucket}, MAX(Total), MAX(Good), MAX(Bad), MAX(Failed) FROM TrafficPeaks
                     WHERE Tier = $finer AND {range}
                     GROUP BY {bucket};
-                """ + string.Concat(TopTables.Select(t => TopRollupSql(t.Table, t.Column, bucket, range))) + ResponseRollupSql(bucket, range);
+                """ + string.Concat(TopTables.Select(t => TopRollupSql(t.Table, t.Column, bucket, range))) + ResponseRollupSql(bucket, range) + SampleRollupSql(bucket, range);
 
         sql += """
             INSERT INTO RollupState (Tier, DoneUntil, DeletedBefore) VALUES ($tier, $to, 0)
@@ -334,7 +334,7 @@ public sealed partial class SqliteMetricsStore
     {
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         long deleted = 0;
-        foreach (var table in new[] { "TrafficCounts", "SourceCounts", "DestinationCounts", "NetworkCounts", "CountryCounts", "CountryTraffic", "LatencyCounts", "BackendCounts", "TrafficPeaks" })
+        foreach (var table in new[] { "TrafficCounts", "SourceCounts", "DestinationCounts", "NetworkCounts", "CountryCounts", "CountryTraffic", "LatencyCounts", "BackendCounts", "GatewaySamples", "TrafficPeaks" })
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;

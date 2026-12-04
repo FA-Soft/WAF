@@ -222,6 +222,10 @@ internal static partial class GatewayApplication
         builder.Services.AddSingleton<WafMeters>();
         builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(MonitoringService.Meters).AddPrometheusExporter());
         builder.Services.AddSingleton(sp => new GatewayGauges(sp.GetRequiredService<WafMeters>(), sp, bootstrap.Version.Version));
+        builder.Services.AddSingleton(sp => new GatewaySampler(
+            sp.GetRequiredService<WafMeters>().Meter, sp.GetService<SqliteMetricsStore>(), sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<GatewaySampler>>()));
+        builder.Services.AddSingleton<FASoft.Waf.Web.IGatewayVitals>(sp => sp.GetRequiredService<GatewaySampler>());
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<GatewaySampler>());
         builder.Services.AddSingleton(sp => MonitoringSettingsStore.Create(storagePaths, sp.GetRequiredService<IApiKeyProtector>(), TimeProvider.System));
         builder.Services.AddSingleton<MonitoringService>();
         builder.Services.AddSingleton<FASoft.Waf.Web.IMonitoring>(sp => sp.GetRequiredService<MonitoringService>());

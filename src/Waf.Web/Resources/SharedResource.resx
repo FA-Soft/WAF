@@ -2930,4 +2930,106 @@
   <data name="That is not the current token of the metrics port. Paste the token you made, or make a new one." xml:space="preserve"><value>That is not the current token of the metrics port. Paste the token you made, or make a new one.</value></data>
   <data name="Enter the Grafana address as an http:// or https:// address, e.g. https://grafana.example.com." xml:space="preserve"><value>Enter the Grafana address as an http:// or https:// address, e.g. https://grafana.example.com.</value></data>
   <data name="Open the dashboards in Grafana" xml:space="preserve"><value>Open the dashboards in Grafana</value></data>
+  <data name="502, 503 and 504 per second" xml:space="preserve"><value>502, 503 and 504 per second</value></data>
+  <data name="Attack blocks by category" xml:space="preserve"><value>Attack blocks by category</value></data>
+  <data name="Attack blocks per category" xml:space="preserve"><value>Attack blocks per category</value></data>
+  <data name="Attacks" xml:space="preserve"><value>Attacks</value></data>
+  <data name="Backend error: 502; no backend: 503 (no healthy backend); backend timeout: 504." xml:space="preserve"><value>Backend error: 502; no backend: 503 (no healthy backend); backend timeout: 504.</value></data>
+  <data name="Backend health" xml:space="preserve"><value>Backend health</value></data>
+  <data name="Backend response time p50 per route" xml:space="preserve"><value>Backend response time p50 per route</value></data>
+  <data name="Backend response time p95 per route" xml:space="preserve"><value>Backend response time p95 per route</value></data>
+  <data name="Backend response time p99 per route" xml:space="preserve"><value>Backend response time p99 per route</value></data>
+  <data name="Bans and refused connections" xml:space="preserve"><value>Bans and refused connections</value></data>
+  <data name="Blocked and would block (detection only)" xml:space="preserve"><value>Blocked and would block (detection only)</value></data>
+  <data name="Blocks" xml:space="preserve"><value>Blocks</value></data>
+  <data name="Blocks per rule, limit and list" xml:space="preserve"><value>Blocks per rule, limit and list</value></data>
+  <data name="Bodies too large" xml:space="preserve"><value>Bodies too large</value></data>
+  <data name="CPU" xml:space="preserve"><value>CPU</value></data>
+  <data name="Certificate days left" xml:space="preserve"><value>Certificate days left</value></data>
+  <data name="Certificate days left per host name" xml:space="preserve"><value>Certificate days left per host name</value></data>
+  <data name="Check these before you switch a rule or category to blocking." xml:space="preserve"><value>Check these before you switch a rule or category to blocking.</value></data>
+  <data name="Clusters on failover" xml:space="preserve"><value>Clusters on failover</value></data>
+  <data name="Clusters where a destination is down and the others take its requests." xml:space="preserve"><value>Clusters where a destination is down and the others take its requests.</value></data>
+  <data name="Clusters without a healthy backend" xml:space="preserve"><value>Clusters without a healthy backend</value></data>
+  <data name="Configuration changes that failed" xml:space="preserve"><value>Configuration changes that failed</value></data>
+  <data name="Connections and queues" xml:space="preserve"><value>Connections and queues</value></data>
+  <data name="Could not update; trying again." xml:space="preserve"><value>Could not update; trying again.</value></data>
+  <data name="Event export and alerts" xml:space="preserve"><value>Event export and alerts</value></data>
+  <data name="Forwarded per second per route" xml:space="preserve"><value>Forwarded per second per route</value></data>
+  <data name="GC heap" xml:space="preserve"><value>GC heap</value></data>
+  <data name="GC pause time" xml:space="preserve"><value>GC pause time</value></data>
+  <data name="Garbage collections per second" xml:space="preserve"><value>Garbage collections per second</value></data>
+  <data name="Gateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Gateway health" xml:space="preserve"><value>Gateway health</value></data>
+  <data name="Health" xml:space="preserve"><value>Health</value></data>
+  <data name="Let's Encrypt failures" xml:space="preserve"><value>Let's Encrypt failures</value></data>
+  <data name="Local: a private address; unknown: no location (yet)." xml:space="preserve"><value>Local: a private address; unknown: no location (yet).</value></data>
+  <data name="Memory" xml:space="preserve"><value>Memory</value></data>
+  <data name="Memory of the limit" xml:space="preserve"><value>Memory of the limit</value></data>
+  <data name="No backend (503), backend errors (502), timeouts (504) and gateway errors (500)." xml:space="preserve"><value>No backend (503), backend errors (502), timeouts (504) and gateway errors (500).</value></data>
+  <data name="No certificates: the gateway serves only HTTP, or none was obtained yet." xml:space="preserve"><value>No certificates: the gateway serves only HTTP, or none was obtained yet.</value></data>
+  <data name="No data in this period." xml:space="preserve"><value>No data in this period.</value></data>
+  <data name="No refused requests in this period." xml:space="preserve"><value>No refused requests in this period.</value></data>
+  <data name="Not updated: the period is fixed" xml:space="preserve"><value>Not updated: the period is fixed</value></data>
+  <data name="Open connections" xml:space="preserve"><value>Open connections</value></data>
+  <data name="Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="Pair in sync" xml:space="preserve"><value>Pair in sync</value></data>
+  <data name="Per cluster and destination: 1 healthy (or not checked), 0 unhealthy. Needs active health checks (a health check path on the route)." xml:space="preserve"><value>Per cluster and destination: 1 healthy (or not checked), 0 unhealthy. Needs active health checks (a health check path on the route).</value></data>
+  <data name="Process" xml:space="preserve"><value>Process</value></data>
+  <data name="Rate limiter, bans and route sessions" xml:space="preserve"><value>Rate limiter, bans and route sessions</value></data>
+  <data name="Refused" xml:space="preserve"><value>Refused</value></data>
+  <data name="Refused per second by kind" xml:space="preserve"><value>Refused per second by kind</value></data>
+  <data name="Refused requests per country" xml:space="preserve"><value>Refused requests per country</value></data>
+  <data name="Request log and traffic counts" xml:space="preserve"><value>Request log and traffic counts</value></data>
+  <data name="Requests per second by outcome" xml:space="preserve"><value>Requests per second by outcome</value></data>
+  <data name="Share of all the machine's cores." xml:space="preserve"><value>Share of all the machine's cores.</value></data>
+  <data name="Share of the time the process was paused by the garbage collector." xml:space="preserve"><value>Share of the time the process was paused by the garbage collector.</value></data>
+  <data name="State" xml:space="preserve"><value>State</value></data>
+  <data name="The working set against the container or machine limit." xml:space="preserve"><value>The working set against the container or machine limit.</value></data>
+  <data name="The {0} routes with the most forwarded requests." xml:space="preserve"><value>The {0} routes with the most forwarded requests.</value></data>
+  <data name="Thread pool" xml:space="preserve"><value>Thread pool</value></data>
+  <data name="Top routes (requests in the period)" xml:space="preserve"><value>Top routes (requests in the period)</value></data>
+  <data name="Unhealthy destinations per cluster" xml:space="preserve"><value>Unhealthy destinations per cluster</value></data>
+  <data name="Updated every 15 seconds" xml:space="preserve"><value>Updated every 15 seconds</value></data>
+  <data name="Uptime" xml:space="preserve"><value>Uptime</value></data>
+  <data name="WAF engine" xml:space="preserve"><value>WAF engine</value></data>
+  <data name="Would block per reason" xml:space="preserve"><value>Would block per reason</value></data>
+  <data name="Would block: a rule, attack category or limit in detection-only mode matched; the request was forwarded." xml:space="preserve"><value>Would block: a rule, attack category or limit in detection-only mode matched; the request was forwarded.</value></data>
+  <data name="alerts dropped" xml:space="preserve"><value>alerts dropped</value></data>
+  <data name="alerts sent" xml:space="preserve"><value>alerts sent</value></data>
+  <data name="bans" xml:space="preserve"><value>bans</value></data>
+  <data name="connections refused per second" xml:space="preserve"><value>connections refused per second</value></data>
+  <data name="events dropped" xml:space="preserve"><value>events dropped</value></data>
+  <data name="events sent" xml:space="preserve"><value>events sent</value></data>
+  <data name="fail-closed" xml:space="preserve"><value>fail-closed</value></data>
+  <data name="forwarded, not fully inspected" xml:space="preserve"><value>forwarded, not fully inspected</value></data>
+  <data name="healthy" xml:space="preserve"><value>healthy</value></data>
+  <data name="last {0} minutes" xml:space="preserve"><value>last {0} minutes</value></data>
+  <data name="no certificates" xml:space="preserve"><value>no certificates</value></data>
+  <data name="one point {0}" xml:space="preserve"><value>one point {0}</value></data>
+  <data name="open" xml:space="preserve"><value>open</value></data>
+  <data name="out of sync" xml:space="preserve"><value>out of sync</value></data>
+  <data name="paused" xml:space="preserve"><value>paused</value></data>
+  <data name="public traffic is refused" xml:space="preserve"><value>public traffic is refused</value></data>
+  <data name="queued work items" xml:space="preserve"><value>queued work items</value></data>
+  <data name="rate limiter clients" xml:space="preserve"><value>rate limiter clients</value></data>
+  <data name="refused per second" xml:space="preserve"><value>refused per second</value></data>
+  <data name="request log dropped per second" xml:space="preserve"><value>request log dropped per second</value></data>
+  <data name="request log queue" xml:space="preserve"><value>request log queue</value></data>
+  <data name="route sessions" xml:space="preserve"><value>route sessions</value></data>
+  <data name="running" xml:space="preserve"><value>running</value></data>
+  <data name="soonest of {0}" xml:space="preserve"><value>soonest of {0}</value></data>
+  <data name="threads" xml:space="preserve"><value>threads</value></data>
+  <data name="traffic counts dropped per second" xml:space="preserve"><value>traffic counts dropped per second</value></data>
+  <data name="unhealthy" xml:space="preserve"><value>unhealthy</value></data>
+  <data name="working set" xml:space="preserve"><value>working set</value></data>
+  <data name="{0} d {1} h" xml:space="preserve"><value>{0} d {1} h</value></data>
+  <data name="As Microsoft Entra ID shows it (Certificates &amp; secrets, Expires). With a date, the Overview dashboard of the Performance page shows the days left." xml:space="preserve"><value>As Microsoft Entra ID shows it (Certificates &amp; secrets, Expires). With a date, the Overview dashboard of the Performance page shows the days left.</value></data>
+  <data name="Certificates and secrets" xml:space="preserve"><value>Certificates and secrets</value></data>
+  <data name="Days left of app certificates and client secrets" xml:space="preserve"><value>Days left of app certificates and client secrets</value></data>
+  <data name="E-mail (Microsoft 365): certificate" xml:space="preserve"><value>E-mail (Microsoft 365): certificate</value></data>
+  <data name="E-mail (Microsoft 365): client secret" xml:space="preserve"><value>E-mail (Microsoft 365): client secret</value></data>
+  <data name="Identity provider {0}: client secret" xml:space="preserve"><value>Identity provider {0}: client secret</value></data>
+  <data name="No certificates or client secrets with an expiry date. Enter the date of a client secret on the E-mail and Identity providers pages." xml:space="preserve"><value>No certificates or client secrets with an expiry date. Enter the date of a client secret on the E-mail and Identity providers pages.</value></data>
+  <data name="The Microsoft 365 app that sends e-mail, and the identity providers that routes sign in through. A client secret's expiry date is the one you entered with it; a certificate's is read from the certificate." xml:space="preserve"><value>The Microsoft 365 app that sends e-mail, and the identity providers that routes sign in through. A client secret's expiry date is the one you entered with it; a certificate's is read from the certificate.</value></data>
 </root>

@@ -6,6 +6,7 @@
 @inject ITrafficAlerts Alerts
 @inject LiveTraffic Live
 @inject IMonitoring Monitoring
+@inject IServiceProvider Services
 
 <PageTitle>@T("Performance") · @ProductInfo.Name</PageTitle>
 
@@ -27,8 +28,71 @@
 {
     <div class="alert alert-warning" role="status">@TM("The traffic counts are switched off in the host settings (<code>Gateway:Metrics:Enabled</code>).")</div>
 }
+else if (_dashboard is { } dashboard)
+{
+    @ViewTabs
+    <nav class="period-tabs" aria-label="@T("Period")">
+        @foreach (var (value, label, _) in PerformanceQuery.Periods)
+        {
+            <a href="@((_query with { Period = value, From = null, To = null }).Url())" aria-current="@(_query.Period == value ? "page" : null)">@T(label)</a>
+        }
+        @if (_query.Period == PerformanceQuery.Custom)
+        {
+            <a href="@_query.Url()" aria-current="page">@T("Custom")</a>
+        }
+    </nav>
+
+    @if (_query.View is Dashboards.Overview or Dashboards.Backends)
+    {
+        <form method="get" action="performance" class="perf-filter" data-auto-apply role="search" aria-label="@T("Filter the traffic")">
+            @foreach (var (name, value) in _query.Parameters().Where(p => p.Key != "route"))
+            {
+                <input type="hidden" name="@name" value="@value" />
+            }
+            <div class="field-row">
+                <div class="field">
+                    <label for="dash-route">@T("Route")</label>
+                    <select id="dash-route" name="route">
+                        <option value="" selected="@(_query.Route is null)">@T("All routes")</option>
+                        @foreach (var route in _routes)
+                        {
+                            <option value="@route" selected="@(_query.Route == route)">@route</option>
+                        }
+                    </select>
+                </div>
+                <div class="field"><button type="submit" class="button button-secondary">@T("Apply")</button></div>
+            </div>
+        </form>
+    }
+
+    <details class="perf-custom" open="@(_query.Period == PerformanceQuery.Custom)">
+        <summary>@T("Custom period")</summary>
+        <form method="get" action="performance" class="perf-custom-form" data-local-range data-auto-apply>
+            <input type="hidden" name="period" value="custom" />
+            @foreach (var (name, value) in _query.Parameters().Where(p => p.Key is not ("period" or "from" or "to")))
+            {
+                <input type="hidden" name="@name" value="@value" />
+            }
+            <div class="field-row">
+                <div class="field">
+                    <label for="dash-from">@T("From")</label>
+                    <input id="dash-from" name="from" type="datetime-local" value="@dashboard.From.UtcDateTime.ToString("yyyy-MM-ddTHH:mm", Culture)" required />
+                </div>
+                <div class="field">
+                    <label for="dash-to">@T("To")</label>
+                    <input id="dash-to" name="to" type="datetime-local" value="@dashboard.To.UtcDateTime.ToString("yyyy-MM-ddTHH:mm", Culture)" required />
+                </div>
+                <div class="field"><button type="submit" class="button button-secondary">@T("Show")</button></div>
+            </div>
+            <p class="muted" data-tz-note>@T("Times in UTC.")</p>
+        </form>
+    </details>
+
+    <DashboardView Model="dashboard" Source="@_query.Url(PerformanceEndpoints.DashboardPath.TrimStart('/'))" Refresh="@(_query.Period != PerformanceQuery.Custom)" />
+}
 else if (_report is { } report)
 {
+    @ViewTabs
     <nav class="period-tabs" aria-label="@T("Period")">
         <a href="@((_query with { Period = PerformanceQuery.Live, From = null, To = null, Compare = false }).Url())" aria-current="@(_query.IsLive ? "page" : null)">@T("Live")</a>
         @foreach (var (value, label, _) in PerformanceQuery.Periods)
@@ -644,6 +708,21 @@ else if (_report is { } report)
     };
 
     private string? _grafanaUrl;
+    private BuiltInDashboard? _dashboard;
+
+    /// <summary>The traffic view and the built-in dashboards (the same period and route).</summary>
+    private RenderFragment ViewTabs => __builder =>
+    {
+        <nav class="view-tabs" aria-label="@T("Dashboard")">
+            @foreach (var (value, label) in Dashboards.Views)
+            {
+                var target = value == Dashboards.Traffic
+                    ? new PerformanceQuery { Period = _query.Period, From = _query.From, To = _query.To, Route = _query.Route }
+                    : new PerformanceQuery { View = value, Period = _query.IsLive ? PerformanceQuery.Periods[0].Value : _query.Period, From = _query.From, To = _query.To, Route = _query.Route };
+                <a href="@target.Url()" aria-current="@(_query.View == value ? "page" : null)">@T(label)</a>
+            }
+        </nav>
+    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -663,6 +742,13 @@ else if (_report is { } report)
         }
         if (History.Store is not { } store)
         {
+            return;
+        }
+
+        if (_query.IsDashboard)
+        {
+            _dashboard = await Dashboards.BuildAsync(
+                _query.View, store, History.Retention, _query, await Dashboards.ContextAsync(Services, CancellationToken.None), Time.GetUtcNow(), CancellationToken.None);
             return;
         }
 

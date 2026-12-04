@@ -4,8 +4,9 @@ The gateway publishes its numbers as Prometheus metrics and can push them over O
 the ready-made **Grafana dashboards** and **Prometheus alert rules** in [`deploy/monitoring`](../deploy/monitoring), the
 three ways to set them up, and what to do when an alert fires.
 
-You don't need any of this for the gateway's own **Performance** page. Use Grafana if you already have it, want the
-gateway next to your other systems, need a longer history, or want alerts on your phone and dashboards for a team.
+You don't need any of this for the gateway's own **Performance** page, which has the same four dashboards built in
+(see [Dashboards](admin-guide.md#dashboards)). Use Grafana if you already have it, want the gateway next to your other
+systems or several gateways on one dashboard, or want alerts on your phone and dashboards for a team.
 
 | File | What it is |
 |---|---|

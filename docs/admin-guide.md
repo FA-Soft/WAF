@@ -505,6 +505,30 @@ the tables instead of the chart.
 
 ![Performance, the last hour](images/admin-performance-history.png)
 
+#### Dashboards
+
+The tabs at the top of the Performance page switch between **Traffic** (everything above) and four dashboards. They
+show the same as the [Grafana dashboards](monitoring.md#the-dashboards), straight from the gateway, so you don't
+need Prometheus or Grafana for them:
+
+| Dashboard | What it shows |
+|---|---|
+| **Overview** | The WAF engine (running or fail-closed), requests per second and the share refused and of server errors over the last 5 minutes, the configuration version, certificate days left; requests per second by outcome, refused requests by kind, attack blocks by category, the top routes, days left per route certificate, and days left of the e-mail app's certificate and client secret and of the identity providers' client secrets |
+| **Attacks** | Attack blocks per category; blocks per rule, limit and list; blocked next to *would block* (detection only); would block per reason; bodies too large; refused requests per country; bans and refused connections |
+| **Backends** | Backend response times p50, p95 and p99 per route (the 8 busiest); forwarded per route; 502, 503 and 504 per route; clusters without a healthy backend and on failover; backend health over time; unhealthy destinations per cluster |
+| **Gateway health** | Version, uptime, memory against the limit, the WAF engine, the pair, open connections; CPU, memory, garbage collections, GC pause time and the thread pool; connections, the request log and traffic count queues with drops, rate limiter clients, bans, route sessions, event export and alerts, failed configuration changes and Let's Encrypt failures |
+
+Choose a period (the last hour up to 3 years, or a custom one); Overview and Backends can also show one route. A point
+is a minute for a period up to a day, and coarser for longer ones. **The dashboards update every 15 seconds** while
+the page is open; a custom period is fixed and is not updated. Hover over a chart for the values at that moment.
+
+The gateway samples its own metrics (CPU, memory, queues, backend health) every 15 seconds and keeps them per minute
+in the traffic history (`metrics.db`, written once a minute), with the same retention as the traffic counts. The
+figures at the top show the newest sample. Top signatures, which Grafana can show, need labels that are only in
+Prometheus.
+
+![Gateway health dashboard](images/admin-dashboard-health.png)
+
 ### Request log
 
 The **Request log** shows every request, newest first. You can:
@@ -816,7 +840,9 @@ first account (made at the first sign-in) is the first **WAF Administrator**.
      **Mail.Send**, and grant admin consent.
   2. Enter the directory (tenant) ID, the application (client) ID and the sender's mailbox, and save.
   3. Click **Make a certificate**, download the `.cer` file and upload it to the app under **Certificates & secrets**.
-     The private key stays on the gateway. You can also upload a PFX file, or use a client secret instead.
+     The private key stays on the gateway. You can also upload a PFX file, or use a client secret instead. With a
+     client secret, also enter its **Expires** date as Entra ID shows it: the **Overview** dashboard of the
+     Performance page then counts down the days left, next to those of the certificate.
   4. **Send a test e-mail.** If Microsoft refuses, the page says why: for example a wrong ID, a missing permission or a
      certificate that is not uploaded.
 

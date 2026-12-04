@@ -1,0 +1,97 @@
+@* A built-in dashboard of the Performance page (Dashboards.cs). The figures and lists work without JavaScript; the
+   charts are drawn by dashboards.js from data-dashboard, which also polls PerformanceEndpoints.DashboardPath to keep
+   everything up to date. *@
+
+<div class="dashboard" id="dashboard" data-dashboard="@Model.ToJson()" data-source="@Source" data-refresh="@(Refresh ? 15 : 0)"
+     data-text-time="@T("Time")" data-text-updated="@T("Updated every 15 seconds")" data-text-paused="@T("Not updated: the period is fixed")"
+     data-text-failed="@T("Could not update; trying again.")" data-text-ended="@T("Your session ended. Reload the page to sign in again.")"
+     data-text-healthy="@T("healthy")" data-text-unhealthy="@T("unhealthy")" data-text-zone="@T("times in {0}", "{0}")">
+    <p class="muted dashboard-status" data-dashboard-status role="status">
+        <span data-status-text>@(Refresh ? T("Updated every 15 seconds") : T("Not updated: the period is fixed"))</span>
+        · @T("one point {0}", PerformanceText.Tier(Model.Tier)) · <span data-tz>@T("times in UTC")</span>
+    </p>
+
+    @foreach (var section in Model.Sections)
+    {
+        <section class="dashboard-section" aria-label="@section.Title">
+            <h2>@section.Title</h2>
+            @if (section.Stats.Count > 0)
+            {
+                <div class="cards dashboard-stats">
+                    @foreach (var stat in section.Stats)
+                    {
+                        <div class="card dashboard-stat" data-stat="@stat.Id" data-tone="@stat.Tone.ToString().ToLowerInvariant()">
+                            <h3 class="card-heading">
+                                @stat.Title
+                                @if (stat.Description is { } description)
+                                {
+                                    <HelpTip Title="@stat.Title"><p>@description</p></HelpTip>
+                                }
+                            </h3>
+                            <p class="metric" data-value>@stat.Value</p>
+                            <p class="muted" data-note>@stat.Note</p>
+                        </div>
+                    }
+                </div>
+            }
+            @if (section.Charts.Count > 0 || section.Bars.Count > 0)
+            {
+                <div class="dashboard-grid">
+                    @foreach (var chart in section.Charts)
+                    {
+                        <figure class="perf-chart-figure dashboard-panel">
+                            <figcaption>
+                                @chart.Title
+                                @if (chart.Description is { } description)
+                                {
+                                    <HelpTip Title="@chart.Title"><p>@description</p></HelpTip>
+                                }
+                            </figcaption>
+                            <div class="dashboard-chart" data-chart-id="@chart.Id" role="img" aria-label="@chart.Title"></div>
+                            <p class="muted dashboard-empty" data-empty hidden="@(chart.Lines.Any(l => l.Values.Any(v => v is not null)))">@T("No data in this period.")</p>
+                        </figure>
+                    }
+                    @foreach (var bars in section.Bars)
+                    {
+                        <figure class="perf-chart-figure dashboard-panel">
+                            <figcaption>
+                                @bars.Title
+                                @if (bars.Description is { } description)
+                                {
+                                    <HelpTip Title="@bars.Title"><p>@description</p></HelpTip>
+                                }
+                            </figcaption>
+                            <ol class="dashboard-bars" data-bars-id="@bars.Id">
+                                @{ var largest = bars.Rows.Count > 0 ? bars.Rows.Max(r => r.Value) : 0; }
+                                @foreach (var row in bars.Rows)
+                                {
+                                    <li data-tone="@row.Tone.ToString().ToLowerInvariant()">
+                                        <span class="dashboard-bar-label">@row.Label</span>
+                                        <span class="dashboard-bar-value">@row.Text</span>
+                                        <meter min="0" max="@Number(largest)" value="@Number(row.Value)">@row.Text</meter>
+                                    </li>
+                                }
+                            </ol>
+                            <p class="muted dashboard-empty" data-empty hidden="@(bars.Rows.Count > 0)">@bars.Empty</p>
+                        </figure>
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public BuiltInDashboard Model { get; set; } = default!;
+
+    /// <summary>The address the script polls for new data.</summary>
+    [Parameter, EditorRequired]
+    public string Source { get; set; } = "";
+
+    /// <summary>False for a fixed (custom) period, which does not change.</summary>
+    [Parameter]
+    public bool Refresh { get; set; } = true;
+
+    private static string Number(double value) => Math.Max(0, value).ToString(CultureInfo.InvariantCulture);
+}

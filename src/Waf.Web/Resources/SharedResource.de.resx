@@ -2930,4 +2930,106 @@
   <data name="That is not the current token of the metrics port. Paste the token you made, or make a new one." xml:space="preserve"><value>Das ist nicht das aktuelle Token des Metrik-Ports. Fügen Sie das erstellte Token ein oder erstellen Sie ein neues.</value></data>
   <data name="Enter the Grafana address as an http:// or https:// address, e.g. https://grafana.example.com." xml:space="preserve"><value>Geben Sie die Grafana-Adresse als http://- oder https://-Adresse ein, z. B. https://grafana.example.com.</value></data>
   <data name="Open the dashboards in Grafana" xml:space="preserve"><value>Die Dashboards in Grafana öffnen</value></data>
+  <data name="502, 503 and 504 per second" xml:space="preserve"><value>502, 503 und 504 pro Sekunde</value></data>
+  <data name="Attack blocks by category" xml:space="preserve"><value>Angriffsblockaden nach Kategorie</value></data>
+  <data name="Attack blocks per category" xml:space="preserve"><value>Angriffsblockaden pro Kategorie</value></data>
+  <data name="Attacks" xml:space="preserve"><value>Angriffe</value></data>
+  <data name="Backend error: 502; no backend: 503 (no healthy backend); backend timeout: 504." xml:space="preserve"><value>Backend-Fehler: 502; kein Backend: 503 (kein gesundes Backend); Backend-Zeitüberschreitung: 504.</value></data>
+  <data name="Backend health" xml:space="preserve"><value>Zustand der Backends</value></data>
+  <data name="Backend response time p50 per route" xml:space="preserve"><value>Antwortzeit des Backends p50 pro Route</value></data>
+  <data name="Backend response time p95 per route" xml:space="preserve"><value>Antwortzeit des Backends p95 pro Route</value></data>
+  <data name="Backend response time p99 per route" xml:space="preserve"><value>Antwortzeit des Backends p99 pro Route</value></data>
+  <data name="Bans and refused connections" xml:space="preserve"><value>Sperren und abgewiesene Verbindungen</value></data>
+  <data name="Blocked and would block (detection only)" xml:space="preserve"><value>Blockiert und würde blockieren (nur Erkennung)</value></data>
+  <data name="Blocks" xml:space="preserve"><value>Blockaden</value></data>
+  <data name="Blocks per rule, limit and list" xml:space="preserve"><value>Blockaden pro Regel, Limit und Liste</value></data>
+  <data name="Bodies too large" xml:space="preserve"><value>Zu große Bodys</value></data>
+  <data name="CPU" xml:space="preserve"><value>CPU</value></data>
+  <data name="Certificate days left" xml:space="preserve"><value>Verbleibende Tage des Zertifikats</value></data>
+  <data name="Certificate days left per host name" xml:space="preserve"><value>Verbleibende Tage des Zertifikats pro Hostname</value></data>
+  <data name="Check these before you switch a rule or category to blocking." xml:space="preserve"><value>Prüfen Sie diese, bevor Sie eine Regel oder Kategorie auf Blockieren stellen.</value></data>
+  <data name="Clusters on failover" xml:space="preserve"><value>Cluster im Failover</value></data>
+  <data name="Clusters where a destination is down and the others take its requests." xml:space="preserve"><value>Cluster, in denen ein Ziel ausgefallen ist und die anderen seine Anfragen übernehmen.</value></data>
+  <data name="Clusters without a healthy backend" xml:space="preserve"><value>Cluster ohne gesundes Backend</value></data>
+  <data name="Configuration changes that failed" xml:space="preserve"><value>Fehlgeschlagene Konfigurationsänderungen</value></data>
+  <data name="Connections and queues" xml:space="preserve"><value>Verbindungen und Warteschlangen</value></data>
+  <data name="Could not update; trying again." xml:space="preserve"><value>Aktualisieren fehlgeschlagen; neuer Versuch.</value></data>
+  <data name="Event export and alerts" xml:space="preserve"><value>Ereignisexport und Benachrichtigungen</value></data>
+  <data name="Forwarded per second per route" xml:space="preserve"><value>Weitergeleitet pro Sekunde pro Route</value></data>
+  <data name="GC heap" xml:space="preserve"><value>GC-Heap</value></data>
+  <data name="GC pause time" xml:space="preserve"><value>GC-Pausenzeit</value></data>
+  <data name="Garbage collections per second" xml:space="preserve"><value>Garbage Collections pro Sekunde</value></data>
+  <data name="Gateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Gateway health" xml:space="preserve"><value>Zustand des Gateways</value></data>
+  <data name="Health" xml:space="preserve"><value>Zustand</value></data>
+  <data name="Let's Encrypt failures" xml:space="preserve"><value>Let's-Encrypt-Fehler</value></data>
+  <data name="Local: a private address; unknown: no location (yet)." xml:space="preserve"><value>Lokal: eine private Adresse; unbekannt: (noch) kein Standort.</value></data>
+  <data name="Memory" xml:space="preserve"><value>Arbeitsspeicher</value></data>
+  <data name="Memory of the limit" xml:space="preserve"><value>Arbeitsspeicher vom Limit</value></data>
+  <data name="No backend (503), backend errors (502), timeouts (504) and gateway errors (500)." xml:space="preserve"><value>Kein Backend (503), Backend-Fehler (502), Zeitüberschreitungen (504) und Gateway-Fehler (500).</value></data>
+  <data name="No certificates: the gateway serves only HTTP, or none was obtained yet." xml:space="preserve"><value>Keine Zertifikate: Das Gateway bedient nur HTTP, oder es wurde noch keines bezogen.</value></data>
+  <data name="No data in this period." xml:space="preserve"><value>Keine Daten in diesem Zeitraum.</value></data>
+  <data name="No refused requests in this period." xml:space="preserve"><value>Keine abgewiesenen Anfragen in diesem Zeitraum.</value></data>
+  <data name="Not updated: the period is fixed" xml:space="preserve"><value>Nicht aktualisiert: Der Zeitraum ist fest</value></data>
+  <data name="Open connections" xml:space="preserve"><value>Offene Verbindungen</value></data>
+  <data name="Overview" xml:space="preserve"><value>Übersicht</value></data>
+  <data name="Pair in sync" xml:space="preserve"><value>Paar synchron</value></data>
+  <data name="Per cluster and destination: 1 healthy (or not checked), 0 unhealthy. Needs active health checks (a health check path on the route)." xml:space="preserve"><value>Pro Cluster und Ziel: 1 gesund (oder nicht geprüft), 0 nicht gesund. Erfordert aktive Zustandsprüfungen (einen Pfad für die Zustandsprüfung auf der Route).</value></data>
+  <data name="Process" xml:space="preserve"><value>Prozess</value></data>
+  <data name="Rate limiter, bans and route sessions" xml:space="preserve"><value>Ratenbegrenzer, Sperren und Routensitzungen</value></data>
+  <data name="Refused" xml:space="preserve"><value>Abgewiesen</value></data>
+  <data name="Refused per second by kind" xml:space="preserve"><value>Abgewiesen pro Sekunde nach Art</value></data>
+  <data name="Refused requests per country" xml:space="preserve"><value>Abgewiesene Anfragen pro Land</value></data>
+  <data name="Request log and traffic counts" xml:space="preserve"><value>Anfrageprotokoll und Verkehrszählungen</value></data>
+  <data name="Requests per second by outcome" xml:space="preserve"><value>Anfragen pro Sekunde nach Ergebnis</value></data>
+  <data name="Share of all the machine's cores." xml:space="preserve"><value>Anteil an allen Kernen der Maschine.</value></data>
+  <data name="Share of the time the process was paused by the garbage collector." xml:space="preserve"><value>Anteil der Zeit, in der der Prozess vom Garbage Collector angehalten wurde.</value></data>
+  <data name="State" xml:space="preserve"><value>Status</value></data>
+  <data name="The working set against the container or machine limit." xml:space="preserve"><value>Der Working Set im Verhältnis zum Limit des Containers oder der Maschine.</value></data>
+  <data name="The {0} routes with the most forwarded requests." xml:space="preserve"><value>Die {0} Routen mit den meisten weitergeleiteten Anfragen.</value></data>
+  <data name="Thread pool" xml:space="preserve"><value>Threadpool</value></data>
+  <data name="Top routes (requests in the period)" xml:space="preserve"><value>Top-Routen (Anfragen im Zeitraum)</value></data>
+  <data name="Unhealthy destinations per cluster" xml:space="preserve"><value>Nicht gesunde Ziele pro Cluster</value></data>
+  <data name="Updated every 15 seconds" xml:space="preserve"><value>Alle 15 Sekunden aktualisiert</value></data>
+  <data name="Uptime" xml:space="preserve"><value>Laufzeit</value></data>
+  <data name="WAF engine" xml:space="preserve"><value>WAF-Engine</value></data>
+  <data name="Would block per reason" xml:space="preserve"><value>Würde blockieren nach Grund</value></data>
+  <data name="Would block: a rule, attack category or limit in detection-only mode matched; the request was forwarded." xml:space="preserve"><value>Würde blockieren: Eine Regel, Angriffskategorie oder ein Limit im reinen Erkennungsmodus traf zu; die Anfrage wurde weitergeleitet.</value></data>
+  <data name="alerts dropped" xml:space="preserve"><value>Benachrichtigungen verworfen</value></data>
+  <data name="alerts sent" xml:space="preserve"><value>Benachrichtigungen gesendet</value></data>
+  <data name="bans" xml:space="preserve"><value>Sperren</value></data>
+  <data name="connections refused per second" xml:space="preserve"><value>abgewiesene Verbindungen pro Sekunde</value></data>
+  <data name="events dropped" xml:space="preserve"><value>Ereignisse verworfen</value></data>
+  <data name="events sent" xml:space="preserve"><value>Ereignisse gesendet</value></data>
+  <data name="fail-closed" xml:space="preserve"><value>Fail-Closed</value></data>
+  <data name="forwarded, not fully inspected" xml:space="preserve"><value>weitergeleitet, nicht vollständig geprüft</value></data>
+  <data name="healthy" xml:space="preserve"><value>gesund</value></data>
+  <data name="last {0} minutes" xml:space="preserve"><value>letzte {0} Minuten</value></data>
+  <data name="no certificates" xml:space="preserve"><value>keine Zertifikate</value></data>
+  <data name="one point {0}" xml:space="preserve"><value>ein Punkt {0}</value></data>
+  <data name="open" xml:space="preserve"><value>offen</value></data>
+  <data name="out of sync" xml:space="preserve"><value>nicht synchron</value></data>
+  <data name="paused" xml:space="preserve"><value>angehalten</value></data>
+  <data name="public traffic is refused" xml:space="preserve"><value>öffentlicher Verkehr wird abgewiesen</value></data>
+  <data name="queued work items" xml:space="preserve"><value>Arbeitselemente in der Warteschlange</value></data>
+  <data name="rate limiter clients" xml:space="preserve"><value>Clients des Ratenbegrenzers</value></data>
+  <data name="refused per second" xml:space="preserve"><value>abgewiesen pro Sekunde</value></data>
+  <data name="request log dropped per second" xml:space="preserve"><value>Anfrageprotokoll verworfen pro Sekunde</value></data>
+  <data name="request log queue" xml:space="preserve"><value>Warteschlange des Anfrageprotokolls</value></data>
+  <data name="route sessions" xml:space="preserve"><value>Routensitzungen</value></data>
+  <data name="running" xml:space="preserve"><value>läuft</value></data>
+  <data name="soonest of {0}" xml:space="preserve"><value>frühestes von {0}</value></data>
+  <data name="threads" xml:space="preserve"><value>Threads</value></data>
+  <data name="traffic counts dropped per second" xml:space="preserve"><value>Verkehrszählungen verworfen pro Sekunde</value></data>
+  <data name="unhealthy" xml:space="preserve"><value>nicht gesund</value></data>
+  <data name="working set" xml:space="preserve"><value>Working Set</value></data>
+  <data name="{0} d {1} h" xml:space="preserve"><value>{0} T {1} Std.</value></data>
+  <data name="As Microsoft Entra ID shows it (Certificates &amp; secrets, Expires). With a date, the Overview dashboard of the Performance page shows the days left." xml:space="preserve"><value>Wie Microsoft Entra ID es anzeigt (Zertifikate &amp; Geheimnisse, Läuft ab). Mit einem Datum zeigt das Dashboard Übersicht der Seite Leistung die verbleibenden Tage.</value></data>
+  <data name="Certificates and secrets" xml:space="preserve"><value>Zertifikate und Geheimnisse</value></data>
+  <data name="Days left of app certificates and client secrets" xml:space="preserve"><value>Verbleibende Tage von App-Zertifikaten und Clientgeheimnissen</value></data>
+  <data name="E-mail (Microsoft 365): certificate" xml:space="preserve"><value>E-Mail (Microsoft 365): Zertifikat</value></data>
+  <data name="E-mail (Microsoft 365): client secret" xml:space="preserve"><value>E-Mail (Microsoft 365): Clientgeheimnis</value></data>
+  <data name="Identity provider {0}: client secret" xml:space="preserve"><value>Identitätsanbieter {0}: Clientgeheimnis</value></data>
+  <data name="No certificates or client secrets with an expiry date. Enter the date of a client secret on the E-mail and Identity providers pages." xml:space="preserve"><value>Keine Zertifikate oder Clientgeheimnisse mit Ablaufdatum. Geben Sie das Datum eines Clientgeheimnisses auf den Seiten E-Mail und Identitätsanbieter ein.</value></data>
+  <data name="The Microsoft 365 app that sends e-mail, and the identity providers that routes sign in through. A client secret's expiry date is the one you entered with it; a certificate's is read from the certificate." xml:space="preserve"><value>Die Microsoft-365-App, die E-Mails sendet, und die Identitätsanbieter, über die sich Routen anmelden. Das Ablaufdatum eines Clientgeheimnisses ist das, das Sie dazu eingegeben haben; das eines Zertifikats wird aus dem Zertifikat gelesen.</value></data>
 </root>

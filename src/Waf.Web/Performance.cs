@@ -38,6 +38,12 @@ internal sealed record PerformanceQuery
     /// <summary><see cref="Live"/>, one of <see cref="Periods"/> or <see cref="Custom"/>.</summary>
     public string Period { get; init; } = Live;
 
+    /// <summary>The traffic view or one of the built-in dashboards (<see cref="Dashboards.Views"/>).</summary>
+    public string View { get; init; } = Dashboards.Traffic;
+
+    /// <summary>True for a built-in dashboard (they have no live period: that is the last hour).</summary>
+    public bool IsDashboard => View != Dashboards.Traffic;
+
     public DateTimeOffset? From { get; init; }
 
     public DateTimeOffset? To { get; init; }
@@ -83,9 +89,12 @@ internal sealed record PerformanceQuery
         }
 
         var route = query["route"].ToString().Trim();
+        var view = Dashboards.Views.Any(v => v.Value == query["view"]) ? query["view"].ToString() : Dashboards.Traffic;
+        period = period == Custom || Periods.Any(p => p.Value == period) ? period : Live;
         return new PerformanceQuery
         {
-            Period = period == Custom || Periods.Any(p => p.Value == period) ? period : Live,
+            View = view,
+            Period = period == Live && view != Dashboards.Traffic ? Periods[0].Value : period,
             From = period == Custom ? from : null,
             To = period == Custom ? to : null,
             Route = route.Length is > 0 and <= TrafficClassifier.MaxNameLength && !route.Any(char.IsControl) ? route : null,
@@ -155,6 +164,11 @@ internal sealed record PerformanceQuery
     public List<KeyValuePair<string, string?>> Parameters()
     {
         var parameters = new List<KeyValuePair<string, string?>>();
+        if (IsDashboard)
+        {
+            parameters.Add(new("view", View));
+        }
+
         if (!IsLive)
         {
             parameters.Add(new("period", Period));

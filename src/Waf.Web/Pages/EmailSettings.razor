@@ -118,6 +118,9 @@
         <FormField Id="mail-secret" Label="@T("Client secret")" Optional Help="@(_settings.HasClientSecret ? Text.T("A client secret is set. Type a new one to replace it; leave it empty to keep it.") : Text.T("Not needed with a certificate. The secret's value, not its ID."))" For="() => Model!.ClientSecret">
             <input id="mail-secret" type="password" name="Model.ClientSecret" aria-describedby="mail-secret-help" autocomplete="new-password" />
         </FormField>
+        <FormField Id="mail-secret-expires" Label="@T("The client secret expires on")" Optional Help="@T("As Microsoft Entra ID shows it (Certificates & secrets, Expires). With a date, the Overview dashboard of the Performance page shows the days left.")" For="() => Model!.ClientSecretExpires">
+            <InputDate id="mail-secret-expires" aria-describedby="mail-secret-expires-help" @bind-Value="Model!.ClientSecretExpires" />
+        </FormField>
         @if (_settings.HasClientSecret)
         {
             <div class="field checkbox-field">
@@ -244,6 +247,7 @@
             Model.Provider = model.Provider;
             Model.TenantId = model.TenantId;
             Model.ClientId = model.ClientId;
+            Model.ClientSecretExpires = model.ClientSecretExpires;
             Model.Host = model.Host;
             Model.Port = model.Port;
             Model.Security = model.Security;
@@ -266,7 +270,7 @@
         await Store.SaveAsync(new MailSettingsInput(
             model.Provider, model.Host ?? string.Empty, model.Port, model.Security, model.UserName ?? string.Empty, model.Password, model.RemovePassword,
             model.TenantId ?? string.Empty, model.ClientId ?? string.Empty, model.ClientSecret, model.RemoveClientSecret,
-            model.FromAddress, model.FromName ?? string.Empty, model.BaseAddress ?? string.Empty), actor.UserName, CancellationToken.None);
+            model.FromAddress, model.FromName ?? string.Empty, model.BaseAddress ?? string.Empty, model.ClientSecretExpires), actor.UserName, CancellationToken.None);
         string Change(string? value, bool remove, string name) => remove ? $"{name} removed" : string.IsNullOrEmpty(value) ? $"{name} kept" : $"new {name}";
         var summary = model.Provider == MailProvider.Microsoft365
             ? $"Microsoft 365 app {model.ClientId?.Trim()} in tenant {model.TenantId?.Trim()}, from {model.FromAddress.Trim()}; {Change(model.ClientSecret, model.RemoveClientSecret, "client secret")}."
