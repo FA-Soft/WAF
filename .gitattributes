@@ -6,3 +6,6 @@
 
 # Vendored third-party files stay byte-for-byte as published (their hashes are checked).
 src/Waf.Web/wwwroot/lib/** -text
+
+# The monitoring kit (step 83) is served as a zip to Linux machines: LF everywhere.
+deploy/monitoring/** text eol=lf

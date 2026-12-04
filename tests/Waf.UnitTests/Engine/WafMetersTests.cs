@@ -113,4 +113,36 @@ public sealed class WafMetersTests : IDisposable
         Assert.True(WafMeters.DurationBuckets.SequenceEqual(WafMeters.DurationBuckets.Order()));
         Assert.InRange(WafMeters.DurationBuckets[0], 0.0009, 0.001);
     }
+
+    [Fact]
+    public void A_block_is_counted_by_country_and_a_detection_only_match_by_reason()
+    {
+        var attack = Entry(RequestAction.Blocked, WafEventKind.AttackBlocked, "xss-script-tag", "CrossSiteScripting in Query 'q': <script>");
+        var (kind, name) = TrafficClassifier.Classify(attack, failed: false);
+        _meters.Record(attack, kind, name, "BE");
+        _meters.Record(attack, kind, name, null);
+        Assert.Equal(["BE", TrafficCounter.UnknownCountry],
+            _measurements.Where(m => m.Instrument == "waf.blocks.by_country").Select(m => (string)m.Tags["country"]!));
+
+        _measurements.Clear();
+        Record(Entry(RequestAction.Forwarded, WafEventKind.AttackDetected, "sqli-union", "SqlInjection in Query 'q': union select"));
+        var detection = Assert.Single(_measurements, m => m.Instrument == "waf.detections");
+        Assert.Equal("SqlInjection", detection.Tags["reason"]);
+        Assert.DoesNotContain(_measurements, m => m.Instrument is "waf.blocks" or "waf.blocks.by_country");
+    }
+
+    [Fact]
+    public void A_forwarded_request_is_not_counted_by_country()
+    {
+        var entry = Entry(RequestAction.Forwarded);
+        _meters.Record(entry, TrafficKind.Forwarded, string.Empty, "BE");
+        Assert.DoesNotContain(_measurements, m => m.Instrument is "waf.blocks.by_country" or "waf.detections");
+    }
+
+    [Fact]
+    public void A_failed_configuration_change_is_counted()
+    {
+        _meters.ConfigurationFailed();
+        Assert.Equal(1, Assert.Single(_measurements, m => m.Instrument == "waf.configuration.failures").Value);
+    }
 }

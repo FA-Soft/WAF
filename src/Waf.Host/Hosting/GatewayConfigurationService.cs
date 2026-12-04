@@ -37,6 +37,13 @@ internal sealed partial class GatewayConfigurationService(
     /// <summary>A configuration version was activated here (step 74: the primary tells its standby at once).</summary>
     public event Action<StoredConfiguration>? Activated;
 
+    /// <summary>
+    /// A configuration change could not be activated, restored or applied: invalid, or its engine or routes could not be
+    /// built (step 83: counted for the "configuration change failed" alert). Not raised for a refusal on a standby or a
+    /// change made from an outdated version.
+    /// </summary>
+    public event Action? Failed;
+
     /// <summary>Tag of a version activated elsewhere that could not be applied; not retried until it changes.</summary>
     private string? _failedExternalTag;
 
@@ -119,12 +126,14 @@ internal sealed partial class GatewayConfigurationService(
             }
             catch (ArgumentException ex)
             {
+                Failed?.Invoke();
                 return RestoreResult.Failed([$"The WAF engine could not be built: {ex.Message}"]);
             }
 
             var (prepared, routeErrors) = await routes.PrepareAsync(TargetResolver.Resolve(active, addresses), tag).ConfigureAwait(false);
             if (prepared is null)
             {
+                Failed?.Invoke();
                 return RestoreResult.Failed(routeErrors);
             }
 
@@ -258,6 +267,7 @@ internal sealed partial class GatewayConfigurationService(
             catch (ArgumentException ex)
             {
                 _failedExternalTag = tag;
+                Failed?.Invoke();
                 LogExternalFailed(logger, stored.Version, ex.Message);
                 return false;
             }
@@ -266,6 +276,7 @@ internal sealed partial class GatewayConfigurationService(
             if (prepared is null)
             {
                 _failedExternalTag = tag;
+                Failed?.Invoke();
                 LogExternalFailed(logger, stored.Version, string.Join(" ", routeErrors));
                 return false;
             }
@@ -432,6 +443,7 @@ internal sealed partial class GatewayConfigurationService(
         if (errors.Count > 0)
         {
             LogRejected(logger, actor.UserName, errors.Count);
+            Failed?.Invoke();
             return ActivationResult.Failed(errors);
         }
 
@@ -450,12 +462,14 @@ internal sealed partial class GatewayConfigurationService(
         }
         catch (ArgumentException ex)
         {
+            Failed?.Invoke();
             return ActivationResult.Failed([$"The WAF engine could not be built: {ex.Message}"]);
         }
 
         var (prepared, routeErrors) = await routes.PrepareAsync(TargetResolver.Resolve(candidate, addresses), tag).ConfigureAwait(false);
         if (prepared is null)
         {
+            Failed?.Invoke();
             return ActivationResult.Failed(routeErrors);
         }
 

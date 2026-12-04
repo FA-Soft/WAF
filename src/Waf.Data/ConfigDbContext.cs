@@ -201,6 +201,7 @@ public sealed class ConfigDbContext(DbContextOptions<ConfigDbContext> options) :
             entity.Property(s => s.OtlpEndpoint).IsRequired().HasMaxLength(FASoft.Waf.Data.MonitoringSettings.MaxEndpointLength);
             entity.Property(s => s.OtlpProtocol).IsRequired().HasMaxLength(8);
             entity.Property(s => s.ProtectedOtlpHeaders).IsRequired();
+            entity.Property(s => s.GrafanaUrl).IsRequired().HasMaxLength(FASoft.Waf.Data.MonitoringSettings.MaxEndpointLength).HasDefaultValue(string.Empty);
             entity.Property(s => s.UpdatedBy).IsRequired().HasMaxLength(256);
         });
 

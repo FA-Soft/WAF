@@ -5,6 +5,7 @@
 @inject TimeProvider Time
 @inject ITrafficAlerts Alerts
 @inject LiveTraffic Live
+@inject IMonitoring Monitoring
 
 <PageTitle>@T("Performance") · @ProductInfo.Name</PageTitle>
 
@@ -14,6 +15,11 @@
         <p>@T("How many public requests the gateway handles, and how many of them are good, bad or failed. Good: forwarded, redirected or answered. Bad: blocked, rate limited, refused (fail-closed) or without a route. Failed: no backend answered. Live shows the last minutes, updated every second; the other periods come from the traffic history, which keeps older data coarser (per second for 3 days, up to per month for 3 years).")</p>
     </HelpTip>
 </h1>
+
+@if (_grafanaUrl is { Length: > 0 } grafana)
+{
+    <p class="muted"><a href="@MonitoringKit.DashboardUrl(grafana, "waf-overview")" target="_blank" rel="noopener">@T("Open the dashboards in Grafana")</a></p>
+}
 
 <TrafficAlertNotice />
 
@@ -637,6 +643,8 @@ else if (_report is { } report)
         _ => Countries.Name(country),
     };
 
+    private string? _grafanaUrl;
+
     protected override async Task OnInitializedAsync()
     {
         _query = HttpContext is null ? new PerformanceQuery() : PerformanceQuery.Parse(HttpContext.Request.Query);
@@ -644,6 +652,7 @@ else if (_report is { } report)
         _routes = active?.Configuration.Routes.Select(r => r.Name).Order(StringComparer.OrdinalIgnoreCase).ToList() ?? [];
         _blockList = active is null ? null : LogActions.FindBlockList(active.Configuration)?.Name;
         _alertSettings = active?.Configuration.Settings.TrafficAlerts ?? new TrafficAlertSettings();
+        _grafanaUrl = (await Monitoring.GetAsync(CancellationToken.None)).GrafanaUrl;
         try
         {
             _recentAlerts = await Alerts.RecentAsync(10, CancellationToken.None);

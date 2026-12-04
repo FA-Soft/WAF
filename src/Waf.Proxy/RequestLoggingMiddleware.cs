@@ -148,7 +148,7 @@ public sealed class RequestLoggingMiddleware(
             {
                 // The Prometheus / OpenTelemetry counters (step 75): no allocation for a request that is not refused.
                 var (kind, name) = TrafficClassifier.Classify(entry, failed);
-                meters.Record(entry, kind, name);
+                meters.Record(entry, kind, name, origin);
             }
 
             live.Record(entry, failed, origin); // the live window; per second only while a dashboard watches

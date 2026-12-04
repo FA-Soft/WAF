@@ -14,6 +14,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The monitoring kit of the Monitoring page (step 83): dashboards, alert rules and the compose stack. -->
+    <EmbeddedResource Include="../../deploy/monitoring/**/*"
+                      Exclude="../../deploy/monitoring/**/*.py;../../deploy/monitoring/.env;../../deploy/monitoring/.env.example"
+                      LogicalName="monitoring/%(RecursiveDir)%(Filename)%(Extension)"
+                      Link="monitoring/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Waf.UnitTests" />
     <InternalsVisibleTo Include="Waf.IntegrationTests" />
   </ItemGroup>

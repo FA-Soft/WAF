@@ -73,6 +73,7 @@ internal sealed partial class MonitoringService : IHostedService, IMonitoring, I
         if (_services.GetService(typeof(GatewayConfigurationService)) is GatewayConfigurationService configurations)
         {
             configurations.Activated += version => _gauges.Activated(version.Version);
+            configurations.Failed += _meters.ConfigurationFailed;
         }
 
         try
@@ -111,7 +112,7 @@ internal sealed partial class MonitoringService : IHostedService, IMonitoring, I
         var networks = string.Join('\n', Lines(input.AllowedNetworks));
         var endpoint = input.OtlpEndpoint.Trim();
         await _store.SaveAsync(input.Port, networks, input.SignatureIds, endpoint, input.OtlpProtocol, input.OtlpHeaders?.Trim(), input.OtlpIntervalSeconds,
-            actor.UserName, cancellationToken).ConfigureAwait(false);
+            input.GrafanaUrl.Trim().TrimEnd('/'), actor.UserName, cancellationToken).ConfigureAwait(false);
         await _audit.RecordAsync(AuditCategory.Security, "monitoring.changed", actor,
             string.Create(CultureInfo.InvariantCulture, $"Monitoring settings changed: metrics port {(input.Port == 0 ? "off" : input.Port.ToString(CultureInfo.InvariantCulture))}, OTLP export {(endpoint.Length == 0 ? "off" : "to " + endpoint)}."),
             cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -127,6 +128,14 @@ internal sealed partial class MonitoringService : IHostedService, IMonitoring, I
         await _audit.RecordAsync(AuditCategory.Security, "monitoring.token", actor, "A new token for the metrics port was made; the previous one no longer works.",
             cancellationToken: cancellationToken).ConfigureAwait(false);
         return token;
+    }
+
+    public async Task<bool> IsTokenAsync(string token, CancellationToken cancellationToken)
+    {
+        var stored = (await _store.GetAsync(cancellationToken).ConfigureAwait(false)).Settings.TokenHash;
+        var given = MonitoringSettingsStore.HashToken(token);
+        return stored.Length > 0
+            && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(System.Text.Encoding.ASCII.GetBytes(stored), System.Text.Encoding.ASCII.GetBytes(given));
     }
 
     /// <summary>Applies the stored settings again (the standby of a pair received new ones).</summary>
@@ -159,6 +168,13 @@ internal sealed partial class MonitoringService : IHostedService, IMonitoring, I
             || endpoint.Length > MonitoringSettings.MaxEndpointLength))
         {
             problems.Add(Text.N("Enter the OTLP endpoint as an http:// or https:// address, e.g. https://otlp.example.com:4318."));
+        }
+
+        var grafana = (input.GrafanaUrl ?? string.Empty).Trim();
+        if (grafana.Length > 0 && (!Uri.TryCreate(grafana, UriKind.Absolute, out var grafanaUri) || grafanaUri.Scheme is not ("http" or "https")
+            || grafanaUri.UserInfo.Length > 0 || grafana.Length > MonitoringSettings.MaxEndpointLength))
+        {
+            problems.Add(Text.N("Enter the Grafana address as an http:// or https:// address, e.g. https://grafana.example.com."));
         }
 
         if (input.OtlpProtocol is not ("grpc" or "http"))

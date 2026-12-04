@@ -891,8 +891,10 @@ OpenTelemetry service:
   a private network.
 - For an OpenTelemetry service, enter its **endpoint** (for example `https://otlp.example.com:4318`), the protocol and,
   when it needs one, a header such as `api-key=…`.
-- A ready Grafana dashboard and alert rules (fail-closed, certificates, drops, backends, the pair) are in
-  [docs/monitoring](monitoring/README.md).
+- **Grafana**: enter the address of your Grafana to get links to the dashboards here and on the Performance page.
+  **Download dashboards and alert rules (zip)** gives the four Grafana dashboards, the Prometheus alert rules and a
+  Docker Compose stack with Prometheus and Grafana, with this gateway's address (and the token, when you paste it)
+  filled in. [Monitoring with Prometheus and Grafana](monitoring.md) explains the setup and every alert.
 
 The numbers never contain visitors' addresses, paths or user names.
 
@@ -946,7 +948,7 @@ CEF:0|FA-Soft|WAF Gateway|1.0.0|AttackBlocked|Attack blocked (CrossSiteScripting
 Events wait in a queue per destination (10,000 by default, `Gateway:EventExport:QueueCapacity`); requests never wait for
 a syslog server. While a server is unreachable the gateway tries again, from every second up to every minute; when the
 queue is full, new events are dropped and counted (the page, and the metric `waf_event_export_dropped_total` with its
-alert in [docs/monitoring](monitoring/README.md)).
+alert in [docs/monitoring.md](monitoring.md#wafeventexportdropping)).
 
 The examples below are starting points; adapt names, paths and addresses to your installation.
 

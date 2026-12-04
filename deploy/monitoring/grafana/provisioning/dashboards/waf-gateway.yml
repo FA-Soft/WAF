@@ -1,0 +1,13 @@
+# The WAF Gateway dashboards, loaded from files (step 83). Changes made in Grafana are not saved to the files: copy a
+# dashboard ("Save as") to change it, so a new gateway version can replace the originals.
+apiVersion: 1
+providers:
+  - name: WAF Gateway
+    folder: WAF Gateway
+    folderUid: waf-gateway
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/dashboards/waf-gateway

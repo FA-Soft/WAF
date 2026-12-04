@@ -10,8 +10,10 @@ namespace FASoft.Waf.Web;
 public sealed record MonitoringStatus(string AdminUrl, bool PortListening, bool OtlpExporting, string? LastError);
 
 /// <summary>The form of the Monitoring page.</summary>
+/// <param name="GrafanaUrl">The Grafana with the gateway's dashboards (step 83); empty: none.</param>
 public sealed record MonitoringInput(
-    int Port, string AllowedNetworks, bool SignatureIds, string OtlpEndpoint, string OtlpProtocol, string? OtlpHeaders, int OtlpIntervalSeconds);
+    int Port, string AllowedNetworks, bool SignatureIds, string OtlpEndpoint, string OtlpProtocol, string? OtlpHeaders, int OtlpIntervalSeconds,
+    string GrafanaUrl = "");
 
 /// <summary>The Prometheus endpoint and the OpenTelemetry export (step 75).</summary>
 public interface IMonitoring
@@ -25,4 +27,7 @@ public interface IMonitoring
 
     /// <summary>Makes a new bearer token for the metrics port (the old one stops working); returns it, to show once. Audited.</summary>
     Task<string> NewTokenAsync(AuditActor actor, CancellationToken cancellationToken);
+
+    /// <summary>True when <paramref name="token"/> is the current token of the metrics port (compared by its hash).</summary>
+    Task<bool> IsTokenAsync(string token, CancellationToken cancellationToken);
 }
