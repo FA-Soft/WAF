@@ -16,11 +16,17 @@ public abstract partial class AdminGateway : GatewayFixture
 
     public BackendServer B { get; private set; } = null!;
 
+    /// <summary>
+    /// How long a test request may take: generous, because the self-hosted Windows runner is a working machine and the
+    /// suite starts many gateways at once (a busy runner answered a first request after 15 seconds).
+    /// </summary>
+    public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(30);
+
     protected AdminGateway()
     {
         Admin = new(new HttpClientHandler { UseCookies = true, CookieContainer = AdminCookies })
         {
-            Timeout = TimeSpan.FromSeconds(15),
+            Timeout = RequestTimeout,
         };
     }
 
@@ -29,7 +35,7 @@ public abstract partial class AdminGateway : GatewayFixture
 
     public HttpClient Admin { get; }
 
-    public HttpClient Public { get; } = new() { Timeout = TimeSpan.FromSeconds(15) };
+    public HttpClient Public { get; } = new() { Timeout = RequestTimeout };
 
     public ConfigurationStore Store => App.Services.GetRequiredService<ConfigurationStore>();
 

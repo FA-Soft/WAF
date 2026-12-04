@@ -37,7 +37,8 @@ jobs:
     name: Build & test (${{ matrix.os }})
     # windows-latest becomes the self-hosted Windows runner when WINDOWS_RUNNER is "self-hosted" (see the top).
     runs-on: ${{ (matrix.os == 'windows-latest' && vars.WINDOWS_RUNNER == 'self-hosted') && fromJSON('["self-hosted","Windows","X64"]') || matrix.os }}
-    timeout-minutes: 20
+    # Windows takes 17-21 minutes (build 5, tests 13); Ubuntu about 6.
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
