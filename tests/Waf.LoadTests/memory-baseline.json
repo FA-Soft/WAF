@@ -1,7 +1,7 @@
 {
-  "peakMb": 351,
-  "idleMb": 226,
+  "peakMb": 442,
+  "idleMb": 238,
   "processorCount": 4,
-  "measured": "2026-12-02: wafgateway-linux-x64 in Ubuntu 24.04 limited to 4 CPUs (as the GitHub runner), waf-loadtest suite --seconds 10 --warmup 5 --idle-seconds 10 (the CI load test). Update from the loadtest-memory.json of a CI run after an intended change (docs/performance.md).",
+  "measured": "2026-12-04: the CI load test (Ubuntu runner, 4 CPUs, waf-loadtest suite --seconds 10 --warmup 5 --idle-seconds 10), loadtest-memory.json of PR #223. The peak rose from 351 MB with the larger signature set (detection accuracy, #221) and the newer meters; main measured 436 MB before this PR. Update from the loadtest-memory.json of a CI run after an intended change (docs/performance.md).",
   "maxIncreasePercent": 20
 }

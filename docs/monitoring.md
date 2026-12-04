@@ -20,6 +20,8 @@ The admin UI hands you the same files with your gateway filled in: on the **Moni
 and alert rules (zip)**. The download contains the address Prometheus should read and, when you paste it, the scrape
 token, in `.env` and `prometheus/waf-gateway-scrape.yml`. Keep those two files private.
 
+![The Grafana section of the Monitoring page](images/admin-monitoring-grafana.png)
+
 ## Where the metrics are
 
 - **On the gateway's own machine**, always: `http://127.0.0.1:8900/metrics` (the admin port). It is only on the

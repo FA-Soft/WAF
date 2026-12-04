@@ -116,8 +116,10 @@ echo '=== Update: a new container on the same volume'
 docker rm -f "$NAME" >/dev/null
 start
 wait_healthy
-docker logs "$NAME" 2>&1 | grep -q 'Running configuration version' || fail "The configuration of the volume was not used."
-! docker logs "$NAME" 2>&1 | grep -q 'No admin account exists yet' || fail "The admin account was lost."
+# The log in a file first: with pipefail, grep -q stopping at the first match makes docker logs fail (SIGPIPE).
+docker logs "$NAME" >"$WORK/update.log" 2>&1
+grep -q 'Running configuration version' "$WORK/update.log" || fail "The configuration of the volume was not used."
+! grep -q 'No admin account exists yet' "$WORK/update.log" || fail "The admin account was lost."
 admin "http://127.0.0.1:$ADMIN_PORT/account/login" >"$WORK/login.html"
 admin -L -o "$WORK/signed-in.html" --data-urlencode "__RequestVerificationToken=$(token_of "$WORK/login.html")" --data-urlencode _handler=login \
     --data-urlencode Model.UserName=admin --data-urlencode "Model.Password=$PASSWORD" "http://127.0.0.1:$ADMIN_PORT/account/login"

@@ -196,7 +196,7 @@ targets (idle under 120 MB, peak under 200 MB in the Pi load test) wait for the 
 
 **Memory in CI.** The CI load test (job *Load test*) reports the gateway's memory after start, idle and per scenario,
 and fails when its peak is more than 20% above the committed baseline `tests/Waf.LoadTests/memory-baseline.json`
-(351 MB, measured as above with 4 CPUs and the CI settings). The memory is also uploaded as `loadtest-memory.json`.
+(442 MB, measured on the GitHub runner with 4 CPUs and the CI settings). The memory is also uploaded as `loadtest-memory.json`.
 After an intended change, copy `peakMb` and `idleMb` (the idle working set) from the `loadtest-memory.json` of a CI run
 into the baseline, with a line in `measured` about why.
 

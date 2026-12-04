@@ -47,14 +47,14 @@ tests:
               runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafmetricsdown"
 
   # Certificates: under 21 days a warning, under 7 days critical (and no longer the warning).
-  - interval: 15m
+  - interval: 1m
     input_series:
       - series: 'waf_certificate_expiry_days{job="waf-gateway", instance="gw1:8900", host="www.example.com"}'
-        values: '20x8'
+        values: '20x150'
       - series: 'waf_certificate_expiry_days{job="waf-gateway", instance="gw1:8900", host="shop.example.com"}'
-        values: '6x8'
+        values: '6x150'
       - series: 'waf_certificate_expiry_days{job="waf-gateway", instance="gw1:8900", host="ok.example.com"}'
-        values: '60x8'
+        values: '60x150'
     alert_rule_test:
       - eval_time: 2h
         alertname: WafCertificateExpiresSoon
@@ -113,16 +113,16 @@ tests:
               dashboard: "/d/waf-backends/waf-backends?viewPanel=10"
               runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafbackendunhealthy"
 
-  # Attack wave: a steady 0.1 blocks per second for a week, then 5 per second (50 times the level).
+  # Attack wave: a steady 0.1 blocks per second for a day (rate[7d] uses the data there is), then 5 per second.
   - interval: 1m
     input_series:
       - series: 'waf_blocks_total{job="waf-gateway", instance="gw1:8900", kind="attack_blocked", reason="SqlInjection"}'
-        values: '0+6x10080 60486+300x30'
+        values: '0+6x1440 8940+300x29'
     alert_rule_test:
-      - eval_time: 10085m
+      - eval_time: 1445m
         alertname: WafAttackWave
         exp_alerts: []
-      - eval_time: 10100m
+      - eval_time: 1460m
         alertname: WafAttackWave
         exp_alerts:
           - exp_labels: {"severity": "warning", "instance": "gw1:8900"}

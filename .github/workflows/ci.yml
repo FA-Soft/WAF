@@ -403,8 +403,10 @@ jobs:
       - name: Logs
         if: failure()
         working-directory: deploy/monitoring
+        env:
+          GRAFANA_ADMIN_PASSWORD: ci-only-password # compose.yaml requires it, even to show the logs
         run: |
-          docker compose logs --tail 50
+          docker compose logs --tail 50 || true
           tail -n 50 "$RUNNER_TEMP/serve.log" || true
 
       - name: Stop
