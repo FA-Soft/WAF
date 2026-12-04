@@ -69,6 +69,8 @@ public sealed class TrafficMetricsTests : IDisposable
     [InlineData(TrafficKind.NoRoute, TrafficOutcome.Bad)]
     [InlineData(TrafficKind.NoBackend, TrafficOutcome.Failed)]
     [InlineData(TrafficKind.GatewayError, TrafficOutcome.Failed)]
+    [InlineData(TrafficKind.TokenRefused, TrafficOutcome.Bad)]
+    [InlineData(TrafficKind.GraphQlRefused, TrafficOutcome.Bad)]
     public void Kinds_belong_to_an_outcome(TrafficKind kind, TrafficOutcome outcome)
     {
         Assert.Equal(outcome, TrafficClassifier.OutcomeOf(kind));
@@ -295,6 +297,47 @@ public sealed class TrafficMetricsTests : IDisposable
         }
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => store.InitializeAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Refused_tokens_and_graphql_queries_stored_as_failed_become_bad_on_upgrade()
+    {
+        var path = Path.Combine(_directory, "metrics.db");
+        await new SqliteMetricsStore(path).InitializeAsync(Ct);
+        await using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            await connection.OpenAsync(Ct);
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                INSERT INTO TrafficCounts VALUES (0, 100, 24, 'expired', 'api', 2, 3);
+                INSERT INTO TrafficCounts VALUES (0, 100, 25, 'q', 'api', 2, 4);
+                INSERT INTO TrafficCounts VALUES (0, 100, 21, '', 'api', 2, 5);
+                INSERT INTO CountryTraffic VALUES (0, 100, 'BE', 24, 2, 3);
+                PRAGMA user_version = 7;
+                """;
+            await command.ExecuteNonQueryAsync(Ct);
+        }
+
+        await new SqliteMetricsStore(path).InitializeAsync(Ct);
+
+        await using (var connection = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            await connection.OpenAsync(Ct);
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT group_concat(Kind || ':' || Outcome, ',') FROM (SELECT Kind, Outcome FROM TrafficCounts ORDER BY Kind)
+                UNION ALL SELECT group_concat(Kind || ':' || Outcome, ',') FROM CountryTraffic
+                UNION ALL SELECT user_version FROM pragma_user_version
+                """;
+            await using var reader = await command.ExecuteReaderAsync(Ct);
+            var rows = new List<string>();
+            while (await reader.ReadAsync(Ct))
+            {
+                rows.Add(Convert.ToString(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)!);
+            }
+
+            Assert.Equal(["21:2,24:1,25:1", "24:1", SqliteMetricsStore.SchemaVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)], rows);
+        }
     }
 
     [Fact]
