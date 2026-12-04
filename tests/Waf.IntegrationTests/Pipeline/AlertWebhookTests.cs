@@ -131,7 +131,13 @@ public sealed class AlertWebhookTests : IAsyncLifetime
         Assert.Equal("certificate.renewal-failed", json.RootElement.GetProperty("alert").GetString());
         Assert.Equal("shop.example.test", json.RootElement.GetProperty("facts").GetProperty("Host").GetString());
 
+        // The server records the answer before the sender counts it: wait for the count.
         var status = _gateway.Webhooks.Status(id)!;
+        for (var deadline = DateTime.UtcNow.AddSeconds(5); status.Sent == 0 && DateTime.UtcNow < deadline; status = _gateway.Webhooks.Status(id)!)
+        {
+            await Task.Delay(50, Ct);
+        }
+
         Assert.Equal((1, 0), (status.Sent, status.Dropped));
         Assert.Null(status.LastError);
         await Task.Delay(1000, Ct);
