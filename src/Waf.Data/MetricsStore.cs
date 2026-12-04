@@ -56,7 +56,7 @@ public sealed partial class SqliteMetricsStore : IMetricsStore
     /// 6: notices of unusual traffic (step 51). 7: all requests by country (step 54). 8: refused tokens and GraphQL
     /// queries are bad, not failed (stored rows corrected).
     /// </remarks>
-    public const int SchemaVersion = 8;
+    public const int SchemaVersion = 9;
 
     /// <summary>The per-minute tables of bad traffic: (table, column) of the sources and of the requested destinations.</summary>
     internal static readonly (string Table, string Column)[] TopTables =
@@ -144,6 +144,17 @@ public sealed partial class SqliteMetricsStore : IMetricsStore
             Metric INTEGER NOT NULL,
             Count INTEGER NOT NULL,
             PRIMARY KEY (Tier, BucketStart, Route, Destination, Metric)
+        ) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS GatewaySamples (
+            Tier INTEGER NOT NULL,
+            BucketStart INTEGER NOT NULL,
+            Metric TEXT NOT NULL,
+            Series TEXT NOT NULL,
+            Sum REAL NOT NULL,
+            Count INTEGER NOT NULL,
+            Min REAL NOT NULL,
+            Max REAL NOT NULL,
+            PRIMARY KEY (Tier, BucketStart, Metric, Series)
         ) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS FailoverPeriods (
             Route TEXT NOT NULL,

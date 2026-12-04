@@ -436,8 +436,79 @@ public sealed partial class DocumentationScreenshots
             await store.WriteAsync(batch, Ct);
         }
 
+        await SeedSamplesAsync(gateway, random, now);
+
         // The rollups (minutes, hours) as the history job makes them.
         await gateway.App.Services.GetRequiredService<SqliteMetricsStore>().MaintainAsync(new MetricsRetention(), now, Ct);
+    }
+
+    /// <summary>
+    /// A day of the gateway's own metrics (CPU, memory, queues, backend health) for the Gateway health and Backends
+    /// dashboards, as the sampler writes them: four samples a minute, busier in the daytime and in the attack wave.
+    /// </summary>
+    private static async Task SeedSamplesAsync(DocsGateway gateway, Random random, DateTimeOffset now)
+    {
+        var cores = Environment.ProcessorCount;
+        var sampler = gateway.App.Services.GetRequiredService<GatewaySampler>();
+        await sampler.SampleAsync(DateTimeOffset.UtcNow, Ct); // the destinations of the configuration
+        var destinations = sampler.Latest(GatewayMetrics.BackendHealthy).Keys.Order(StringComparer.Ordinal).ToList();
+        var samples = new List<GatewaySample>();
+        var first = MetricsBuckets.Start(MetricsTier.Minute, now.AddHours(-24).ToUnixTimeSeconds());
+        var last = MetricsBuckets.Start(MetricsTier.Minute, now.ToUnixTimeSeconds());
+        for (var minute = first; minute < last; minute += 60)
+        {
+            var at = DateTimeOffset.FromUnixTimeSeconds(minute);
+            var daytime = Math.Max(0, Math.Sin(((at.Hour + (at.Minute / 60.0) - 6) / 24.0) * 2 * Math.PI));
+            var ago = (now - at).TotalMinutes;
+            var wave = ago is >= 18 and <= 24 ? 1.0 : 0;
+            double Noise(double size) => (random.NextDouble() - 0.5) * size;
+
+            void Gauge(string metric, double value, string series = "") =>
+                samples.Add(new GatewaySample(minute, metric, series, value * 4, 4, value * 0.97, value * 1.03));
+
+            void Counter(string metric, double perSecond, string series = "")
+            {
+                var sum = Math.Max(0, perSecond) * 60;
+                samples.Add(new GatewaySample(minute, metric, series, sum, 4, sum / 4 * 0.8, sum / 4 * 1.2));
+            }
+
+            var busy = 0.25 + (0.6 * daytime) + (0.8 * wave);
+            Counter(GatewayMetrics.CpuTime, cores * ((0.012 * busy) + Math.Abs(Noise(0.004))));
+            Gauge(GatewayMetrics.CpuCount, cores);
+            Gauge(GatewayMetrics.WorkingSet, (182 + (46 * busy) + Noise(6)) * 1024 * 1024);
+            Gauge(GatewayMetrics.GcHeap, (58 + (30 * busy) + Noise(8)) * 1024 * 1024);
+            Gauge(GatewayMetrics.MemoryLimit, 16.0 * 1024 * 1024 * 1024);
+            Counter(GatewayMetrics.GcCollections, (1.6 * busy) + Math.Abs(Noise(0.3)), "gen0");
+            Counter(GatewayMetrics.GcCollections, (0.2 * busy) + Math.Abs(Noise(0.05)), "gen1");
+            Counter(GatewayMetrics.GcCollections, 0.004 + (0.01 * wave), "gen2");
+            Counter(GatewayMetrics.GcPause, (0.0012 * busy) + Math.Abs(Noise(0.0004)));
+            Gauge(GatewayMetrics.Threads, Math.Round(10 + (8 * busy) + Noise(2)));
+            Gauge(GatewayMetrics.ThreadQueue, Math.Max(0, Math.Round((2 * wave) + Noise(1))));
+            Gauge(GatewayMetrics.FailClosed, 0);
+            Gauge(GatewayMetrics.ConnectionsOpen, Math.Round(24 + (70 * busy) + Noise(10)));
+            Counter(GatewayMetrics.ConnectionsRefused, (0.9 * wave) + (random.NextDouble() < 0.02 ? 0.05 : 0));
+            Gauge(GatewayMetrics.RequestLogQueue, Math.Max(0, Math.Round((6 * busy) + Noise(4))));
+            Counter(GatewayMetrics.RequestLogDropped, 0);
+            Counter(GatewayMetrics.TrafficCountsDropped, 0);
+            Gauge(GatewayMetrics.RateLimiterClients, Math.Round(60 + (240 * busy) + Noise(20)));
+            Gauge(GatewayMetrics.Bans, ago < 20 ? 3 : 2);
+            Gauge(GatewayMetrics.RouteSessions, Math.Round(3 + (5 * daytime)));
+            Counter(GatewayMetrics.EventsSent, (5.5 * busy) + Math.Abs(Noise(0.5)));
+            Counter(GatewayMetrics.EventsDropped, 0);
+            Counter(GatewayMetrics.AlertsSent, ago is >= 17 and < 18 ? 2 / 60.0 : 0);
+            Counter(GatewayMetrics.AlertsDropped, 0);
+            Counter(GatewayMetrics.ConfigurationFailures, 0);
+            Counter(GatewayMetrics.AcmeFailures, 0);
+
+            // One destination was down for ten minutes three hours ago; its cluster ran on the others meanwhile.
+            foreach (var destination in destinations)
+            {
+                var down = destination == destinations[^1] && ago is >= 180 and < 190;
+                samples.Add(new GatewaySample(minute, GatewayMetrics.BackendHealthy, destination, down ? 0 : 4, 4, down ? 0 : 1, down ? 0 : 1));
+            }
+        }
+
+        await gateway.App.Services.GetRequiredService<SqliteMetricsStore>().WriteSamplesAsync(samples, Ct);
     }
 #pragma warning restore CA5394
 
@@ -592,6 +663,25 @@ public sealed partial class DocumentationScreenshots
             await ShotAsync(page, "/performance?period=1h", "admin-performance-backends.png", "#backends-heading");
             await ShotAsync(page, "/performance?period=1h", "admin-performance-notices.png", "#alerts-heading");
             await ShotAsync(page, "/performance/settings", "admin-notice-settings.png");
+
+            // The built-in dashboards (the Grafana dashboards without Grafana): the whole page, and no script errors.
+            var errors = new List<string>();
+            page.Console += (_, message) =>
+            {
+                if (message.Type == "error")
+                {
+                    errors.Add(message.Text);
+                }
+            };
+            page.PageError += (_, error) => errors.Add(error);
+            foreach (var view in new[] { Dashboards.Overview, Dashboards.Attacks, Dashboards.Backends, Dashboards.Health })
+            {
+                await page.GotoAsync($"{Admin}/performance?view={view}&period=24h", new() { WaitUntil = WaitUntilState.NetworkIdle });
+                await page.WaitForTimeoutAsync(800);
+                await page.ScreenshotAsync(new() { Path = Path.Combine(Images, $"admin-dashboard-{view}.png"), FullPage = true });
+            }
+
+            Assert.True(errors.Count == 0, "Script errors on the dashboards:\n" + string.Join("\n", errors));
 
             // Request log
             await ShotAsync(page, "/logs?range=all", "admin-logs.png");

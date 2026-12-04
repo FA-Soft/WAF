@@ -505,6 +505,30 @@ the tables instead of the chart.
 
 ![Performance, the last hour](images/admin-performance-history.png)
 
+#### Dashboards
+
+The tabs at the top of the Performance page switch between **Traffic** (everything above) and four dashboards. They
+show the same as the [Grafana dashboards](monitoring.md#the-dashboards), straight from the gateway, so you don't
+need Prometheus or Grafana for them:
+
+| Dashboard | What it shows |
+|---|---|
+| **Overview** | The WAF engine (running or fail-closed), requests per second and the share refused and of server errors over the last 5 minutes, the configuration version, certificate days left; requests per second by outcome, refused requests by kind, attack blocks by category, the top routes, and days left per certificate |
+| **Attacks** | Attack blocks per category; blocks per rule, limit and list; blocked next to *would block* (detection only); would block per reason; bodies too large; refused requests per country; bans and refused connections |
+| **Backends** | Backend response times p50, p95 and p99 per route (the 8 busiest); forwarded per route; 502, 503 and 504 per route; clusters without a healthy backend and on failover; backend health over time; unhealthy destinations per cluster |
+| **Gateway health** | Version, uptime, memory against the limit, the WAF engine, the pair, open connections; CPU, memory, garbage collections, GC pause time and the thread pool; connections, the request log and traffic count queues with drops, rate limiter clients, bans, route sessions, event export and alerts, failed configuration changes and Let's Encrypt failures |
+
+Choose a period (the last hour up to 3 years, or a custom one); Overview and Backends can also show one route. A point
+is a minute for a period up to a day, and coarser for longer ones. **The dashboards update every 15 seconds** while
+the page is open; a custom period is fixed and is not updated. Hover over a chart for the values at that moment.
+
+The gateway samples its own metrics (CPU, memory, queues, backend health) every 15 seconds and keeps them per minute
+in the traffic history (`metrics.db`, written once a minute), with the same retention as the traffic counts. The
+figures at the top show the newest sample. Top signatures, which Grafana can show, need labels that are only in
+Prometheus.
+
+![Gateway health dashboard](images/admin-dashboard-health.png)
+
 ### Request log
 
 The **Request log** shows every request, newest first. You can:

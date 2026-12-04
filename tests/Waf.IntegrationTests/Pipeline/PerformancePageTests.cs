@@ -515,6 +515,52 @@ public sealed class PerformancePageTests
     }
 
     [Fact]
+    public async Task The_built_in_dashboards_render_and_their_data_updates_from_the_json_endpoint()
+    {
+        await using var gateway = new Gateway();
+        await gateway.InitializeAsync();
+        await WithTrafficAsync(gateway);
+
+        // Every view renders, with the view tabs, and the page has the data its script draws and the address it polls.
+        var traffic = WebUtility.HtmlDecode(await gateway.GetPageAsync("/performance?period=1h"));
+        Assert.Contains("href=\"performance?view=overview&period=1h\"", traffic, StringComparison.Ordinal);
+        foreach (var view in new[] { Dashboards.Overview, Dashboards.Attacks, Dashboards.Backends, Dashboards.Health })
+        {
+            var html = WebUtility.HtmlDecode(await gateway.GetPageAsync($"/performance?view={view}"));
+            Assert.Contains("id=\"dashboard\"", html, StringComparison.Ordinal);
+            Assert.Contains($"data-source=\"performance/dashboard.json?view={view}&period=1h\"", html, StringComparison.Ordinal);
+            Assert.Contains("data-refresh=\"15\"", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("id=\"perf-chart\"", html, StringComparison.Ordinal);
+        }
+
+        var overview = WebUtility.HtmlDecode(await gateway.GetPageAsync("/performance?view=overview&period=1h"));
+        Assert.Contains("running", overview, StringComparison.Ordinal); // the WAF engine
+        Assert.Contains("class=\"dashboard-bar-label\">website<", overview, StringComparison.Ordinal); // the top routes
+
+        using var response = await gateway.Admin.GetAsync(new Uri($"http://127.0.0.1:{gateway.AdminPort}/performance/dashboard.json?view=overview&period=1h"), Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/json", response.Content.Headers.ContentType!.MediaType);
+        Assert.Contains("no-store", response.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
+        using var json = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
+        var outcome = json.RootElement.GetProperty("charts").GetProperty("by-outcome").GetProperty("lines");
+        var total = outcome.EnumerateArray().Sum(l => l.GetProperty("values").EnumerateArray().Sum(v => v.ValueKind == System.Text.Json.JsonValueKind.Number ? v.GetDouble() : 0));
+        Assert.True(total > 0, "No requests in the chart.");
+        Assert.Equal("ok", json.RootElement.GetProperty("stats").GetProperty("engine").GetProperty("tone").GetString());
+
+        // The gateway samples its own metrics: the health dashboard has the newest values.
+        var health = await gateway.Admin.GetStringAsync(new Uri($"http://127.0.0.1:{gateway.AdminPort}/performance/dashboard.json?view=health"), Ct);
+        using var healthJson = System.Text.Json.JsonDocument.Parse(health);
+        Assert.NotEqual("–", healthJson.RootElement.GetProperty("stats").GetProperty("memory").GetProperty("value").GetString());
+
+        // The traffic view has no JSON; without a session there is none either.
+        using var none = await gateway.Admin.GetAsync(new Uri($"http://127.0.0.1:{gateway.AdminPort}/performance/dashboard.json"), Ct);
+        Assert.Equal(HttpStatusCode.NotFound, none.StatusCode);
+        using var anonymous = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+        using var refused = await anonymous.GetAsync(new Uri($"http://127.0.0.1:{gateway.AdminPort}/performance/dashboard.json?view=overview"), Ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+    }
+
+    [Fact]
     public async Task The_page_and_the_export_need_a_session()
     {
         await using var gateway = new Gateway();
