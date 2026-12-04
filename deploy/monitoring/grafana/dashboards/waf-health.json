@@ -674,7 +674,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "",
+      "description": "The limit is often the whole machine's memory, which would flatten these lines: see Memory of the limit.",
       "gridPos": {
         "x": 12,
         "y": 6,
@@ -699,15 +699,6 @@
           "expr": "sum by (instance) (dotnet_gc_last_collection_heap_size_bytes{job=\"$job\", instance=~\"$instance\"})",
           "legendFormat": "GC heap {{instance}}",
           "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "max by (instance) (waf_memory_limit_bytes{job=\"$job\", instance=~\"$instance\"})",
-          "legendFormat": "limit {{instance}}",
-          "refId": "C"
         }
       ],
       "fieldConfig": {

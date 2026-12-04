@@ -161,6 +161,17 @@ page.
 The dashboards are provisioned read-only. To change one, use *Save as* to make a copy, so that a new version of the
 gateway can replace the originals.
 
+The pictures below are of a test gateway under load for ten minutes, with an attack wave in the middle. It has no
+certificates and no pair, so those panels are empty.
+
+![WAF Gateway: overview](images/grafana-overview.png)
+
+![WAF Gateway: attacks](images/grafana-attacks.png)
+
+![WAF Gateway: backends](images/grafana-backends.png)
+
+![WAF Gateway: gateway health](images/grafana-health.png)
+
 ## The alerts
 
 | Alert | Severity | Fires when |

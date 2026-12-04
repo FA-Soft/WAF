@@ -107,8 +107,12 @@ class Board:
         return self.panel("stat", title, [target(expr, legend, instant=True)], w=w, h=h, unit=unit, field=field, options=opts,
                           **kw)
 
-    def bars(self, title, expr, legend, unit="short", w=12, h=8, **kw):
-        field = {"color": {"mode": "continuous-BlYlRd"}, "min": 0}
+    def bars(self, title, expr, legend, unit="short", w=12, h=8, thresholds=None, mappings=None, **kw):
+        # A top list in one colour (the longest bar is not an alarm); with thresholds, coloured by them (certificates).
+        field = {"color": {"mode": "thresholds"} if thresholds else {"mode": "fixed", "fixedColor": "blue"}, "min": 0,
+                 "mappings": mappings or []}
+        if thresholds:
+            field["thresholds"] = {"mode": "absolute", "steps": thresholds}
         opts = {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}, "orientation": "horizontal",
                 "displayMode": "basic", "showUnfilled": True, "valueMode": "color", "namePlacement": "left"}
         return self.panel("bargauge", title, [target(expr, legend, instant=True)], w=w, h=h, unit=unit, field=field,
@@ -182,6 +186,11 @@ class Board:
 FAIL_CLOSED = [{"type": "value", "options": {"0": {"text": "Running", "color": "green"},
                                               "1": {"text": "FAIL-CLOSED", "color": "red"}}}]
 CERT_STEPS = [{"color": "red", "value": None}, {"color": "orange", "value": 7}, {"color": "green", "value": 21}]
+# No certificate metric: the gateway has no certificates (HTTP only), which is not an alarm.
+NO_CERTIFICATES = [{"type": "special", "options": {"match": "null", "result": {"text": "no certificates", "color": "blue"}}}]
+# The outcomes in their own colours, the same on every graph.
+OUTCOME_COLORS = [{"matcher": {"id": "byName", "options": name}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": color}}]}
+                  for name, color in (("good", "green"), ("bad", "orange"), ("failed", "red"))]
 
 
 def overview():
@@ -194,17 +203,18 @@ def overview():
            unit="percentunit", pid=4, thresholds=[{"color": "green", "value": None}, {"color": "orange", "value": 0.2},
                                                    {"color": "red", "value": 0.5}],
            description="Share of requests refused because of the visitor: blocked, rate limited, banned, no route.")
-    b.stat("Server errors", f'sum(rate(waf_requests_total{{{R}, kind=~"no_backend|backend_error|backend_timeout|gateway_error"}}[5m]))'
+    b.stat("Server errors", f'(sum(rate(waf_requests_total{{{R}, kind=~"no_backend|backend_error|backend_timeout|gateway_error"}}[5m])) or vector(0))'
            f' / sum(rate(waf_requests_total{{{R}}}[5m]))', unit="percentunit", pid=5,
            thresholds=[{"color": "green", "value": None}, {"color": "red", "value": 0.05}],
            description="502, 503, 504 and 500 answers (alert WafServerErrors above 5%).")
     b.stat("Configuration version", f"max(waf_configuration_version{{{S}}})", pid=6,
            thresholds=[{"color": "blue", "value": None}], description="The amber marks on the graphs show changes.")
     b.stat("Certificate days left", f"min(waf_certificate_expiry_days{{{S}}})", unit="d", pid=7, thresholds=CERT_STEPS,
+           mappings=NO_CERTIFICATES,
            description="The certificate that expires first (alerts at 21 and 7 days).")
     b.row("Traffic")
     b.timeseries("Requests per second by outcome", [(f"sum by (outcome) (rate(waf_requests_total{{{R}}}[{RI}]))", "{{outcome}}")],
-                 stack=True, pid=10, w=12,
+                 stack=True, pid=10, w=12, overrides=OUTCOME_COLORS,
                  description="good: forwarded, redirected or answered; bad: refused because of the visitor; failed: the backend or gateway failed.")
     b.timeseries("Refused per second by kind", [(f'sum by (kind) (rate(waf_requests_total{{{R}, outcome="bad"}}[{RI}]))', "{{kind}}")],
                  stack=True, pid=11, w=12, description="rule_blocked, attack_blocked, rate_limited, ip_list_blocked, banned, no_route, …")
@@ -214,7 +224,7 @@ def overview():
            "{{route}}", pid=13, w=12)
     b.row("Certificates")
     b.bars("Certificate days left per host name", f"min by (host) (waf_certificate_expiry_days{{{S}}})", "{{host}}", unit="d",
-           pid=20, w=24, h=7)
+           pid=20, w=24, h=7, thresholds=CERT_STEPS, mappings=NO_CERTIFICATES)
     return b
 
 
@@ -304,8 +314,8 @@ def health():
     b.timeseries("Memory", [
         (f"max by (instance) (dotnet_process_memory_working_set_bytes{{{S}}})", "working set {{instance}}"),
         (f"sum by (instance) (dotnet_gc_last_collection_heap_size_bytes{{{S}}})", "GC heap {{instance}}"),
-        (f"max by (instance) (waf_memory_limit_bytes{{{S}}})", "limit {{instance}}"),
-    ], unit="bytes", pid=11, w=12)
+    ], unit="bytes", pid=11, w=12,
+        description="The limit is often the whole machine's memory, which would flatten these lines: see Memory of the limit.")
     b.timeseries("Garbage collections per second", [(f"sum by (gc_heap_generation) (rate(dotnet_gc_collections_total{{{S}}}[{RI}]))", "{{gc_heap_generation}}")],
                  unit="short", pid=12, w=8)
     b.timeseries("GC pause time", [(f"sum by (instance) (rate(dotnet_gc_pause_time_seconds_total{{{S}}}[{RI}]))", "{{instance}}")],

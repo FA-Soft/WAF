@@ -436,7 +436,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum(rate(waf_requests_total{job=\"$job\", instance=~\"$instance\", route=~\"$route\", kind=~\"no_backend|backend_error|backend_timeout|gateway_error\"}[5m])) / sum(rate(waf_requests_total{job=\"$job\", instance=~\"$instance\", route=~\"$route\"}[5m]))",
+          "expr": "(sum(rate(waf_requests_total{job=\"$job\", instance=~\"$instance\", route=~\"$route\", kind=~\"no_backend|backend_error|backend_timeout|gateway_error\"}[5m])) or vector(0)) / sum(rate(waf_requests_total{job=\"$job\", instance=~\"$instance\", route=~\"$route\"}[5m]))",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -587,7 +587,18 @@
               }
             ]
           },
-          "mappings": [],
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "no certificates",
+                  "color": "blue"
+                }
+              }
+            }
+          ],
           "color": {
             "mode": "thresholds"
           },
@@ -661,7 +672,53 @@
           },
           "unit": "reqps"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "good"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bad"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -824,9 +881,11 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "continuous-BlYlRd"
+            "mode": "fixed",
+            "fixedColor": "blue"
           },
           "min": 0,
+          "mappings": [],
           "unit": "short"
         },
         "overrides": []
@@ -890,9 +949,38 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "continuous-BlYlRd"
+            "mode": "thresholds"
           },
           "min": 0,
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "no certificates",
+                  "color": "blue"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 7
+              },
+              {
+                "color": "green",
+                "value": 21
+              }
+            ]
+          },
           "unit": "d"
         },
         "overrides": []

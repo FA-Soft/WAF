@@ -378,7 +378,7 @@ jobs:
       - name: Traffic (clean and attacks)
         run: |
           for scenario in clean attack upload; do
-            tests/Waf.LoadTests/bin/$CONFIGURATION/net11.0/waf-loadtest run --url http://127.0.0.1:18080/               --scenario "$scenario" --seconds 15 --warmup 0 --concurrency 4 > /dev/null
+            tests/Waf.LoadTests/bin/$CONFIGURATION/net11.0/waf-loadtest run --url http://127.0.0.1:18080/               --scenario "$scenario" --seconds 15 --warmup 1 --concurrency 4 > /dev/null
           done
 
       - name: Prometheus reads the gateway, Grafana loads the dashboards, every query works

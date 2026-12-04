@@ -592,9 +592,11 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "continuous-BlYlRd"
+            "mode": "fixed",
+            "fixedColor": "blue"
           },
           "min": 0,
+          "mappings": [],
           "unit": "short"
         },
         "overrides": []
