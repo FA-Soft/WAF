@@ -128,8 +128,9 @@ pair's state, plus the ASP.NET Core, Kestrel and .NET runtime meters. Labels nev
 user name (signature ids only when switched on). `/metrics` is never served on the public ports or through remote admin
 access. The **Monitoring** page adds an optional port for other machines (a bearer token, shown once and stored as a
 hash, and an address allowlist) and an optional OTLP export (gRPC or HTTP, headers encrypted at rest); changes apply at
-once and are audited. Counting a request allocates nothing. A Grafana dashboard and Prometheus alert rules are in
-[docs/monitoring](docs/monitoring/README.md). The exporter is OpenTelemetry's (`OpenTelemetry.Exporter.Prometheus.AspNetCore`,
+once and are audited. Counting a request allocates nothing. Four Grafana dashboards, Prometheus alert rules (tested
+with `promtool`) and a Docker Compose stack or installer for Prometheus and Grafana are in
+[deploy/monitoring](deploy/monitoring), explained in [docs/monitoring.md](docs/monitoring.md). The exporter is OpenTelemetry's (`OpenTelemetry.Exporter.Prometheus.AspNetCore`,
 a prerelease package).
 
 ### Event export

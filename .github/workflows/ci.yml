@@ -139,9 +139,9 @@ jobs:
       - name: ShellCheck (Linux installer, package and container scripts)
         run: |
           shellcheck --version
-          shellcheck --severity=error deploy/linux/*.sh deploy/docker/*.sh
+          shellcheck --severity=error deploy/linux/*.sh deploy/docker/*.sh deploy/monitoring/*.sh deploy/monitoring/prometheus/*.sh
           echo 'Warnings and style notes (not failing):'
-          shellcheck --format=gcc deploy/linux/*.sh deploy/docker/*.sh || true
+          shellcheck --format=gcc deploy/linux/*.sh deploy/docker/*.sh deploy/monitoring/*.sh deploy/monitoring/prometheus/*.sh || true
 
       - name: PSScriptAnalyzer (Windows installer and package scripts)
         shell: pwsh
@@ -319,6 +319,104 @@ jobs:
             for _ in $(seq 1 30); do kill -0 "$SERVE_PID" 2>/dev/null || break; sleep 1; done
           fi
           tail -n 20 "$RUNNER_TEMP/serve.log" 2>/dev/null || true
+
+  # Monitoring (step 83): the alert rules checked and unit-tested with promtool, the dashboards in step with their
+  # generator, and the Docker Compose stack of deploy/monitoring started against a gateway under load: Prometheus must
+  # read it, Grafana must load the four dashboards, and every panel query must be accepted (and show data where a test
+  # gateway has some). Then the backend is stopped: the "all backends unhealthy" alert must fire within 3 minutes.
+  monitoring:
+    name: Monitoring (rules, dashboards, compose)
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Alert rules (promtool check and test)
+        working-directory: deploy/monitoring/prometheus
+        run: |
+          docker run --rm -v "$PWD:/rules:ro" -w /rules --entrypoint promtool prom/prometheus:v3.16.0 check rules alerts.yml
+          docker run --rm -v "$PWD:/rules:ro" -w /rules --entrypoint promtool prom/prometheus:v3.16.0 test rules alerts.test.yml
+
+      - name: Dashboards match make-dashboards.py
+        run: python3 deploy/monitoring/grafana/make-dashboards.py --check
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-publish-linux-x64-${{ hashFiles('global.json', '**/Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-publish-linux-x64-
+
+      - name: Build the package
+        run: bash deploy/linux/build-package.sh linux-x64
+
+      # The route "loadtest" gets an active health check, so stopping the backend marks it unhealthy.
+      - name: Start the gateway and a backend
+        run: |
+          dotnet build tests/Waf.LoadTests -c "$CONFIGURATION"
+          ready="$RUNNER_TEMP/gateway-ready"
+          export Gateway__Routes__0__HealthCheck__Path=/
+          export Gateway__Routes__0__HealthCheck__IntervalSeconds=5
+          nohup tests/Waf.LoadTests/bin/$CONFIGURATION/net11.0/waf-loadtest serve             --gateway "$PWD/artifacts/linux/wafgateway-linux-x64/WafGateway" --ready-file "$ready" --seconds 1500             > "$RUNNER_TEMP/serve.log" 2>&1 &
+          echo "SERVE_PID=$!" >> "$GITHUB_ENV"
+          for _ in $(seq 1 120); do [ -f "$ready" ] && break; sleep 1; done
+          [ -f "$ready" ] || { echo "::error::The gateway did not start"; cat "$RUNNER_TEMP/serve.log"; exit 1; }
+
+      - name: Start Prometheus and Grafana (deploy/monitoring/compose.yaml)
+        working-directory: deploy/monitoring
+        env:
+          GRAFANA_ADMIN_PASSWORD: ci-only-password
+          WAF_TARGETS: 127.0.0.1:18900
+        run: docker compose up -d --wait --wait-timeout 180
+
+      - name: Traffic (clean and attacks)
+        run: |
+          for scenario in clean attack upload; do
+            tests/Waf.LoadTests/bin/$CONFIGURATION/net11.0/waf-loadtest run --url http://127.0.0.1:18080/               --scenario "$scenario" --seconds 15 --warmup 1 --concurrency 4 > /dev/null
+          done
+
+      - name: Prometheus reads the gateway, Grafana loads the dashboards, every query works
+        env:
+          GRAFANA_ADMIN_PASSWORD: ci-only-password
+        run: python3 deploy/monitoring/check-stack.py --password "$GRAFANA_ADMIN_PASSWORD"
+
+      - name: Stopping the backend fires WafAllBackendsUnhealthy within 3 minutes
+        run: |
+          # The backend runs inside "waf-loadtest serve": refuse its port, as a stopped backend would.
+          sudo iptables -I INPUT -p tcp --dport 18500 -j REJECT --reject-with tcp-reset
+          SECONDS=0
+          while [ "$SECONDS" -le 180 ]; do
+            state="$(curl -s http://127.0.0.1:9090/api/v1/alerts | python3 -c 'import json,sys; print(" ".join(a["labels"]["alertname"]+":"+a["state"] for a in json.load(sys.stdin)["data"]["alerts"]))')"
+            echo "${SECONDS}s $state"
+            case "$state" in *WafAllBackendsUnhealthy:firing*) exit 0 ;; esac
+            sleep 5
+          done
+          echo "::error::WafAllBackendsUnhealthy did not fire within 3 minutes"
+          exit 1
+
+      - name: Logs
+        if: failure()
+        working-directory: deploy/monitoring
+        env:
+          GRAFANA_ADMIN_PASSWORD: ci-only-password # compose.yaml requires it, even to show the logs
+        run: |
+          docker compose logs --tail 50 || true
+          tail -n 50 "$RUNNER_TEMP/serve.log" || true
+
+      - name: Stop
+        if: always()
+        run: |
+          sudo iptables -D INPUT -p tcp --dport 18500 -j REJECT --reject-with tcp-reset 2>/dev/null || true
+          (cd deploy/monitoring && GRAFANA_ADMIN_PASSWORD=x docker compose down -v) || true
+          if [ -n "${SERVE_PID:-}" ] && kill -TERM "$SERVE_PID" 2>/dev/null; then
+            for _ in $(seq 1 30); do kill -0 "$SERVE_PID" 2>/dev/null || break; sleep 1; done
+          fi
 
   publish:
     name: Publish smoke check (${{ matrix.rid }})

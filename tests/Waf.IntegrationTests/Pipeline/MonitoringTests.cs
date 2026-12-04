@@ -96,19 +96,20 @@ public sealed class MonitoringTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Every metric the Grafana dashboard and the alert rules in docs/monitoring use is one the gateway exports (those
-    /// that only appear with a certificate, an ACME failure or a pair are listed here).
+    /// Every metric the Grafana dashboards and the alert rules in deploy/monitoring use is one the gateway exports (those
+    /// that only appear with a certificate, an ACME failure, a pair or a detection-only match are listed here), and no
+    /// query groups or filters by a client address or a path (step 83).
     /// </summary>
     [Fact]
-    public async Task The_dashboard_and_alert_rules_use_metrics_the_gateway_exports()
+    public async Task The_dashboards_and_alert_rules_use_metrics_the_gateway_exports()
     {
         using (await _gateway.PublicAsync("/")) { }
         using (await _gateway.PublicAsync("/?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E")) { }
-        var text = await _gateway.AdminMetricsAsync("waf_blocks_total");
+        var text = await _gateway.AdminMetricsAsync("waf_blocks_by_country_total");
         var exported = new HashSet<string>(
             text.Split('\n').Where(l => l.StartsWith("# TYPE ", StringComparison.Ordinal)).Select(l => l.Split(' ')[2]), StringComparer.Ordinal)
         {
-            "waf_certificate_expiry_days", "waf_acme_failures_total", "waf_ha_in_sync",
+            "waf_certificate_expiry_days", "waf_acme_failures_total", "waf_ha_in_sync", "waf_detections_total",
         };
 
         var root = new DirectoryInfo(AppContext.BaseDirectory);
@@ -117,13 +118,36 @@ public sealed class MonitoringTests : IAsyncLifetime
             root = root.Parent!;
         }
 
-        foreach (var file in new[] { "waf-dashboard.json", "waf-alerts.yml" })
+        var monitoring = Path.Combine(root.FullName, "deploy", "monitoring");
+        var files = Directory.GetFiles(Path.Combine(monitoring, "grafana", "dashboards"), "*.json").Append(Path.Combine(monitoring, "prometheus", "alerts.yml")).ToList();
+        Assert.Equal(5, files.Count);
+        foreach (var file in files)
         {
-            var used = System.Text.RegularExpressions.Regex.Matches(await File.ReadAllTextAsync(Path.Combine(root.FullName, "docs", "monitoring", file), Ct), @"\bwaf_[a-z_]+")
+            var content = await File.ReadAllTextAsync(file, Ct);
+            var used = System.Text.RegularExpressions.Regex.Matches(content, @"\b(waf|dotnet|kestrel|http_server)_[a-z_]+")
                 .Select(m => m.Value.EndsWith("_bucket", StringComparison.Ordinal) ? m.Value[..^"_bucket".Length] : m.Value)
+                .Where(name => name is not ("waf_gateway" or "waf_overview" or "waf_attacks" or "waf_backends" or "waf_health"))
                 .Distinct();
-            Assert.All(used, name => Assert.Contains(name, exported));
+            Assert.All(used, name => Assert.True(exported.Contains(name), $"{Path.GetFileName(file)} uses {name}, which the gateway does not export."));
+            foreach (var label in new[] { "client=", "client_address", "client_ip", "url_path", "path=" })
+            {
+                Assert.DoesNotContain(label, content, StringComparison.Ordinal);
+            }
         }
+    }
+
+    [Fact]
+    public async Task Refused_requests_are_counted_by_country_and_configuration_failures_from_zero()
+    {
+        using (await _gateway.PublicAsync("/?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E", from: "81.82.83.84")) { }
+        var text = await _gateway.AdminMetricsAsync("waf_blocks_by_country_total");
+
+        Assert.Contains("waf_configuration_failures_total", text, StringComparison.Ordinal);
+        Assert.Contains("waf_memory_limit_bytes", text, StringComparison.Ordinal);
+        Assert.Contains("waf_start_time_seconds", text, StringComparison.Ordinal);
+        Assert.Contains($"version=\"{FASoft.Waf.Core.ProductInfo.Version}\"", text, StringComparison.Ordinal);
+        Assert.Contains("country=\"", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("81.82.83.84", text, StringComparison.Ordinal);
     }
 
     [Fact]

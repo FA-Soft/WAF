@@ -18,7 +18,9 @@ public enum TrafficOutcome
 
 /// <summary>
 /// What a request is counted as. The numbers are stored in <c>metrics.db</c>: never change them, only add new ones.
-/// The tens digit is the <see cref="TrafficOutcome"/>.
+/// The tens digit is the <see cref="TrafficOutcome"/>, except for <see cref="TokenRefused"/> and
+/// <see cref="GraphQlRefused"/> (bad). The 1x range is full: a new kind outside its range must be named in
+/// <see cref="TrafficClassifier.OutcomeOf"/>.
 /// </summary>
 public enum TrafficKind
 {
@@ -190,7 +192,16 @@ public static class TrafficClassifier
     /// <summary>Longest name or route kept; longer ones are cut (names come from the configuration, so this is rare).</summary>
     public const int MaxNameLength = 100;
 
-    public static TrafficOutcome OutcomeOf(TrafficKind kind) => (TrafficOutcome)((int)kind / 10);
+    /// <summary>
+    /// The outcome of a kind: the tens digit, except for <see cref="TrafficKind.TokenRefused"/> and
+    /// <see cref="TrafficKind.GraphQlRefused"/>, which were numbered after the 2x range of failures but are refusals of
+    /// the visitor's request (the numbers are stored, so they cannot move).
+    /// </summary>
+    public static TrafficOutcome OutcomeOf(TrafficKind kind) => kind switch
+    {
+        TrafficKind.TokenRefused or TrafficKind.GraphQlRefused => TrafficOutcome.Bad,
+        _ => (TrafficOutcome)((int)kind / 10),
+    };
 
     /// <summary>
     /// What <paramref name="entry"/> counts as, and its name (rule, attack category or rate limit).

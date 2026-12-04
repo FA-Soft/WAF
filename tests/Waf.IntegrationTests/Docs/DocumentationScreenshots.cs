@@ -52,6 +52,7 @@ public sealed partial class DocumentationScreenshots
             "--Gateway:Settings:TrustedProxies:0=127.0.0.1",
             $"--Gateway:Locations:BaseUrl=http://127.0.0.1:{Locations.Port}/",
             "--Gateway:Locations:LookupsPerSecond=100",
+            "--Gateway:HighAvailability:NodeName=gw1", // not the name of the machine that makes the pictures
             $"--{AiProviderFactory.AnthropicBaseUrlSetting}={Anthropic.BaseUrl}",
         ];
 
@@ -696,6 +697,9 @@ public sealed partial class DocumentationScreenshots
                 await page.WaitForTimeoutAsync(200);
             });
 
+            // Pages added after the first screenshots: protection, routes' API settings, monitoring, export, pair
+            await NewerPagesAsync(page);
+
             // Users and teams
             await UsersAndTeamsAsync(page);
 
@@ -709,6 +713,33 @@ public sealed partial class DocumentationScreenshots
             await LanguagePagesAsync();
             await DarkPagesAsync();
             await AccountPagesAsync(page);
+        }
+
+        /// <summary>The pages of steps 70 to 83 that had no picture yet.</summary>
+        private async Task NewerPagesAsync(IPage page)
+        {
+            // Protection
+            await ShotAsync(page, "/signatures", "admin-signatures.png");
+            await ShotAsync(page, "/blocklists", "admin-blocklists.png");
+            await gateway.PostAsync("/bans", "ban-now", new() { ["address"] = "116.204.2.20", ["minutes"] = "1440", ["reason"] = "SQL injection attempts from the request log" });
+            await ShotAsync(page, "/bans", "admin-bans.png");
+            await ShotAsync(page, "/flood-protection", "admin-flood-protection.png");
+            await ShotAsync(page, "/challenge-settings", "admin-challenge-settings.png");
+
+            // APIs: the inventory and a route's contract, token and GraphQL settings
+            await ShotAsync(page, "/api-inventory", "admin-api-inventory.png");
+            await ShotAsync(page, "/routes/api/api", "admin-route-api-contract.png");
+            await ShotAsync(page, "/routes/api/graphql", "admin-route-graphql.png");
+            await ShotAsync(page, "/identity-providers", "admin-identity-providers.png");
+
+            // Monitoring, with a Grafana address (step 83), event export and the pair
+            var form = AdminGateway.ScrapeForm(await gateway.GetPageAsync("/monitoring"), "monitoring");
+            form["grafana"] = "https://grafana.example.com";
+            await gateway.PostAsync("/monitoring", "monitoring", form);
+            await ShotAsync(page, "/monitoring", "admin-monitoring.png");
+            await ShotAsync(page, "/monitoring", "admin-monitoring-grafana.png", "#grafana-heading");
+            await ShotAsync(page, "/event-export", "admin-event-export.png");
+            await ShotAsync(page, "/high-availability", "admin-high-availability.png");
         }
 
         private static string LogActionsUrl(RequestEvent entry, GatewayConfiguration configuration) =>

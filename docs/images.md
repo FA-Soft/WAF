@@ -11,6 +11,8 @@ Screenshots of every page of the WAF Gateway admin UI at 1280×720. They use the
   - [Targets](#targets)
   - [Rules](#rules)
   - [Rate limits](#rate-limits)
+  - [Signatures, blocklists and bans](#signatures-blocklists-and-bans)
+  - [APIs](#apis)
   - [Certificates](#certificates)
   - [Templates and presets](#templates-and-presets)
   - [Test a request](#test-a-request)
@@ -18,6 +20,9 @@ Screenshots of every page of the WAF Gateway admin UI at 1280×720. They use the
   - [Audit log](#audit-log)
   - [Backup and import](#backup-and-import)
   - [Remote access](#remote-access)
+  - [Monitoring](#monitoring)
+  - [Event export](#event-export)
+  - [High availability](#high-availability)
   - [AI assistant](#ai-assistant)
   - [Client locations](#client-locations)
   - [Protect a path with a sign-in](#protect-a-path-with-a-sign-in)
@@ -189,6 +194,42 @@ Editing a rate limit: limit, window, what is counted, routes and conditions.
 
 ![Editing a rate limit](images/admin-rate-limit-edit.png)
 
+## Signatures, blocklists and bans
+
+The signature packs of attack detection: off by default, with a test period in which new signatures only log.
+
+![Signatures](images/admin-signatures.png)
+
+Blocklists: lists of addresses downloaded from a source and kept up to date, for rules to block.
+
+![Blocklists](images/admin-blocklists.png)
+
+Addresses banned for a while, by hand or automatically by flood protection, and the connections refused.
+
+![Banned addresses](images/admin-bans.png)
+
+![Flood protection](images/admin-flood-protection.png)
+
+The browser check: what a visitor must pass before a challenged request is let through.
+
+![Browser check settings](images/admin-challenge-settings.png)
+
+## APIs
+
+The API inventory: the endpoints discovered per route, once API discovery is on.
+
+![API inventory](images/admin-api-inventory.png)
+
+The API contract of a route, and the GraphQL limits of a route.
+
+![API contract of a route](images/admin-route-api-contract.png)
+
+![GraphQL limits of a route](images/admin-route-graphql.png)
+
+The identity providers that issue the tokens and sign-ins of routes, with the steps per provider.
+
+![Identity providers](images/admin-identity-providers.png)
+
 ## Certificates
 
 The host names with their certificate, how long it is valid and its status, and the uploaded certificates.
@@ -270,6 +311,28 @@ The preview of an import: the file was exported without secrets, so the running 
 Remote access: off by default; the requirements, the admin address and the optional allowlist.
 
 ![Remote access](images/admin-remote-access.png)
+
+## Monitoring
+
+The Prometheus endpoint on this machine and the metrics port for other machines.
+
+![Monitoring](images/admin-monitoring.png)
+
+With a Grafana address, links to the four dashboards, and the dashboards and alert rules as a zip (see [monitoring.md](monitoring.md)).
+
+![Grafana dashboards and alert rules](images/admin-monitoring-grafana.png)
+
+## Event export
+
+Syslog servers and SIEMs that get the gateway's events, and webhooks for alerts.
+
+![Event export](images/admin-event-export.png)
+
+## High availability
+
+Pairing two gateways: a primary and a standby that takes over.
+
+![High availability](images/admin-high-availability.png)
 
 ## AI assistant
 

@@ -1,0 +1,255 @@
+# Unit tests of alerts.yml:  promtool test rules alerts.test.yml   (CI runs them; see docs/monitoring.md)
+# promtool compares the labels and the rendered annotations of every alert.
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # Fail-closed: fires after a minute, not before; not for a short blip.
+  - interval: 1m
+    input_series:
+      - series: 'waf_fail_closed{job="waf-gateway", instance="gw1:8900"}'
+        values: '0 1 1 1 1'
+      - series: 'waf_fail_closed{job="waf-gateway", instance="gw2:8900"}'
+        values: '0 1 0 0 0'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: WafGatewayFailClosed
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: WafGatewayFailClosed
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "instance": "gw1:8900"}
+            exp_annotations:
+              summary: "WAF Gateway gw1:8900 refuses all public traffic (fail-closed)"
+              description: "The WAF engine has been unavailable for more than a minute, so the gateway refuses every public request rather than let it through unchecked. Open the admin UI (Dashboard) and the service log."
+              dashboard: "/d/waf-overview/waf-overview?viewPanel=2"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafgatewayfailclosed"
+
+  # The metrics endpoint down for two minutes; also for the remote job name.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="waf-gateway-remote", instance="gw1:9464"}'
+        values: '1 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: WafMetricsDown
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: WafMetricsDown
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "job": "waf-gateway-remote", "instance": "gw1:9464"}
+            exp_annotations:
+              summary: "Prometheus cannot read the metrics of WAF Gateway gw1:9464"
+              description: "For two minutes the metrics endpoint did not answer: the gateway is stopped, the machine is down, or the port, token or allowed addresses of the metrics port changed."
+              dashboard: "/d/waf-health/waf-health"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafmetricsdown"
+
+  # Certificates: under 21 days a warning, under 7 days critical (and no longer the warning).
+  - interval: 1m
+    input_series:
+      - series: 'waf_certificate_expiry_days{job="waf-gateway", instance="gw1:8900", host="www.example.com"}'
+        values: '20x150'
+      - series: 'waf_certificate_expiry_days{job="waf-gateway", instance="gw1:8900", host="shop.example.com"}'
+        values: '6x150'
+      - series: 'waf_certificate_expiry_days{job="waf-gateway", instance="gw1:8900", host="ok.example.com"}'
+        values: '60x150'
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: WafCertificateExpiresSoon
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "instance": "gw1:8900", "host": "www.example.com"}
+            exp_annotations:
+              summary: "The certificate for www.example.com expires in 20 days"
+              description: "Let's Encrypt renews 30 days ahead, so its renewal is failing; an own certificate must be replaced on the Certificates page."
+              dashboard: "/d/waf-overview/waf-overview?viewPanel=20"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafcertificateexpiressoon"
+      - eval_time: 2h
+        alertname: WafCertificateExpiresVerySoon
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "instance": "gw1:8900", "host": "shop.example.com"}
+            exp_annotations:
+              summary: "The certificate for shop.example.com expires in 6 days"
+              description: "Visitors get a certificate error once it expires. Let's Encrypt renews 30 days ahead, so a renewal has been failing for weeks; an own certificate must be replaced on the Certificates page."
+              dashboard: "/d/waf-overview/waf-overview?viewPanel=20"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafcertificateexpiresverysoon"
+
+  # All backends of a cluster down: critical after 2 minutes. One of two down: failover, only the warning.
+  - interval: 1m
+    input_series:
+      - series: 'waf_backend_healthy{job="waf-gateway", instance="gw1:8900", cluster="shop", destination="d1"}'
+        values: '1 0 0 0 0 0 0 0'
+      - series: 'waf_backend_healthy{job="waf-gateway", instance="gw1:8900", cluster="website", destination="d1"}'
+        values: '1 0 0 0 0 0 0 0'
+      - series: 'waf_backend_healthy{job="waf-gateway", instance="gw1:8900", cluster="website", destination="d2"}'
+        values: '1 1 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: WafAllBackendsUnhealthy
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: WafAllBackendsUnhealthy
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "instance": "gw1:8900", "cluster": "shop"}
+            exp_annotations:
+              summary: "No healthy backend for shop on gw1:8900"
+              description: "Every backend of this route fails its health check, so visitors get 503 answers. Check the backend servers and the route's health check path."
+              dashboard: "/d/waf-backends/waf-backends?viewPanel=10"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafallbackendsunhealthy"
+      - eval_time: 7m
+        alertname: WafBackendUnhealthy
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "instance": "gw1:8900", "cluster": "shop", "destination": "d1"}
+            exp_annotations:
+              summary: "Backend d1 of shop is unhealthy"
+              description: "One backend fails its health check; the others of the route take its requests (failover)."
+              dashboard: "/d/waf-backends/waf-backends?viewPanel=10"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafbackendunhealthy"
+          - exp_labels: {"severity": "warning", "instance": "gw1:8900", "cluster": "website", "destination": "d1"}
+            exp_annotations:
+              summary: "Backend d1 of website is unhealthy"
+              description: "One backend fails its health check; the others of the route take its requests (failover)."
+              dashboard: "/d/waf-backends/waf-backends?viewPanel=10"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafbackendunhealthy"
+
+  # Attack wave: a steady 0.1 blocks per second for a day (rate[7d] uses the data there is), then 5 per second.
+  - interval: 1m
+    input_series:
+      - series: 'waf_blocks_total{job="waf-gateway", instance="gw1:8900", kind="attack_blocked", reason="SqlInjection"}'
+        values: '0+6x1440 8940+300x29'
+    alert_rule_test:
+      - eval_time: 1445m
+        alertname: WafAttackWave
+        exp_alerts: []
+      - eval_time: 1460m
+        alertname: WafAttackWave
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "instance": "gw1:8900"}
+            exp_annotations:
+              summary: "WAF Gateway gw1:8900 blocks 5.0 requests per second, 10 times the usual level"
+              description: "For ten minutes the gateway has blocked more than ten times its average of the last 7 days (and more than one request every two seconds): an attack wave, a scanner, or a new false positive after a change."
+              dashboard: "/d/waf-attacks/waf-attacks?viewPanel=2"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafattackwave"
+
+  # Server errors: 10% 502s for five minutes fires; the same share at a trickle (under 5 errors) does not.
+  - interval: 1m
+    input_series:
+      - series: 'waf_requests_total{job="waf-gateway", instance="gw1:8900", kind="forwarded", outcome="good", route="shop"}'
+        values: '0+540x15'
+      - series: 'waf_requests_total{job="waf-gateway", instance="gw1:8900", kind="backend_error", outcome="failed", route="shop"}'
+        values: '0+60x15'
+      - series: 'waf_requests_total{job="waf-gateway", instance="gw2:8900", kind="forwarded", outcome="good", route="shop"}'
+        values: '0+0.9x15'
+      - series: 'waf_requests_total{job="waf-gateway", instance="gw2:8900", kind="backend_timeout", outcome="failed", route="shop"}'
+        values: '0+0.1x15'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: WafServerErrors
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "instance": "gw1:8900"}
+            exp_annotations:
+              summary: "10% of the requests on gw1:8900 end in a server error"
+              description: "More than 5% of the requests got a 502, 503, 504 or 500 for five minutes: a backend fails, is too slow, or is not reachable."
+              dashboard: "/d/waf-backends/waf-backends?viewPanel=6"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafservererrors"
+
+  # Queues dropping, a failed configuration change, Let's Encrypt, event export and alert webhooks.
+  - interval: 1m
+    input_series:
+      - series: 'waf_request_log_dropped_total{job="waf-gateway", instance="gw1:8900"}'
+        values: '0 0 5 5 5'
+      - series: 'waf_traffic_counts_dropped_total{job="waf-gateway", instance="gw1:8900"}'
+        values: '0 0 0 0 0'
+      - series: 'waf_configuration_failures_total{job="waf-gateway", instance="gw1:8900"}'
+        values: '0 0 1 1 1'
+      - series: 'waf_acme_failures_total{job="waf-gateway", instance="gw1:8900"}'
+        values: '0 1 1 1 1'
+      - series: 'waf_event_export_dropped_total{job="waf-gateway", instance="gw1:8900"}'
+        values: '0 0 0 0 0'
+      - series: 'waf_alerts_dropped_total{job="waf-gateway", instance="gw1:8900"}'
+        values: '0 0 0 2 2'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: WafRequestLogDropping
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "job": "waf-gateway", "instance": "gw1:8900"}
+            exp_annotations:
+              summary: "The request log of gw1:8900 drops entries"
+              description: "The disk is too slow or full, so not every request is in the request log."
+              dashboard: "/d/waf-health/waf-health?viewPanel=21"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafrequestlogdropping"
+      - eval_time: 4m
+        alertname: WafTrafficCountsDropping
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: WafConfigurationChangeFailed
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "job": "waf-gateway", "instance": "gw1:8900"}
+            exp_annotations:
+              summary: "A configuration change on gw1:8900 failed"
+              description: "A change could not be activated, restored or applied (invalid, or its routes or engine could not be built). The previous configuration keeps running. See the History and Audit pages."
+              dashboard: "/d/waf-health/waf-health?viewPanel=24"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafconfigurationchangefailed"
+      - eval_time: 4m
+        alertname: WafAcmeRenewalFailing
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "job": "waf-gateway", "instance": "gw1:8900"}
+            exp_annotations:
+              summary: "Let's Encrypt renewals fail on gw1:8900"
+              description: "A certificate could not be obtained or renewed; the gateway tries again later."
+              dashboard: "/d/waf-health/waf-health?viewPanel=25"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafacmerenewalfailing"
+      - eval_time: 4m
+        alertname: WafEventExportDropping
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: WafAlertWebhookFailing
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "job": "waf-gateway", "instance": "gw1:8900"}
+            exp_annotations:
+              summary: "gw1:8900 could not deliver alerts to a webhook"
+              description: "The webhook kept failing after the retries; see the Event export page."
+              dashboard: "/d/waf-health/waf-health?viewPanel=23"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafalertwebhookfailing"
+
+  # Memory: 85% of the limit for ten minutes fires; 70% does not.
+  - interval: 1m
+    input_series:
+      - series: 'dotnet_process_memory_working_set_bytes{job="waf-gateway", instance="gw1:8900"}'
+        values: '850x15'
+      - series: 'waf_memory_limit_bytes{job="waf-gateway", instance="gw1:8900"}'
+        values: '1000x15'
+      - series: 'dotnet_process_memory_working_set_bytes{job="waf-gateway", instance="gw2:8900"}'
+        values: '700x15'
+      - series: 'waf_memory_limit_bytes{job="waf-gateway", instance="gw2:8900"}'
+        values: '1000x15'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: WafMemoryHigh
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: WafMemoryHigh
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "instance": "gw1:8900"}
+            exp_annotations:
+              summary: "WAF Gateway gw1:8900 uses 85% of its memory limit"
+              description: "For ten minutes the gateway has used more than 80% of the memory it may use (the container limit, else the machine's memory). Near the limit it slows down or is stopped."
+              dashboard: "/d/waf-health/waf-health?viewPanel=11"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafmemoryhigh"
+
+  # High availability out of sync for five minutes.
+  - interval: 1m
+    input_series:
+      - series: 'waf_ha_in_sync{job="waf-gateway", instance="gw1:8900", role="primary"}'
+        values: '1 0 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: WafPairOutOfSync
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "instance": "gw1:8900"}
+            exp_annotations:
+              summary: "The high-availability pair of gw1:8900 is out of sync"
+              description: "The standby does not have the primary's configuration; see the High availability page."
+              dashboard: "/d/waf-health/waf-health?viewPanel=6"
+              runbook_url: "https://github.com/FA-Soft/WAF/blob/main/docs/monitoring.md#wafpairoutofsync"

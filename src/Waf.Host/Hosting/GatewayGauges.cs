@@ -1,5 +1,6 @@
 using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
+using FASoft.Waf.Core;
 using FASoft.Waf.Data;
 using FASoft.Waf.Engine;
 using FASoft.Waf.Proxy;
@@ -66,6 +67,16 @@ internal sealed class GatewayGauges
 
         meter.CreateObservableGauge("waf.ha.in_sync", () => PairInSync(services), "{state}",
             "High availability: 1 while the pair is in sync, 0 while not; nothing when not paired.");
+
+        // Step 83: what the Gateway health dashboard and the memory alert need besides the .NET runtime's own metrics.
+        meter.CreateObservableGauge("waf.memory.limit", () => GC.GetGCMemoryInfo().TotalAvailableMemoryBytes, "By",
+            "The memory the gateway may use: the container or job limit, else the machine's memory.");
+        var build = new KeyValuePair<string, object?>("version", ProductInfo.Version);
+        meter.CreateObservableGauge("waf.build_info", () => new Measurement<int>(1, build), "{info}",
+            "Always 1; the label version is the gateway's version.");
+        var started = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        meter.CreateObservableGauge("waf.start_time", () => started, "s",
+            "When the gateway started, in Unix seconds (uptime: time() - waf_start_time_seconds).");
     }
 
     /// <summary>A configuration version was activated.</summary>

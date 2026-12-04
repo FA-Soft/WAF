@@ -41,6 +41,9 @@ public sealed class MonitoringSettings
     /// <summary>How often metrics are exported, in seconds.</summary>
     public int OtlpIntervalSeconds { get; set; } = 60;
 
+    /// <summary>The address of the Grafana with the gateway's dashboards (step 83), e.g. <c>https://grafana.example.com</c>; empty: none.</summary>
+    public string GrafanaUrl { get; set; } = string.Empty;
+
     public DateTime UpdatedAtUtc { get; set; }
 
     public string UpdatedBy { get; set; } = string.Empty;
@@ -81,7 +84,7 @@ public sealed class MonitoringSettingsStore(IDbContextFactory<ConfigDbContext> c
     /// </summary>
     public async Task SaveAsync(
         int port, string allowedNetworks, bool signatureIds, string otlpEndpoint, string otlpProtocol, string? otlpHeaders, int otlpIntervalSeconds,
-        string updatedBy, CancellationToken cancellationToken)
+        string grafanaUrl, string updatedBy, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         var settings = await RowAsync(db, cancellationToken).ConfigureAwait(false);
@@ -91,6 +94,7 @@ public sealed class MonitoringSettingsStore(IDbContextFactory<ConfigDbContext> c
         settings.OtlpEndpoint = otlpEndpoint;
         settings.OtlpProtocol = otlpProtocol;
         settings.OtlpIntervalSeconds = otlpIntervalSeconds;
+        settings.GrafanaUrl = grafanaUrl;
         if (otlpHeaders is not null)
         {
             settings.ProtectedOtlpHeaders = otlpHeaders.Length == 0 ? [] : protector.Protect(Encoding.UTF8.GetBytes(otlpHeaders));

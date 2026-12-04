@@ -53,9 +53,10 @@ public sealed partial class SqliteMetricsStore : IMetricsStore
     /// <remarks>
     /// 1: counts and sources (step 45). 2: rollup state and peaks (step 46). 3: requested destinations (step 48).
     /// 4: response times, backends and failover periods (step 49). 5: networks and countries of sources (step 50).
-    /// 6: notices of unusual traffic (step 51). 7: all requests by country (step 54).
+    /// 6: notices of unusual traffic (step 51). 7: all requests by country (step 54). 8: refused tokens and GraphQL
+    /// queries are bad, not failed (stored rows corrected).
     /// </remarks>
-    public const int SchemaVersion = 7;
+    public const int SchemaVersion = 8;
 
     /// <summary>The per-minute tables of bad traffic: (table, column) of the sources and of the requested destinations.</summary>
     internal static readonly (string Table, string Column)[] TopTables =
@@ -170,6 +171,14 @@ public sealed partial class SqliteMetricsStore : IMetricsStore
         ) WITHOUT ROWID;
         """;
 
+    /// <summary>
+    /// Schema 8: rows of refused tokens (24) and GraphQL queries (25) were stored as failed (2); they are bad (1). The
+    /// peaks of old buckets keep their split (a peak second cannot be recounted).
+    /// </summary>
+    private static readonly string CorrectRefusalsSql = string.Concat(
+        new[] { "TrafficCounts" }.Concat(TopTables.Select(t => t.Table))
+            .Select(table => $"UPDATE {table} SET Outcome = {(int)TrafficOutcome.Bad} WHERE Kind IN ({(int)TrafficKind.TokenRefused}, {(int)TrafficKind.GraphQlRefused});\n"));
+
     private const string InsertCountSql = """
         INSERT INTO TrafficCounts (Tier, BucketStart, Kind, Name, Route, Outcome, Count)
         VALUES ($tier, $bucket, $kind, $name, $route, $outcome, $count)
@@ -238,6 +247,11 @@ public sealed partial class SqliteMetricsStore : IMetricsStore
         // WAL: the dashboard reads while the writer writes.
         await ExecuteAsync(connection, "PRAGMA journal_mode=WAL;", cancellationToken).ConfigureAwait(false);
         await ExecuteAsync(connection, CreateSql, cancellationToken).ConfigureAwait(false);
+        if (version is > 0 and < 8)
+        {
+            await ExecuteAsync(connection, CorrectRefusalsSql, cancellationToken).ConfigureAwait(false);
+        }
+
         await ExecuteAsync(connection, $"PRAGMA user_version={SchemaVersion};", cancellationToken).ConfigureAwait(false);
     }
 
